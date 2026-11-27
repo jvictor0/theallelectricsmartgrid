@@ -463,11 +463,9 @@ DOCTEST_TEST_CASE("Rate boundaries: the deep vocoder analyzes at the host rate a
     voice.m_pitchRatioPre.m_expParam = 1.0f;
     voice.m_pitchCenter = static_cast<float>(SampleTimer::HzToCycPerSamp(hz));
     voice.m_pitchRatioPost = 1.0f;
-    AHD::AHDControl control;
-    control.m_trig = true;
-    float omega = vocoder->TransformNote(0, input, &control);
-    DOCTEST_CHECK(control.m_trig);
-    DOCTEST_CHECK(SampleTimer::CycPerSampToHz(omega) == doctest::Approx(hz).epsilon(0.01));
+    const auto omega = vocoder->TransformNote(0, input);
+    DOCTEST_REQUIRE(omega.has_value());
+    DOCTEST_CHECK(SampleTimer::CycPerSampToHz(*omega) == doctest::Approx(hz).epsilon(0.01));
 
     auto uiState = std::make_unique<DeepVocoder::UIState>();
     vocoder->PopulateUIState(uiState.get());

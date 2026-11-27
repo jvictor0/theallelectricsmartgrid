@@ -17,16 +17,15 @@ struct MutingAmpRig
         m_time.m_globalPeriodSamples = 64.0;
         m_time.m_sample.m_running = true;
         m_time.m_sample.m_modulatedPhaseIncrement = 1.0 / 64.0;
-        m_input.m_ahdInput.SetTheoryOfTime(&m_time);
         m_input.m_gain.Update(TrioFloat::Splat(1));
         m_amp.m_freqDependentGainTarget = TrioFloat::Splat(1);
         m_amp.m_freqDependentGainSlew.m_output = TrioFloat::Splat(1);
         for (size_t i = 0; i < 3; ++i)
         {
             auto& input = m_input.m_ahdInput.m_channels[i];
-            input.m_attackIncrement = 0.25f;
-            input.m_decayIncrement = 0.125f;
-            input.m_envelopePeriodSamples = 64.0;
+            input.m_attackIncrement = 16.0f;
+            input.m_decayIncrement = 8.0f;
+            input.m_releaseDelta = 1.0 / 64.0;
             input.m_amplitudePolarity = false;
             input.m_amplitude = static_cast<float>(i) * 0.5f;
         }
@@ -34,6 +33,13 @@ struct MutingAmpRig
 
     void Process()
     {
+        m_input.m_mutingPhaseDelta = m_time.m_sample.m_running
+            ? m_time.GetModulatedGlobalPhaseIncrement() : m_time.GetUnmodulatedGlobalPhaseIncrement();
+        for (auto& input : m_input.m_ahdInput.m_channels)
+        {
+            input.m_releaseDelta = m_time.GetUnmodulatedGlobalPhaseIncrement();
+        }
+
         m_amp.Process(m_input, TrioFloat::Splat(1), TrioFloat::Splat(0));
     }
 };
@@ -87,30 +93,27 @@ DOCTEST_TEST_CASE("Amp muting: copied live timing and raw AHD release close a st
     GlobalEnv::ResetPerTest();
     MutingAmpRig rig;
     auto& input = rig.m_input.m_ahdInput.m_channels[0];
-    input.m_phaseRatio = 2.0;
-    input.m_envelopePeriodSamples = 32.0;
-    input.m_attackIncrement = 0.5f;
-    input.m_decayIncrement = 0.25f;
+    input.m_attackIncrement = 32.0f;
+    input.m_decayIncrement = 16.0f;
     rig.m_input.m_mutingASDInput.m_channels[0].m_gate = true;
     rig.Process();
     DOCTEST_CHECK(rig.m_amp.m_mutingASD.m_output[0] == 0.5f);
     rig.Process();
     DOCTEST_CHECK(rig.m_amp.m_mutingASD.m_output[0] == 1.0f);
     const auto& mutingInput = rig.m_input.m_mutingASDInput.m_channels[0];
-    DOCTEST_CHECK(mutingInput.m_theoryOfTime == &rig.m_time);
-    DOCTEST_CHECK(mutingInput.m_phaseRatio == 2.0);
-    DOCTEST_CHECK(mutingInput.m_envelopePeriodSamples == 32.0);
-    DOCTEST_CHECK(mutingInput.m_attackIncrement == 0.5f);
-    DOCTEST_CHECK(mutingInput.m_decayIncrement == 0.25f);
+    DOCTEST_CHECK(mutingInput.m_deltaPhase == 1.0 / 64.0);
+    DOCTEST_CHECK(mutingInput.m_attackIncrement == 32.0f);
+    DOCTEST_CHECK(mutingInput.m_decayIncrement == 16.0f);
 
     auto& envelope = rig.m_amp.m_ahd.m_channels[0];
-    rig.m_time.m_sample.m_modulatedPhase = 1.5 / 64.0;
     input.m_trig = true;
+    envelope.Process(input);
+    input.m_deltaPhase = 1.5 / 64.0;
     envelope.Process(input);
     DOCTEST_REQUIRE(envelope.m_rawOutput == 0.75);
     rig.m_input.m_mutingASDInput.m_channels[0].m_gate = false;
     rig.m_time.m_sample.m_running = false;
-    rig.m_time.m_sample.m_modulatedPhase = 0.0;
+    input.m_deltaPhase = 0.0;
     input.m_release = true;
     rig.Process();
     DOCTEST_CHECK_FALSE(input.m_release);

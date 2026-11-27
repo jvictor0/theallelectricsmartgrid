@@ -325,59 +325,29 @@ DOCTEST_TEST_CASE("TimeRig: drives an AHD envelope to nonzero and back to ~0")
 {
     GlobalEnv::ResetPerTest();
     TimeRig rig;
-    rig.SetGlobalPeriodSamples(256.0);
+    rig.SetGlobalPeriodSamples(4096.0);
     rig.SetRunning(true);
     rig.AdvanceSample();
 
-    // Wire an AHD against loop 4 fed by the rig's TheoryOfTime.
-    //
     AHD ahd;
     AHD::Input input;
-    input.m_theoryOfTime = rig.Get();
-
-    // The AHD measures elapsed envelope time as
-    //   samples = abs(currentPhase - triggerPhase) * envelopePeriodSamples
-    // where Distance() is the loop phasor distance travelled since the trigger.
-    // InputSetter::Set maps attack/decay via Update(1 - value): value=0.0 yields
-    // the FASTEST increment, value~1.0 the slowest. We pick fast attack+decay
-    // and a large envelopePeriodSamples so the envelope opens and fully closes
-    // within a fraction of a loop cycle (well inside our window).
-    //
     AHD::InputSetter setter;
-    setter.Set(/*attack*/ 0.0f, /*hold*/ 0.0f, /*decay*/ 0.0f,
-               /*amplitude*/ 1.0f, /*amplitudePolarity*/ true, input);
+    setter.Set(0.0f, 0.0f, 0.0f, 1.0f, true, input);
 
-    input.m_envelopePeriodSamples = 4000.0;
-
-    // Trigger: mirror the control path. Capture the phase and period via
-    // Input::Set against an AHDControl.
-    //
-    AHD::AHDControl control;
-    control.m_trig = true;
-    control.m_phaseRatio = static_cast<double>(rig.Get()->GetCycleRatio(4));
-    control.m_envelopePeriodSamples = input.m_envelopePeriodSamples;
-    input.Set(control);
-
+    AHDControl<1> control;
+    control.m_trig.Set(0, true);
+    control.m_holdFactor = 1.0 / rig.Get()->GetCycleRatio(4);
     float peak = 0.0f;
     float last = 1.0f;
-
-    // First process call with m_trig set starts the envelope.
-    //
     for (size_t i = 0; i < 4000; ++i)
     {
+        control.m_deltaPhase = rig.Get()->GetModulatedGlobalPhaseIncrement();
+        input.Set(control);
+        control.m_trig.Set(0, false);
         float out = ahd.Process(input);
         DOCTEST_CHECK(std::isfinite(out));
         peak = std::max(peak, out);
         last = out;
-
-        // After the first Process, clear the trig (it is a one-shot edge).
-        //
-        if (i == 0)
-        {
-            control.m_trig = false;
-            input.Set(control);
-        }
-
         rig.AdvanceSample();
     }
 

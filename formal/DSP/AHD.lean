@@ -16,26 +16,24 @@ def isStage (current expected : Stage) : Bool :=
 structure Memory (R : Type) where
   stage : Stage
   position : R
-  previousSamples : R
   startOutput : R
   rawOutput : R
-  endSamples : R
+  holdFactor : R
+  idlePhase : R
   armed : Bool
-  forwardOnly : Bool
+  retireBeforeStart : Bool
 
 structure Input (R : Type) where
-  phaseDistance : R
-  phaseMagnitude : R
-  phaseRatio : R
-  period : R
+  deltaPhase : R
+  releaseDelta : R
+  holdFactor : R
   attackIncrement : R
   holdLoops : R
   decayIncrement : R
-  basicPhaseIncrement : R
   releaseFactor : R
   trigger : Bool
   reverseTrigger : Bool
-  forwardStartOutput : R
+  phaseSinceForwardStart : R
   releaseRequested : Bool
 
 structure Status where
@@ -43,10 +41,9 @@ structure Status where
   releasing : Bool
 
 structure Travel (R : Type) where
-  samples : R
   delta : R
   attackIncrement : R
-  holdSamples : R
+  holdPhase : R
   decayIncrement : R
 
 section Ordered
@@ -57,36 +54,33 @@ variable {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Sub R] [Mul R] [Div R] [Neg
 def below (a b : R) : Bool := if a < b then true else false
 def atMost (a b : R) : Bool := if a <= b then true else false
 
-def elapsed (i : Input R) (forwardOnly : Bool) : R :=
-  let directed := if forwardOnly then i.phaseDistance else i.phaseMagnitude
-  directed * i.phaseRatio * i.period
+def advanceIdle (s : Memory R) (delta : R) : R := s.idlePhase + delta
 
-/-- Length of an uninterrupted forward envelope with fixed settings. -/
-def completion (i : Input R) (start : R) : R :=
-  (1 - start) / i.attackIncrement + i.holdLoops * i.period + 1 / i.decayIncrement
-
-def endDistance (s : Memory R) (samples : R) : R :=
-  samples - s.endSamples
-
-def finishDecay (s : Memory R) (samples remaining : R) : Memory R :=
+def finishDecay (s : Memory R) (remaining : R) : Memory R :=
   { s with
     stage := idle
     position := 0
     rawOutput := 0
-    endSamples := samples - remaining
+    idlePhase := remaining
     armed := true }
 
 def resumeDecay (s : Memory R) : Memory R :=
   { s with stage := decay, position := 1, rawOutput := 0, armed := false }
 
+def reverseEnvelopePhase (i : Input R) : R :=
+  let holdPhase := i.holdLoops * i.holdFactor
+  let holdDuration := if 0 < holdPhase then holdPhase else 0
+  1 / i.attackIncrement + holdDuration + 1 / i.decayIncrement
+
 def prepareReverse (s : Memory R) (i : Input R) : Memory R :=
   { s with
     stage := idle
     rawOutput := 0
-    startOutput := i.forwardStartOutput
-    endSamples := completion i i.forwardStartOutput
+    startOutput := 0
+    holdFactor := i.holdFactor
+    idlePhase := i.phaseSinceForwardStart - reverseEnvelopePhase i
     armed := true
-    forwardOnly := true }
+    retireBeforeStart := true }
 
 def stageOutput (s : Memory R) : R :=
   if isStage s.stage attack then s.position
@@ -99,18 +93,24 @@ def advanceOne (travel : Travel R) (delta : R) : StateM (Memory R) (ForInStep R)
     return .done 0
   let s ← get
   let forward := below 0 delta
-  let holdSamples := travel.holdSamples
-  if isStage s.stage hold && atMost holdSamples 0 then
+  let holdPhase := travel.holdPhase
+  if isStage s.stage hold && atMost holdPhase 0 then
     set { s with stage := if forward then decay else attack
                  position := if forward then 0 else 1 }
     return .yield delta
   let increment := if isStage s.stage attack then travel.attackIncrement
-    else if isStage s.stage hold then 1 / holdSamples else travel.decayIncrement
+    else if isStage s.stage hold then 1 / holdPhase else travel.decayIncrement
   if increment <= 0 then
     return .done 0
   let position := s.position + delta * increment
   if !forward && isStage s.stage attack then
-    set { s with position := if position < s.startOutput then s.startOutput else position }
+    if below position s.startOutput then
+      if s.retireBeforeStart then
+        set { s with stage := idle, position := 0, armed := false }
+      else
+        set { s with position := s.startOutput }
+    else
+      set { s with position }
     return .done 0
   if (if forward then below position 1 else below 0 position) then
     set { s with position }
@@ -120,7 +120,7 @@ def advanceOne (travel : Travel R) (delta : R) : StateM (Memory R) (ForInStep R)
   let remaining := if forward then (if rest < 0 then 0 else rest)
     else (if 0 < rest then 0 else rest)
   if forward && isStage s.stage decay then
-    set (finishDecay s travel.samples remaining)
+    set (finishDecay s remaining)
     return .done 0
   let next := if isStage s.stage hold then (if forward then decay else attack) else hold
   set { s with stage := next, position := if forward then 0 else 1 }
@@ -129,29 +129,27 @@ def advanceOne (travel : Travel R) (delta : R) : StateM (Memory R) (ForInStep R)
 def advance (round : R → R) (travel : Travel R) : StateM (Memory R) PUnit := do
   -- A signed step can visit at most three stages, including a skipped zero hold.
   let _ ← DSP.foldUntilM 3 (advanceOne travel) travel.delta
-  modify fun s => { s with rawOutput := round (stageOutput s), previousSamples := travel.samples }
+  modify fun s => { s with rawOutput := round (stageOutput s) }
 
 def advancePhase (step : Travel R → StateM (Memory R) PUnit) (i : Input R) :
     StateM (Memory R) PUnit := do
   let s ← get
   if isStage s.stage idle && !s.armed then
     return ⟨⟩
-  let samples := elapsed i s.forwardOnly
-  let travel := fun delta => ⟨samples, delta, i.attackIncrement, i.holdLoops * i.period,
-    i.decayIncrement⟩
-  if s.forwardOnly && below samples 0 then
-    set { s with stage := idle, rawOutput := 0, armed := false }
-  else if isStage s.stage idle then
-    let delta := endDistance s samples
+  let travel := fun delta => ⟨delta, i.attackIncrement, i.holdLoops * s.holdFactor, i.decayIncrement⟩
+  if isStage s.stage idle then
+    let delta := advanceIdle s i.deltaPhase
     if delta < 0 then
       set (resumeDecay s)
       step (travel delta)
+    else
+      set { s with idlePhase := delta }
   else
-    step (travel (samples - s.previousSamples))
+    step (travel i.deltaPhase)
 
 def advanceRelease (i : Input R) : StateM (Memory R) PUnit := do
   let s ← get
-  let delta := i.basicPhaseIncrement * i.phaseRatio * i.period * i.releaseFactor
+  let delta := i.releaseDelta * i.releaseFactor
   let value := s.rawOutput - i.decayIncrement * delta
   if value <= 0 then
     set { s with stage := idle, rawOutput := 0 }
@@ -162,7 +160,7 @@ def applyEvents (round : R → R) (i : Input R) (before : Memory R) : Memory R :
   if i.trigger then
     let start := round before.rawOutput
     { before with stage := attack, position := start, startOutput := start
-                  previousSamples := 0, armed := false, forwardOnly := false }
+                  holdFactor := i.holdFactor, armed := false, retireBeforeStart := false }
   else if i.reverseTrigger then
     prepareReverse before i
   else if i.releaseRequested then
@@ -172,12 +170,12 @@ def applyEvents (round : R → R) (i : Input R) (before : Memory R) : Memory R :
 
 def process (round : R → R) (phaseStep : Input R → StateM (Memory R) PUnit) (i : Input R) :
     StateM (Memory R) Status := do
-  if i.trigger || i.reverseTrigger || i.releaseRequested then
-    modify (applyEvents round i)
+  modify (applyEvents round i)
   if isStage (← get).stage release then
     advanceRelease i
   else
-    phaseStep i
+    -- Trigger offsets already describe this sample, after its phase delta.
+    phaseStep (if i.trigger || i.reverseTrigger then { i with deltaPhase := 0 } else i)
   let after ← get
   return { idle := isStage after.stage idle, releasing := isStage after.stage release }
 

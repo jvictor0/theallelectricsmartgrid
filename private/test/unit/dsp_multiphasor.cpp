@@ -3,7 +3,7 @@
 // MultiPhasorGateInternal wiring (discovered from TheNonagon.hpp):
 //   - Called once per sample from TheNonagonInternal::Process (when running).
 //   - Input needs: m_theoryOfTime (TheoryOfTimeBase*), m_numTrigs,
-//     m_trigs[voice], m_newTrigCanStart[voice], m_voiceCycleRatio[voice], m_mute[voice].
+//     m_trigs[voice], m_newTrigCanStart[voice], m_trioCycleRatio[voice], m_mute[voice].
 //   - It fires gates based on absolute modulated global phase.
 //   - Gate goes high on trig and low at 0.5 normalized voice-cycle progress.
 //
@@ -46,12 +46,11 @@ static MultiPhasorGateInternal::Input MakeSimpleInput(TimeRig& rig,
 {
     MultiPhasorGateInternal::Input inp;
     inp.m_theoryOfTime = rig.Get();
-    inp.m_phaseRatio = static_cast<double>(rig.Get()->GetCycleRatio(0));
     inp.m_numTrigs = 1;
 
     inp.m_trigs[0]           = trig;
     inp.m_newTrigCanStart[0] = newTrigCanStart;
-    inp.m_voiceCycleRatio[0] = voiceCycleRatio;
+    inp.m_trioCycleRatio[0] = voiceCycleRatio;
     inp.m_mute[0] = false;
 
     // Voice 1+ disabled
@@ -194,15 +193,13 @@ DOCTEST_TEST_CASE("MultiPhasorGate: no stuck gates after stop/start cycle")
 
     // Stop the sequencer (mirrors TheNonagon calling gate.Reset() when not running)
     //
-    gate.Reset();
+    gate.Reset(rig.Get()->GetUnmodulatedGlobalPhaseIncrement());
 
     // After Reset, the individual gate flags are cleared.
     //
     DOCTEST_CHECK(gate.m_gate[0] == false);
-    // NOTE: gate.Reset() does NOT clear m_anyGate (it is recalculated only in Process).
-    // This is a documentation observation — m_anyGate is stale after Reset() until
-    // the next Process() call. The real system always calls Reset() in the not-running
-    // path, so it never reads m_anyGate without a following Process() call.
+    DOCTEST_CHECK_FALSE(gate.m_anyGate);
+    DOCTEST_CHECK_FALSE(gate.m_set[0]);
 
     // Restart: after start, no spurious gates without a new trig.
     //
@@ -224,7 +221,7 @@ DOCTEST_TEST_CASE("MultiPhasorGate: no stuck gates after stop/start cycle")
 // ---------------------------------------------------------------------------
 // Test 5: NaN-clean on AHD driven by MultiPhasorGate's ahdControl
 //
-// The real system pipes gate.m_ahdControl[i] into AHD::Input::Set() each sample.
+// The sequencer passes the trio control to the envelopes each sample.
 // Verify no NaN/Inf in the AHD output stream.
 // ---------------------------------------------------------------------------
 //
@@ -243,7 +240,6 @@ DOCTEST_TEST_CASE("MultiPhasorGate: AHD driven by ahdControl is NaN-clean")
     AHD ahd;
     AHD::Input ahdInput;
     AHD::InputSetter ahdSetter;
-    ahdInput.m_theoryOfTime = rig.Get();
     ahdSetter.Set(0.0f, 0.0f, 0.0f, 1.0f, true, ahdInput);
 
     std::vector<float> buf;
@@ -261,7 +257,7 @@ DOCTEST_TEST_CASE("MultiPhasorGate: AHD driven by ahdControl is NaN-clean")
 
         // Copy ahdControl into AHD input via Set (mirroring real system usage)
         //
-        ahdInput.Set(gate.m_ahdControl[0]);
+        ahdInput.Set(gate.m_ahdControl[0], 0);
         float out = ahd.Process(ahdInput);
         buf.push_back(out);
         rig.AdvanceSample();

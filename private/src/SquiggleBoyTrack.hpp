@@ -145,6 +145,7 @@ struct SquiggleBoyTrackGeneric
             Vector m_vcoTargetFreq;
             typename Envelope::InputSetter m_ahdInputSetter;
             typename Envelope::Input m_ahdInput;
+            double m_mutingPhaseDelta = 0.0;
             typename Envelope::InputSetter m_modulationAHDInputSetter;
             typename Envelope::Input m_modulationAHDInput;
             typename MutingEnvelope::Input m_mutingASDInput;
@@ -262,9 +263,7 @@ struct SquiggleBoyTrackGeneric
             {
                 const AHD::Input& ahdInput = input.m_ahdInput.m_channels[i];
                 ASD::Input& mutingInput = input.m_mutingASDInput.m_channels[i];
-                mutingInput.m_theoryOfTime = ahdInput.m_theoryOfTime;
-                mutingInput.m_phaseRatio = ahdInput.m_phaseRatio;
-                mutingInput.m_envelopePeriodSamples = ahdInput.m_envelopePeriodSamples;
+                mutingInput.m_deltaPhase = input.m_mutingPhaseDelta;
                 mutingInput.m_attackIncrement = ahdInput.m_attackIncrement;
                 mutingInput.m_decayIncrement = ahdInput.m_decayIncrement;
             }
@@ -421,7 +420,7 @@ struct SquiggleBoyTrackGeneric
         };
 
         VoiceConfig* m_voiceConfig[Size];
-        AHD::AHDControl m_ahdControl[Size];
+        AHDControl<Size> m_ahdControl;
         ASD::ASDControl m_mutingControl[Size];
         const GangedRandomLFOInput* m_gangedRandomLFOInput;
 
@@ -456,15 +455,15 @@ struct SquiggleBoyTrackGeneric
 
         void SetGates()
         {
+            m_ampInput.m_ahdInput.Set(m_ahdControl);
+            m_ampInput.m_modulationAHDInput.Set(m_ahdControl);
+            m_sourceInput.m_physicalModelingInput.m_ahdInput.Set(m_ahdControl);
             for (size_t i = 0; i < Size; ++i)
             {
-                m_ampInput.m_ahdInput.Set(i, m_ahdControl[i]);
-                m_ampInput.m_modulationAHDInput.Set(i, m_ahdControl[i]);
                 m_ampInput.m_mutingASDInput.Set(i, m_mutingControl[i]);
-                m_sourceInput.m_physicalModelingInput.m_ahdInput.Set(i, m_ahdControl[i]);
 
-                m_squiggleLFOInput[0].m_polyXFaderInput.m_trig[i] = m_ahdControl[i].m_trig;
-                m_squiggleLFOInput[1].m_polyXFaderInput.m_trig[i] = m_ahdControl[i].m_trig;
+                m_squiggleLFOInput[0].m_polyXFaderInput.m_trig[i] = m_ahdControl.m_trig[i];
+                m_squiggleLFOInput[1].m_polyXFaderInput.m_trig[i] = m_ahdControl.m_trig[i];
             }
         }
 

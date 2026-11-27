@@ -1,13 +1,10 @@
 #pragma once
 
 #include <algorithm>
-#include <cassert>
 #include <cmath>
 #include <cstddef>
 
 #include "MultiChannelNumber.hpp"
-#include "SampleTimer.hpp"
-#include "TheoryOfTimeBase.hpp"
 
 struct ASD
 {
@@ -18,9 +15,7 @@ struct ASD
 
     struct Input
     {
-        TheoryOfTimeBase* m_theoryOfTime = nullptr;
-        double m_phaseRatio = 1.0;
-        double m_envelopePeriodSamples = SampleTimer::SecondsToSamples(1.0);
+        double m_deltaPhase = 0.0;
         float m_attackIncrement = 0.0f;
         float m_decayIncrement = 0.0f;
         bool m_gate = false;
@@ -36,19 +31,14 @@ struct ASD
 
     float Process(const Input& input)
     {
-        assert(input.m_theoryOfTime != nullptr);
-        const TheoryOfTimeBase& time = *input.m_theoryOfTime;
-        double deltaPhase = time.m_sample.m_running
-            ? time.GetModulatedGlobalPhaseIncrement()
-            : time.GetUnmodulatedGlobalPhaseIncrement();
-        double deltaSamples = std::abs(deltaPhase * input.m_phaseRatio * input.m_envelopePeriodSamples);
+        const double deltaPhase = std::abs(input.m_deltaPhase);
         if (input.m_gate)
         {
-            m_rawOutput = std::min(1.0, m_rawOutput + deltaSamples * input.m_attackIncrement);
+            m_rawOutput = std::min(1.0, m_rawOutput + deltaPhase * input.m_attackIncrement);
         }
         else
         {
-            m_rawOutput = std::max(0.0, m_rawOutput - deltaSamples * input.m_decayIncrement);
+            m_rawOutput = std::max(0.0, m_rawOutput - deltaPhase * input.m_decayIncrement);
         }
 
         m_output = static_cast<float>(m_rawOutput);

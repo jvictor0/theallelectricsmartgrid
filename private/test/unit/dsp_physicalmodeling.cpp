@@ -10,7 +10,7 @@ namespace
 struct PhysicalEnvelopeRig
 {
     static constexpr size_t x_frameSamples = 8;
-    TheoryOfTimeBase m_time;
+    double m_previousSample = 0.0;
     double m_baseSample;
     std::unique_ptr<PhysicalModelingSource> m_source;
     PhysicalModelingSource::Input m_input;
@@ -19,8 +19,6 @@ struct PhysicalEnvelopeRig
         : m_baseSample(0.0)
         , m_source(std::make_unique<PhysicalModelingSource>(42))
     {
-        m_time.m_globalPeriodSamples = 48000.0;
-        m_input.m_ahdInput.SetTheoryOfTime(&m_time);
         m_source->m_ahdInputSetter.Set(
             std::log(attackSeconds / 0.0001f) / std::log(2.5f / 0.0001f),
             0.0f,
@@ -44,14 +42,6 @@ struct PhysicalEnvelopeRig
     void SetClock(double baseSample)
     {
         m_baseSample = baseSample;
-        SetClockPosition(0);
-    }
-
-    void SetClockPosition(size_t offset)
-    {
-        double phase = 1.0 + (m_baseSample + static_cast<double>(offset)) / 48000.0;
-        m_time.m_sample.m_unmodulatedPhase = phase;
-        m_time.m_sample.m_modulatedPhase = phase;
     }
 
     // Eight samples, at clock positions base through base + 7.
@@ -60,16 +50,19 @@ struct PhysicalEnvelopeRig
     {
         for (size_t i = 0; i < x_frameSamples; ++i)
         {
-            SetClockPosition(i);
+            const double sample = m_baseSample + static_cast<double>(i);
+            EnvelopeInput().m_deltaPhase = (sample - m_previousSample) / (4.0 * 48000.0);
+            EnvelopeInput().m_releaseDelta = 1.0 / (4.0 * 48000.0);
+            m_previousSample = sample;
             m_source->ProcessWithAHD(m_input);
         }
     }
 
     void Trigger()
     {
-        AHD::AHDControl control;
-        control.m_trig = true;
-        m_input.m_ahdInput.Set(0, control);
+        AHDControl<1> control;
+        control.m_trig.Set(0, true);
+        m_input.m_ahdInput.Set(control);
     }
 };
 
@@ -100,6 +93,7 @@ DOCTEST_TEST_CASE("PhysicalModeling: explicit release integrates the basic clock
     PhysicalEnvelopeRig rig(0.01f, 0.01f);
     rig.Trigger();
     rig.EnvelopeInput().m_holdLoops = 1.0;
+    rig.ProcessFrame();
     rig.SetClock(512.0);
     rig.ProcessFrame();
     DOCTEST_REQUIRE(rig.Envelope().m_rawOutput == 1.0);
@@ -140,6 +134,8 @@ DOCTEST_TEST_CASE("PhysicalModeling: running decay uses phase sample units")
     AHD base;
     AHD::Input input = rig.EnvelopeInput();
     input.m_trig = true;
+    base.Process(input);
+    input.m_deltaPhase = 63.0 / (4.0 * 48000.0);
     base.Process(input);
     DOCTEST_CHECK(base.m_rawOutput == doctest::Approx(1.0f - (63.0f - 4.8f) / 480.0f).epsilon(0.00001));
     DOCTEST_CHECK(rig.Envelope().m_rawOutput == doctest::Approx(base.m_rawOutput).epsilon(0.00001));

@@ -145,7 +145,7 @@ DOCTEST_TEST_CASE("encoder visualizers: Sheafy UI publishes held outputs includi
                 section.m_total[axis] = 4;
             }
 
-            nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[trio * 3 + voice].m_trig = true;
+            nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[trio].m_trig.Set(voice, true);
         }
     }
 
@@ -162,7 +162,7 @@ DOCTEST_TEST_CASE("encoder visualizers: Sheafy UI publishes held outputs includi
                 DOCTEST_CHECK(ui.m_extraTimbre[voice][axis].load() == expected[voice < 3 ? 1 : voice % 3][axis]);
             }
 
-            nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[voice].m_trig = false;
+            nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[voice / 3].m_trig.Set(voice % 3, false);
             auto& pending = nonagon.m_nonagon.m_lameJuis.m_lanes[voice / 3].m_pitch[voice % 3].m_section;
             pending.Clear();
         }

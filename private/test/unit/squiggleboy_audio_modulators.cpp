@@ -105,16 +105,13 @@ void CheckSourceTaps()
     DOCTEST_CHECK(sawExcursion);
     DOCTEST_CHECK(sawDistinctTaps);
 
-    TheoryOfTimeBase time;
-    time.m_globalPeriodSamples = SampleTimer::x_sampleRate;
-    time.m_sample.m_modulatedPhase = 1.0;
-    input.m_physicalModelingInput.m_ahdInput.SetTheoryOfTime(&time);
     input.m_sourceMachine = Machine::PhysicalModeling;
     for (size_t lane = 0; lane < Size; ++lane)
     {
         input.m_physicalModelingInput.m_mainSVFMorph[lane] = 0.25f * lane;
         auto& ahd = input.m_physicalModelingInput.m_ahdInput.m_channels[lane];
         ahd.m_amplitude = 0.2f + 0.1f * lane;
+        ahd.m_deltaPhase = 1.0 / SampleTimer::SecondsToSamples(4.0);
         ahd.m_trig = true;
     }
 
@@ -132,7 +129,6 @@ void CheckSourceTaps()
             input.m_physicalModelingInput.m_ahdInput.m_channels[lane].m_trig = false;
         }
 
-        time.m_sample.m_modulatedPhase += 1.0 / SampleTimer::x_sampleRate;
     }
 
     for (Machine active : {Machine::DualWaveShapingVCO, Machine::PhysicalModeling})

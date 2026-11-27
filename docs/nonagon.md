@@ -42,7 +42,7 @@ Each call executes the following steps:
 
 4. **Outputs and Note Writer**:
    - `SetOutputs(input)` gathers the results.
-   - For each voice, if a trigger was emitted (`m_ahdControl[i].m_trig`), it:
+   - For each voice, if a trigger was emitted (its lane’s trigger flag in `AHDControl`), it:
      - Sets `m_output.m_gate[i] = true`.
      - Applies the trio octave switch to the LameJuis pitch (`Octavize`).
      - Records a note-on event (`m_noteWriter.RecordNote`).
@@ -53,9 +53,9 @@ Each call executes the following steps:
 
 ## 3. Voice timing and loop rhythms
 
-For each voice, `SetMultiPhasorGateInputs` takes the LCM of its selected clock loop's cycle ratio and every read (non-co-muted) lens loop's ratio. It starts at one when no clock is selected. Neither the clock contribution nor the read contribution is doubled. For clock ratio 3 and read ratio 4, `m_voiceCycleRatio` is 12.
+For each trio, `SetMultiPhasorGateInputs` takes the LCM of its selected clock loop's cycle ratio and every read (non-co-muted) lens loop's ratio. It starts at one when no clock is selected. Neither the clock contribution nor the read contribution is doubled. For clock ratio 3 and read ratio 4, `m_trioCycleRatio` is 12.
 
-The captured envelope period is `globalPeriodSamples / voiceCycleRatio`. Multi-Phasor Gate still ends a note gate at half of that voice cycle; this note duration is separate from the full-cycle Theory of Time rhythm step. The change does not alter clock frequency or the gate's 0.5 cutoff. AHD's source/global ratio, supplied from loop 0, is also separate from the voice ratio.
+The Multi-Phasor Gate publishes `1 / voiceCycleRatio` as the width of a voice cell in global cycles. AHD captures that width on trigger to time hold. The note gate closes after half a voice cell. Theory of Time rhythm steps span whole loop cycles.
 
 Each of the six input bits now has an editable loop rhythm, defaulting to a full cycle on and a full cycle off. Rhythm edits hold until that loop's next modulated tick and do not create synthetic sequencer changes. The left rhythm and right ancestor-reset pages are available in Wrld.Bldr's TheoryOfTimeRhythm mode; see [Controller Integrations](ui-controller-integrations.md).
 

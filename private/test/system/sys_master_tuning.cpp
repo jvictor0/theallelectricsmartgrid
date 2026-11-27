@@ -39,13 +39,13 @@ DOCTEST_TEST_CASE("SynthRig: master tuning moves held notes in every trio and pu
     for (size_t voice = 0; voice < SquiggleBoy::x_numVoices; ++voice)
     {
         system.m_nonagon.m_nonagon.m_output.m_voltPerOct[voice] = static_cast<float>(voice) / 8.0f;
-        system.m_nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[voice].m_trig = true;
+        system.m_nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[voice / 3].m_trig.Set(voice % 3, true);
     }
 
     system.SetSquiggleBoyInputs();
     for (auto& control : system.m_nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl)
     {
-        control.m_trig = false;
+        control.m_trig = {};
     }
 
     struct Setting
@@ -67,7 +67,7 @@ DOCTEST_TEST_CASE("SynthRig: master tuning moves held notes in every trio and pu
         {
             double expected = setting.m_hz * std::exp2(static_cast<double>(voice) / 8.0);
             const auto& track = synth.m_trackState[voice / 3];
-            DOCTEST_CHECK_FALSE(track.m_ahdControl[voice % 3].m_trig);
+            DOCTEST_CHECK_FALSE(track.m_ahdControl.m_trig[voice % 3]);
             DOCTEST_CHECK(SampleTimer::CycPerSampToHz(track.m_ampInput.m_vcoTargetFreq[voice % 3])
                 == doctest::Approx(expected).epsilon(0.0001));
             DOCTEST_CHECK(SampleTimer::CycPerSampToHz(track.m_subInput.m_baseFreq[voice % 3])
@@ -121,17 +121,17 @@ DOCTEST_TEST_CASE("SynthRig: master tuning precedes DV selection and the visuali
 
         system.m_nonagon.m_state.m_trioOctaveSwitchesInput.m_octave[2] = 1;
         nonagon.m_output.m_voltPerOct[x_voice] = 1.0f;
-        auto& control = nonagon.m_multiPhasorGate.m_ahdControl[x_voice];
-        control.m_trig = true;
+        auto& control = nonagon.m_multiPhasorGate.m_ahdControl[x_voice / 3];
+        control.m_trig.Set(x_voice % 3, true);
         system.SetSquiggleBoyInputs();
-        DOCTEST_REQUIRE(control.m_trig);
+        DOCTEST_REQUIRE(control.m_trig[x_voice % 3]);
         DOCTEST_CHECK(SampleTimer::CycPerSampToHz(voiceInput.m_pitchCenter)
             == doctest::Approx(setting.m_tuneHz).epsilon(0.0001));
         double expected = 2.0 * setting.m_externalHz;
         DOCTEST_CHECK(SampleTimer::CycPerSampToHz(input.m_baseFreq[x_voice])
             == doctest::Approx(expected).epsilon(0.0001));
 
-        control.m_trig = false;
+        control.m_trig.Set(x_voice % 3, false);
         for (int sample = 0; sample < 4096; ++sample)
         {
             synth.SetEncoderParameters(input);
@@ -150,9 +150,9 @@ DOCTEST_TEST_CASE("SynthRig: master tuning precedes DV selection and the visuali
         system.SetSquiggleBoyInputs();
         DOCTEST_CHECK(SampleTimer::CycPerSampToHz(input.m_baseFreq[x_voice])
             == doctest::Approx(expected).epsilon(0.0001));
-        control.m_trig = true;
+        control.m_trig.Set(x_voice % 3, true);
         system.SetSquiggleBoyInputs();
-        DOCTEST_REQUIRE(control.m_trig);
+        DOCTEST_REQUIRE(control.m_trig[x_voice % 3]);
         double nextExpected = 2.0 * (setting.m_knob == 0.0f ? 370.0 : 190.0);
         DOCTEST_CHECK(SampleTimer::CycPerSampToHz(input.m_baseFreq[x_voice])
             == doctest::Approx(nextExpected).epsilon(0.0001));

@@ -1,7 +1,7 @@
 # ASD Envelopes Specification
 
 ## Purpose
-ASD (Attack-Sustain-Decay) envelopes provide persistent gate-driven ramps for voice muting. They integrate Theory of Time increments into reference sample units and preserve their current value across gate changes and transport transitions.
+ASD (Attack-Sustain-Decay) envelopes provide persistent gate-driven ramps for voice muting. They integrate phase deltas and preserve their current value across gate changes and transport transitions.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ The system SHALL provide an ASD envelope whose control contains a persistent gat
 - **AND** zero delta leaves value unchanged and a large delta clamps exactly to the selected endpoint
 
 ### Requirement: ASD Theory of Time Units
-ASD SHALL use signed modulated global phase increments while ToT is running and the basic unmodulated global increment while ToT is stopped. It SHALL convert to reference samples using its input ratio and envelope period, taking the absolute value for integration. It SHALL NOT count transport phase resets as elapsed travel or continue phase modulation while stopped.
+The ASD input SHALL receive the signed modulated global phase delta while Theory of Time is running and the positive unmodulated release delta while stopped. ASD SHALL integrate the magnitude of that delta. Transport resets SHALL contribute no extra phase travel.
 
 #### Scenario: Stopped decay follows tempo
 - **WHEN** ToT stops while ASD value is nonzero and the gate is low

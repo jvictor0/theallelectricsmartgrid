@@ -23,6 +23,11 @@ struct MultiChannelBool
         return m_values[lane];
     }
 
+    void Set(size_t lane, bool value)
+    {
+        m_values[lane] = value;
+    }
+
     uint64_t ToBits() const
     {
         static_assert(Size <= 64);

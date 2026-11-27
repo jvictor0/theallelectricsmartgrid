@@ -29,7 +29,7 @@ void Step(TheoryOfTimeBase& time, const TheoryOfTimeBase::Input& clock)
 
 }
 
-DOCTEST_TEST_CASE("AbsoluteTime: Nonagon wires source ratio separately from voice gate ratio")
+DOCTEST_TEST_CASE("AbsoluteTime: Nonagon publishes global deltas and the selected voice cell width")
 {
     GlobalEnv::ResetPerTest();
     auto nonagon = std::make_unique<TheNonagonInternal>();
@@ -54,28 +54,31 @@ DOCTEST_TEST_CASE("AbsoluteTime: Nonagon wires source ratio separately from voic
     nonagon->m_indexArp.m_arp[0].m_triggered = true;
     nonagon->SetMultiPhasorGateInputs(input);
     DOCTEST_REQUIRE(input.m_multiPhasorGateInput.m_trigs[0]);
-    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_phaseRatio == 7.0);
-    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_voiceCycleRatio[0] == 3);
+    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_trioCycleRatio[0] == 3);
     nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
     auto& control = nonagon->m_multiPhasorGate.m_ahdControl[0];
-    DOCTEST_REQUIRE(control.m_trig);
-    DOCTEST_CHECK(control.m_envelopePeriodSamples == SampleTimer::SecondsToSamples(4.0) / 3.0);
+    DOCTEST_REQUIRE(control.m_trig[0]);
+    DOCTEST_CHECK(control.m_holdFactor == 1.0 / 3.0);
 
     AHD envelope;
     AHD::Input envelopeInput;
-    envelopeInput.m_theoryOfTime = &nonagon->m_theoryOfTime;
-    envelopeInput.m_attackIncrement = 1.0f / SampleTimer::SecondsToSamples(4.0);
-    envelopeInput.Set(control);
+    envelopeInput.m_attackIncrement = 1.0f;
+    envelopeInput.Set(control, 0);
     envelope.Process(envelopeInput);
     envelopeInput.m_trig = false;
     clock.m_unmodulatedPhase = 1.375;
     Step(nonagon->m_theoryOfTime, clock);
-    DOCTEST_CHECK(envelope.Process(envelopeInput) == doctest::Approx(7.0 / 24.0));
+    input.m_multiPhasorGateInput.m_trigs[0] = false;
+    nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
+    DOCTEST_CHECK(control.m_deltaPhase == 0.125);
+    DOCTEST_CHECK(control.m_releaseDelta == 1.0 / 18000.0);
+    envelopeInput.Set(control, 0);
+    DOCTEST_CHECK(envelope.Process(envelopeInput) == doctest::Approx(0.125));
 }
 
-DOCTEST_TEST_CASE("AbsoluteTime: physical-model hold scales with captured period")
+DOCTEST_TEST_CASE("AbsoluteTime: physical-model hold uses the captured cell width")
 {
-    for (double period : {3000.0, 48000.0})
+    for (double cellWidth : {0.125, 0.5})
     {
         TheoryOfTimeBase time;
         auto clock = FlatClock(1.0);
@@ -84,26 +87,22 @@ DOCTEST_TEST_CASE("AbsoluteTime: physical-model hold scales with captured period
         PhysicalModelingSource::Input sourceInput;
         setter.Set(0.0f, 1.0f, 0.5f, 1.0f, false, sourceInput.m_ahdInput);
         auto& input = sourceInput.m_ahdInput.m_channels[0];
-        input.m_theoryOfTime = &time;
 
         DOCTEST_REQUIRE(input.m_holdLoops == doctest::Approx(16.0));
-        AHD::AHDControl control;
-        control.m_trig = true;
-        control.m_phaseRatio = 1.0;
-        control.m_envelopePeriodSamples = period;
+        AHDControl<1> control;
+        control.m_trig.Set(0, true);
+        control.m_holdFactor = cellWidth;
         input.Set(control);
         AHD envelope;
         envelope.Process(input);
         input.m_trig = false;
-        double attackSamples = 1.0 / input.m_attackIncrement;
-        double holdSamples = 16.0 * period;
-        double decaySamples = 1.0 / input.m_decayIncrement;
-        clock.m_unmodulatedPhase = 1.0 + (attackSamples + holdSamples - 1.0) / period;
-        Step(time, clock);
+        const double attackPhase = 1.0 / input.m_attackIncrement;
+        const double holdPhase = input.m_holdLoops * cellWidth;
+        const double decayPhase = 1.0 / input.m_decayIncrement;
+        input.m_deltaPhase = attackPhase + holdPhase - 0.0001;
         envelope.Process(input);
         DOCTEST_CHECK(envelope.m_rawOutput == doctest::Approx(1.0));
-        clock.m_unmodulatedPhase = 1.0 + (attackSamples + holdSamples + 0.5 * decaySamples) / period;
-        Step(time, clock);
+        input.m_deltaPhase = 0.0001 + 0.5 * decayPhase;
         envelope.Process(input);
         DOCTEST_CHECK(envelope.m_rawOutput == doctest::Approx(0.5).epsilon(0.01));
     }
@@ -257,10 +256,10 @@ DOCTEST_TEST_CASE("WholeTick: voice timing uses undoubled clock and read LCM and
     input.m_trigLogic.m_trigOnSubTrigger[0] = true;
     nonagon->m_indexArp.m_arp[0].m_triggered = true;
     nonagon->SetMultiPhasorGateInputs(input);
-    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_voiceCycleRatio[0] == 21);
+    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_trioCycleRatio[0] == 21);
     nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
     DOCTEST_REQUIRE(nonagon->m_multiPhasorGate.m_gate[0]);
-    DOCTEST_CHECK(nonagon->m_multiPhasorGate.m_ahdControl[0].m_envelopePeriodSamples == SampleTimer::SecondsToSamples(4.0) / 21.0);
+    DOCTEST_CHECK(nonagon->m_multiPhasorGate.m_ahdControl[0].m_holdFactor == 1.0 / 21.0);
 
     nonagon->m_indexArp.m_arp[0].m_triggered = false;
     nonagon->m_lameJuis.m_lanes[0].m_coMuteState.m_coMutes[0] = true;
@@ -271,7 +270,7 @@ DOCTEST_TEST_CASE("WholeTick: voice timing uses undoubled clock and read LCM and
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
     DOCTEST_CHECK(nonagon->m_multiPhasorGate.m_gate[0]);
-    DOCTEST_CHECK(nonagon->m_multiPhasorGate.m_ahdControl[0].m_envelopePeriodSamples == SampleTimer::SecondsToSamples(4.0) / 21.0);
+    DOCTEST_CHECK(nonagon->m_multiPhasorGate.m_ahdControl[0].m_holdFactor == 1.0 / 21.0);
     clock.m_unmodulatedPhase = 0.1 + 0.51 / 21.0;
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
@@ -345,15 +344,15 @@ DOCTEST_TEST_CASE("WholeTick: voice crossings reach AHD without triggers and upd
     nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
     for (size_t voice = 0; voice < TheNonagonInternal::x_numVoices; ++voice)
     {
-        const auto& control = nonagon->m_multiPhasorGate.m_ahdControl[voice];
-        DOCTEST_CHECK_FALSE(control.m_trig);
+        const auto& control = nonagon->m_multiPhasorGate.m_ahdControl[voice / TheNonagonInternal::x_voicesPerTrio];
+        DOCTEST_CHECK_FALSE(control.m_trig.ToBits());
         DOCTEST_CHECK(control.m_voiceCellCrossed == (voice < TheNonagonInternal::x_voicesPerTrio));
     }
 
     auto& control = nonagon->m_multiPhasorGate.m_ahdControl[0];
     AHD envelope;
     AHD::Input envelopeInput;
-    envelopeInput.Set(control);
+    envelopeInput.Set(control, 0);
     envelope.Process(envelopeInput);
     DOCTEST_CHECK(envelope.m_voiceCellCrossed);
     DOCTEST_CHECK_FALSE(envelopeInput.m_voiceCellCrossed);
@@ -367,7 +366,7 @@ DOCTEST_TEST_CASE("WholeTick: voice crossings reach AHD without triggers and upd
     DOCTEST_REQUIRE_FALSE(nonagon->m_theoryOfTime.AnyChange());
     nonagon->SetMultiPhasorGateInputs(input);
     nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
-    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_voiceCycleRatio[0] == 3);
+    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_trioCycleRatio[0] == 3);
     DOCTEST_CHECK_FALSE(control.m_voiceCellCrossed);
 
     clock.m_unmodulatedPhase = 0.43;
@@ -375,10 +374,10 @@ DOCTEST_TEST_CASE("WholeTick: voice crossings reach AHD without triggers and upd
     DOCTEST_REQUIRE(nonagon->m_theoryOfTime.AnyChange());
     nonagon->SetMultiPhasorGateInputs(input);
     nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
-    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_voiceCycleRatio[0] == 7);
+    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_trioCycleRatio[0] == 7);
     DOCTEST_CHECK(control.m_voiceCellCrossed);
-    DOCTEST_CHECK_FALSE(control.m_trig);
-    nonagon->m_multiPhasorGate.Reset();
+    DOCTEST_CHECK_FALSE(control.m_trig.ToBits());
+    nonagon->m_multiPhasorGate.Reset(0.01);
     DOCTEST_CHECK_FALSE(control.m_voiceCellCrossed);
 }
 

@@ -10,29 +10,34 @@
 struct MultiPhasorGateInternal
 {
     static constexpr size_t x_maxPoly = 16;
+    static constexpr size_t x_channelsPerControl = 3;
+    static constexpr size_t x_numControls = (x_maxPoly + x_channelsPerControl - 1) / x_channelsPerControl;
 
     struct Input
     {
         bool m_trigs[x_maxPoly];
         TheoryOfTimeBase* m_theoryOfTime;
-        double m_phaseRatio;
         size_t m_numTrigs;
-        int64_t m_voiceCycleRatio[x_maxPoly];
-        bool m_voiceCellCrossed[x_maxPoly];
+        int64_t m_trioCycleRatio[x_numControls];
+        bool m_trioCellCrossed[x_numControls];
         bool m_newTrigCanStart[x_maxPoly];
         bool m_mute[x_maxPoly];
 
         Input()
             : m_theoryOfTime(nullptr)
-            , m_phaseRatio(1.0)
             , m_numTrigs(0)
+            , m_trioCycleRatio{}
+            , m_trioCellCrossed{}
         {
+            for (auto& ratio : m_trioCycleRatio)
+            {
+                ratio = 1;
+            }
+
             for (size_t i = 0; i < x_maxPoly; ++i)
             {
                 m_newTrigCanStart[i] = false;
                 m_trigs[i] = false;
-                m_voiceCycleRatio[i] = 1;
-                m_voiceCellCrossed[i] = false;
                 m_mute[i] = false;
             }
         }
@@ -48,14 +53,21 @@ struct MultiPhasorGateInternal
         }
     }
 
-    void Reset()
+    void Reset(double releaseDelta)
     {
+        m_anyGate = false;
+        for (auto& control : m_ahdControl)
+        {
+            control = {};
+            control.m_releaseDelta = releaseDelta;
+        }
+
         for (size_t i = 0; i < x_maxPoly; ++i)
         {
             m_gate[i] = false;
             m_preGate[i] = false;
-            m_ahdControl[i].Reset();
-            m_ahdControl[i].m_release = true;
+            m_set[i] = false;
+            m_ahdControl[i / x_channelsPerControl].m_release.Set(i % x_channelsPerControl, true);
         }
     }
     
@@ -76,49 +88,57 @@ struct MultiPhasorGateInternal
                 * static_cast<double>(m_voiceCycleRatio);
         }
 
-        double EnvelopePeriodSamples()
-        {
-            // Calibrate AHD to a fixed four-second global cycle.
-            //
-            return SampleTimer::SecondsToSamples(4.0) / static_cast<double>(m_voiceCycleRatio);
-        }
     };
 
-    bool m_anyGate;
+    bool m_anyGate = false;
     bool m_gate[x_maxPoly];
     bool m_preGate[x_maxPoly];
     bool m_set[x_maxPoly];
     PhasorBounds m_bounds[x_maxPoly];
-    AHD::AHDControl m_ahdControl[x_maxPoly];
+    AHDControl<x_channelsPerControl> m_ahdControl[x_numControls];
 
     void Process(Input& input)
     {
         double globalPhase = input.m_theoryOfTime->GetPhase(
             TheoryOfTimeBase::x_globalLoop,
             PhaseDomain::Modulated);
+        const double deltaPhase = input.m_theoryOfTime->GetModulatedGlobalPhaseIncrement();
+        const double releaseDelta = input.m_theoryOfTime->GetUnmodulatedGlobalPhaseIncrement();
+        const size_t numGroups = (input.m_numTrigs + x_channelsPerControl - 1) / x_channelsPerControl;
+        for (size_t group = 0; group < numGroups; ++group)
+        {
+            auto& control = m_ahdControl[group];
+            control.m_deltaPhase = deltaPhase;
+            control.m_releaseDelta = releaseDelta;
+            control.m_voiceCellCrossed = input.m_trioCellCrossed[group];
+        }
 
         m_anyGate = false;
         for (size_t i = 0; i < input.m_numTrigs; ++i)
         {
-            m_ahdControl[i].m_phaseRatio = input.m_phaseRatio;
-            m_ahdControl[i].m_voiceCellCrossed = input.m_voiceCellCrossed[i];
-            m_ahdControl[i].m_trig = input.m_trigs[i] && input.m_newTrigCanStart[i] && !input.m_mute[i];
-            if (m_ahdControl[i].m_trig)
+            const size_t group = i / x_channelsPerControl;
+            const size_t channel = i % x_channelsPerControl;
+            auto& control = m_ahdControl[group];
+            const bool arm = input.m_trigs[i] && input.m_newTrigCanStart[i];
+            const bool trigger = arm && !input.m_mute[i];
+            control.m_trig.Set(channel, trigger);
+            if (trigger)
             {
-                m_ahdControl[i].m_release = false;
+                control.m_release.Set(channel, false);
             }
 
-            if (input.m_trigs[i] && input.m_newTrigCanStart[i])
+            if (arm)
             {
-                if (!input.m_mute[i])
+                if (trigger)
                 {
                     m_gate[i] = true;
                 }
 
                 m_preGate[i] = true;
                 m_set[i] = true;
-                m_bounds[i].Set(globalPhase, input.m_voiceCycleRatio[i]);
-                m_ahdControl[i].m_envelopePeriodSamples = m_bounds[i].EnvelopePeriodSamples();
+                const int64_t ratio = input.m_trioCycleRatio[group];
+                m_bounds[i].Set(globalPhase, ratio);
+                control.m_holdFactor = 1.0 / static_cast<double>(ratio);
             }
 
             if (m_set[i])
@@ -131,7 +151,7 @@ struct MultiPhasorGateInternal
                     m_preGate[i] = false;
                     if (!input.m_newTrigCanStart[i] || input.m_mute[i])
                     {
-                        m_ahdControl[i].m_release = true;
+                        control.m_release.Set(channel, true);
                         m_set[i] = false;
                     }
                 }

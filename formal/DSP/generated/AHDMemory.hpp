@@ -12,10 +12,10 @@ struct AHDMemory
 {
     size_t m_stage;
     Number m_position;
-    Number m_previousSamples;
     Number m_startOutput;
     Number m_rawOutput;
-    Number m_endSamples;
+    Number m_holdFactor;
+    Number m_idlePhase;
     bool m_armed;
-    bool m_forwardOnly;
+    bool m_retireBeforeStart;
 };

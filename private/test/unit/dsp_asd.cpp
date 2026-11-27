@@ -1,5 +1,6 @@
 #include "doctest.h"
 #include "ASD.hpp"
+#include "TheoryOfTimeBase.hpp"
 
 namespace
 {
@@ -18,16 +19,17 @@ struct ASDRig
         m_clock.m_running = true;
         m_clock.m_unmodulatedPhase = 100.0;
         m_time.Process(m_clock);
-        m_input.m_theoryOfTime = &m_time;
-        m_input.m_envelopePeriodSamples = 64.0;
-        m_input.m_attackIncrement = 0.125f;
-        m_input.m_decayIncrement = 0.0625f;
+        m_input.m_deltaPhase = 1.0 / 64.0;
+        m_input.m_attackIncrement = 64.0f * 0.125f;
+        m_input.m_decayIncrement = 64.0f * 0.0625f;
     }
 
     float Step(double deltaPhase)
     {
         m_clock.m_unmodulatedPhase += deltaPhase;
         m_time.Process(m_clock);
+        m_input.m_deltaPhase = m_time.m_sample.m_running
+            ? m_time.GetModulatedGlobalPhaseIncrement() : m_time.GetUnmodulatedGlobalPhaseIncrement();
         return m_envelope.Process(m_input);
     }
 
@@ -47,13 +49,13 @@ DOCTEST_TEST_CASE("ASD: gate alone selects ramp direction through reverse and st
     DOCTEST_CHECK(rig.Step(2.0 / 64.0) == 0.25f);
     DOCTEST_CHECK(rig.Step(-2.0 / 64.0) == 0.5f);
     DOCTEST_CHECK(rig.m_input.m_gate);
-    rig.m_input.m_attackIncrement = 0.25f;
+    rig.m_input.m_attackIncrement = 64.0f * 0.25f;
     DOCTEST_CHECK(rig.Step(0.0) == 0.5f);
     DOCTEST_CHECK(rig.Step(-1.0 / 64.0) == 0.75f);
     rig.SetGate(false);
     DOCTEST_CHECK(rig.Step(-2.0 / 64.0) == 0.625f);
     DOCTEST_CHECK_FALSE(rig.m_input.m_gate);
-    rig.m_input.m_decayIncrement = 0.125f;
+    rig.m_input.m_decayIncrement = 64.0f * 0.125f;
     DOCTEST_CHECK(rig.Step(2.0 / 64.0) == 0.375f);
     rig.SetGate(true);
     DOCTEST_CHECK(rig.Step(1.0) == 1.0f);
@@ -76,7 +78,7 @@ DOCTEST_TEST_CASE("ASD: stopped tails follow basic tempo without counting phase 
     DOCTEST_CHECK(rig.m_time.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Modulated) == 0.0);
     rig.m_time.m_globalPeriodSamples = 32.0;
     DOCTEST_CHECK(rig.Step(0.0) == 0.3125f);
-    rig.m_input.m_decayIncrement = 0.125f;
+    rig.m_input.m_decayIncrement = 64.0f * 0.125f;
     DOCTEST_CHECK(rig.Step(0.0) == 0.0625f);
     DOCTEST_CHECK(rig.Step(0.0) == 0.0f);
 
@@ -97,9 +99,9 @@ DOCTEST_TEST_CASE("ASD: lanes have independent gates rates and phase scaling")
     for (size_t i = 0; i < 3; ++i)
     {
         input.m_channels[i] = rig.m_input;
-        input.m_channels[i].m_phaseRatio = x_ratios[i];
-        input.m_channels[i].m_attackIncrement = x_attack[i];
-        input.m_channels[i].m_decayIncrement = x_decay[i];
+        input.m_channels[i].m_deltaPhase = -x_ratios[i] / 64.0;
+        input.m_channels[i].m_attackIncrement = 64.0f * x_attack[i];
+        input.m_channels[i].m_decayIncrement = 64.0f * x_decay[i];
         ASD::ASDControl control;
         control.m_gate = i != 1;
         input.Set(i, control);
@@ -124,8 +126,8 @@ DOCTEST_TEST_CASE("ASD: small increments retain progress near a large output")
     rig.m_clock.m_running = false;
     rig.m_time.Process(rig.m_clock);
     rig.m_envelope.m_rawOutput = 0.75;
-    rig.m_input.m_attackIncrement = 1e-9f;
-    rig.m_input.m_decayIncrement = 1e-9f;
+    rig.m_input.m_attackIncrement = 64.0f * 1e-9f;
+    rig.m_input.m_decayIncrement = 64.0f * 1e-9f;
     rig.SetGate(true);
     for (size_t i = 0; i < 1000; ++i)
     {

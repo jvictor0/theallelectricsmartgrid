@@ -104,7 +104,7 @@ Each voice's amp section SHALL host two phase-driven AHD envelopes sharing the s
 - **AND** different attack/hold/decay settings on each envelope produce independently shaped outputs from the shared timing
 
 ### Requirement: Amp Muting Envelope
-Each voice's amp section SHALL contain an ASD muting envelope in addition to its amp and modulation AHDs. Its gate SHALL be exactly ToT's current running flag AND NOT that voice's mute flag, with no early-mute, unison, note-gate, or trigger condition. The ASD SHALL copy the amp AHD input's attack and decay increments, clock pointer, phase ratio, and envelope period without duplicating parameter mapping. Before amp AHD processing, effective depth SHALL be `1 - (1 - ampDepth) * mutingEnvelope`. The configured depth SHALL remain available unchanged for subsequent processing. Modulation AHD depth SHALL be unaffected.
+Each voice's amp section SHALL contain an ASD muting envelope in addition to its amp and modulation AHDs. Its gate SHALL be exactly ToT's current running flag AND NOT that voice's mute flag, with no early-mute, unison, note-gate, or trigger condition. The ASD SHALL share the amp AHD input's attack and decay increments and receive a phase delta from the engine. Before amp AHD processing, effective depth SHALL be `1 - (1 - ampDepth) * mutingEnvelope`. The configured depth SHALL remain available unchanged for subsequent processing. Modulation AHD depth SHALL be unaffected.
 
 #### Scenario: Open muting envelope preserves the chosen depth
 - **WHEN** the muting ASD value is one

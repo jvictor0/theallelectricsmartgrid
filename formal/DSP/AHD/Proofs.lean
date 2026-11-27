@@ -1,24 +1,17 @@
 import DSP.AHD
 import Mathlib.Data.Real.Basic
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 namespace DSP.AHD
 
-theorem completionRetainsOvershoot (s : Memory ℝ) (samples remaining : ℝ) :
-    endDistance (finishDecay s samples remaining) samples = remaining := by
-  simp [endDistance, finishDecay]
+theorem completionRetainsOvershoot (s : Memory ℝ) (remaining delta : ℝ) :
+    advanceIdle (finishDecay s remaining) delta = remaining + delta := rfl
 
-theorem reverseEndpoint (s : Memory ℝ) (i : Input ℝ)
-    (hr : 0 < i.phaseRatio) (hp : 0 < i.period) :
-    let duration := completion i i.forwardStartOutput
-    let atEnd := { i with phaseDistance := duration / (i.phaseRatio * i.period) }
-    endDistance (prepareReverse s atEnd) (elapsed atEnd true) = 0 := by
-  let duration := completion i i.forwardStartOutput
-  change duration / (i.phaseRatio * i.period) * i.phaseRatio * i.period - duration = 0
-  field_simp [ne_of_gt hr, ne_of_gt hp]
-  ring
+theorem reverseEndpoint (s : Memory ℝ) (i : Input ℝ) (delta : ℝ) :
+    advanceIdle (prepareReverse s i) delta =
+      (i.phaseSinceForwardStart + delta) - reverseEnvelopePhase i := by
+  change i.phaseSinceForwardStart - reverseEnvelopePhase i + delta = _
+  linarith
 
 theorem reverseDecayValue (s : Memory ℝ) (travel : Travel ℝ) (delta : ℝ)
     (hd : delta < 0) (hi : 0 < travel.decayIncrement)

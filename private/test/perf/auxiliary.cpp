@@ -9,7 +9,6 @@ constexpr size_t x_rate = SampleTimer::x_sampleRate;
 template <int Mode>
 struct Envelopes
 {
-    TheoryOfTimeBase m_clock;
     AHDGeneric<3> m_core;
     AHDGeneric<3>::Input m_input;
 
@@ -23,28 +22,25 @@ struct Envelopes
         for (size_t lane = 0; lane < 3; ++lane)
         {
             auto& input = Input(lane);
-            input.m_theoryOfTime = &m_clock;
-            input.m_attackIncrement = 1.0f / (x_rate * (0.03f + 0.01f * lane));
-            input.m_decayIncrement = 1.0f / (x_rate * (0.15f + 0.02f * lane));
+            input.m_releaseDelta = 1.0 / x_rate;
+            input.m_attackIncrement = 1.0f / (0.03f + 0.01f * lane);
+            input.m_decayIncrement = 1.0f / (0.15f + 0.02f * lane);
             input.m_holdLoops = 0.1;
-            input.m_envelopePeriodSamples = x_rate;
             input.m_amplitude = 0.7f + lane * 0.1f;
         }
     }
 
     std::array<float, 4> Process(size_t n)
     {
-        double phase = static_cast<double>(n) / x_rate;
-        m_clock.m_sample.m_modulatedPhase = phase;
         for (size_t lane = 0; lane < 3; ++lane)
         {
             auto& input = Input(lane);
+            input.m_deltaPhase = 1.0 / x_rate;
             if constexpr (Mode != 0)
             {
                 if (n % (x_rate / 2) == 0)
                 {
                     input.m_trig = true;
-                    input.m_startGlobalPhase = phase;
                 }
             }
 

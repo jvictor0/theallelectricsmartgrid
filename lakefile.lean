@@ -45,6 +45,10 @@ lean_lib PhaseTime where
   globs := #[.submodules `PhaseTime]
   leanOptions := #[⟨`autoImplicit, false⟩, ⟨`warningAsError, true⟩]
 
+lean_lib Nonagon where
+  globs := #[.submodules `Nonagon]
+  leanOptions := #[⟨`autoImplicit, false⟩, ⟨`warningAsError, true⟩]
+
 lean_lib SurveyExamples where
   globs := #[.one `SurveyExamples.NaiveLadderProcessor]
 

@@ -46,13 +46,13 @@ Terms and concepts used in the Smart Grid One project. Updated as we document th
 
 ## Multi-Phasor Gate and trigger
 
-- **Multi-Phasor Gate** — Per-voice gate and trigger logic driven by the global phase. Decides when to emit a **trigger** (start a note) and when to turn the gate off after half a voice period. Uses **NonagonTrigLogic** to build **m_trigs** and **m_newTrigCanStart** from LameJuis and the index arp; then combines those with phasor-based timing and mute to set **m_ahdControl[i].m_trig** and **m_gate[i]**. **m_gate** is not used for envelopes (those use **AHDControl**); it is used for note-off (clear output gate, record note end) and UI display. (`MultiPhasorGateInternal` in `private/src/MultiPhasorGate.hpp`)
+- **Multi-Phasor Gate** — Per-voice gate and trigger logic driven by the global phase. Decides when to emit a **trigger** (start a note) and when to turn the gate off after half a voice period. Uses **NonagonTrigLogic** to build **m_trigs** and **m_newTrigCanStart** from LameJuis and the index arp; then combines those with phasor-based timing and mute to set the trigger flag for that voice and **m_gate[i]**. **m_gate** is not used for envelopes (those use **AHDControl**); it is used for note-off (clear output gate, record note end) and UI display. (`MultiPhasorGateInternal` in `private/src/MultiPhasorGate.hpp`)
 
 - **NonagonTrigLogic** — Builds the Multi-Phasor Gate input for the 9 voices: **m_trigs[i]** (trigger on pitch-changed and/or sub-trigger, per trio), **m_newTrigCanStart[i]** (running and not early-muted), **m_mute[i]**, and **interrupt** (lower-index voice can cancel a trigger). Uses **m_trigOnPitchChanged**, **m_trigOnSubTrigger**, **m_interrupt**, **m_unisonMaster**. See [Multi-Phasor Gate](multi-phasor-gate.md).
 
-- **AHD** — Attack–Hold–Decay envelope. `AHDControl` carries trigger, release, source/global phase ratio, and envelope period. On trigger AHD captures the latter two and a global phase origin, then follows only global phase. See [AHD envelopes](ahd-envelopes.md).
+- **AHD** — Attack–Hold–Decay envelope. `AHDControl` carries per-voice events and shared phase deltas. AHD integrates signed phase and captures the hold width at trigger time. See [AHD envelopes](ahd-envelopes.md).
 
-- **PhasorBounds** — Captures a gate start in absolute modulated global phase, its voice cycle ratio, and global period. Absolute distance from that origin, multiplied by the captured ratio, closes the gate at half a voice period.
+- **PhasorBounds** — Captures a gate start in absolute modulated global phase and its voice cycle ratio. Absolute distance from that origin, multiplied by the captured ratio, closes the gate at half a voice period.
 
 ---
 

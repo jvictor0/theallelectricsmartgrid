@@ -6,10 +6,22 @@
 
 #include "AHDMemory.hpp"
 #include "AHDProcess.hpp"
+#include "MultiChannelBool.hpp"
 #include "Slew.hpp"
 #include "PhaseUtils.hpp"
-#include "SampleTimer.hpp"
-#include "TheoryOfTimeBase.hpp"
+
+template <size_t Size>
+struct AHDControl
+{
+    MultiChannelBool<Size> m_trig;
+    MultiChannelBool<Size> m_reverseTrig;
+    MultiChannelBool<Size> m_release;
+    double m_deltaPhase = 0.0;
+    double m_releaseDelta = 0.0;
+    double m_holdFactor = 1.0;
+    double m_phaseSinceForwardStart = 0.0;
+    bool m_voiceCellCrossed = false;
+};
 
 struct AHD : AHDMemory<double>
 {
@@ -20,42 +32,12 @@ struct AHD : AHDMemory<double>
         Release,
     };
 
-    struct AHDControl
-    {
-        double m_phaseRatio;
-        double m_envelopePeriodSamples;
-        bool m_release;
-        bool m_trig;
-        bool m_reverseTrig;
-        bool m_voiceCellCrossed;
-        double m_forwardTriggerPhase;
-
-        AHDControl()
-            : m_phaseRatio(1.0)
-            , m_envelopePeriodSamples(SampleTimer::SecondsToSamples(1.0))
-            , m_release(false)
-            , m_trig(false)
-            , m_reverseTrig(false)
-            , m_voiceCellCrossed(false)
-            , m_forwardTriggerPhase(0.0)
-        {
-        }
-
-        void Reset()
-        {
-            m_release = false;
-            m_trig = false;
-            m_reverseTrig = false;
-            m_voiceCellCrossed = false;
-        }
-    };
-
     struct Input
     {
-        double m_startGlobalPhase;
-        double m_phaseRatio;
-        double m_envelopePeriodSamples;
-        TheoryOfTimeBase* m_theoryOfTime;
+        double m_deltaPhase = 0.0;
+        double m_releaseDelta = 0.0;
+        double m_holdFactor = 1.0;
+        double m_phaseSinceForwardStart = 0.0;
 
         float m_attackIncrement;
         double m_holdLoops;
@@ -72,14 +54,9 @@ struct AHD : AHDMemory<double>
         bool m_reverseTrig;
         bool m_release;
         bool m_voiceCellCrossed;
-        float m_forwardStartOutput;
 
         Input()
-            : m_startGlobalPhase(0.0)
-            , m_phaseRatio(1.0)
-            , m_envelopePeriodSamples(SampleTimer::SecondsToSamples(1.0))
-            , m_theoryOfTime(nullptr)
-            , m_attackIncrement(0.0f)
+            : m_attackIncrement(0.0f)
             , m_holdLoops(0.0)
             , m_decayIncrement(0.0f)
             , m_releaseFactor(1.0f)
@@ -89,38 +66,24 @@ struct AHD : AHDMemory<double>
             , m_reverseTrig(false)
             , m_release(false)
             , m_voiceCellCrossed(false)
-            , m_forwardStartOutput(0.0f)
         {
         }
 
-        void Set(const AHDControl& control)
+        void Set(const AHDControl<1>& control)
         {
-            Set(control, 0.0f);
+            Set(control, 0);
         }
 
-        void Set(const AHDControl& control, float forwardStartOutput)
+        template <size_t Size>
+        void Set(const AHDControl<Size>& control, size_t channel)
         {
-            if (control.m_trig)
-            {
-                m_startGlobalPhase = m_theoryOfTime->GetPhase(
-                    TheoryOfTimeBase::x_globalLoop,
-                    PhaseDomain::Modulated);
-            }
-            else if (control.m_reverseTrig)
-            {
-                m_startGlobalPhase = control.m_forwardTriggerPhase;
-                m_forwardStartOutput = forwardStartOutput;
-            }
-
-            if (control.m_trig || control.m_reverseTrig)
-            {
-                m_phaseRatio = control.m_phaseRatio;
-                m_envelopePeriodSamples = control.m_envelopePeriodSamples;
-            }
-
-            m_release = control.m_release;
-            m_trig = control.m_trig;
-            m_reverseTrig = control.m_reverseTrig;
+            m_deltaPhase = control.m_deltaPhase;
+            m_releaseDelta = control.m_releaseDelta;
+            m_holdFactor = control.m_holdFactor;
+            m_phaseSinceForwardStart = control.m_phaseSinceForwardStart;
+            m_release = control.m_release[channel];
+            m_trig = control.m_trig[channel];
+            m_reverseTrig = control.m_reverseTrig[channel];
             m_voiceCellCrossed = control.m_voiceCellCrossed;
         }
     };
@@ -131,6 +94,12 @@ struct AHD : AHDMemory<double>
         static constexpr float x_attackTimeMax = 2.5f;
         static constexpr float x_decayTimeMin = 0.01f;
         static constexpr float x_decayTimeMax = 10.0f;
+        static constexpr double x_referenceGlobalCycleSeconds = 4.0;
+
+        static constexpr double IncrementPerGlobalCycle(double durationSeconds)
+        {
+            return x_referenceGlobalCycleSeconds / durationSeconds;
+        }
 
         PhaseUtils::ExpParam m_attack;
         PhaseUtils::ZeroedExpParam m_hold;
@@ -142,8 +111,8 @@ struct AHD : AHDMemory<double>
         }
 
         InputSetter(float attackTimeMin, float attackTimeMax, float decayTimeMin, float decayTimeMax)
-            : m_attack(SampleTimer::SecondsToCycPerSamp(attackTimeMax), SampleTimer::SecondsToCycPerSamp(attackTimeMin))
-            , m_decay(SampleTimer::SecondsToCycPerSamp(decayTimeMax), SampleTimer::SecondsToCycPerSamp(decayTimeMin))
+            : m_attack(IncrementPerGlobalCycle(attackTimeMax), IncrementPerGlobalCycle(attackTimeMin))
+            , m_decay(IncrementPerGlobalCycle(decayTimeMax), IncrementPerGlobalCycle(decayTimeMin))
         {
             m_hold.SetBaseByCenter(1.0 / 32);
             m_hold.SetMax(16.0);
@@ -181,34 +150,24 @@ struct AHD : AHDMemory<double>
         const bool triggering = input.m_trig || input.m_reverseTrig;
         if (before != State::Idle || m_armed || triggering)
         {
-            const TheoryOfTimeBase* time = input.m_theoryOfTime;
-            assert(time);
             if (input.m_reverseTrig && !input.m_trig)
             {
-                assert(std::isfinite(input.m_startGlobalPhase));
+                assert(std::isfinite(input.m_phaseSinceForwardStart));
                 assert(input.m_attackIncrement > 0 && input.m_decayIncrement > 0);
-                assert(input.m_phaseRatio > 0 && input.m_envelopePeriodSamples > 0);
-                assert(input.m_forwardStartOutput >= 0 && input.m_forwardStartOutput <= 1);
             }
 
-            const bool releasing = !triggering && (input.m_release || before == State::Release);
-            const double phaseDistance = releasing ? 0.0
-                : time->GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Modulated) - input.m_startGlobalPhase;
-            const double basicIncrement = releasing && before != State::Idle
-                ? time->GetUnmodulatedGlobalPhaseIncrement() : 0.0;
+            assert(!triggering || input.m_holdFactor > 0.0);
             const auto status = AHDProcess::Process(*this, AHDProcess::Input{
-                phaseDistance,
-                std::abs(phaseDistance),
-                input.m_phaseRatio,
-                input.m_envelopePeriodSamples,
+                input.m_deltaPhase,
+                input.m_releaseDelta,
+                input.m_holdFactor,
                 input.m_attackIncrement,
                 input.m_holdLoops,
                 input.m_decayIncrement,
-                basicIncrement,
                 input.m_releaseFactor,
                 input.m_trig,
                 input.m_reverseTrig,
-                input.m_forwardStartOutput,
+                input.m_phaseSinceForwardStart,
                 input.m_release});
             m_state = status.m_idle ? State::Idle : (status.m_releasing ? State::Release : State::Running);
         }
@@ -228,7 +187,7 @@ struct AHD : AHDMemory<double>
     }
 };
 
-// Size envelopes sharing one theory of time. The stage machine branches per
+// Size envelopes sharing one phase delta. The stage machine branches per
 // channel, so each channel runs a scalar AHD; parameter mapping and outputs
 // are vectors.
 //
@@ -241,14 +200,6 @@ struct AHDGeneric
     {
         AHD::Input m_channels[Size];
 
-        void SetTheoryOfTime(TheoryOfTimeBase* theoryOfTime)
-        {
-            for (size_t i = 0; i < Size; ++i)
-            {
-                m_channels[i].m_theoryOfTime = theoryOfTime;
-            }
-        }
-
         void SetReleaseFactor(float releaseFactor)
         {
             for (size_t i = 0; i < Size; ++i)
@@ -257,9 +208,12 @@ struct AHDGeneric
             }
         }
 
-        void Set(size_t channel, AHD::AHDControl& control)
+        void Set(const AHDControl<Size>& control)
         {
-            m_channels[channel].Set(control);
+            for (size_t i = 0; i < Size; ++i)
+            {
+                m_channels[i].Set(control, i);
+            }
         }
     };
 
@@ -279,9 +233,11 @@ struct AHDGeneric
         }
 
         InputSetter(float attackTimeMin, float attackTimeMax, float decayTimeMin, float decayTimeMax)
-            : m_attack(SampleTimer::SecondsToCycPerSamp(attackTimeMax), SampleTimer::SecondsToCycPerSamp(attackTimeMin))
+            : m_attack(AHD::InputSetter::IncrementPerGlobalCycle(attackTimeMax),
+                AHD::InputSetter::IncrementPerGlobalCycle(attackTimeMin))
             , m_hold()
-            , m_decay(SampleTimer::SecondsToCycPerSamp(decayTimeMax), SampleTimer::SecondsToCycPerSamp(decayTimeMin))
+            , m_decay(AHD::InputSetter::IncrementPerGlobalCycle(decayTimeMax),
+                AHD::InputSetter::IncrementPerGlobalCycle(decayTimeMin))
         {
             m_hold.SetBaseByCenter(1.0f / 32);
             m_hold.SetMax(16.0f);

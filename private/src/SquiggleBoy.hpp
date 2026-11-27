@@ -913,7 +913,6 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         for (size_t track = 0; track < x_numTracks; ++track)
         {
             m_trackState[track].SetTheoryOfTimeInputs(m_theoryOfTime);
-            m_trackState[track].m_ampInput.m_ahdInput.SetTheoryOfTime(m_theoryOfTime);
 
             for (size_t i = 0; i < x_voicesPerTrack; ++i)
             {

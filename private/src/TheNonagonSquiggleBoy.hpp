@@ -361,23 +361,28 @@ struct TheNonagonSquiggleBoyInternal
         auto& vocoderInput = m_squiggleBoy.m_deepVocoderState;
         for (size_t i = 0; i < SquiggleBoy::x_numVoices; ++i)
         {
-            auto& control = m_nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[i];
+            const size_t track = i / SquiggleBoy::x_voicesPerTrack;
+            const size_t channel = i % SquiggleBoy::x_voicesPerTrack;
+            auto& control = m_nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[track];
             auto& voiceInput = vocoderInput.m_voiceInput[i];
-            if (control.m_trig)
+            if (control.m_trig[channel])
             {
-                m_squiggleBoy.m_trackState[i / SquiggleBoy::x_voicesPerTrack].m_ampInput.m_subTrig[i % SquiggleBoy::x_voicesPerTrack] =
+                m_squiggleBoy.m_trackState[track].m_ampInput.m_subTrig[channel] =
                     m_nonagon.m_state.m_trigLogic.IsUnisonMaster(i);
                 voiceInput.m_pitchRatioPost = m_nonagon.m_state.m_trioOctaveSwitchesInput.OctavizedRatio(i);
             }
 
             float noteRatio = m_notePitchRatio[i].Update(m_nonagon.m_nonagon.m_output.m_voltPerOct[i]);
             voiceInput.m_pitchCenter = noteRatio * masterTune / voiceInput.m_pitchRatioPost;
-            if (control.m_trig)
+            if (control.m_trig[channel])
             {
-                float baseFreq = m_squiggleBoy.m_deepVocoder.TransformNote(i, vocoderInput, &control);
-                if (control.m_trig)
+                if (const auto baseFreq = m_squiggleBoy.m_deepVocoder.TransformNote(i, vocoderInput))
                 {
-                    m_squiggleBoyState.m_baseFreq[i] = baseFreq;
+                    m_squiggleBoyState.m_baseFreq[i] = *baseFreq;
+                }
+                else
+                {
+                    control.m_trig.Set(channel, false);
                 }
             }
             else if (!vocoderInput.m_enabled)
@@ -388,9 +393,7 @@ struct TheNonagonSquiggleBoyInternal
                 m_squiggleBoyState.m_baseFreq[i] = voiceInput.m_pitchCenter * voiceInput.m_pitchRatioPost;
             }
 
-            m_squiggleBoy.m_trackState[i / SquiggleBoy::x_voicesPerTrack].m_ahdControl[i % SquiggleBoy::x_voicesPerTrack] =
-                control;
-            m_squiggleBoy.m_trackState[i / SquiggleBoy::x_voicesPerTrack].m_mutingControl[i % SquiggleBoy::x_voicesPerTrack].m_gate =
+            m_squiggleBoy.m_trackState[track].m_mutingControl[channel].m_gate =
                 m_nonagon.m_nonagon.m_theoryOfTime.m_sample.m_running && !m_nonagon.m_state.m_trigLogic.m_mute[i];
 
             auto sheafyModulators = m_sheafyModulatorSlew[i].Process(
@@ -404,9 +407,9 @@ struct TheNonagonSquiggleBoyInternal
         for (size_t track = 0; track < SquiggleBoy::x_numTracks; ++track)
         {
             SquiggleBoyTrack::Input& trackInput = m_squiggleBoy.m_trackState[track];
-            trackInput.m_ampInput.m_modulationAHDInput.SetTheoryOfTime(&m_nonagon.m_nonagon.m_theoryOfTime);
-            trackInput.m_ampInput.m_ahdInput.SetTheoryOfTime(&m_nonagon.m_nonagon.m_theoryOfTime);
-            trackInput.m_sourceInput.m_physicalModelingInput.m_ahdInput.SetTheoryOfTime(&m_nonagon.m_nonagon.m_theoryOfTime);
+            trackInput.m_ahdControl = m_nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[track];
+            trackInput.m_ampInput.m_mutingPhaseDelta = m_nonagon.m_nonagon.m_theoryOfTime.m_sample.m_running
+                ? trackInput.m_ahdControl.m_deltaPhase : trackInput.m_ahdControl.m_releaseDelta;
             trackInput.m_sourceInput.m_theoryOfTime = &m_nonagon.m_nonagon.m_theoryOfTime;
         }
 

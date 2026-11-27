@@ -7,9 +7,9 @@
 #include "SampleTimer.hpp"
 #include "Oversample.hpp"
 #include "TheNonagon.hpp"
-#include "AHD.hpp"
 #include <atomic>
 #include <limits>
+#include <optional>
 
 // Analysis runs at the host rate: the engine-rate input is decimated inside,
 // and atom frequencies stay in cycles per host sample. Voice pitches are in
@@ -164,7 +164,7 @@ struct DeepVocoder
         return std::max(1.0f, m_voiceState[index].m_atom->m_synthesisMagnitude / thresh);
     }
 
-    float TransformNote(size_t index, const Input& input, AHD::AHDControl* ahdControl)
+    std::optional<float> TransformNote(size_t index, const Input& input)
     {
         // A triggered note must use its current inputs, independently of FFT analysis cadence.
         //
@@ -179,8 +179,7 @@ struct DeepVocoder
         if (m_spectralModel.m_atoms.Empty())
         {
             m_voiceState[index].m_atom = nullptr;
-            ahdControl->m_trig = false;            
-            return omega * m_voiceState[index].m_pitchRatioPost;
+            return std::nullopt;
         }
 
         float targetOmega = omega * m_voiceState[index].m_pitchRatioPre;
@@ -212,8 +211,7 @@ struct DeepVocoder
         m_voiceState[index].m_atom = bestAtom;
         if (!bestAtom)
         {
-            ahdControl->m_trig = false;
-            return targetOmega * m_voiceState[index].m_pitchRatioPost;
+            return std::nullopt;
         }
 
         return EngineOmega(bestAtom) * m_voiceState[index].m_pitchRatioPost;

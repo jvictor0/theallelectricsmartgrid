@@ -136,11 +136,11 @@ The system SHALL clear the sample clock tick status after it has been consumed f
 - **AND** it receives false on sample N + 1 unless another clock event is visible
 
 ### Requirement: Voice Cycle Ratios Use the Undoubled Clock and Read LCM
-The system SHALL calculate each voice's positive signed 64-bit cycle ratio as the LCM of its selected clock loop cycle ratio and every read (non-co-muted) lens loop cycle ratio, starting at one when no clock is selected. Neither contribution SHALL be doubled. Multi-Phasor Gate SHALL capture globalPeriodSamples / voiceCycleRatio as the envelope period, while its independent note-gate cutoff SHALL remain 0.5 voice cycles. These changes SHALL leave clock frequency unchanged. AHD source phase ratio SHALL remain separately supplied from loop 0.
+The system SHALL calculate each trio's positive signed 64-bit cycle ratio as the LCM of its selected clock loop cycle ratio and every read (non-co-muted) lens loop cycle ratio, starting at one when no clock is selected. Neither contribution SHALL be doubled. Multi-Phasor Gate SHALL publish the hold factor as the reciprocal of the voice cycle ratio. AHD SHALL capture the factor on trigger. The note gate SHALL close at 0.5 voice cycles.
 
 #### Scenario: Clock and read ratios combine without doubling
-- **WHEN** the voice clock cycle ratio is 3, the only read loop cycle ratio is 4, and the global period is 480000 samples
-- **THEN** the voice ratio is 12 and its captured envelope period is 40000 samples
+- **WHEN** the voice clock cycle ratio is 3 and the only read loop cycle ratio is 4
+- **THEN** the voice ratio is 12 and its hold factor is 1/12 global cycle
 - **AND** the note gate closes after an absolute modulated global phase distance of 1/24
 
 #### Scenario: No clock and no read dimensions

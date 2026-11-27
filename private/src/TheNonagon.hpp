@@ -25,6 +25,7 @@ struct TheNonagonInternal
     static constexpr size_t x_numVoices = 9;
     static constexpr size_t x_numTrios = 3;
     static constexpr size_t x_voicesPerTrio = 3;
+    static_assert(x_voicesPerTrio == MultiPhasorGateInternal::x_channelsPerControl);
     static constexpr size_t x_numExtraTimbres = 3;
 
     enum class Trio : int
@@ -194,7 +195,6 @@ struct TheNonagonInternal
         input.m_trigLogic.SetInput(input.m_multiPhasorGateInput);
 
         input.m_multiPhasorGateInput.m_theoryOfTime = &m_theoryOfTime;
-        input.m_multiPhasorGateInput.m_phaseRatio = static_cast<double>(m_theoryOfTime.GetCycleRatio(0));
 
         // Recompute on time changes; crossings are events for this sample only.
         //
@@ -206,13 +206,10 @@ struct TheNonagonInternal
                 cycle = VoiceCycleRatio(input, trio);
             }
 
-            for (size_t voice = trio * x_voicesPerTrio; voice < (trio + 1) * x_voicesPerTrio; ++voice)
+            input.m_multiPhasorGateInput.m_trioCellCrossed[trio] = cycle.m_crossed;
+            if (m_theoryOfTime.AnyChange())
             {
-                input.m_multiPhasorGateInput.m_voiceCellCrossed[voice] = cycle.m_crossed;
-                if (m_theoryOfTime.AnyChange())
-                {
-                    input.m_multiPhasorGateInput.m_voiceCycleRatio[voice] = cycle.m_ratio;
-                }
+                input.m_multiPhasorGateInput.m_trioCycleRatio[trio] = cycle.m_ratio;
             }
         }
     }
@@ -297,7 +294,7 @@ struct TheNonagonInternal
     {
         for (size_t i = 0; i < x_numVoices; ++i)
         {
-            if (m_multiPhasorGate.m_ahdControl[i].m_trig)
+            if (m_multiPhasorGate.m_ahdControl[i / x_voicesPerTrio].m_trig[i % x_voicesPerTrio])
             {                                
                 m_output.m_gate[i] = true;
                 size_t pitchIx = input.m_trigLogic.m_unisonMaster[i / x_voicesPerTrio] == -1 ? i : input.m_trigLogic.m_unisonMaster[i / x_voicesPerTrio];
@@ -365,7 +362,7 @@ struct TheNonagonInternal
         }
         else
         {
-            m_multiPhasorGate.Reset();
+            m_multiPhasorGate.Reset(m_theoryOfTime.GetUnmodulatedGlobalPhaseIncrement());
             m_lameJuis.Reset();
         }
 

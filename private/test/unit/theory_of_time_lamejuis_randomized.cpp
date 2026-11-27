@@ -393,7 +393,7 @@ struct FrontendRig
                     bool changed = !SameSection(old.m_section, selected) || old.m_value != minimum;
                     DOCTEST_REQUIRE(engine.m_lameJuis.m_lanes[lane].m_trigger[voice] == changed);
                     size_t voiceIndex = lane * 3 + voice;
-                    DOCTEST_REQUIRE(engine.m_multiPhasorGate.m_ahdControl[voiceIndex].m_trig == changed);
+                    DOCTEST_REQUIRE(engine.m_multiPhasorGate.m_ahdControl[lane].m_trig[voice] == changed);
                     if (changed)
                     {
                         for (size_t accumulator = 0; accumulator < x_lanes; ++accumulator)
@@ -411,7 +411,7 @@ struct FrontendRig
                 {
                     DOCTEST_REQUIRE(SameSection(actual.m_section, old.m_section));
                     DOCTEST_REQUIRE(actual.m_value == old.m_value);
-                    DOCTEST_REQUIRE_FALSE(engine.m_multiPhasorGate.m_ahdControl[lane * 3 + voice].m_trig);
+                    DOCTEST_REQUIRE_FALSE(engine.m_multiPhasorGate.m_ahdControl[lane].m_trig[voice]);
                     if (process)
                     {
                         DOCTEST_REQUIRE_FALSE(engine.m_lameJuis.m_lanes[lane].m_trigger[voice]);

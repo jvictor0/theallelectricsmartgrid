@@ -6,10 +6,10 @@ The **Multi-Phasor Gate** (`MultiPhasorGateInternal` in `private/src/MultiPhasor
 
 ## Overview
 
-- There are **9 voices** (3 trios of 3). Each voice has a **gate** (`m_gate[i]`) and an **AHD control** (`m_ahdControl[i]`). The downstream synth uses **m_ahdControl[i].m_trig** as "this voice should start a note this frame."
+- There are **9 voices** (3 trios of 3). Each voice has a gate (`m_gate[i]`) and its own trigger flag in the trio’s `AHDControl`. The synth uses that flag to start the note on the current sample.
 - The trigger decision is split into:
   1. **Trigger logic** (`NonagonTrigLogic`) -- Builds a boolean **m_trigs[i]** and **m_newTrigCanStart[i]** per voice from LameJuis triggers, index-arp "triggered," mutes, and interrupt rules.
-  2. **Multi-Phasor Gate `Process`** -- Combines those with phasor-based timing and mute to set **m_ahdControl[i].m_trig** and **m_gate[i]**, and to turn the gate off after half a voice-period.
+  2. **Multi-Phasor Gate `Process`** -- Combines those with phasor-based timing and mute to set the trigger and gate for each voice, and to turn the gate off after half a voice-period.
 
 ---
 
@@ -49,21 +49,21 @@ Result: **m_trigs[i]** is true only when the chosen trigger source (pitch-change
 
 ## 3. How the Multi-Phasor Gate turns that into m_trig and m_gate
 
-`MultiPhasorGateInternal::Process` runs once per frame with that input.
+`MultiPhasorGateInternal::Process` runs once per engine sample while Theory of Time is running.
 
 **Timing inputs** (set by the Nonagon after `SetInput`):
 
-- `m_theoryOfTime` supplies absolute modulated global phase at slot 0.
-- `m_voiceCycleRatio[i]` is the positive signed 64-bit LCM of the selected clock loop ratio and all read lens loop ratios, starting at one when no clock is selected. Neither contribution is doubled. It determines the voice gate period.
-- `m_phaseRatio` is the envelope source/global ratio, currently taken from loop 0. It is distinct from the voice gate ratio.
+- `m_theoryOfTime` supplies absolute modulated phase for the note gate, the signed modulated delta for AHD, and the positive unmodulated delta for release.
+- `m_trioCycleRatio` is the positive signed 64-bit LCM of the selected clock loop ratio and all read lens loop ratios, starting at one when no clock is selected. Neither contribution is doubled. It determines the voice gate period.
+- `m_trioCellCrossed` reports voice cell crossings for envelope scope recording.
 
 A trigger is emitted when requested, allowed, and unmuted. Accepted trigger bounds capture global phase and voice cycle ratio. The gate closes when `abs(globalPhase - startGlobalPhase) * capturedVoiceCycleRatio >= 0.5`. Existing bounds do not adopt later topology changes. A retrigger captures fresh bounds. This 0.5 note-duration cutoff remains intentional; Theory of Time rhythm steps span complete loop cycles and do not change that cutoff or the clock frequency.
 
-The envelope period sent in `AHDControl` is a fixed four-second global period in engine samples divided by the captured voice cycle ratio. It is a fixed reference scale, independent of the current tempo, so attack and decay retain their timing at that reference tempo and scale with global phase. AHD captures that period and the source phase ratio when it receives the trigger and evaluates its own elapsed position from global phase. There is no elapsed-sample relay or circle-distance tracker.
+The gate publishes one `AHDControl<3>` per trio. AHD captures the hold factor, the reciprocal of the trio cycle ratio, at the trigger. The signed phase delta drives attack, hold, and decay. The positive release delta also drives the tail after transport stops.
 
 Mute and interrupt decisions retain their existing behavior. Muted accepted requests still establish internal bounds; they do not emit an envelope trigger. Once the half-period ends, a muted voice or one that cannot start a new trigger receives release. `m_anyGate` reports whether any voice gate remains high.
 
-`m_gate` controls note-off and the UI. Envelopes receive `AHDControl` (`m_trig`, `m_release`, `m_phaseRatio`, `m_envelopePeriodSamples`) rather than following the boolean gate directly.
+`m_gate` controls note-off and the UI. Envelopes use their lane’s trigger and release flags from `AHDControl`.
 
 ---
 

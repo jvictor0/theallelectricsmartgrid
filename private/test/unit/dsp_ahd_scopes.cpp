@@ -12,8 +12,6 @@ DOCTEST_TEST_CASE("AHD: scope starts and retriggers end once at an idle voice cr
     using Amp = SquiggleBoyTrackGeneric<1>::AmpSection;
     Amp amp;
     Amp::Input input;
-    TheoryOfTimeBase time;
-    time.m_globalPeriodSamples = 8.0;
     input.m_vcoTargetFreq = 50.0f / 48000.0f;
     input.m_gain.Update(1.0f);
     input.m_subGain.Update(0.0f);
@@ -24,15 +22,14 @@ DOCTEST_TEST_CASE("AHD: scope starts and retriggers end once at an idle voice cr
     amp.m_modulationEnvelopeScopeWriter = ScopeWriterHolder(scopes.get(), 2);
     AHD::Input& ahdInput = input.m_ahdInput.m_channels[0];
     AHD::Input& modulationAHDInput = input.m_modulationAHDInput.m_channels[0];
-    ahdInput.m_theoryOfTime = &time;
-    ahdInput.m_attackIncrement = 0.125f;
-    ahdInput.m_decayIncrement = 1.0f;
+    ahdInput.m_attackIncrement = 1.0f;
+    ahdInput.m_decayIncrement = 8.0f;
     modulationAHDInput = ahdInput;
     const AHD& ahd = amp.m_ahd.m_channels[0];
     const AHD& modulationAHD = amp.m_modulationAHD.m_channels[0];
 
-    AHD::AHDControl control;
-    control.m_envelopePeriodSamples = 8.0;
+    AHDControl<1> control;
+    control.m_releaseDelta = 0.125;
     control.m_voiceCellCrossed = true;
     ahdInput.Set(control);
     modulationAHDInput.Set(control);
@@ -46,8 +43,8 @@ DOCTEST_TEST_CASE("AHD: scope starts and retriggers end once at an idle voice cr
         DOCTEST_CHECK_FALSE(markers.IsStarted());
     }
 
-    control.m_trig = true;
-    control.m_release = true;
+    control.m_trig.Set(0, true);
+    control.m_release.Set(0, true);
     ahdInput.Set(control);
     modulationAHDInput.Set(control);
     scopes->m_index = 10;
@@ -61,8 +58,8 @@ DOCTEST_TEST_CASE("AHD: scope starts and retriggers end once at an idle voice cr
     DOCTEST_CHECK(ahd.m_voiceCellCrossed);
     DOCTEST_CHECK(modulationAHD.m_voiceCellCrossed);
     DOCTEST_CHECK(control.m_voiceCellCrossed);
-    DOCTEST_CHECK(control.m_trig);
-    DOCTEST_CHECK(control.m_release);
+    DOCTEST_CHECK(control.m_trig[0]);
+    DOCTEST_CHECK(control.m_release[0]);
     for (size_t scope = 0; scope < 3; ++scope)
     {
         DOCTEST_CHECK(scopes->GetMarkers(scope, 0).m_startIndexIndex == 1);
@@ -71,7 +68,8 @@ DOCTEST_TEST_CASE("AHD: scope starts and retriggers end once at an idle voice cr
         DOCTEST_CHECK(scopes->GetMarkers(scope, 0).IsStarted());
     }
 
-    time.m_sample.m_modulatedPhase = 0.5;
+    ahdInput.m_deltaPhase = 0.5;
+    modulationAHDInput.m_deltaPhase = 0.5;
     scopes->m_index = 14;
     amp.Process(input, 1.0f, 0.0f);
     DOCTEST_CHECK(ahd.m_rawOutput == doctest::Approx(0.5f));
@@ -96,7 +94,7 @@ DOCTEST_TEST_CASE("AHD: scope starts and retriggers end once at an idle voice cr
         DOCTEST_CHECK(scopes->GetMarkers(scope, 0).m_startIndices[1] == 15.0);
     }
 
-    control.m_trig = false;
+    control.m_trig.Set(0, false);
     control.m_voiceCellCrossed = false;
     ahdInput.Set(control);
     modulationAHDInput.Set(control);
@@ -111,7 +109,7 @@ DOCTEST_TEST_CASE("AHD: scope starts and retriggers end once at an idle voice cr
         DOCTEST_CHECK(scopes->GetMarkers(scope, 0).IsStarted());
     }
 
-    control.m_release = false;
+    control.m_release.Set(0, false);
     control.m_voiceCellCrossed = true;
     for (size_t index : {20, 24})
     {
@@ -128,13 +126,13 @@ DOCTEST_TEST_CASE("AHD: scope starts and retriggers end once at an idle voice cr
         }
     }
 
-    control.m_trig = true;
+    control.m_trig.Set(0, true);
     ahdInput.Set(control);
     modulationAHDInput.Set(control);
     scopes->m_index = 28;
     amp.Process(input, 1.0f, 0.0f);
-    control.m_trig = false;
-    control.m_release = true;
+    control.m_trig.Set(0, false);
+    control.m_release.Set(0, true);
     ahdInput.Set(control);
     modulationAHDInput.Set(control);
     scopes->m_index = 29;

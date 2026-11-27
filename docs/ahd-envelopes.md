@@ -1,82 +1,33 @@
 # Phase-Driven AHD Envelopes
 
-`AHD` in `private/src/AHD.hpp` integrates attack, hold, and decay using changes in phase-derived elapsed time. At an ordinary trigger, its input captures:
+Amp, modulation, and physical modeling each use the stage machine defined in [Lean](../formal/DSP/AHD.lean). The engine sends one `AHDControl<3>` per trio. Trigger, reverse trigger, and release flags are per voice. Voices share the signed phase delta, release delta, hold factor, phase since the forward start, and voice cell crossing flag.
 
-- the current sample's modulated global phase;
-- the relevant source loop's cycle ratio to the global loop;
-- the envelope period in reference samples, calibrated at the former default tempo (one global cycle every four seconds).
+## Stage timing
 
-The running envelope computes:
+An ordinary trigger starts attack from the current raw output and captures `holdFactor`, the width of one voice cell in global cycles. The trigger starts at the current sample, so the next delta makes the first step. AHD accumulates signed phase travel using the current controls:
 
-```
-samples = abs(globalPhase - startGlobalPhase) * phaseRatio * envelopePeriodSamples
-deltaSamples = samples - previousSamples
-```
+| Stage | Step |
+| --- | --- |
+| Attack | Add `deltaPhase * attackIncrement` to the raw level until it reaches 1. |
+| Hold | Add `deltaPhase / (holdLoops * holdFactor)` to the completed fraction while the raw level stays at 1. |
+| Decay | Subtract `deltaPhase * decayIncrement` from the raw level until it reaches 0. |
 
-It retains an attack, hold, or decay stage and double-precision stage progress. Attack adds `deltaSamples * attackIncrement` to the level; decay subtracts `deltaSamples * decayIncrement`. Hold accumulates fractional progress using `deltaSamples / (holdLoops * envelopePeriodSamples)` while its output stays at 1. Any time left after a stage boundary carries into the next stage, in either direction, so fractional samples and large phase steps preserve timing. Zero-length hold is skipped on the next nonzero time step.
+A step carries leftover travel across stage boundaries in either direction. A zero-length hold is skipped on the next nonzero step. Changing a rate preserves existing progress and applies to future travel. A hold knob edit preserves the fraction already completed. The next trigger captures any change to the voice cell width.
 
-Changing attack, hold, or decay affects subsequent progress without recalculating the envelope's past. With phase stationary, changing these controls leaves the raw output unchanged. Changing hold during hold preserves the fraction already completed; changing it during decay cannot move the envelope back into hold. Retriggering resets the elapsed-time baseline and starts attack from the current raw output.
+At construction, the input setter calibrates attack and decay knob ranges as `4 seconds / duration`, giving increments in level per global cycle. At the reference tempo of four seconds per global cycle, a full-scale ramp takes the time selected by the knob. Amp and modulation use attack settings of 1 ms to 2.5 s and decay settings of 10 ms to 10 s. Physical modeling uses 100 µs to 2.5 s and 500 µs to 2.5 s. Doubling the phase speed halves subsequent ramp times.
 
-It does not retain a source loop index, track topology edits, or reconstruct winding. A multiplier or parent edit during attack, hold, or decay cannot change the captured timing. Retriggering captures the new timing. In the production voice path the source ratio comes from loop 0; the voice cycle ratio used to calculate the envelope period is a separate quantity. That voice ratio is the undoubled LCM of the selected clock and read loop ratios, and `envelopePeriodSamples = SampleTimer::SecondsToSamples(4.0) / voiceCycleRatio`. This fixed calibration preserves the previous durations at that four-second reference tempo and makes attack and decay fixed fractions of global phase for the captured ratios. Doubling tempo halves their duration, including notes triggered after the tempo change. Hold's phase duration is unchanged because the reference period cancels from its progress calculation. The gate still closes after half a voice cycle; the Theory of Time rhythm advances once per complete loop cycle.
+## Reverse playback and release
 
-A normal trigger uses absolute distance from its origin. Moving toward the
-origin reverses Decay, Hold, and Attack, and moving away on either side advances
-them. Reverse attack is bounded by the captured starting level. On natural
-completion, the envelope stores the fractional elapsed position where decay
-reached zero. It resumes at the zero-output end of Decay when elapsed position
-falls below that endpoint and applies the remaining negative travel using the
-current controls. An explicit release clears the saved endpoint.
+When forward decay completes, AHD saves the remaining phase travel in its idle accumulator. Subsequent signed deltas add to that accumulator. Crossing below zero resumes decay in reverse from zero level and applies the negative overshoot. Rewinding an ordinary trigger as far as attack clamps the level at its captured starting level.
 
-A reverse trigger supplies the original forward onset phase, its timing scale,
-and the forward attack's starting level. The envelope computes the natural end
-as the sum of `(1 - startingLevel) / attackIncrement`,
-`holdLoops * envelopePeriodSamples`, and `1 / decayIncrement`. It arms at that
-endpoint in Idle and applies any reverse travel already inside the envelope on
-the receiving sample. Its elapsed position uses signed distance from the
-forward onset, and the envelope retires below that onset. A producer can use
-this event to position the envelope independently of a new note-on or scope
-start. The live Nonagon still supplies ordinary trigger events.
+An explicit reverse trigger supplies `phaseSinceForwardStart` in global cycles. Each envelope captures the hold factor and computes its own duration from a zero-level attack using its current settings. It initializes the idle accumulator to `phaseSinceForwardStart - (1 / attackIncrement + holdLoops * holdFactor + 1 / decayIncrement)`. A positive result counts down as the clock runs backward. A negative result positions the envelope immediately by stepping back from decay completion. The envelope retires when it rewinds past the forward start. The live Nonagon emits ordinary triggers.
 
-The stage machine is defined in [Lean](../formal/DSP/AHD.lean) and emitted
-through the shared DSP code generator. The native wrapper reads Theory of Time
-and transfers per-envelope events. Explicit release integrates the basic,
-unmodulated clock, including after transport stops.
+An explicit release disarms the idle accumulator and ramps down from the current level by `decayIncrement * releaseDelta * releaseFactor` each call. The gate supplies the positive, unmodulated clock delta, which remains available while stopped. The release factor defaults to one engine sample per call. The [Multi-Phasor Gate](multi-phasor-gate.md) requests release when transport stops or a gate expires while the voice is muted or new triggers are disabled.
 
-```
-clockIncrement = theoryOfTime.GetUnmodulatedGlobalPhaseIncrement()
-deltaSamples = clockIncrement * capturedRatio * capturedEnvelopePeriodSamples * releaseFactor
-rawOutput -= decayIncrement * deltaSamples
-```
-
-The clock increment is `1 / currentGlobalPeriodSamples` global cycles per engine sample. It remains available when transport phase resets to zero. Release follows current tempo, so doubling tempo doubles release speed, including during an existing tail. It ignores phase modulation and reversal; no modulation continues after Stop. Source ratio and envelope period retain their trigger-captured values through release. The double-precision raw output preserves long release durations; rendered output remains float. `input.m_releaseFactor` defaults to 1 engine sample per call and affects only explicit release, leaving phase-driven attack, hold, and running decay unchanged. A factor of 0.25 represents a quarter engine sample at the current basic clock rate. All active envelopes require their Theory of Time pointer during release as well as Running.
-
-Each AHD instance consumes its own input events. `Process` clears `m_trig`,
-`m_reverseTrig`, and `m_release`. A regular trigger takes precedence over the
-other events, and a reverse trigger takes precedence over release.
-`m_triggered` reports ordinary triggers for scope starts. Amp, modulation, and
-physical-model envelopes each consume their own copy of the shared
-`AHDControl`.
-
-The running stage reads the current sample's modulated global phase on every call. Trigger and release are consumed on the sample they arrive.
-
-Physical modeling's `ProcessWithAHD` runs its AHD and then the source once per engine sample, leaving `input.m_releaseFactor` at its default of 1. A new trigger on the next sample still retriggers the envelope and captures the previous raw output once. Running stages use phase-derived sample positions and use physical-model attack from 100 µs to 2.5 s and decay from 500 µs to 2.5 s. With a 10 ms attack and phase advancing one engine sample per call, eight calls starting at the trigger end at position 7 and raw output `7 / SampleTimer::SecondsToSamples(0.01)` (`7 / 1920` at 192 kHz).
-
-Attack and decay controls use reference-sample increments. Hold is configured in loop periods (`m_holdLoops`) and converted with the captured reference period during integration. Live hold changes therefore remain available without accidentally adopting a new topology's period. Tempo or phase modulation changes global phase motion and consequently envelope progression. Explicit release integrates the available basic clock rate so it stays tempo-relative and can finish with stopped transport. The outer Idle/Running/Release state and `m_changed` lifecycle notifications are independent of the internal Attack/Hold/Decay stage.
-
-Physical-model presets can have shorter or longer holds after the move to phase-driven hold. The earlier control setter converted hold using a temporary input's default period. It now maps the current hold control to a loop count and uses the period captured at the trigger, like the other envelope sources. Attack and decay mappings use engine-sample units.
-
-`AHDControl` carries trigger, release, source phase ratio, and envelope period. It no longer relays an elapsed-sample counter from the gate. See [Multi-Phasor Gate](multi-phasor-gate.md) for how the voice period is captured.
-
-The multi-phasor gate requests explicit release when an active note reaches or passes half its captured voice cycle and the voice is muted or new triggers are disabled (stopped or early-muted). Stopping the global clock also resets the gate and requests release. The gate keeps the release request set until the next accepted trigger; copying it into an envelope input again is harmless while that envelope is already releasing or idle. Normal attack–hold–decay completion does not require a release request.
+Each envelope consumes its own copy of the event flags. An ordinary trigger takes precedence over a reverse trigger, which takes precedence over release. Scopes start on ordinary triggers and close an open recording when a voice cell crossing coincides with Idle.
 
 ## Amp muting ASD
 
-Each amp lane also has an `ASD` muting envelope. Its control is a persistent gate, high exactly when ToT is running and that voice is unmuted. It does not read early-mute, unison, trigger, or note-gate conditions. ToT can remain running briefly after the transport's Stop command while existing note gates finish; the muting gate follows ToT's actual running flag.
+Each amp lane runs an ASD ramp with a persistent gate, high while Theory of Time is running and the lane is unmuted. It shares the amp's knob increments and takes the magnitude of the phase delta. A high gate moves the value toward 1 using the attack increment and a low gate moves it toward 0 using the decay increment. The input uses the modulated delta while running and the basic release delta while stopped.
 
-ASD starts at zero and has no amplitude or sustain-level parameter. With gate high it applies `value = min(1, value + abs(dt) * attackIncrement)`; with gate low it applies `value = max(0, value - abs(dt) * decayIncrement)`. Gate and rate changes continue from the current value. Double-precision accumulation retains small increments, and each voice lane has independent state.
-
-While ToT runs, `dt` comes from the signed per-sample modulated global phase increment. Taking its absolute value makes the gate select the ramp direction even when musical time reverses. Stationary modulated time leaves ASD unchanged. While ToT is stopped, ASD uses the basic clock increment so its tail remains tempo-relative without phase modulation. Startup supplies one basic increment and Stop supplies no modulated travel, so phase resets cannot jump the envelope.
-
-The amp section copies its AHD attack/decay increments, clock pointer, phase ratio, and reference period into ASD. Those timing factors convert global phase increments into the same reference-sample units as the amp. No second parameter setter is needed.
-
-Before processing amp AHD, its effective depth is `1 - (1 - ampDepth) * muteenv`. At `muteenv = 1`, the configured depth is preserved; at zero, the amp envelope has full depth. Intermediate values smoothly remove the drone floor. The original depth is preserved between calls, and modulation AHD is unaffected. The existing AHD release closes the raw envelope; once both raw AHD and the muting ASD have closed, the amp output is zero even when the configured depth is zero.
+The amp uses an effective envelope depth of `1 - (1 - ampDepth) * muteEnvelope`. As the muting envelope falls to zero, the amp moves toward full envelope depth. Once both envelopes reach zero, amp output is silent.
