@@ -1,5 +1,6 @@
 import DSP
 import Nonagon.AHDPacketProofs
+import Nonagon.AHDSnappedRecovery
 import Lean.Util.CollectAxioms
 
 /-! Check the public correctness results and all transitive dependencies of
@@ -41,6 +42,14 @@ run_cmd do
     ``Nonagon.AHDReverse.process_playback_matches_veil,
     ``Nonagon.AHDReverse.playback_matches_release,
     ``Nonagon.AHDReverse.aligned_round_trip_same_phase,
+    ``Nonagon.AHDReverse.undoWithTolerance_decay_iff,
+    ``Nonagon.AHDReverse.snapDuration_error_le,
+    ``Nonagon.AHDReverse.snapMultiple_robust,
+    ``Nonagon.AHDReverse.forecastSource_owns_iff,
+    ``Nonagon.AHDReverse.snappedForecast_congr_at_source,
+    ``Nonagon.AHDReverse.snappedForecast_spec,
+    ``Nonagon.AHDReverse.quietDecay_reverse_uses_one_source,
+    ``Nonagon.AHDReverse.recoveryEndpoint_uses_cache_at_snapped_width,
     ``Nonagon.updateConfig_matches_evaluate,
     ``Nonagon.init_harmonicCacheCorrect,
     ``Nonagon.process_harmonicCacheCorrect,
