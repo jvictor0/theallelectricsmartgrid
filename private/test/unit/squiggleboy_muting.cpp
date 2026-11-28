@@ -147,9 +147,6 @@ DOCTEST_TEST_CASE("Amp muting: production gate is exactly ToT running and each v
             for (size_t voice = 0; voice < SquiggleBoy::x_numVoices; ++voice)
             {
                 logic.m_mute[voice] = voice == mutedVoice;
-                logic.m_earlyMuted[voice] = true;
-                logic.m_pitchChanged[voice] = false;
-                logic.m_subTrigger[voice] = false;
             }
 
             internal.SetSquiggleBoyInputs();

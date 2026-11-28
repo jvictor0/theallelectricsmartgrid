@@ -10,10 +10,9 @@ helpers let one UI-side consumer evaluate a forward sequence from fixed settings
 | Publisher | UI state | Contents |
 | --- | --- | --- |
 | `TheoryOfTimeBase` | `TheoryOfTimeBaseUIState` | Live absolute modulated phase and tick, six accepted loop periods and six loop rhythms: size, reset selection, all 16 gate slots |
-| `HarmonicSheaf::Sheaf` | `HarmonicSheaf::SheafUIState` | All 64 sections, including three high counts and three total counts per section |
-| `HarmonicSheaf::Evaluator` | `HarmonicSheaf::EvaluatorUIState` | Three pitch coefficients |
-| `LameJuisInternal` | `HarmonicSheaf::UIState` | Shared sheaf and evaluator plus nine chooser configurations: lens, base strategy, main strategy |
-| `NonagonIndexArp` | `NonagonIndexArp::UIState` | Clock/reset per trio and resolved per-voice arp settings |
+| `TheNonagonSmartGrid` | `LogicMatrixUIState` | All 64 sections, including high and total counts, and nine chooser configurations with lens and strategies |
+| `TheNonagonSmartGrid` | `TheNonagonUIState::PublishedPitch` | Exact pitch ratios, octave and fractional log values, and cached pitch order |
+| `TheNonagonSmartGrid` | `NonagonArpUIState` | Clock and reset per trio and resolved per-voice arp settings |
 
 Resolved arp settings include min/max after zone stacking and overlap, offset,
 note and page intervals, inversion, retro, cycle, rhythm length, and all eight
@@ -48,18 +47,15 @@ consumer thread for snapshots and caches. The consumer must wait for a complete
 initial publication with positive periods before querying; a fresh timebase UI
 state has zero published periods.
 
-The live-indicator accessors `GetSection` and `GetLensForVoice` read the published
-atomics directly. `Choose` uses the copied harmonic state. The current sheaf
-visualizer uses the former accessors; it does not drive the sequence cache yet.
+The live indicators read published sections and lenses directly. Melody uses a
+consumer-owned copy of the generated query inputs. Its first frame opens after
+the audio thread finishes publishing clock, arp, chooser, and pitch data.
 
 ## Shared evaluation
 
-`GetTimePoint(globalTickPosition, clockLoop, resetLoop)` returns the signed tick,
-six rhythm bits, clock loop-cycle position, and `m_resetCycleCount`: the number
-of clock cycles per valid reset, or zero for an unbounded clock. It reuses
-`TheoryOfTimeBase::GetLoopCyclePosition`, `GetResetCycleCount`, and
-`TheoryOfTimeRhythm::GateAt`.
-Clock selection -1 returns clock position zero while still evaluating the bits.
+The generated `NonagonVoicePoint` query returns the signed tick, six rhythm bits,
+clock position and reset span, arp choice, selected pitch, and motive
+occurrence. A disabled clock supplies a zero clock position.
 
 Reset ancestry is inferred from period divisibility. For clock period `Lc` and
 reset period `Lr`, a reset is valid when `Lr % Lc == 0`, independent of explicit
@@ -67,21 +63,11 @@ parent links. Thus ratio links `1 → 2`, `1 → 3`, and `2 → 6` imply `3 → 
 Equal-period loops reset each other to zero. Publishing accepted periods is
 sufficient for this calculation; the UI does not need the parent tree.
 
-`IndexArp::GetCoordinates` supplies rhythm slot, motive position, and enabled-note
-ordinal. `Input::GetChoiceValue` supplies folding, inversion, retro, and range
-mapping. Live processing and the UI both use `GetForwardCoordinates` to find
-the preceding enabled slot in forward time during a rest, including across a
-reset boundary. Both directions use that same slot. The search is bounded to
-one rhythm length without a reset, or at most two when a reset joins partial
-motives. No enabled slot reachable under the frozen settings means the reset
-note and motive, both zero. Historical choices from before a parameter edit are
-not reconstructed. A disabled clock also uses the reset choice, including the
-shared offset, inversion, and range mapping.
-
-Live lane selection and `HarmonicSheaf::UIState::Choose` call the same two-stage
-`SectionChooser::Choose`. The base strategy's value is added to the choice value
-before running the main strategy. `GetVoicePoint` composes the time point, arp
-choice, and harmonic selection without advancing audio processing.
+The generated query and live sequencer share the Lean arp and harmonic
+selection functions. During a rest, `forwardCoordinates` finds the preceding
+enabled slot in forward musical order. It searches up to one rhythm length
+without a reset and up to two when a reset joins partial motives. The two-stage
+chooser adds the base strategy value to the arp choice before the main strategy.
 
 `VoicePoint::m_pitch` is the raw LameJuis pitch and section. It precedes unison
 routing and octave/spread, and does not represent trigger suppression, mute

@@ -23,8 +23,8 @@ struct NonagonSnapshotRig
         auto& nonagon = m_grid->m_nonagon;
         input.m_running = true;
         input.m_theoryOfTimeInput.m_running = true;
-        input.m_lameJuisInput.m_accumulatorInput[0].m_interval = LameJuisInternal::Accumulator::Interval::Octave;
-        for (size_t lane = 0; lane < LameJuisInternal::x_numLanes; ++lane)
+        input.m_lameJuisInput.m_accumulatorInput[0].m_interval = LogicMatrixSettings::Interval::Octave;
+        for (size_t lane = 0; lane < LogicMatrixSettings::x_numLanes; ++lane)
         {
             auto& laneInput = input.m_lameJuisInput.m_laneInput[lane];
             laneInput.m_chooserInput.m_strategy = HarmonicSheaf::SectionChoiceStrategy::Percentile;
@@ -43,11 +43,9 @@ struct NonagonSnapshotRig
             input.m_arpInput.m_pageInterval[voice] = 0.125f;
         }
 
+        std::fill_n(input.m_trigLogic.m_trigOnSubTrigger, 3, true);
         nonagon.m_theoryOfTime.TheoryOfTimeBase::Process(input.m_theoryOfTimeInput);
-        nonagon.SetIndexArpInputs(input);
-        nonagon.m_indexArp.Process(input.m_arpInput);
-        nonagon.SetLameJuisInput(input);
-        nonagon.m_lameJuis.Process(input.m_lameJuisInput);
+        nonagon.ProcessAcceptedTime(input);
         Publish();
     }
 
@@ -71,8 +69,10 @@ DOCTEST_TEST_CASE("SequencerUI: Nonagon publication reproduces all nine raw harm
         DOCTEST_CHECK(point.m_timeSlice.m_bits == 63);
         DOCTEST_CHECK(point.m_choiceValue == doctest::Approx(static_cast<float>(voice) / 16.0f));
         DOCTEST_CHECK(point.m_pitch.m_value == doctest::Approx(x_pitches[voice]));
-        const auto& live = rig.m_grid->m_nonagon.m_lameJuis.m_lanes[voice / 3].m_pitch[voice % 3];
-        DOCTEST_CHECK(point.m_pitch == live);
+        const auto& engine = rig.m_grid->m_nonagon;
+        DOCTEST_CHECK(point.m_pitch.m_value == doctest::Approx(engine.m_output.m_voltPerOct[voice]));
+        DOCTEST_CHECK(point.m_pitch.m_section == TheNonagonInternal::DisplaySection(
+            engine.m_sequencer.m_heldNote[voice].m_pitch.m_selectedSection));
     }
 }
 
@@ -94,8 +94,9 @@ DOCTEST_TEST_CASE("SequencerUI: short windows fill in one call and harmonic edit
 
     DOCTEST_REQUIRE(rig.m_ui.GetVoicePoint(0, 8).m_pitch.m_value == doctest::Approx(3.0f));
     auto& input = rig.m_grid->m_state.m_lameJuisInput;
-    input.m_accumulatorInput[0].m_interval = LameJuisInternal::Accumulator::Interval::Off;
-    rig.m_grid->m_nonagon.m_lameJuis.Process(input);
+    input.m_accumulatorInput[0].m_interval = LogicMatrixSettings::Interval::Off;
+    rig.m_grid->m_state.m_running = false;
+    rig.m_grid->m_nonagon.ProcessAcceptedTime(rig.m_grid->m_state);
     rig.Publish();
     DOCTEST_CHECK(rig.m_ui.Changed());
     DOCTEST_CHECK(rig.m_ui.GetVoicePoint(0, 8).m_pitch.m_value == doctest::Approx(3.0f));
@@ -200,14 +201,12 @@ DOCTEST_TEST_CASE("SequencerUI: a disabled arp clock uses its reset choice despi
     NonagonSnapshotRig rig;
     auto& input = rig.m_grid->m_state.m_arpInput;
     input.m_clockSelect[0] = -1;
-    input.m_input[0].m_read = true;
     input.m_input[0].m_rhythm[0] = false;
     input.m_offset[0] = 0.125f;
     input.m_interval[0] = 0.25f;
-    rig.m_grid->m_nonagon.m_indexArp.Process(input);
+    rig.m_grid->m_nonagon.ProcessAcceptedTime(rig.m_grid->m_state);
     rig.Publish();
     rig.m_ui.Snapshot();
-    DOCTEST_REQUIRE(rig.m_grid->m_nonagon.m_indexArp.m_arp[0].m_choiceValue == doctest::Approx(0.125f));
     DOCTEST_CHECK(rig.m_ui.GetVoicePoint(0, 0).m_choiceValue == doctest::Approx(0.125f));
 }
 
@@ -221,7 +220,7 @@ DOCTEST_TEST_CASE("SequencerUI: live arp and pitch agree with the preview across
     input.m_clockSelect[0] = 0;
     input.m_resetSelect[0] = 4;
     input.m_input[0].m_rhythmLength = 5;
-    for (size_t slot = 0; slot < IndexArp::x_rhythmLength; ++slot)
+    for (size_t slot = 0; slot < NonagonArpSettings::x_rhythmLength; ++slot)
     {
         input.m_input[0].m_rhythm[slot] = slot == 3;
     }
@@ -229,8 +228,6 @@ DOCTEST_TEST_CASE("SequencerUI: live arp and pitch agree with the preview across
     input.m_offset[0] = 0.0f;
     input.m_interval[0] = 0.25f;
     input.m_pageInterval[0] = 0.125f;
-    rig.Publish();
-    rig.m_ui.Snapshot();
     constexpr std::array<int64_t, 13> x_cycles = {13, 14, 15, 16, 17, 18, 19, 18, 17, 16, 15, 14, 13};
     for (int64_t cycle : x_cycles)
     {
@@ -239,18 +236,16 @@ DOCTEST_TEST_CASE("SequencerUI: live arp and pitch agree with the preview across
             (static_cast<double>(cycle) + 0.25) / static_cast<double>(time.GetCycleRatio(0));
         time.TheoryOfTimeBase::Process(state.m_theoryOfTimeInput);
         DOCTEST_REQUIRE(time.AnyTick(0));
-        nonagon.SetIndexArpInputs(state);
-        nonagon.m_indexArp.Process(input);
-        nonagon.SetLameJuisInput(state);
-        nonagon.m_lameJuis.Process(state.m_lameJuisInput);
-
-        const auto point = rig.m_ui.GetVoicePoint(time.GetGlobalTickPosition(PhaseDomain::Modulated), 0);
-        const auto& arp = nonagon.m_indexArp.m_arp[0];
+        nonagon.ProcessAcceptedTime(state);
+        rig.Publish();
+        rig.m_ui.Snapshot();
+        const auto tick = time.GetGlobalTickPosition(PhaseDomain::Modulated);
+        const auto point = rig.m_ui.GetVoicePoint(tick, 0);
+        const auto native = NonagonVoicePoint::EvaluateFields(nonagon.m_envelopes.m_config, size_t{0}, tick);
         DOCTEST_CHECK(point.m_loopCyclePosition == cycle % 16);
-        DOCTEST_CHECK(point.m_choiceValue == doctest::Approx(cycle == 19 ? 0.0f : 0.25f));
-        DOCTEST_CHECK(arp.m_choiceValue == doctest::Approx(point.m_choiceValue));
-        DOCTEST_CHECK_FALSE(input.m_input[0].m_read);
-        DOCTEST_CHECK(arp.m_triggered == (cycle == 13 || cycle == 19));
-        DOCTEST_CHECK(nonagon.m_lameJuis.m_lanes[0].m_pitch[0] == point.m_pitch);
+        DOCTEST_CHECK(point.m_choiceValue == doctest::Approx(native.m_choice));
+        DOCTEST_CHECK(point.m_pitch.m_value == doctest::Approx(
+            static_cast<double>(native.m_pitch.m_value.m_octave) + native.m_pitch.m_value.m_fractionOctaves));
+        DOCTEST_CHECK(point.m_pitch.m_section == TheNonagonInternal::DisplaySection(native.m_pitch.m_selectedSection));
     }
 }

@@ -9,12 +9,18 @@ def add (left right : Int) (_ : Fits (left + right)) : Int := left + right
 
 def sub (left right : Int) (_ : Fits (left - right)) : Int := left - right
 
+def mul (left right : Int) (_ : Fits (left * right)) : Int := left * right
+
+def floorDiv (value divisor : Int) (_ : 0 < divisor) : Int := value / divisor
+
 def ofNat (value : Nat) (_ : Fits (Int.ofNat value)) : Int := Int.ofNat value
 
 /-- Size indices use a native size_t with at least 64 bits. -/
 def toNat (value : Int) (_ : 0 ≤ value) : Nat := value.toNat
 
 def addNat (left right : Nat) (_ : left + right < 2 ^ 64) : Nat := left + right
+
+def mulNat (left right : Nat) (_ : left * right < 2 ^ 64) : Nat := left * right
 
 /-- Finite inputs whose truncation is strictly inside the saturation endpoints.
     On this domain Lean's saturating conversion agrees with a native cast. -/

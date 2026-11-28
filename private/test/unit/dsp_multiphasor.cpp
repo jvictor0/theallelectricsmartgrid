@@ -1,27 +1,6 @@
-// WP-6: MultiPhasorGate unit tests.
+// Exercise the legacy gate processor used by the iPad comparison benchmark.
+// These tests drive its trigger inputs directly with the absolute-phase test clock.
 //
-// MultiPhasorGateInternal wiring (discovered from TheNonagon.hpp):
-//   - Called once per sample from TheNonagonInternal::Process (when running).
-//   - Input needs: m_theoryOfTime (TheoryOfTimeBase*), m_numTrigs,
-//     m_trigs[voice], m_newTrigCanStart[voice], m_trioCycleRatio[voice], m_mute[voice].
-//   - It fires gates based on absolute modulated global phase.
-//   - Gate goes high on trig and low at 0.5 normalized voice-cycle progress.
-//
-// *** ENTANGLEMENT NOTE ***
-//   The full NonagonTrigLogic setup is tightly coupled to LameJuis lane triggers,
-//   IndexArp sub-triggers, and pitch-change events — all from the full sequencer.
-//   For standalone tests we bypass NonagonTrigLogic and drive
-//   MultiPhasorGateInternal::Input directly, explicitly setting m_trigs and
-//   m_newTrigCanStart. This is a valid subset of the real system's behavior.
-//
-// Tests cover:
-//   - Gate fires when a trig is asserted at the correct phasor phase.
-//   - Gate falls low after normalized voice progress reaches 0.5.
-//   - No stuck gates after stop/start cycle.
-//   - NaN-clean on AHD outputs fed by the gate's ahdControl.
-//
-// NOTE: DOCTEST_CONFIG_NO_SHORT_MACRO_NAMES is defined for this target.
-
 #include "doctest.h"
 
 #include <cmath>
@@ -31,7 +10,7 @@
 #include "../support/TimeRig.hpp"
 #include "../support/NanScan.hpp"
 
-#include "MultiPhasorGate.hpp"
+#include "../support/nonagon/MultiPhasorGate.hpp"
 #include "AHD.hpp"
 
 // ---------------------------------------------------------------------------

@@ -45,21 +45,21 @@ DOCTEST_TEST_CASE("Patch startup: stopped load accepts harmonic parameters witho
     synthrig::SynthRig rig;
     auto& internal = rig.Internal();
     auto& requested = internal.m_nonagon.m_state.m_lameJuisInput;
-    auto& actual = internal.m_nonagon.m_nonagon.m_lameJuis;
+    auto& actual = internal.m_nonagon.m_nonagon.m_sequencer.m_logic.m_fst;
     rig.RunFrames(2);
-    requested.m_accumulatorInput[0].m_interval = LameJuisInternal::Accumulator::Interval::MajorThird;
-    requested.m_operationInput[0].m_elements[0] = LameJuisInternal::MatrixSwitch::Inverted;
+    requested.m_accumulatorInput[0].m_interval = LogicMatrixSettings::Interval::MajorThird;
+    requested.m_operationInput[0].m_elements[0] = LogicMatrixSettings::MatrixSwitch::Inverted;
     requested.m_operationInput[0].m_rhs[1] = false;
-    requested.m_operationInput[0].m_switch = LameJuisInternal::LogicOperation::SwitchVal::Middle;
+    requested.m_operationInput[0].m_switch = LogicMatrixSettings::Output::Middle;
     requested.m_laneInput[0].m_coMuteInput.m_coMutes[0] = true;
     requested.m_laneInput[0].m_chooserInput.m_strategy = HarmonicSheaf::SectionChoiceStrategy::Lowest;
     for (auto& element : requested.m_operationInput[1].m_elements)
     {
-        element = LameJuisInternal::MatrixSwitch::Muted;
+        element = LogicMatrixSettings::MatrixSwitch::Muted;
     }
 
     requested.m_operationInput[1].m_rhs[0] = true;
-    requested.m_operationInput[1].m_switch = LameJuisInternal::LogicOperation::SwitchVal::Down;
+    requested.m_operationInput[1].m_switch = LogicMatrixSettings::Output::Down;
     std::string patch = rig.SavePatch();
     DOCTEST_REQUIRE_FALSE(patch.empty());
     rig.ResetToDefaults();
@@ -67,16 +67,16 @@ DOCTEST_TEST_CASE("Patch startup: stopped load accepts harmonic parameters witho
     internal.m_messageOutBuffer.Clear();
 
     DOCTEST_REQUIRE(rig.LoadPatch(patch));
-    DOCTEST_CHECK(actual.m_accumulators[0].m_interval == LameJuisInternal::Accumulator::Interval::MajorThird);
-    DOCTEST_CHECK(actual.m_operations[0].m_elements[0] == LameJuisInternal::MatrixSwitch::Inverted);
-    DOCTEST_CHECK_FALSE(actual.m_operations[0].m_rhs[1]);
-    DOCTEST_CHECK(actual.m_operations[0].m_switch == LameJuisInternal::LogicOperation::SwitchVal::Middle);
-    DOCTEST_CHECK(actual.m_lanes[0].m_coMuteState.m_coMutes[0]);
-    DOCTEST_CHECK(actual.m_lanes[0].m_strategy == HarmonicSheaf::SectionChoiceStrategy::Lowest);
-    DOCTEST_CHECK(actual.m_operations[1].m_rhs[0]);
-    DOCTEST_CHECK(actual.m_operations[1].m_switch == LameJuisInternal::LogicOperation::SwitchVal::Down);
+    DOCTEST_CHECK(actual.m_intervals[0] == static_cast<unsigned>(LogicMatrixSettings::Interval::MajorThird));
+    DOCTEST_CHECK(actual.m_operations[0].m_inputs[0] == static_cast<unsigned>(LogicMatrixSettings::MatrixSwitch::Inverted));
+    DOCTEST_CHECK_FALSE(TheNonagonInternal::Bit(actual.m_operations[0].m_rhs, 1));
+    DOCTEST_CHECK(actual.m_operations[0].m_target == 1);
+    DOCTEST_CHECK(!TheNonagonInternal::Bit(actual.m_laneChooser[0].m_lens, 0));
+    DOCTEST_CHECK(actual.m_laneChooser[0].m_strategy == static_cast<unsigned>(HarmonicSheaf::SectionChoiceStrategy::Lowest));
+    DOCTEST_CHECK(TheNonagonInternal::Bit(actual.m_operations[1].m_rhs, 0));
+    DOCTEST_CHECK(actual.m_operations[1].m_target == 2);
     rig.RunFrames(2);
-    DOCTEST_CHECK(actual.m_lanes[0].m_coMuteState.m_coMutes[0]);
+    DOCTEST_CHECK(!TheNonagonInternal::Bit(actual.m_laneChooser[0].m_lens, 0));
     DOCTEST_CHECK_FALSE(rig.IsSequencerRunning());
     DOCTEST_CHECK(rig.GlobalPhase() == 0.0);
     DOCTEST_CHECK(internal.m_messageOutBuffer.m_numMessages == 0);
@@ -91,21 +91,21 @@ DOCTEST_TEST_CASE("Patch startup: running load preserves tick-gated harmonic cha
     synthrig::SynthRig rig;
     auto& internal = rig.Internal();
     auto& requested = internal.m_nonagon.m_state.m_lameJuisInput;
-    auto& actual = internal.m_nonagon.m_nonagon.m_lameJuis;
+    auto& actual = internal.m_nonagon.m_nonagon.m_sequencer.m_logic.m_fst;
     requested.m_laneInput[0].m_coMuteInput.m_coMutes[5] = true;
-    requested.m_operationInput[5].m_elements[5] = LameJuisInternal::MatrixSwitch::Inverted;
+    requested.m_operationInput[5].m_elements[5] = LogicMatrixSettings::MatrixSwitch::Inverted;
     std::string patch = rig.SavePatch();
     DOCTEST_REQUIRE_FALSE(patch.empty());
     rig.ResetToDefaults();
     rig.StartSequencer();
     rig.RunFrames(2);
-    DOCTEST_REQUIRE_FALSE(actual.m_lanes[0].m_coMuteState.m_coMutes[5]);
-    DOCTEST_REQUIRE(actual.m_operations[5].m_elements[5] == LameJuisInternal::MatrixSwitch::Normal);
+    DOCTEST_REQUIRE_FALSE(!TheNonagonInternal::Bit(actual.m_laneChooser[0].m_lens, 5));
+    DOCTEST_REQUIRE(actual.m_operations[5].m_inputs[5] == static_cast<unsigned>(LogicMatrixSettings::MatrixSwitch::Normal));
 
     DOCTEST_REQUIRE(rig.LoadPatch(patch));
     DOCTEST_CHECK(rig.IsSequencerRunning());
-    DOCTEST_CHECK_FALSE(actual.m_lanes[0].m_coMuteState.m_coMutes[5]);
-    DOCTEST_CHECK(actual.m_operations[5].m_elements[5] == LameJuisInternal::MatrixSwitch::Normal);
+    DOCTEST_CHECK_FALSE(!TheNonagonInternal::Bit(actual.m_laneChooser[0].m_lens, 5));
+    DOCTEST_CHECK(actual.m_operations[5].m_inputs[5] == static_cast<unsigned>(LogicMatrixSettings::MatrixSwitch::Normal));
 }
 
 DOCTEST_TEST_CASE("Patch startup: stopped edits take effect through regular processing")
@@ -113,25 +113,25 @@ DOCTEST_TEST_CASE("Patch startup: stopped edits take effect through regular proc
     synthrig::SynthRig rig;
     auto& internal = rig.Internal();
     auto& requested = internal.m_nonagon.m_state.m_lameJuisInput;
-    auto& actual = internal.m_nonagon.m_nonagon.m_lameJuis;
+    auto& actual = internal.m_nonagon.m_nonagon.m_sequencer.m_logic.m_fst;
     rig.RunFrames(2);
     internal.m_messageOutBuffer.Clear();
-    requested.m_operationInput[0].m_elements[0] = LameJuisInternal::MatrixSwitch::Inverted;
+    requested.m_operationInput[0].m_elements[0] = LogicMatrixSettings::MatrixSwitch::Inverted;
     requested.m_laneInput[0].m_coMuteInput.m_coMutes[0] = true;
-    requested.m_accumulatorInput[0].m_interval = LameJuisInternal::Accumulator::Interval::MajorThird;
+    requested.m_accumulatorInput[0].m_interval = LogicMatrixSettings::Interval::MajorThird;
     for (auto& element : requested.m_operationInput[1].m_elements)
     {
-        element = LameJuisInternal::MatrixSwitch::Muted;
+        element = LogicMatrixSettings::MatrixSwitch::Muted;
     }
 
     requested.m_operationInput[1].m_rhs[0] = true;
-    requested.m_operationInput[1].m_switch = LameJuisInternal::LogicOperation::SwitchVal::Down;
+    requested.m_operationInput[1].m_switch = LogicMatrixSettings::Output::Down;
     rig.RunFrames(2);
-    DOCTEST_CHECK(actual.m_operations[0].m_elements[0] == LameJuisInternal::MatrixSwitch::Inverted);
-    DOCTEST_CHECK(actual.m_lanes[0].m_coMuteState.m_coMutes[0]);
-    DOCTEST_CHECK(actual.m_accumulators[0].m_interval == LameJuisInternal::Accumulator::Interval::MajorThird);
-    DOCTEST_CHECK(actual.m_operations[1].m_rhs[0]);
-    DOCTEST_CHECK(actual.m_operations[1].m_switch == LameJuisInternal::LogicOperation::SwitchVal::Down);
+    DOCTEST_CHECK(actual.m_operations[0].m_inputs[0] == static_cast<unsigned>(LogicMatrixSettings::MatrixSwitch::Inverted));
+    DOCTEST_CHECK(!TheNonagonInternal::Bit(actual.m_laneChooser[0].m_lens, 0));
+    DOCTEST_CHECK(actual.m_intervals[0] == static_cast<unsigned>(LogicMatrixSettings::Interval::MajorThird));
+    DOCTEST_CHECK(TheNonagonInternal::Bit(actual.m_operations[1].m_rhs, 0));
+    DOCTEST_CHECK(actual.m_operations[1].m_target == 2);
     DOCTEST_CHECK_FALSE(rig.IsSequencerRunning());
     DOCTEST_CHECK(rig.GlobalPhase() == 0.0);
     DOCTEST_CHECK(internal.m_messageOutBuffer.m_numMessages == 0);
@@ -147,9 +147,9 @@ DOCTEST_TEST_CASE("Patch startup: restored scene selects its Nonagon values imme
     auto& internal = rig.Internal();
     State* interval = internal.m_nonagon.m_stateSaver.Get("LameJuisInterval", 0);
     DOCTEST_REQUIRE(interval != nullptr);
-    interval->Set(LameJuisInternal::Accumulator::Interval::MajorThird);
+    interval->Set(LogicMatrixSettings::Interval::MajorThird);
     interval->CopyToScene(3);
-    interval->Set(LameJuisInternal::Accumulator::Interval::PerfectFifth);
+    interval->Set(LogicMatrixSettings::Interval::PerfectFifth);
     internal.SetLeftScene(3);
     JSON patch = rig.SavePatchJSON();
     DOCTEST_REQUIRE_FALSE(patch.IsNull());
@@ -157,10 +157,10 @@ DOCTEST_TEST_CASE("Patch startup: restored scene selects its Nonagon values imme
     rig.RunFrames(2);
     internal.FromJSON(patch, true);
     DOCTEST_CHECK(internal.m_context.m_sceneManager.m_scene1 == 3);
-    DOCTEST_CHECK(interval->Get<LameJuisInternal::Accumulator::Interval>() == LameJuisInternal::Accumulator::Interval::MajorThird);
+    DOCTEST_CHECK(interval->Get<LogicMatrixSettings::Interval>() == LogicMatrixSettings::Interval::MajorThird);
     rig.RunFrames(2);
-    DOCTEST_CHECK(internal.m_nonagon.m_nonagon.m_lameJuis.m_accumulators[0].m_interval == LameJuisInternal::Accumulator::Interval::MajorThird);
-    DOCTEST_CHECK(interval->Get<LameJuisInternal::Accumulator::Interval>() == LameJuisInternal::Accumulator::Interval::MajorThird);
+    DOCTEST_CHECK(internal.m_nonagon.m_nonagon.m_sequencer.m_logic.m_fst.m_intervals[0] == static_cast<unsigned>(LogicMatrixSettings::Interval::MajorThird));
+    DOCTEST_CHECK(interval->Get<LogicMatrixSettings::Interval>() == LogicMatrixSettings::Interval::MajorThird);
 }
 
 DOCTEST_TEST_CASE("Patch startup: visualizer selectors are valid before audio publication")

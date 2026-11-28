@@ -2,7 +2,7 @@
 #include "TheoryOfTime.hpp"
 #include "PolyXFader.hpp"
 #include "PhasorPlayHead.hpp"
-#include "IndexArp.hpp"
+#include "../support/nonagon/IndexArp.hpp"
 #include "RecordingBuffer.hpp"
 #include "ExternalClockSync.hpp"
 #include "../support/GlobalEnv.hpp"

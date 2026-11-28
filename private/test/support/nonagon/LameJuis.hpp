@@ -2,8 +2,8 @@
 #include "plugin.hpp"
 #include <atomic>
 #include <cstddef>
-#include "HarmonicSheaf.hpp"
-#include "LameJuisConstants.hpp"
+#include "LegacyHarmonicSheaf.hpp"
+#include "NonagonSheafGrid.hpp"
 
 struct LameJuisInternal
 {
@@ -43,21 +43,11 @@ struct LameJuisInternal
         }
     };
 
-    enum class MatrixSwitch : char
-    {
-        Inverted = 0,
-        Muted = 1,
-        Normal = 2
-    };
+    using MatrixSwitch = LogicMatrixSettings::MatrixSwitch;
 
     struct LogicOperation
     {
-        enum class SwitchVal : char
-        {
-            Down = 0,
-            Middle = 1,
-            Up = 2
-        };
+        using SwitchVal = LogicMatrixSettings::Output;
 
         struct Input
         {
@@ -65,7 +55,7 @@ struct LameJuisInternal
             bool m_rhs[x_numInputs + 1];
             SwitchVal m_switch;
             MatrixSwitch m_elements[x_numInputs];
-            HarmonicSheaf::BitVector* m_inputVector;
+            LegacyHarmonicSheaf::BitVector* m_inputVector;
 
             Input()
                 : m_rhs{}
@@ -115,7 +105,7 @@ struct LameJuisInternal
             }
         }
 
-        void GetTotalAndHigh(HarmonicSheaf::BitVector inputVector, size_t* countTotal, size_t* countHigh)
+        void GetTotalAndHigh(LegacyHarmonicSheaf::BitVector inputVector, size_t* countTotal, size_t* countHigh)
         {
             // And with m_active to mute the muted inputs.
             // Xor with m_inverted to invert the inverted ones.
@@ -133,8 +123,8 @@ struct LameJuisInternal
         // interval [base, base + freeCount].
         //
         void GetReachableCountHighRange(
-            HarmonicSheaf::BitVector inputVector,
-            HarmonicSheaf::BitVector coMuteMask,
+            LegacyHarmonicSheaf::BitVector inputVector,
+            LegacyHarmonicSheaf::BitVector coMuteMask,
             size_t* countMin,
             size_t* countMax)
         {
@@ -142,16 +132,16 @@ struct LameJuisInternal
                 m_active.m_bits & static_cast<uint8_t>(~coMuteMask.m_bits));
             uint8_t invertedRead = static_cast<uint8_t>(m_inverted.m_bits & readActive);
             uint8_t fixed = static_cast<uint8_t>((inputVector.m_bits & readActive) ^ invertedRead);
-            HarmonicSheaf::BitVector fixedBits(fixed);
+            LegacyHarmonicSheaf::BitVector fixedBits(fixed);
             uint8_t freeActive = static_cast<uint8_t>(m_active.m_bits & coMuteMask.m_bits);
-            HarmonicSheaf::BitVector freeBits(freeActive);
+            LegacyHarmonicSheaf::BitVector freeBits(freeActive);
             *countMin = fixedBits.CountSetBits();
             *countMax = *countMin + freeBits.CountSetBits();
         }
 
         bool CountHighReachable(
-            HarmonicSheaf::BitVector inputVector,
-            HarmonicSheaf::BitVector coMuteMask,
+            LegacyHarmonicSheaf::BitVector inputVector,
+            LegacyHarmonicSheaf::BitVector coMuteMask,
             size_t count)
         {
             size_t countMin;
@@ -165,7 +155,7 @@ struct LameJuisInternal
             return 0 < m_countTotal && m_rhs[countHigh];
         }
 
-        bool GetValue(HarmonicSheaf::BitVector inputVector)
+        bool GetValue(LegacyHarmonicSheaf::BitVector inputVector)
         {
             size_t countTotal;
             size_t countHigh;
@@ -234,8 +224,8 @@ struct LameJuisInternal
             }
         }
 
-        HarmonicSheaf::BitVector m_active;
-        HarmonicSheaf::BitVector m_inverted;
+        LegacyHarmonicSheaf::BitVector m_active;
+        LegacyHarmonicSheaf::BitVector m_inverted;
 
         bool m_rhs[x_numInputs + 1]{};
         SwitchVal m_switch{SwitchVal::Up};
@@ -251,22 +241,7 @@ struct LameJuisInternal
 
     struct Accumulator
     {        
-        enum class Interval
-        {
-            Off = 0,
-            Octave = 1,
-            PerfectFifth = 2,
-            MajorThird = 3,
-            PerfectFourth = 4,
-            MinorThird = 5,            
-            WholeStep = 6,
-            HalfStep = 7,
-            SevenHarm = 8,
-            ElevenHarm = 9,
-            ThirteenHarm = 10,
-            ThirtyOneHarm = 11,
-            NumIntervals = 12,
-        };
+        using Interval = LogicMatrixSettings::Interval;
 
         struct Input
         {
@@ -338,9 +313,9 @@ struct LameJuisInternal
         }
     };
 
-    HarmonicSheaf::Evaluator GetEvaluator()
+    LegacyHarmonicSheaf::Evaluator GetEvaluator()
     {
-        HarmonicSheaf::Evaluator evaluator;
+        LegacyHarmonicSheaf::Evaluator evaluator;
         for (size_t i = 0; i < x_numAccumulators; ++i)
         {
             evaluator.m_coefficients[i] = m_accumulators[i].m_intervalValue;
@@ -360,10 +335,10 @@ struct LameJuisInternal
 
     void RebuildSheaf()
     {       
-        for (uint8_t i = 0; i < HarmonicSheaf::x_numBasePoints; ++i)
+        for (uint8_t i = 0; i < LegacyHarmonicSheaf::x_numBasePoints; ++i)
         {
-            HarmonicSheaf::BitVector index(i);
-            HarmonicSheaf::Section& section = m_sheaf.Get(index);
+            LegacyHarmonicSheaf::BitVector index(i);
+            LegacyHarmonicSheaf::Section& section = m_sheaf.Get(index);
             section.Clear();
             for (size_t j = 0; j < x_numOperations; ++j)
             {
@@ -382,87 +357,19 @@ struct LameJuisInternal
 
     struct GridSheafView
     {
-        static constexpr size_t x_gridSizeBits = 3;
-        static constexpr size_t x_gridSize = 1 << x_gridSizeBits;
-        
-        struct CellInfo
-        {
-            HarmonicSheaf::BitVector m_baseTimeSlice;
-            bool m_isCurrentSlice;
-            HarmonicSheaf::Section m_localHarmonicPosition;
-            bool m_isPlaying[x_channelsPerLane];
-            bool m_isMuted;
-
-            CellInfo()
-                : m_baseTimeSlice(0)
-                , m_isCurrentSlice(false)
-                , m_localHarmonicPosition()
-                , m_isPlaying{}
-                , m_isMuted(false)
-            {
-            }
-        };   
-
-        struct TimeSliceXYConverter
-        {
-            HarmonicSheaf::Lens m_lens;
-            size_t m_lensCoDimension;
-            size_t m_forwardingIndex[x_numInputs];
-
-            TimeSliceXYConverter()
-                : m_lens()
-                , m_lensCoDimension(0)
-                , m_forwardingIndex{}
-            {
-            }
-
-            void SetLens(HarmonicSheaf::Lens lens)
-            {
-                m_lens = lens;
-                m_lensCoDimension = x_numInputs - lens.CountSetBits();
-                
-                // First populate a backward index
-                //
-                size_t j = 0;
-                for (size_t i = 0; i < x_numInputs; ++i)
-                {
-                    if (!lens.Get(i))
-                    {
-                        m_forwardingIndex[i] = j / 2 + x_gridSizeBits * (j % 2);
-                        ++j;
-                    }
-                    else
-                    {
-                        size_t readIx = i - j;
-                        m_forwardingIndex[i] = readIx + (m_lensCoDimension + 1) / 2 < x_gridSizeBits
-                                         ? readIx + (m_lensCoDimension + 1) / 2
-                                         : readIx + m_lensCoDimension;
-                    }
-                }
-            }
-
-            HarmonicSheaf::BitVector Convert(uint8_t x, uint8_t y) 
-            {
-                HarmonicSheaf::BitVector xy(x | (y << x_gridSizeBits));
-                HarmonicSheaf::BitVector result;
-                for (size_t i = 0; i < x_numInputs; ++i)
-                {
-                    result.Set(i, xy.Get(m_forwardingIndex[i]));
-                }
-
-                return result;
-            }
-        };
+        static constexpr size_t x_gridSize = NonagonSheafGrid::x_gridSize;
+        using CellInfo = NonagonSheafGrid::CellInfo;
+        using TimeSliceXYConverter = NonagonSheafGrid::TimeSliceXYConverter;
 
         TimeSliceXYConverter m_timeSliceXYConverter;
-        HarmonicSheaf::BitVector m_cellBaseTimeSlices[x_gridSize][x_gridSize];
+        LegacyHarmonicSheaf::BitVector m_cellBaseTimeSlices[x_gridSize][x_gridSize];
 
-        bool LensEquivalent(HarmonicSheaf::BitVector a, HarmonicSheaf::BitVector b)
+        bool LensEquivalent(LegacyHarmonicSheaf::BitVector a, LegacyHarmonicSheaf::BitVector b)
         {
             return m_timeSliceXYConverter.m_lens.Equivalent(a, b);
         }
 
-        void SetLens(HarmonicSheaf::Lens lens)
+        void SetLens(LegacyHarmonicSheaf::Lens lens)
         {
             m_timeSliceXYConverter.SetLens(lens);
             ComputeCells();
@@ -499,9 +406,9 @@ struct LameJuisInternal
                 }
             };
             
-            HarmonicSheaf::Lens GetLens()
+            LegacyHarmonicSheaf::Lens GetLens()
             {                                
-                HarmonicSheaf::Lens result;
+                LegacyHarmonicSheaf::Lens result;
                 for (size_t i = 0; i < x_numInputs; ++i)
                 {
                     result.Set(i, !m_coMutes[i]);
@@ -541,13 +448,13 @@ struct LameJuisInternal
         {
             struct Input
             {
-                HarmonicSheaf::SectionChoiceStrategy m_strategy;
-                HarmonicSheaf::SectionChoiceStrategy m_baseStrategy;
+                LegacyHarmonicSheaf::SectionChoiceStrategy m_strategy;
+                LegacyHarmonicSheaf::SectionChoiceStrategy m_baseStrategy;
                 float m_choiceValue[x_channelsPerLane];
 
                 Input()
-                    : m_strategy(HarmonicSheaf::SectionChoiceStrategy::ClosestModOne)
-                    , m_baseStrategy(HarmonicSheaf::SectionChoiceStrategy::None)
+                    : m_strategy(LegacyHarmonicSheaf::SectionChoiceStrategy::ClosestModOne)
+                    , m_baseStrategy(LegacyHarmonicSheaf::SectionChoiceStrategy::None)
                     , m_choiceValue{}
                 {
                 }
@@ -560,12 +467,12 @@ struct LameJuisInternal
             {
             }            
 
-            HarmonicSheaf::SectionWithValue Choose(
+            LegacyHarmonicSheaf::SectionWithValue Choose(
                 Input& input,
                 size_t channelIndex,
-                HarmonicSheaf::BitVector defaultVector)
+                LegacyHarmonicSheaf::BitVector defaultVector)
             {
-                return HarmonicSheaf::SectionChooser::Choose(
+                return LegacyHarmonicSheaf::SectionChooser::Choose(
                     m_owner->m_owner->m_sheaf,
                     m_owner->m_coMuteState.GetLens(),
                     defaultVector,
@@ -587,21 +494,21 @@ struct LameJuisInternal
 
             CoMuteState::Input m_coMuteInput;
             Chooser::Input m_chooserInput;
-            HarmonicSheaf::BitVector* m_inputVector;
+            LegacyHarmonicSheaf::BitVector* m_inputVector;
             bool m_updateChan[x_channelsPerLane];
         };
 
         bool m_trigger[x_channelsPerLane]{};
-        HarmonicSheaf::SectionWithValue m_pitch[x_channelsPerLane];
+        LegacyHarmonicSheaf::SectionWithValue m_pitch[x_channelsPerLane];
         CoMuteState m_coMuteState;
-        HarmonicSheaf::SectionChoiceStrategy m_baseStrategy = HarmonicSheaf::SectionChoiceStrategy::None;
-        HarmonicSheaf::SectionChoiceStrategy m_strategy = HarmonicSheaf::SectionChoiceStrategy::ClosestModOne;
+        LegacyHarmonicSheaf::SectionChoiceStrategy m_baseStrategy = LegacyHarmonicSheaf::SectionChoiceStrategy::None;
+        LegacyHarmonicSheaf::SectionChoiceStrategy m_strategy = LegacyHarmonicSheaf::SectionChoiceStrategy::ClosestModOne;
 
         GridSheafView m_gridSheafView;
 
         LameJuisInternal* m_owner{nullptr};
 
-        HarmonicSheaf::Evaluator GetEvaluator()
+        LegacyHarmonicSheaf::Evaluator GetEvaluator()
         {
             return m_owner->GetEvaluator();
         }
@@ -616,7 +523,7 @@ struct LameJuisInternal
                 if (input.m_updateChan[i])
                 {
                     Chooser chooser(this);
-                    HarmonicSheaf::SectionWithValue section = chooser.Choose(input.m_chooserInput, i, *input.m_inputVector);
+                    LegacyHarmonicSheaf::SectionWithValue section = chooser.Choose(input.m_chooserInput, i, *input.m_inputVector);
                     m_trigger[i] = section != m_pitch[i];
                     m_pitch[i] = section;
                 }
@@ -631,10 +538,9 @@ struct LameJuisInternal
         {
             GridSheafView::CellInfo cellInfo;
             cellInfo.m_baseTimeSlice = m_gridSheafView.m_cellBaseTimeSlices[x][y];
-            HarmonicSheaf::BitVector currentBaseSlice = m_owner->m_inputVector;
+            LegacyHarmonicSheaf::BitVector currentBaseSlice = m_owner->m_inputVector;
             cellInfo.m_isCurrentSlice = m_gridSheafView.LensEquivalent(currentBaseSlice, cellInfo.m_baseTimeSlice);
             cellInfo.m_localHarmonicPosition = m_owner->m_sheaf.Get(cellInfo.m_baseTimeSlice);
-            cellInfo.m_isMuted = false;
             for (size_t i = 0; i < x_channelsPerLane; ++i)
             {
                 cellInfo.m_isPlaying[i] = m_pitch[i].m_section == cellInfo.m_localHarmonicPosition;
@@ -643,9 +549,9 @@ struct LameJuisInternal
             return cellInfo;
         }
                 
-        HarmonicSheaf::TimeSliceClassIterator GetBitVectorIterator(HarmonicSheaf::BitVector defaultVector)
+        LegacyHarmonicSheaf::TimeSliceClassIterator GetBitVectorIterator(LegacyHarmonicSheaf::BitVector defaultVector)
         {
-            return HarmonicSheaf::TimeSliceClassIterator(m_coMuteState.GetLens(), defaultVector);
+            return LegacyHarmonicSheaf::TimeSliceClassIterator(m_coMuteState.GetLens(), defaultVector);
         }
 
         void Init(LameJuisInternal* owner)
@@ -659,7 +565,7 @@ struct LameJuisInternal
         {
             for (size_t i = 0; i < x_channelsPerLane; ++i)
             {
-                m_pitch[i] = HarmonicSheaf::SectionWithValue();
+                m_pitch[i] = LegacyHarmonicSheaf::SectionWithValue();
                 for (size_t j = 0; j < x_numAccumulators; ++j)
                 {
                     m_pitch[i].m_section.m_high[j] = 0xFF;
@@ -670,17 +576,17 @@ struct LameJuisInternal
 
     struct UIState
     {
-        HarmonicSheaf::UIState m_harmonicSheafState;
+        LegacyHarmonicSheaf::UIState m_harmonicSheafState;
         std::atomic<uint8_t> m_currentTimeSlice;
-        std::atomic<HarmonicSheaf::Section> m_currentPitchSection[x_numLanes][x_channelsPerLane];
-        std::atomic<uint8_t> m_dimensions[HarmonicSheaf::x_rank];
+        std::atomic<LegacyHarmonicSheaf::Section> m_currentPitchSection[x_numLanes][x_channelsPerLane];
+        std::atomic<uint8_t> m_dimensions[LegacyHarmonicSheaf::x_rank];
 
         UIState()
             : m_harmonicSheafState()
             , m_currentTimeSlice(0)
             , m_currentPitchSection{}
         {
-            HarmonicSheaf::Section emptySection;
+            LegacyHarmonicSheaf::Section emptySection;
             for (size_t i = 0; i < x_numLanes; ++i)
             {
                 for (size_t j = 0; j < x_channelsPerLane; ++j)
@@ -690,7 +596,7 @@ struct LameJuisInternal
             }
         }
 
-        HarmonicSheaf::Lens GetLensForLane(size_t laneIndex) const
+        LegacyHarmonicSheaf::Lens GetLensForLane(size_t laneIndex) const
         {
             return m_harmonicSheafState.GetLensForVoice(x_channelsPerLane * laneIndex);
         }
@@ -709,7 +615,7 @@ struct LameJuisInternal
         Accumulator::Input m_accumulatorInput[x_numAccumulators];
         Lane::Input m_laneInput[x_numLanes];
 
-        HarmonicSheaf::BitVector m_inputVector;
+        LegacyHarmonicSheaf::BitVector m_inputVector;
 
         void SetInputVectors(LameJuisInternal* owner)
         {            
@@ -773,18 +679,18 @@ struct LameJuisInternal
     void PopulateUIState(UIState* uiState)
     {
         m_sheaf.PopulateUIState(&uiState->m_harmonicSheafState.m_sectionState);
-        HarmonicSheaf::Evaluator evaluator = GetEvaluator();
+        LegacyHarmonicSheaf::Evaluator evaluator = GetEvaluator();
         evaluator.PopulateUIState(&uiState->m_harmonicSheafState.m_evaluatorState);
 
         uiState->m_currentTimeSlice.store(m_inputVector.m_bits);
 
         for (size_t i = 0; i < x_numLanes; ++i)
         {
-            HarmonicSheaf::Lens lens = m_lanes[i].m_coMuteState.GetLens();
+            LegacyHarmonicSheaf::Lens lens = m_lanes[i].m_coMuteState.GetLens();
             for (size_t j = 0; j < x_channelsPerLane; ++j)
             {
                 size_t voiceIndex = x_channelsPerLane * i + j;
-                HarmonicSheaf::VoiceChooserUIState& voiceChooserState =
+                LegacyHarmonicSheaf::VoiceChooserUIState& voiceChooserState =
                     uiState->m_harmonicSheafState.m_voiceChooserState[voiceIndex];
                 voiceChooserState.m_lens.store(lens);
                 voiceChooserState.m_baseStrategy.store(m_lanes[i].m_baseStrategy);
@@ -797,8 +703,8 @@ struct LameJuisInternal
             }
         }
 
-        uint8_t dimensions[HarmonicSheaf::x_rank];
-        for (size_t i = 0; i < HarmonicSheaf::x_rank; ++i)
+        uint8_t dimensions[LegacyHarmonicSheaf::x_rank];
+        for (size_t i = 0; i < LegacyHarmonicSheaf::x_rank; ++i)
         {
             dimensions[i] = 0;
         }
@@ -811,14 +717,14 @@ struct LameJuisInternal
             }
         }
 
-        for (size_t i = 0; i < HarmonicSheaf::x_rank; ++i)
+        for (size_t i = 0; i < LegacyHarmonicSheaf::x_rank; ++i)
         {
             uiState->m_dimensions[i].store(dimensions[i]);
         }
     }
 
-    HarmonicSheaf::BitVector m_inputVector;
-    HarmonicSheaf::Sheaf m_sheaf;
+    LegacyHarmonicSheaf::BitVector m_inputVector;
+    LegacyHarmonicSheaf::Sheaf m_sheaf;
 
     LameJuisInternal()
         : m_inputVector(0)

@@ -21,6 +21,8 @@ set(LADDER_RESPONSE "${REPO_ROOT}/JUCE/SmartGridOne/Assets/NaiveReuppingLadderRe
 target_sources(SmartGridPerf PRIVATE "${LADDER_RESPONSE}")
 set_source_files_properties("${LADDER_RESPONSE}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 target_include_directories(SmartGridPerf PRIVATE "${REPO_ROOT}/private/src" "${REPO_ROOT}/formal/DSP/generated" "${CMAKE_CURRENT_BINARY_DIR}")
+target_sources(SmartGridPerf PRIVATE NonagonCase.cpp)
+target_compile_definitions(SmartGridPerf PRIVATE SMARTGRID_PERF_NONAGON=1)
 target_compile_options(SmartGridPerf PRIVATE -fno-fast-math -ffp-contract=off -O3 -funroll-loops "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
 target_compile_definitions(SmartGridPerf PRIVATE NDEBUG=1)
 target_link_libraries(SmartGridPerf PRIVATE "-framework UIKit" "-framework Foundation" "-framework CoreFoundation")

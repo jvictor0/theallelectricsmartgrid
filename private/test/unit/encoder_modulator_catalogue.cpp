@@ -132,24 +132,30 @@ DOCTEST_TEST_CASE("encoder visualizers: published identity follows mode navigati
 DOCTEST_TEST_CASE("encoder visualizers: Sheafy UI publishes held outputs including unison instead of pending choices")
 {
     synthrig::SynthRig rig;
+    rig.RunFrames(1);
     auto& nonagon = rig.Internal().m_nonagon;
+    auto& engine = nonagon.m_nonagon;
+    engine.m_packet.m_change.m_present = true;
+    engine.m_packet.m_change.m_value.m_noteStarted = 0x1ffu;
     for (size_t trio = 0; trio < 3; ++trio)
     {
         nonagon.m_state.m_trigLogic.m_unisonMaster[trio] = trio == 0 ? 1 : -1;
         for (size_t voice = 0; voice < 3; ++voice)
         {
-            auto& section = nonagon.m_nonagon.m_lameJuis.m_lanes[trio].m_pitch[voice].m_section;
+            auto& held = engine.m_sequencer.m_heldNote[trio * 3 + voice];
+            auto& section = held.m_pitch.m_selectedSection;
+            const size_t source = trio == 0 ? 1 : voice;
             for (size_t axis = 0; axis < 3; ++axis)
             {
-                section.m_high[axis] = static_cast<uint8_t>((voice + axis) % 4);
+                section.m_high[axis] = static_cast<uint8_t>((source + axis) % 4);
                 section.m_total[axis] = 4;
             }
 
-            nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[trio].m_trig.Set(voice, true);
+            nonagon.m_nonagon.m_ahdControl[trio].m_trig.Set(voice, true);
         }
     }
 
-    nonagon.m_nonagon.SetOutputs(nonagon.m_state);
+    engine.PublishOutputs();
     auto& ui = rig.UIState().m_nonagonUIState;
     const float expected[3][3] = {{0, 0.25f, 0.5f}, {0.25f, 0.5f, 0.75f}, {0.5f, 0.75f, 0}};
     for (int publication = 0; publication < 2; ++publication)
@@ -162,12 +168,12 @@ DOCTEST_TEST_CASE("encoder visualizers: Sheafy UI publishes held outputs includi
                 DOCTEST_CHECK(ui.m_extraTimbre[voice][axis].load() == expected[voice < 3 ? 1 : voice % 3][axis]);
             }
 
-            nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[voice / 3].m_trig.Set(voice % 3, false);
-            auto& pending = nonagon.m_nonagon.m_lameJuis.m_lanes[voice / 3].m_pitch[voice % 3].m_section;
-            pending.Clear();
+            nonagon.m_nonagon.m_ahdControl[voice / 3].m_trig.Set(voice % 3, false);
+            std::get<0>(engine.m_sequencer.m_logic.m_snd.m_entries[voice]) = {};
         }
 
-        nonagon.m_nonagon.SetOutputs(nonagon.m_state);
+        engine.m_packet.m_change.m_present = false;
+        engine.PublishOutputs();
     }
 }
 

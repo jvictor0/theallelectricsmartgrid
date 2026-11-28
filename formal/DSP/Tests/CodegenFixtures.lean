@@ -41,7 +41,7 @@ def gainProcessor (state : GainState) (input : GainInput) : GainState × GainOut
   (state, { y := -(input.x / divisor) + state.gain, same := input.x == state.gain })
 
 structure UnsupportedState where
-  count : Nat
+  label : String
 
 def unsupportedField (state : UnsupportedState) (input : GainInput) : UnsupportedState × GainOutput :=
   (state, { y := input.x, same := false })
@@ -116,6 +116,91 @@ def boundedExit (state : Sample Float) (input : BoundedEditInput) : Sample Float
     let next : Sample Float := ⟨old.x + input.delta⟩
     if old.x < 5 then .yield next else .done next) state
 
+abbrev MaskSlot := Fin 6
+
+structure FiniteTableState where
+  read : MaskSlot → Bool
+  wide : Fin 65 → Bool
+  empty : Fin 0 → Bool
+
+structure FiniteTableInput where
+  slot : MaskSlot
+  wideSlot : Fin 65
+  replacement : Bool
+  values : MaskSlot → Float
+
+structure FiniteTableOutput where
+  oldRead : Bool
+  oldWide : Bool
+  selected : Float
+
+def finiteTableStep (state : FiniteTableState) (input : FiniteTableInput) :
+    FiniteTableState × FiniteTableOutput :=
+  ({ read := fun slot => if slot.val = input.slot.val then input.replacement else state.read slot
+     wide := fun slot => !state.wide slot
+     empty := fun slot => !state.empty slot },
+   ⟨state.read input.slot, state.wide input.wideSlot, input.values input.slot⟩)
+
+structure OptionalState where
+  slots : Fin 2 → Option (Sample Float)
+
+structure OptionalInput where
+  slot : Fin 2
+  replacement : Option (Sample Float)
+
+def optionalStep (state : OptionalState) (input : OptionalInput) :
+    OptionalState × Option (Sample Float) :=
+  let replacement := input.replacement.map fun sample => ⟨sample.x + 1⟩
+  let slots := Vector.ofFn fun (slot : Fin 2) =>
+    if slot.val = input.slot.val then replacement else state.slots slot
+  (⟨fun slot => slots.get slot⟩, state.slots input.slot)
+
+structure ClockInput where
+  tick : Int
+  divisor : Int
+  period : Nat
+  reset : Nat
+
+structure ClockOutput where
+  cell : Int
+  offset : Int
+  startupCell : Int
+  resetCycles : Nat
+  resetRemainder : Nat
+  grid : Nat
+
+def clockArithmetic (input : ClockInput) : ClockOutput :=
+  let cell := input.tick / input.divisor
+  ⟨cell, input.tick % input.divisor, (-1 : Int) / (input.period : Int),
+    input.reset / input.period, input.reset % input.period,
+    Nat.gcd input.reset input.period⟩
+
+def rawSignedProduct (input : ClockInput) : Int := input.tick * input.divisor
+
+def rawNaturalProduct (input : ClockInput) : Nat := input.period * input.reset
+
+structure BitInput where
+  slice : BitVec 6
+  lens : BitVec 6
+  slot : Fin 6
+  shift : Nat
+  wide : BitVec 64
+
+structure BitOutput where
+  mask : BitVec 6
+  converted : BitVec 6
+  available : Option (BitVec 6)
+  sliceIndex : Fin 64
+  selected : Bool
+  shifted : BitVec 64
+  tested : Bool
+
+def bitArithmetic (input : BitInput) : BitOutput :=
+  let mask := ((input.slice &&& input.lens) ^^^ (~~~input.lens)) ||| ((1 : BitVec 6) <<< input.shift)
+  let available := if input.shift < 6 then some mask else none
+  ⟨mask, BitVec.ofNat 6 input.shift, available, mask.toFin, mask.getLsb input.slot,
+    input.wide <<< input.shift, input.wide.getLsbD input.shift⟩
+
 structure ArithmeticState (R : Type) where
   left : R
   right : R
@@ -168,7 +253,7 @@ def functionMixedNumbers (s : Sample Float) (_frequency : ResponseFrequency Floa
 
 structure UnsupportedRecord (R : Type) where
   value : R
-  count : Nat
+  label : String
 
 /-- Compile both unused arguments, with no arithmetic temporaries to return. -/
 def constantFunction {R : Type} [OfNat R 1] (_snapshot : ArithmeticState R) (_input : R) : R := 1

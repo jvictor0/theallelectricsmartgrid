@@ -2,49 +2,74 @@ import Nonagon.LogicMatrix
 import Nonagon.MelodyView
 import Nonagon.Trigger
 import Nonagon.AHDController
-import Nonagon.Processor
+import Nonagon.AHDPlayback
 import Mathlib.Data.Rat.Floor
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 namespace Nonagon
 
+private def clockTick {history : Nat} (value : Int)
+    (fits : -(2 ^ 63 : Int) + (history : Int) ≤ value ∧ value < 2 ^ 63 := by decide +kernel) :
+    ClockTick history :=
+  ⟨value, fits⟩
+
 private def testTime : TimeConfig where
   period := fun loop => if loop == globalLoop then ⟨6, by decide⟩ else ⟨1, by decide⟩
   rhythm := fun loop =>
-    ⟨⟨2, by decide, by decide, (· == 0)⟩, if loop == 0 then some globalLoop else none⟩
+    ⟨⟨⟨2, by decide⟩, (· == 0)⟩, if loop == 0 then some globalLoop else none⟩
 
-private def testArp : ArpConfig Rat where
+private def testArp : ArpConfig Float where
   settings := fun _ =>
     { offset := 1 / 4, interval := 1 / 8, pageInterval := 0, min := 0, max := 4
       invert := false, retro := false, cycle := false
-      rhythm := ⟨4, by decide, by decide, fun slot => slot == 2 || slot == 7⟩ }
+      rhythm := ⟨⟨4, by decide⟩, fun slot => slot == 2 || slot == 7⟩ }
   clock := fun _ => some 0
   reset := fun _ => some globalLoop
 
-private def testHarmonic : HarmonicSheaf Rat where
-  sections := fun i =>
-    ⟨fun axis => if axis == 0 then UInt8.ofNat (i.val % 2 + 1) else 0, fun _ => UInt8.ofNat i.val⟩
-  coefficients := fun _ => 1
-  chooser := fun _ => ⟨62, .lowest, .closest⟩
+private def atOctave (octave : Fin 12) : PitchProduct Float 6 :=
+  ⟨(Pitch.unison (R := Float)).fraction, octave, 0⟩
 
-private def testConfig : NonagonConfig Rat := ⟨testTime, testArp, testHarmonic⟩
+private def testHarmonic : HarmonicSheaf (PitchProduct Float 6) :=
+  let entries := Vector.ofFn fun i =>
+    let octave : Fin 12 := ⟨i.val % 2 + 1, by omega⟩
+    ⟨⟨fun axis => if axis == 0 then UInt8.ofNat octave.val else 0, fun _ => UInt8.ofNat i.val⟩,
+      atOctave octave⟩
+  ⟨entries, (fun _ => ⟨62, .lowest, .closest⟩), pitchOrder entries⟩
+
+private def testConfig : NonagonConfig Float := ⟨testTime, testArp, testHarmonic⟩
 
 -- At the leading rest, the preceding enabled slot belongs to the previous reset.
-#guard (forwardCoordinates (testArp.settings 0) 0 6).rhythmSlot == 2
-#guard motiveAt testConfig 0 (melodies testConfig 0 (-6)).time == (-2, 0)
+#guard (forwardCoordinates (testArp.settings 0) (clockPoint ⟨1, by decide⟩ (some ⟨6, by decide⟩) (clockTick 0))).rhythmSlot == 2
+#guard motiveAt testConfig 0 (ClockTick.forQuery (-6)) (melodies testConfig 0 (-6)).time.clock == (-2, 0)
 
 -- The base selection shifts the target before the main chooser runs.
 #guard (melodies testConfig 0 0).choice == 1
-#guard (melodies testConfig 0 0).pitch.value == 2
+#guard (melodies testConfig 0 0).pitch.value.octave == 2
 
 -- Midpoints use the higher actual pitch, including after circular octave placement.
-#guard let low : SectionWithValue Rat := ⟨.empty, 0⟩
-  let high : SectionWithValue Rat := ⟨.empty, 1⟩
-  (closestSection (1 / 2) false low [high]).value == 1 &&
-    (closestSection (1 / 2) true low []).value == 1 &&
-    (closestSection (0 : Rat) true ⟨.empty, 3 / 4⟩ [⟨.empty, 1 / 4⟩]).value == 1 / 4
+#guard let low : SectionWithValue (Pitch Float) := ⟨.empty, .unison⟩
+  let high : SectionWithValue (Pitch Float) := ⟨.empty, { Pitch.unison with octave := 1 }⟩
+  (nearerSection (1 / 2 : Float) low high).value.octave == 1 &&
+    (liftClosest (1 / 2 : Float) low).value.octave == 1
 
-private def disabledClock : NonagonConfig Rat :=
+-- Different interval paths compare equal when their exact frequency ratios agree.
+#guard let fifth := AccumulatorInterval.perfectFifth.pitch (R := Float)
+  let fourth := AccumulatorInterval.perfectFourth.pitch (R := Float)
+  let unison := AccumulatorInterval.off.pitch (R := Float)
+  let pair := fifth.mul fourth (by decide)
+  let fillers := unison.mul unison (by decide)
+  let pitch := ((pair.mul fillers (by decide)).mul fillers (by decide)).toPitch
+  pitch.same { Pitch.unison with octave := 1 } && pitch.fractionOctaves == 0
+
+-- Rounding in the stored coordinate cannot move an equal-ratio candidate ahead.
+#guard
+  let best : SectionWithValue (Pitch Float) := ⟨.empty, .unison⟩
+  let next := { best with
+    selectedSection := { best.selectedSection with high := fun _ => 1 }
+    value := { best.value with fractionOctaves := 0.000000000000001 } }
+  (nearerSection (0.01 : Float) best next).selectedSection.high 0 == 0
+
+private def disabledClock : NonagonConfig Float :=
   { testConfig with arp := { testArp with clock := fun _ => none } }
 
 #guard (melodies disabledClock 0 (-1)).time.clockPosition == 0
@@ -55,10 +80,42 @@ private def disabledClock : NonagonConfig Rat :=
 #guard choiceValue { testArp.settings 0 with retro := true } 0 0 == 2
 
 -- Equal pitches retain both ranks and their sections across an octave boundary.
-private def tiedPercentile : SectionWithValue Rat :=
-  chooseStrategy { testHarmonic with coefficients := fun _ => 0 } 62 0 .percentile (-1 / 2)
+private def tiedPercentile : SectionWithValue (Pitch Float) :=
+  let entries := Vector.ofFn fun i => { testHarmonic.entries.get i with value := atOctave 0 }
+  chooseStrategy { testHarmonic with entries, pitchOrder := pitchOrder entries }
+    62 0 .percentile (-1 / 2 : Float)
 
-#guard tiedPercentile.selectedSection.total 0 == 1 && tiedPercentile.value == -1
+#guard tiedPercentile.selectedSection.total 0 == 1 && tiedPercentile.value.octave == -1
+
+-- A cached global order restricts to the stable order of each lens class.
+#guard let entries : Vector (SectionWithValue Nat) 64 :=
+    Vector.ofFn (fun i => ⟨⟨fun _ => 0, fun _ => UInt8.ofNat i.val⟩, (63 - i.val) % 5⟩)
+  let order := pitchOrderWith entries (fun a b => decide (a < b)) (by simp)
+  let sheaf : HarmonicSheaf Nat := ⟨entries, testHarmonic.chooser, order⟩
+  let slice : TimeSlice := 42
+  let lens : Lens := 32
+  let candidates := (List.finRange 64).filter fun i => canonicalize lens ⟨i⟩ == canonicalize lens slice
+  let reference := (candidates.map sheaf.entries.get).mergeSort (fun a b => a.value ≤ b.value)
+  [0, 7, 15, 23, 31].all fun index =>
+    let actual := rankedSection sheaf lens slice (fun _ => index)
+    (reference[index]?.map (·.selectedSection.total 0)) == some (actual.selectedSection.total 0)
+
+-- Sharing preserves individual voice points even when only two trios share a reset.
+#guard
+  let arp := { testArp with reset := fun trio => if trio == 2 then none else some globalLoop }
+  let config := { testConfig with arp }
+  ([-7, -1, 0, 3, 8, 17] : List Int).all fun value =>
+    let tick := ClockTick.forQuery value
+    let points := voicePointsAt config tick
+    (List.finRange 9).all fun voice =>
+      let shared := points.get voice
+      let single := voicePoint config voice tick
+      shared.time.timeSlice == single.time.timeSlice &&
+        shared.time.clockPosition == single.time.clockPosition &&
+        shared.time.resetCycleCount == single.time.resetCycleCount &&
+        shared.choice == single.choice && shared.pitch.value.same single.pitch.value &&
+        (List.finRange 3).all (fun axis => shared.pitch.selectedSection.total axis ==
+          single.pitch.selectedSection.total axis)
 
 -- The reset truncates the arp rhythm, so the aligned view uses the reset period.
 #guard (viewPeriod testConfig 1 #[0]).map Subtype.val == some 6
@@ -66,7 +123,7 @@ private def tiedPercentile : SectionWithValue Rat :=
 #guard (sampleWindow (melodies testConfig 0) ⟨-2, 3⟩).map (·.time.tick) == #[-2, -1, 0]
 #guard windowAt (-1) none == ⟨-129, 256⟩
 
-private def pagedArp : ArpConfig Rat :=
+private def pagedArp : ArpConfig Float :=
   { testArp with
     reset := fun _ => none
     settings := fun voice => { testArp.settings voice with pageInterval := 1 } }
@@ -93,33 +150,28 @@ private def testMatrix : LogicMatrixConfig where
   intervals := fun axis => if axis == 0 then .octave else if axis == 1 then .off else .perfectFifth
   laneChooser := fun lane => ⟨if lane == 0 then 63 else 42, .none, .lowest⟩
 
-private def matrixTuning : AccumulatorInterval → Rat
-  | .octave => 1
-  | .perfectFifth => 3 / 5
-  | _ => 0
-
-private def matrixSheaf : HarmonicSheaf Rat := evaluateSheafWith matrixTuning testMatrix
+private def matrixSheaf := evaluateSheaf (R := Float) testMatrix
 
 -- Check all slices for inverted inputs, shared targets, empty rows, and both RHS endpoints.
 #guard (List.finRange 64).all fun i =>
   let slice : TimeSlice := ⟨i⟩
-  let entry := matrixSheaf.sections i
+  let entry := (matrixSheaf.entries.get i).selectedSection
   let high₀ : UInt8 := (if slice.getLsb 0 != slice.getLsb 1 then 1 else 0) + (if slice.getLsb 5 then 1 else 0)
   entry.total 0 == 2 && entry.total 1 == 1 && entry.total 2 == 1 &&
     entry.high 0 == high₀ && entry.high 1 == (if slice == 63 then 1 else 0) &&
     entry.high 2 == (if slice.getLsb 3 then 1 else 0)
 
-#guard matrixSheaf.coefficients 0 == 1 && matrixSheaf.coefficients 1 == 0 &&
-  matrixSheaf.coefficients 2 == 3 / 5
 #guard (matrixSheaf.chooser 0).lens == 63 && (matrixSheaf.chooser 7).lens == 42
-#guard (melodies { testConfig with harmonic := matrixSheaf } 0 0).pitch.value == 8 / 5
+#guard let pitch := (melodies { testConfig with harmonic := matrixSheaf } 0 0).pitch.value
+  pitch.octave == 1 && pitch.fraction.numerator * 2 == pitch.fraction.denominator * 3
 
 example : AccumulatorInterval.off.volts = 0 := by
-  simp [AccumulatorInterval.volts, AccumulatorInterval.ratio]
+  have ratio : AccumulatorInterval.off.ratio = 1 := by decide +kernel
+  simp [AccumulatorInterval.volts, ratio]
 
 example : AccumulatorInterval.octave.volts = 1 := by
-  simp [AccumulatorInterval.volts, AccumulatorInterval.ratio,
-    ne_of_gt (Real.log_pos (one_lt_two : (1 : ℝ) < 2))]
+  have ratio : AccumulatorInterval.octave.ratio = 2 := by decide +kernel
+  simp [AccumulatorInterval.volts, ratio, ne_of_gt (Real.log_pos (one_lt_two : (1 : ℝ) < 2))]
 
 private def requestedMatrix : LogicMatrixConfig where
   operations := fun row =>
@@ -130,18 +182,18 @@ private def requestedMatrix : LogicMatrixConfig where
   laneChooser := fun lane => { testMatrix.laneChooser lane with lens := 0, strategy := .percentile }
 
 -- Intervals and strategies apply immediately, while operation edits and lens bits wait for ticks.
-#guard let (next, sheaf) := ((updateConfigWith matrixTuning requestedMatrix true (fun _ => false)).run
+#guard let (next, sheaf) := ((updateConfig requestedMatrix true (fun _ => false)).run
     (testMatrix, matrixSheaf)).2
   (next.operations 0).inputs 0 == .normal && (next.operations 0).target == 0 &&
-    sheaf.coefficients 1 == 1 && (sheaf.chooser 0).strategy == .percentile && (sheaf.chooser 0).lens == 63
+    next.intervals 1 == .octave && (sheaf.chooser 0).strategy == .percentile && (sheaf.chooser 0).lens == 63
 
 -- A tick accepts its own input and the row's RHS and target. A later tick can finish muting the row.
-#guard let (next, sheaf) := ((updateConfigWith matrixTuning requestedMatrix true (· == 0)).run
+#guard let (next, sheaf) := ((updateConfig requestedMatrix true (· == 0)).run
     (testMatrix, matrixSheaf)).2
-  let (_, laterSheaf) := ((updateConfigWith matrixTuning requestedMatrix true (· == 1)).run (next, sheaf)).2
+  let (_, laterSheaf) := ((updateConfig requestedMatrix true (· == 1)).run (next, sheaf)).2
   let row := next.operations 0
   row.inputs 0 == .muted && row.inputs 1 == .inverted && row.rhs 1 && row.target == 1 &&
-    (sheaf.chooser 0).lens == 62 && (sheaf.sections 0).total 1 == 2 && (laterSheaf.sections 0).total 1 == 1
+    (sheaf.chooser 0).lens == 62 && (sheaf.entries.get 0).selectedSection.total 1 == 2 && (laterSheaf.entries.get 0).selectedSection.total 1 == 1
 
 -- All loops ticking while running still leaves a fully muted row's metadata pending.
 #guard let running := acceptConfig testMatrix requestedMatrix true (fun _ => true)
@@ -158,36 +210,36 @@ private def requestedMatrix : LogicMatrixConfig where
 
 -- Refresh choosers even when no operation or interval changes.
 #guard let request := { requestedMatrix with intervals := testMatrix.intervals }
-  let (_, sheaf) := ((updateConfigWith matrixTuning request true (fun _ => false)).run
+  let (_, sheaf) := ((updateConfig request true (fun _ => false)).run
     (testMatrix, matrixSheaf)).2
-  (sheaf.chooser 0).strategy == .percentile && (sheaf.sections 63).total 0 == 2
+  (sheaf.chooser 0).strategy == .percentile && (sheaf.entries.get 63).selectedSection.total 0 == 2
 
 -- A voice with neither a clock nor read bits stays quiet even if its supplied notes differ.
 #guard let silent := { disabledClock with harmonic :=
     { testHarmonic with chooser := fun voice => { testHarmonic.chooser voice with lens := 0 } } }
-  let current := voicePoint silent 0 0
-  let previous := { current with pitch := { current.pitch with value := current.pitch.value + 1 } }
+  let current := voicePoint silent 0 (clockTick 0)
+  let previous := { current with pitch := { current.pitch with value := { current.pitch.value with octave := current.pitch.value.octave + 1 } } }
   voiceTriggerInput silent 0 (fun _ => true) previous current == ⟨false, false⟩
 
 -- A denominator-only change keeps the pitch trigger quiet on a read tick.
-#guard let point := voicePoint disabledClock 0 0
-  let previous := { point with pitch := ⟨⟨fun _ => 0, fun _ => 4⟩, 0⟩ }
-  let current := { point with pitch := ⟨⟨fun _ => 0, fun _ => 3⟩, 0⟩ }
+#guard let point := voicePoint disabledClock 0 (clockTick 0)
+  let previous := { point with pitch := ⟨⟨fun _ => 0, fun _ => 4⟩, .unison⟩ }
+  let current := { point with pitch := ⟨⟨fun _ => 0, fun _ => 3⟩, .unison⟩ }
   voiceTriggerInput disabledClock 0 (· == 1) previous current == ⟨false, false⟩ &&
     voiceTriggerInput disabledClock 0 (· == 0) previous current == ⟨false, false⟩
 
 -- A clock tick can repeat a note, but a held note in a destination rest emits no sub-trigger.
 #guard let clockOnly := { testConfig with harmonic :=
     { testHarmonic with chooser := fun voice => { testHarmonic.chooser voice with lens := 0 } } }
-  let enabled := voicePoint clockOnly 0 2
-  let rest := voicePoint clockOnly 0 3
+  let enabled := voicePoint clockOnly 0 (clockTick 2)
+  let rest := voicePoint clockOnly 0 (clockTick 3)
   voiceTriggerInput clockOnly 0 (· == 0) enabled enabled == ⟨false, true⟩ &&
     voiceTriggerInput clockOnly 0 (· == 0) enabled rest == ⟨false, false⟩
 
 -- An edit that changes the selection at both endpoints creates no across-tick pitch change.
-#guard let changed := { disabledClock with harmonic := { testHarmonic with coefficients := fun _ => 0 } }
-  (voicePoint disabledClock 0 0).pitch.value != (voicePoint changed 0 0).pitch.value &&
-    !((triggerInputAtTicks changed true (· != globalLoop) 0 2).voice 0).pitchChanged
+#guard let changed := { disabledClock with harmonic := { testHarmonic with entries := Vector.ofFn fun i => { testHarmonic.entries.get i with value := atOctave 0 } } }
+  !((voicePoint disabledClock 0 (clockTick 0)).pitch.value.same (voicePoint changed 0 (clockTick 0)).pitch.value) &&
+    !((triggerInputAtTicks changed true (· != globalLoop) (clockTick 0) (clockTick 2)).voice 0).pitchChanged
 
 private def testTriggerConfig : TriggerConfig where
   onPitchChange := fun _ => true
@@ -197,7 +249,7 @@ private def testTriggerConfig : TriggerConfig where
   interrupts := fun target source => (target == 1 && source == 0) || (target == 2 && source == 1)
 
 private def testTriggerInput : TriggerInput :=
-  ⟨true, fun voice => ⟨voice == 0 || voice == 6, voice == 3⟩⟩
+  ⟨true, Vector.ofFn fun voice => ⟨voice == 0 || voice == 6, voice == 3⟩⟩
 
 -- An interrupted voice cannot interrupt a later voice, and a muted voice cannot interrupt.
 #guard let ordinary := processTriggers testTriggerConfig testTriggerInput
@@ -209,14 +261,14 @@ private def testTriggerInput : TriggerInput :=
 #guard let config := { testTriggerConfig with
     unisonMaster := fun trio => if trio == 0 then some 2 else none
     interrupts := fun target source => target == source }
-  let output := processTriggers config ⟨false, fun voice => ⟨voice == 2, false⟩⟩
+  let output := processTriggers config ⟨false, Vector.ofFn fun voice => ⟨voice == 2, false⟩⟩
   output.requested 0 && output.requested 1 && output.requested 2 &&
     output.sourceVoice 0 == 2 && !output.canStart
 
-private def cellTest : NonagonConfig Rat :=
+private def cellTest : NonagonConfig Float :=
   { testConfig with
     arp := { testArp with settings := fun voice =>
-      { testArp.settings voice with rhythm := ⟨1, by decide, by decide, fun _ => true⟩ } }
+      { testArp.settings voice with rhythm := ⟨⟨1, by decide⟩, fun _ => true⟩ } }
     harmonic := { testHarmonic with chooser := fun _ => ⟨0, .none, .none⟩ } }
 
 private def cellRouting : TriggerConfig :=
@@ -235,7 +287,9 @@ private def cellRouting : TriggerConfig :=
     | _ => none
   let time := { testTime with period := periods }
   let config := { cellTest with time, arp := { cellTest.arp with clock := clocks } }
-  let travel := TickSpan.betweenPhases time (1 - 1 / 384 : Rat) (1 + 1 / 384)
+  let change := TimeChange.betweenPhases time (1 - 1 / 384 : Rat) (1 + 1 / 384) false
+    (by decide +kernel)
+    (by decide +kernel)
   let first := voiceCellWidth config 0
   let second := voiceCellWidth config 1
   letI : Decidable (smallPhaseStep time (1 / 192 : Rat)) := by
@@ -243,14 +297,14 @@ private def cellRouting : TriggerConfig :=
     infer_instance
   time.globalCellWidth.val == 1 && first.val == 4 && second.val == 6 &&
     decide (smallPhaseStep time (1 / 192 : Rat)) &&
-    (voiceCellCrossing first travel).map (·.tick) == some 12 &&
-    (voiceCellCrossing second travel).map (·.tick) == some 12
+    (change.travel.bind (voiceCellCrossing first)).map (·.tick.val) == some 12 &&
+    (change.travel.bind (voiceCellCrossing second)).map (·.tick.val) == some 12
 
 -- Forward triggers update their gate; release and cell crossings travel independently.
 #guard let change :=
-    TriggerChange.forward 2 (forwardTriggersAt cellTest cellRouting 2) (· == 1) (· == 0)
+    TriggerChange.forward 2 (forwardTriggersAt cellTest cellRouting (clockTick 1) (clockTick 2)) (· == 1) (· == 0)
   let previous : GateBounds Rat := fun _ => some ⟨0, 1 / 2⟩
-  let ((events, bounds), _) := (onAnyChange cellTest change).run previous
+  let ((events, bounds), _) := (onAnyChange (R := Rat) cellTest change).run previous
   (events 0).trigger 0 && !(events 0).trigger 1 && (events 0).release 1 &&
     (events 0).voiceCellCrossed && (events 0).holdFactor == 1 / 6 &&
     bounds 0 == some ⟨1 / 3, 5 / 12⟩ && bounds 1 == previous 1
@@ -261,12 +315,12 @@ private def processorMatrix : LogicMatrixConfig where
   intervals := fun _ => .octave
   laneChooser := fun _ => ⟨1, .none, .lowest⟩
 
-private def processorSettings : NonagonSettings :=
+private def processorSettings : NonagonSettings Float :=
   ⟨processorMatrix, cellTest.arp, cellRouting, fun _ => 0⟩
 
-private def processorStart : NonagonState Rat := init matrixTuning processorMatrix
+private def processorStart : NonagonState Rat Float := init processorMatrix
 
-private def processorChange (previous current : GlobalTick) : TimeChange :=
+private def processorChange (previous current : ClockTick testTime.history) : TimeChange :=
   ⟨testTime, current, some previous, false⟩
 
 private def afterForward : SampleTime Rat := ⟨65 / 192, ⟨1 / 96, 1 / 192⟩, true, true⟩
@@ -276,20 +330,22 @@ private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192�
 #guard
   let start := TimeChange.startup testTime
   let sample : SampleTime Rat := ⟨0, ⟨0, 0⟩, true, true⟩
-  let (change, state) := (process processorSettings start sample).run processorStart
-  let output := processSample state sample cellRouting.muted (some change)
-  (List.finRange 6).all start.ticked && output.noteStarted 0 &&
-    (output.ahd 0).trigger 0 && (output.ahd 0).deltas.deltaPhase == 0 && output.gate 0
+  let (output, _) := (process processorSettings true start sample).run processorStart
+  (List.finRange 6).all start.ticked && output.change.any (·.noteStarted 0) &&
+    (output.controls.ahd 0).events.trigger 0 &&
+    (output.controls.ahd 0).deltas.deltaPhase == 0 && output.controls.gate 0
 
 -- An expired gate is low while its interval is retained. A full stop clears the interval.
 #guard
   let sample : SampleTime Rat := ⟨0, ⟨0, 0⟩, true, true⟩
-  let (_, state) := (process processorSettings (TimeChange.startup testTime) sample).run processorStart
+  let start := TimeChange.startup testTime
+  let (_, state) := (process processorSettings true start sample).run processorStart
   let afterGate := { sample with modulatedPhase := 1 / 12, transportRunning := false }
-  let tail := processSample state afterGate cellRouting.muted none
+  let (tail, state) := (process processorSettings false start afterGate).run state
   let stopped := { sample with transportRunning := false, clockRunning := false }
-  let (_, cleared) := (process processorSettings ⟨testTime, 0, none, false⟩ stopped).run state
-  !tail.gate 0 && (state.gateBounds 0).isSome && (cleared.gateBounds 0).isNone
+  let (stop, cleared) := (process processorSettings true ⟨testTime, clockTick 0, none, false⟩ stopped).run state
+  tail.change.isNone && !tail.controls.gate 0 && (tail.controls.ahd 0).events.release 0 &&
+    (state.gateBounds 0).isSome && !stop.controls.gate 0 && (cleared.gateBounds 0).isNone
 
 -- A rebase uses the new periods for both conversion and crossing detection.
 #guard
@@ -302,48 +358,80 @@ private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192�
   let before : Rat := 1 / 4 - 1 / 1024
   let after : Rat := 1 / 4 + 1 / 1024
   let old := TimeChange.betweenPhases { testTime with period := oldPeriods } before after false
+    (by decide +kernel)
+    (by decide +kernel)
   let rebased := TimeChange.betweenPhases { testTime with period := newPeriods } before after true
-  old.ticked 0 && !old.ticked 1 && rebased.previousTick == some 1 &&
-    rebased.currentTick == 2 && !rebased.ticked 0 && rebased.ticked 1
+    (by decide +kernel)
+    (by decide +kernel)
+  old.ticked 0 && !old.ticked 1 && rebased.previousTick.map Subtype.val == some 1 &&
+    rebased.currentTick.val == 2 && !rebased.ticked 0 && rebased.ticked 1
 
 -- The processor latches notes in both directions. Only a forward note starts a forward AHD.
-#guard let (forward, state) :=
-    (process processorSettings (processorChange 1 2) afterForward).run processorStart
-  let first := processSample state afterForward cellRouting.muted (some forward)
-  let steady := processSample state afterForward cellRouting.muted none
-  let (backward, state) := (process processorSettings (processorChange 2 1) afterBackward).run state
-  let second := processSample state afterBackward cellRouting.muted (some backward)
+#guard let (forward, forwardState) :=
+    (process processorSettings true (processorChange (clockTick 1) (clockTick 2)) afterForward).run processorStart
+  let noChange := { afterForward with deltas := afterBackward.deltas }
+  let (steady, steadyState) :=
+    (process processorSettings false (processorChange (clockTick 2) (clockTick 1)) noChange).run forwardState
+  let (backward, state) :=
+    (process processorSettings true (processorChange (clockTick 2) (clockTick 1)) afterBackward).run steadyState
+  let first := forward.controls
+  let second := backward.controls
   (processorStart.heldNote 0).voltsPerOctave == 0 && (processorStart.heldNote 0).timbre 0 == 0 &&
     (processorStart.gateBounds 0).isNone &&
-    first.noteStarted 0 && (first.heldNote 0).voltsPerOctave == 1 && first.gate 0 &&
-    (first.heldNote 0).timbre 0 == 1 && (second.heldNote 0).timbre 0 == 0 &&
-    (first.ahd 0).trigger 0 && (first.ahd 0).holdFactor == 1 / 6 &&
-    !steady.noteStarted 0 && !(steady.ahd 0).trigger 0 && !(steady.ahd 0).voiceCellCrossed &&
-    second.noteStarted 0 && (second.heldNote 0).voltsPerOctave == 0 &&
-    !(second.ahd 0).trigger 0 && (second.ahd 0).voiceCellCrossed &&
+    forward.change.any (·.noteStarted 0) && (forwardState.heldNote 0).voltsPerOctave == 1 && first.gate 0 &&
+    (forwardState.heldNote 0).timbre 0 == 1 && (state.heldNote 0).timbre 0 == 0 &&
+    (first.ahd 0).events.trigger 0 && (first.ahd 0).events.holdFactor == 1 / 6 &&
+    steady.change.isNone && (steadyState.heldNote 0).voltsPerOctave == 1 &&
+    steadyState.gateBounds 0 == forwardState.gateBounds 0 &&
+    !(steady.controls.ahd 0).events.trigger 0 && !(steady.controls.ahd 0).events.voiceCellCrossed &&
+    (steady.controls.ahd 0).deltas.deltaPhase == -1 / 96 &&
+    backward.change.any (·.noteStarted 0) && (state.heldNote 0).voltsPerOctave == 0 &&
+    !(second.ahd 0).events.trigger 0 && (second.ahd 0).events.voiceCellCrossed &&
     (second.ahd 0).deltas.deltaPhase == -1 / 96 && state.gateBounds 0 == some ⟨1 / 6, 1 / 4⟩
 
+-- A shared reverse crossing can enter cells with three different gate starts.
+#guard
+  let periods : Loop → PeriodTicks := fun loop => match loop.val with
+    | 0 => ⟨1, by decide⟩
+    | 1 => ⟨2, by decide⟩
+    | 2 => ⟨3, by decide⟩
+    | _ => ⟨6, by decide⟩
+  let time := { testTime with period := periods }
+  let matrix := { processorMatrix with laneChooser := fun _ => ⟨0, .none, .lowest⟩ }
+  let settings := { processorSettings with
+    matrix
+    arp := { cellTest.arp with clock := fun trio => some ⟨trio.val, by have := trio.isLt; omega⟩ }
+    routing := { cellRouting with muted := fun _ => false, interrupts := fun _ _ => false } }
+  let sample : SampleTime Rat := ⟨191 / 192, ⟨-1 / 96, 0⟩, true, true⟩
+  let change : TimeChange := ⟨time, clockTick (history := time.history) 5,
+    some (clockTick (history := time.history) 6), false⟩
+  let (output, state) := (process settings true change sample).run (init matrix)
+  output.change.any (fun event => (List.finRange 9).all event.noteStarted) &&
+    state.gateBounds 0 == some ⟨5 / 6, 11 / 12⟩ &&
+    state.gateBounds 3 == some ⟨2 / 3, 5 / 6⟩ &&
+    state.gateBounds 6 == some ⟨1 / 2, 3 / 4⟩
+
 -- Accepting a fully muted lens and disabling the arp clock leaves the sounding note latched.
-#guard let (_, state) := (process processorSettings (processorChange 1 2) afterForward).run processorStart
+#guard let (_, state) := (process processorSettings true (processorChange (clockTick 1) (clockTick 2)) afterForward).run processorStart
   let settings := { processorSettings with
     matrix := { processorMatrix with laneChooser := fun _ => ⟨0, .none, .lowest⟩ }
     arp := { processorSettings.arp with clock := fun _ => none } }
-  let (change, state) := (process settings (processorChange 2 3) afterForward).run state
-  !(change.noteStarted 0) && (state.heldNote 0).voltsPerOctave == 1
+  let (output, state) := (process settings true (processorChange (clockTick 2) (clockTick 3)) afterForward).run state
+  output.change.isSome && !output.change.any (·.noteStarted 0) && (state.heldNote 0).voltsPerOctave == 1
 
 -- Directional endpoint ownership uses the entered cell, including at exact endpoints.
-#guard let boundary : VoiceCellCrossing := ⟨0, .backward⟩
-  recoveryEndpoint cellTest cellRouting boundary 0 .backward (1 / 6 : Rat) == some 0 &&
-    recoveryEndpoint cellTest cellRouting boundary 0 .forward (1 / 6 : Rat) == some (-1 / 6) &&
-    (recoveryEndpoint cellTest cellRouting boundary 1 .backward (1 / 6 : Rat)).isNone
+#guard let boundary : VoiceCellCrossing := ⟨clockTick 0, .backward⟩
+  recoveryEndpoint ⟨cellTest, cellRouting, boundary, 0, false, (1 / 6 : Rat), none⟩ == some 0 &&
+    recoveryEndpoint ⟨cellTest, cellRouting, boundary, 0, true, (1 / 6 : Rat), none⟩ == some (-1 / 6) &&
+    (recoveryEndpoint ⟨cellTest, cellRouting, boundary, 1, false, (1 / 6 : Rat), none⟩).isNone
 
 -- The phase adapter snaps to the nearest boundary even to the left of the origin.
 #guard let config := { cellTest with arp := testArp }
-  let boundary : VoiceCellCrossing := ⟨0, .backward⟩
+  let boundary : VoiceCellCrossing := ⟨clockTick 0, .backward⟩
   hasForwardTrigger config cellRouting boundary 0 (-4 / 6 + 1 / 192 : Rat) &&
     !hasForwardTrigger config cellRouting boundary 0 (-5 / 6 + 1 / 192 : Rat)
 
-noncomputable example (settings : NonagonSettings) (change : TimeChange) (sample : SampleTime ℝ) :
-    StateM (NonagonState ℝ) (NonagonChange ℝ) := process settings change sample
+noncomputable example (settings : NonagonSettings ℝ) (change : TimeChange) (sample : SampleTime ℝ) :
+    StateM (NonagonState ℝ ℝ) (ProcessOutput ℝ) := process settings true change sample
 
 end Nonagon

@@ -3,11 +3,14 @@
 #include "SmartGrid.hpp"
 #include "TheoryOfTime.hpp"
 #include "TheoryOfTimeSmartGrid.hpp"
-#include "LameJuis.hpp"
+#include "NonagonSettings.hpp"
+#include "NonagonSheafGrid.hpp"
 #include "plugin.hpp"
 #include "SceneManager.hpp"
 #include "StateSaver.hpp"
-#include "MultiPhasorGate.hpp"
+#include "NonagonAHD.hpp"
+#include "NonagonIndicators.hpp"
+#include "NonagonNote.hpp"
 #include "PercentileSequencer.hpp"
 #include "TrioOctaveSwitches.hpp"
 #include "Trig.hpp"
@@ -21,11 +24,10 @@
 
 struct TheNonagonInternal
 {
-    static constexpr size_t x_numTimeBits = 6;
-    static constexpr size_t x_numVoices = 9;
-    static constexpr size_t x_numTrios = 3;
-    static constexpr size_t x_voicesPerTrio = 3;
-    static_assert(x_voicesPerTrio == MultiPhasorGateInternal::x_channelsPerControl);
+    static constexpr size_t x_numTimeBits = HarmonicSheaf::x_dimension;
+    static constexpr size_t x_numVoices = HarmonicSheaf::x_numVoices;
+    static constexpr size_t x_numTrios = LogicMatrixSettings::x_numLanes;
+    static constexpr size_t x_voicesPerTrio = LogicMatrixSettings::x_channelsPerLane;
     static constexpr size_t x_numExtraTimbres = 3;
 
     enum class Trio : int
@@ -39,16 +41,11 @@ struct TheNonagonInternal
     struct Input
     {
         TheoryOfTime::Input m_theoryOfTimeInput;
-        LameJuisInternal::Input m_lameJuisInput;
-        MultiPhasorGateInternal::NonagonTrigLogic m_trigLogic;
-        MultiPhasorGateInternal::Input m_multiPhasorGateInput;
-        NonagonIndexArp::Input m_arpInput;
+        LogicMatrixSettings m_lameJuisInput;
+        NonagonTriggerSettings m_trigLogic;
+        NonagonArpSettings m_arpInput;
         TrioOctaveSwitches::Input m_trioOctaveSwitchesInput;
 
-        int m_indexArpIntervalSelect[x_numVoices];
-        int m_indexArpOffsetSelect[x_numVoices];
-        int m_indexArpMotiveIxSelect[x_numVoices];
-        
         float m_extraTimbre[x_numTrios][x_numExtraTimbres];
         bool m_running;
         bool m_shift;
@@ -64,10 +61,6 @@ struct TheNonagonInternal
                     m_extraTimbre[i][j] = 0;
                 }
 
-                for (size_t j = 0; j < x_voicesPerTrio; ++j)
-                {
-                    
-                }
             }
         }
     };
@@ -110,263 +103,330 @@ struct TheNonagonInternal
     NonagonNoteWriter m_noteWriter;
 
     TheoryOfTime m_theoryOfTime;
-    LameJuisInternal m_lameJuis;
-    MultiPhasorGateInternal m_multiPhasorGate;
-    NonagonIndexArp m_indexArp;
+    NonagonProcess::Input m_nativeInput{};
+    NonagonInit::Output m_sequencer{};
+    NonagonProcess::Output m_packet{};
+    bool m_initialized = false;
+    std::array<AHDControl<x_voicesPerTrio>, x_numTrios> m_ahdControl{};
+    NonagonEnvelopeContext m_envelopes{
+        {m_nativeInput.m_change.m_time, m_nativeInput.m_settings.m_arp, m_sequencer.m_logic.m_snd},
+        m_nativeInput.m_settings.m_routing, m_packet.m_change, m_packet.m_controls, 0.0};
 
-    TheNonagonInternal()
-    {
-    }
-    
     struct Output
     {
-        bool m_gate[x_numVoices];
-        float m_voltPerOct[x_numVoices];
-        float m_extraTimbre[x_numVoices][x_numExtraTimbres];
-
-        Output()
-        {
-            for (size_t i = 0; i < x_numVoices; ++i)
-            {
-                m_gate[i] = false;
-                m_voltPerOct[i] = 0;
-
-                for (size_t j = 0; j < x_numExtraTimbres; ++j)                
-                {
-                    m_extraTimbre[i][j] = 0;
-                }
-            }
-
-        }
+        bool m_gate[x_numVoices]{};
+        float m_voltPerOct[x_numVoices]{};
+        float m_extraTimbre[x_numVoices][x_numExtraTimbres]{};
     };
 
     Output m_output;
-    SmartGrid::MessageOutBuffer* m_messageOutBuffer;
+    std::array<bool, x_numVoices> m_noteOpen{};
+    SmartGrid::MessageOutBuffer* m_messageOutBuffer = nullptr;
 
-    struct TimeBit
+    struct GridDisplay
     {
-        bool m_bit;
+        std::array<std::atomic<bool>, x_numTimeBits> m_rowGate{};
+        std::array<std::array<std::atomic<bool>, x_numTimeBits>, x_numTimeBits> m_participant{};
+        std::array<std::atomic<size_t>, x_numTimeBits> m_activeCount{};
+        std::array<std::array<std::atomic<unsigned char>, x_numTimeBits>, x_numTrios> m_reachable{};
+        std::array<std::atomic<bool>, x_numVoices> m_gate{};
+        std::array<std::atomic<int>, x_numVoices> m_arpSlot{};
+        std::array<std::atomic<unsigned char>, x_numTrios> m_lens{};
+        std::array<std::atomic<HarmonicSheaf::Section>, 64> m_sections{};
+        std::array<std::atomic<HarmonicSheaf::Section>, x_numVoices> m_heldSections{};
+        std::atomic<unsigned char> m_slice{0};
+
+        GridDisplay()
+        {
+            for (size_t row = 0; row < x_numTimeBits; ++row)
+            {
+                m_rowGate[row].store(false);
+                m_activeCount[row].store(0);
+                for (auto& bit : m_participant[row])
+                {
+                    bit.store(false);
+                }
+            }
+
+            for (size_t trio = 0; trio < x_numTrios; ++trio)
+            {
+                m_lens[trio].store(0);
+                for (auto& row : m_reachable[trio])
+                {
+                    row.store(0);
+                }
+            }
+
+            for (size_t voice = 0; voice < x_numVoices; ++voice)
+            {
+                m_gate[voice].store(false);
+                m_heldSections[voice].store(HarmonicSheaf::Section{});
+            }
+
+            for (auto& section : m_sections)
+            {
+                section.store(HarmonicSheaf::Section{});
+            }
+
+            for (auto& slot : m_arpSlot)
+            {
+                slot.store(-1);
+            }
+        }
     };
 
-    void SetTheoryOfTimeInput(Input& input)
-    {
-        input.m_theoryOfTimeInput.m_running = input.m_running || m_multiPhasorGate.m_anyGate;
-    }
+    GridDisplay m_display;
 
-    void SetLameJuisInput(Input& input)
+    template <typename Bits, typename Flags>
+    static Bits Pack(const Flags& flags)
     {
-        input.m_lameJuisInput.m_running = input.m_running;
-        for (size_t i = 0; i < x_numTimeBits; ++i)
+        Bits result = 0;
+        for (size_t i = 0; i < std::size(flags); ++i)
         {
-            input.m_lameJuisInput.m_inputBitInput[i].m_value = m_theoryOfTime.GetLoop(i).m_gate;
-            input.m_lameJuisInput.m_inputBitInput[i].m_ticked = m_theoryOfTime.AnyTick(i);
-        }
-
-        for (size_t i = 0; i < x_numTrios; ++i)
-        {
-            for (size_t j = 0; j < x_voicesPerTrio; ++j)
+            if (flags[i])
             {
-                const size_t voice = i * x_voicesPerTrio + j;
-                const auto& arp = m_indexArp.m_arp[voice];
-                input.m_lameJuisInput.m_laneInput[i].m_updateChan[j] =
-                    input.m_arpInput.m_input[voice].m_read || arp.m_triggered || arp.m_choiceChanged;
-                input.m_lameJuisInput.m_laneInput[i].m_chooserInput.m_choiceValue[j] = arp.m_choiceValue;
-            }
-        }
-    }
-
-    bool* OutBit(size_t i)
-    {
-        return &m_lameJuis.m_operations[i].m_gate;
-    }
-
-    void SetMultiPhasorGateInputs(Input& input)
-    {
-        input.m_trigLogic.m_running = input.m_running;
-        for (size_t i = 0; i < x_numVoices; ++i)
-        {
-            bool pitchChanged = m_lameJuis.m_lanes[i / x_voicesPerTrio].m_trigger[i % x_voicesPerTrio];
-            bool anyChange = m_theoryOfTime.AnyChange();
-            input.m_trigLogic.m_pitchChanged[i] = anyChange && pitchChanged;
-            input.m_trigLogic.m_earlyMuted[i] = false;
-            input.m_trigLogic.m_subTrigger[i] = m_indexArp.m_arp[i].m_triggered && anyChange;
-        }
-
-        input.m_trigLogic.SetInput(input.m_multiPhasorGateInput);
-
-        input.m_multiPhasorGateInput.m_theoryOfTime = &m_theoryOfTime;
-
-        // Recompute on time changes; crossings are events for this sample only.
-        //
-        for (size_t trio = 0; trio < x_numTrios; ++trio)
-        {
-            VoiceCycleRatioResult cycle;
-            if (m_theoryOfTime.AnyChange())
-            {
-                cycle = VoiceCycleRatio(input, trio);
-            }
-
-            input.m_multiPhasorGateInput.m_trioCellCrossed[trio] = cycle.m_crossed;
-            if (m_theoryOfTime.AnyChange())
-            {
-                input.m_multiPhasorGateInput.m_trioCycleRatio[trio] = cycle.m_ratio;
-            }
-        }
-    }
-
-    struct VoiceCycleRatioResult
-    {
-        int64_t m_ratio = 1;
-        bool m_crossed = false;
-    };
-
-    // The finest grid the trio's unmuted time bits and clock select tick on.
-    //
-    VoiceCycleRatioResult VoiceCycleRatio(const Input& input, size_t trio) const
-    {
-        VoiceCycleRatioResult result;
-        int voiceClock = input.m_arpInput.m_clockSelect[trio];
-        if (voiceClock >= 0)
-        {
-            result.m_ratio = m_theoryOfTime.GetCycleRatio(voiceClock);
-            result.m_crossed = m_theoryOfTime.AnyTick(voiceClock);
-        }
-
-        for (size_t j = 0; j < x_numTimeBits; ++j)
-        {
-            if (!m_lameJuis.m_lanes[trio].m_coMuteState.m_coMutes[j])
-            {
-                result.m_ratio = std::lcm(result.m_ratio, m_theoryOfTime.GetCycleRatio(j));
-                result.m_crossed |= m_theoryOfTime.AnyTick(j);
+                result |= static_cast<Bits>(Bits{1} << i);
             }
         }
 
         return result;
     }
 
-    void SetIndexArpInputs(Input& input)
+    static bool Bit(unsigned bits, size_t index)
     {
-        for (size_t j = 0; j < x_numVoices; ++j)
+        return (bits & (1u << index)) != 0;
+    }
+
+    template <typename Option>
+    static void SetIndex(Option& target, int index, size_t count)
+    {
+        target.m_present = index >= 0 && static_cast<size_t>(index) < count;
+        target.m_value = target.m_present ? static_cast<size_t>(index) : 0;
+    }
+
+    template <typename Section>
+    static HarmonicSheaf::Section DisplaySection(const Section& section)
+    {
+        HarmonicSheaf::Section result;
+        for (size_t axis = 0; axis < x_numExtraTimbres; ++axis)
         {
-            input.m_arpInput.m_input[j].m_read = false;
+            result.m_high[axis] = section.m_high[axis];
+            result.m_total[axis] = section.m_total[axis];
         }
 
-        for (size_t i = 0; i < x_numTimeBits; ++i)
-        {            
-            bool ticked = m_theoryOfTime.AnyTick(i);
-            input.m_arpInput.m_clocks[i] = ticked;
-            if (m_theoryOfTime.AnyChange())
+        return result;
+    }
+
+    void SetSettings(Input& input)
+    {
+        auto& settings = m_nativeInput.m_settings;
+        for (size_t row = 0; row < x_numTimeBits; ++row)
+        {
+            const auto& source = input.m_lameJuisInput.m_operationInput[row];
+            auto& operation = settings.m_matrix.m_operations[row];
+            for (size_t bit = 0; bit < x_numTimeBits; ++bit)
             {
-                for (size_t j = 0; j < x_numVoices; ++j)
-                {                    
-                    bool coMute = m_lameJuis.m_lanes[j / x_voicesPerTrio].m_coMuteState.m_coMutes[i];
-                    if (!coMute && ticked)
-                    {
-                        input.m_arpInput.m_input[j].m_read = true;
-                    }
-                }
+                operation.m_inputs[bit] = static_cast<unsigned>(source.m_elements[bit]);
             }
+
+            operation.m_rhs = Pack<unsigned char>(source.m_rhs);
+            operation.m_target = x_numExtraTimbres - 1 - static_cast<size_t>(source.m_switch);
         }
 
-        if (m_theoryOfTime.AnyChange())
+        for (size_t trio = 0; trio < x_numTrios; ++trio)
         {
-            for (size_t j = 0; j < x_numTrios; ++j)
-            {                    
-                if (input.m_arpInput.m_clockSelect[j] < 0)
-                {
-                    input.m_arpInput.m_clockPosition[j] = 0;
-                    input.m_arpInput.m_resetCycleCount[j] = 0;
-                }
-                else if (m_theoryOfTime.AnyTick(input.m_arpInput.m_clockSelect[j]))
-                {
-                    input.m_arpInput.m_clockPosition[j] = m_theoryOfTime.GetLoopCyclePosition(
-                        input.m_arpInput.m_clockSelect[j],
-                        input.m_arpInput.m_resetSelect[j]);
-                    input.m_arpInput.m_resetCycleCount[j] = m_theoryOfTime.GetResetCycleCount(
-                        input.m_arpInput.m_clockSelect[j],
-                        input.m_arpInput.m_resetSelect[j]);
-                }
+            settings.m_matrix.m_intervals[trio] =
+                static_cast<unsigned>(input.m_lameJuisInput.m_accumulatorInput[trio].m_interval);
+            auto& chooser = settings.m_matrix.m_laneChooser[trio];
+            const auto& lane = input.m_lameJuisInput.m_laneInput[trio];
+            chooser.m_lens = static_cast<unsigned char>(
+                ~Pack<unsigned char>(lane.m_coMuteInput.m_coMutes) & ((1u << x_numTimeBits) - 1));
+            chooser.m_baseStrategy = static_cast<unsigned>(lane.m_chooserInput.m_baseStrategy);
+            chooser.m_strategy = static_cast<unsigned>(lane.m_chooserInput.m_strategy);
+            SetIndex(settings.m_arp.m_clock[trio], input.m_arpInput.m_clockSelect[trio], x_numTimeBits);
+            SetIndex(settings.m_arp.m_reset[trio], input.m_arpInput.m_resetSelect[trio], x_numTimeBits);
+            const int master = input.m_trigLogic.m_unisonMaster[trio];
+            SetIndex(settings.m_routing.m_unisonMaster[trio],
+                master - static_cast<int>(trio * x_voicesPerTrio), x_voicesPerTrio);
+            settings.m_routing.m_interrupts[trio] = Pack<unsigned char>(input.m_trigLogic.m_interrupt[trio]);
+        }
+
+        settings.m_routing.m_onPitchChange = Pack<unsigned char>(input.m_trigLogic.m_trigOnPitchChanged);
+        settings.m_routing.m_onSubTrigger = Pack<unsigned char>(input.m_trigLogic.m_trigOnSubTrigger);
+        const auto& arps = input.m_arpInput;
+        float previousMax = 0.0f;
+        for (size_t voice = 0; voice < x_numVoices; ++voice)
+        {
+            const size_t trio = voice / x_voicesPerTrio;
+            const size_t lane = voice % x_voicesPerTrio;
+            const float height = arps.m_zoneHeight[voice];
+            const float minimum = lane == 0 ? 0.0f : previousMax - height * arps.m_zoneOverlap[voice];
+            const float maximum = minimum + height;
+            previousMax = maximum;
+            auto& arp = settings.m_arp.m_settings[voice];
+            arp.m_offset = arps.m_offset[voice];
+            arp.m_interval = arps.m_interval[voice];
+            arp.m_pageInterval = arps.m_pageInterval[voice];
+            arp.m_min = minimum;
+            arp.m_max = maximum;
+            arp.m_invert = arps.m_invert[voice];
+            arp.m_retro = arps.m_retro[voice];
+            arp.m_cycle = arps.m_cycle[voice];
+            const auto& rhythm = arps.m_input[voice];
+            arp.m_rhythm.m_size = static_cast<size_t>(std::clamp(rhythm.m_rhythmLength, 1,
+                static_cast<int>(NonagonArpSettings::x_rhythmLength)));
+            arp.m_rhythm.m_gate = Pack<unsigned char>(rhythm.m_rhythm);
+            auto& octave = input.m_trioOctaveSwitchesInput;
+            settings.m_octaveOffset[voice] = octave.m_octave[trio]
+                + TrioOctaveSwitches::SpreadOffset(octave.m_spread[trio], lane);
+        }
+    }
+
+    void SetAcceptedTime(const TheoryOfTime::Input& input)
+    {
+        const auto& clock = m_theoryOfTime.m_sample;
+        auto& change = m_nativeInput.m_change;
+        for (size_t loop = 0; loop < x_numTimeBits; ++loop)
+        {
+            change.m_time.m_period[loop] = static_cast<size_t>(clock.m_loops[loop].m_periodTicks);
+            auto& rhythm = change.m_time.m_rhythm[loop];
+            const auto& source = input.m_rhythm[loop];
+            rhythm.m_gates.m_size = static_cast<size_t>(std::clamp(source.m_size, 1,
+                static_cast<int>(TheoryOfTimeRhythm::x_maxSize)));
+            rhythm.m_gates.m_gate = Pack<unsigned short>(source.m_gate);
+            SetIndex(rhythm.m_reset, source.m_resetLoopIndex, x_numTimeBits);
+        }
+
+        change.m_currentTick = clock.m_started ? 0 : clock.m_modulatedGlobalTickPosition;
+        change.m_previousTick = {
+            clock.m_running && clock.m_anyChange, clock.m_previousModulatedGlobalTickPosition};
+        change.m_rebased = clock.m_rebased;
+        assert(change.m_time.m_period[TheoryOfTimeBase::x_globalLoop] <
+            static_cast<uint64_t>(INT64_MAX) - 15);
+        const auto history = static_cast<int64_t>(change.m_time.m_period[TheoryOfTimeBase::x_globalLoop]) + 15;
+        assert(change.m_currentTick >= INT64_MIN + history);
+        assert(!change.m_previousTick.m_present || change.m_previousTick.m_value >= INT64_MIN + history);
+    }
+
+    void PublishControls()
+    {
+        for (size_t trio = 0; trio < x_numTrios; ++trio)
+        {
+            const auto& generated = m_packet.m_controls.m_ahd[trio];
+            auto& control = m_ahdControl[trio];
+            control.m_deltaPhase = generated.m_deltas.m_deltaPhase;
+            control.m_releaseDelta = generated.m_deltas.m_releaseDelta;
+            control.m_holdFactor = generated.m_events.m_holdFactor;
+            control.m_voiceCellCrossed = generated.m_events.m_voiceCellCrossed;
+            for (size_t lane = 0; lane < x_voicesPerTrio; ++lane)
+            {
+                control.m_trig.Set(lane, Bit(generated.m_events.m_trigger, lane));
+                control.m_release.Set(lane, Bit(generated.m_events.m_release, lane));
             }
         }
     }
 
-    void SetOutputs(Input& input)
+    void PublishOutputs()
     {
-        for (size_t i = 0; i < x_numVoices; ++i)
+        const auto notes = m_packet.m_change.m_present ? m_packet.m_change.m_value.m_noteStarted : 0;
+        const double phase = m_theoryOfTime.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated);
+        const float cyclePosition = static_cast<float>(phase - std::floor(phase));
+        for (size_t voice = 0; voice < x_numVoices; ++voice)
         {
-            if (m_multiPhasorGate.m_ahdControl[i / x_voicesPerTrio].m_trig[i % x_voicesPerTrio])
-            {                                
-                m_output.m_gate[i] = true;
-                size_t pitchIx = input.m_trigLogic.m_unisonMaster[i / x_voicesPerTrio] == -1 ? i : input.m_trigLogic.m_unisonMaster[i / x_voicesPerTrio];
-                auto& result = m_lameJuis.m_lanes[i / x_voicesPerTrio].m_pitch[pitchIx % x_voicesPerTrio];
-                float preOctave = result.m_value;
-                m_output.m_voltPerOct[i] = input.m_trioOctaveSwitchesInput.Octavize(preOctave, i);
-                    
-                for (size_t j = 0; j < x_numExtraTimbres; ++j)
-                {
-                    m_output.m_extraTimbre[i][j] = result.m_section.Timbre(j);
-                }
-
-                NonagonNoteWriter::EventData eventData;
-                eventData.m_startSample = SampleTimer::GetSample();
-                eventData.m_voiceIx = i;
-                eventData.m_voltPerOct = m_output.m_voltPerOct[i];
-                double phase = m_theoryOfTime.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated);
-                eventData.m_startPosition = static_cast<float>(phase - std::floor(phase));
-                for (size_t j = 0; j < x_numExtraTimbres; ++j)
-                {
-                    eventData.m_timbre[j] = m_output.m_extraTimbre[i][j];
-                }
-
-                m_noteWriter.RecordNote(eventData);
-            }
-            else if (!m_multiPhasorGate.m_gate[i])
+            const bool gate = Bit(m_packet.m_controls.m_gate, voice);
+            m_output.m_gate[voice] = gate;
+            if (Bit(notes, voice))
             {
-                if (m_output.m_gate[i])
+                const auto note = NonagonNote::EvaluateFields(m_sequencer.m_heldNote[voice]);
+                m_output.m_voltPerOct[voice] = static_cast<float>(note.m_volts);
+                for (size_t axis = 0; axis < x_numExtraTimbres; ++axis)
                 {
-                    double phase = m_theoryOfTime.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated);
-                    m_noteWriter.RecordNoteEnd(i, static_cast<float>(phase - std::floor(phase)));
+                    m_output.m_extraTimbre[voice][axis] = static_cast<float>(note.m_timbre[axis]);
                 }
-                
-                m_output.m_gate[i] = false;
+
+                if (m_ahdControl[voice / x_voicesPerTrio].m_trig[voice % x_voicesPerTrio])
+                {
+                    NonagonNoteWriter::EventData event{};
+                    event.m_startSample = SampleTimer::GetSample();
+                    event.m_voiceIx = voice;
+                    event.m_voltPerOct = m_output.m_voltPerOct[voice];
+                    event.m_startPosition = cyclePosition;
+                    std::copy_n(m_output.m_extraTimbre[voice], x_numExtraTimbres, event.m_timbre);
+                    m_noteWriter.RecordNote(event);
+                    m_noteOpen[voice] = true;
+                }
+            }
+
+            if (!gate && m_noteOpen[voice])
+            {
+                m_noteWriter.RecordNoteEnd(voice, cyclePosition);
+                m_noteOpen[voice] = false;
             }
         }
-
     }
 
     void Process(Input& input)
     {
-        // Advance the theory of time, then run the sequencer on the new sample.
-        //
-        SetTheoryOfTimeInput(input);
+        input.m_theoryOfTimeInput.m_running = input.m_running || m_packet.m_controls.m_gate != 0;
         m_theoryOfTime.Process(input.m_theoryOfTimeInput);
+        ProcessAcceptedTime(input);
+    }
 
+    void ProcessAcceptedTime(Input& input)
+    {
         if (m_theoryOfTime.CrossedCycleBoundary(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated))
         {
             m_noteWriter.RecordStartIndex();
         }
 
-        if (!input.m_running || m_theoryOfTime.AnyChange())
+        const auto& clock = m_theoryOfTime.m_sample;
+        m_nativeInput.m_anyChange = clock.m_anyChange || !m_initialized
+            || (!input.m_running && SampleTimer::IsHostFrame());
+        if (m_nativeInput.m_anyChange)
         {
-            SetIndexArpInputs(input);
-            m_indexArp.Process(input.m_arpInput);
-            
-            SetLameJuisInput(input);
-            m_lameJuis.Process(input.m_lameJuisInput);
+            SetSettings(input);
+            SetAcceptedTime(input.m_theoryOfTimeInput);
         }
 
-        if (m_theoryOfTime.m_sample.m_running)
+        if (!m_initialized)
         {
-            SetMultiPhasorGateInputs(input);
-            m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
-        }
-        else
-        {
-            m_multiPhasorGate.Reset(m_theoryOfTime.GetUnmodulatedGlobalPhaseIncrement());
-            m_lameJuis.Reset();
+            m_sequencer = NonagonInit::Evaluate(m_nativeInput.m_settings);
+            m_initialized = true;
         }
 
-        SetOutputs(input);
+        m_nativeInput.m_settings.m_routing.m_muted = Pack<unsigned short>(input.m_trigLogic.m_mute);
+        m_nativeInput.m_sample = {clock.m_modulatedPhase,
+            {m_theoryOfTime.GetModulatedGlobalPhaseIncrement(), m_theoryOfTime.GetUnmodulatedGlobalPhaseIncrement()},
+            input.m_running, clock.m_running};
+        m_packet = NonagonProcess::Process(m_sequencer, m_nativeInput);
+        m_envelopes.m_phase = clock.m_modulatedPhase;
+        PublishControls();
+        PublishOutputs();
+    }
+
+    void VetoAttack(size_t trio, size_t lane)
+    {
+        m_ahdControl[trio].m_trig.Set(lane, false);
+        auto& mask = m_packet.m_controls.m_ahd[trio].m_events.m_trigger;
+        mask &= static_cast<unsigned char>(~(1u << lane));
+    }
+
+    NonagonSheafGrid::CellInfo GetCellInfo(size_t trio, uint8_t x, uint8_t y)
+    {
+        HarmonicSheaf::Lens lens(m_display.m_lens[trio].load());
+        NonagonSheafGrid::TimeSliceXYConverter converter;
+        converter.SetLens(lens);
+        NonagonSheafGrid::CellInfo result;
+        result.m_baseTimeSlice = converter.Convert(x, y);
+        result.m_isCurrentSlice = lens.Equivalent(HarmonicSheaf::BitVector(m_display.m_slice.load()), result.m_baseTimeSlice);
+        result.m_localHarmonicPosition = m_display.m_sections[result.m_baseTimeSlice.m_bits].load();
+        for (size_t lane = 0; lane < x_voicesPerTrio; ++lane)
+        {
+            result.m_isPlaying[lane] =
+                m_display.m_heldSections[trio * x_voicesPerTrio + lane].load() == result.m_localHarmonicPosition;
+        }
+
+        return result;
     }
 };
 
@@ -407,13 +467,34 @@ struct TheNonagonSmartGrid
                         SmartGrid::RuntimeStateCell::Mode::Toggle);
     }
 
+    struct IndicatorFlash
+    {
+        const std::atomic<bool>* m_value;
+
+        bool IsFlashing() const
+        {
+            return m_value->load();
+        }
+    };
+
+    struct OutputBitCell : SmartGrid::Cell
+    {
+        const std::atomic<bool>& m_gate;
+
+        explicit OutputBitCell(const std::atomic<bool>& gate)
+            : m_gate(gate)
+        {
+        }
+
+        SmartGrid::Color GetColor() override
+        {
+            return m_gate.load() ? SmartGrid::Color::White : SmartGrid::Color::Off;
+        }
+    };
+
     SmartGrid::Cell* OutBitCell(size_t ix)
     {
-        return new SmartGrid::RuntimeStateCell(
-                        SmartGrid::Color::White /*onColor*/,
-                        SmartGrid::Color::Off /*offColor*/,
-                        m_nonagon.OutBit(ix),
-                        SmartGrid::RuntimeStateCell::Mode::ShowOnly);
+        return new OutputBitCell(m_nonagon.m_display.m_rowGate[ix]);
     }
 
     using Trio = TheNonagonInternal::Trio;
@@ -549,16 +630,16 @@ struct TheNonagonSmartGrid
     {
         size_t voiceIx = static_cast<size_t>(t) * TheNonagonInternal::x_voicesPerTrio + voiceOffset;
         State* muteState = m_stateSaver.Get("Mute", voiceIx);
-        return new SmartGrid::StateCell<bool, SmartGrid::BoolFlash>(
+        return new SmartGrid::StateCell<bool, IndicatorFlash>(
             SmartGrid::Color::White.Dim(),
             VoiceColor(voiceIx),
             SmartGrid::Color::Grey,
             TrioColor(t),
             muteState,
-            SmartGrid::BoolFlash(&m_nonagon.m_multiPhasorGate.m_preGate[voiceIx]),
+            IndicatorFlash{&m_nonagon.m_display.m_gate[voiceIx]},
             false,
             true,
-            SmartGrid::StateCell<bool, SmartGrid::BoolFlash>::Mode::Toggle);
+            SmartGrid::StateCell<bool, IndicatorFlash>::Mode::Toggle);
     }
     
     struct TheoryOfTimeTopologyPage : public SmartGrid::Grid
@@ -786,7 +867,7 @@ struct TheNonagonSmartGrid
     {
         SmartGrid::ColorScheme colorScheme(std::vector<SmartGrid::Color>({
                     EquationColor(2), EquationColor(1), EquationColor(0)}));
-        return new SmartGrid::CycleCell<LameJuisInternal::LogicOperation::SwitchVal>(
+        return new SmartGrid::CycleCell<LogicMatrixSettings::Output>(
             colorScheme,
             state);
     }
@@ -816,15 +897,15 @@ struct TheNonagonSmartGrid
             {
                 Put(i, 6, m_owner->TimeBitCell(i));
 
-                for (size_t j = 0; j < LameJuisInternal::x_numOperations; ++j)
+                for (size_t j = 0; j < LogicMatrixSettings::x_numOperations; ++j)
                 {
                     State* matrixSwitchState = m_owner->m_stateSaver.Insert(
                         "LameJuisMatrixSwitch", i, j, &m_state->m_lameJuisInput.m_operationInput[j].m_elements[i]);
-                    Put(i, SmartGrid::x_baseGridSize - j - 3, new SmartGrid::CycleCell<LameJuisInternal::MatrixSwitch, SmartGrid::BoolFlash>(
+                    Put(i, SmartGrid::x_baseGridSize - j - 3, new SmartGrid::CycleCell<LogicMatrixSettings::MatrixSwitch, IndicatorFlash>(
                             dimColorScheme,
                             colorScheme,
                             matrixSwitchState,
-                            SmartGrid::BoolFlash(&m_nonagon->m_lameJuis.m_operations[j].m_highParticipant[i])));
+                            IndicatorFlash{&m_nonagon->m_display.m_participant[j][i]}));
                 }
 
                 Put(6, SmartGrid::x_baseGridSize - i - 3, m_owner->OutBitCell(i));
@@ -857,20 +938,9 @@ struct TheNonagonSmartGrid
 
             bool IsFlashing()
             {
-                LameJuisInternal::LogicOperation& operation =
-                    m_owner->m_nonagon.m_lameJuis.m_operations[m_operation];
-                size_t tId = static_cast<size_t>(m_owner->GetActiveTrio());
-                HarmonicSheaf::BitVector coMuteMask;
-                bool* coMutes = m_owner->m_state.m_lameJuisInput.m_laneInput[tId].m_coMuteInput.m_coMutes;
-                for (size_t i = 0; i < LameJuisInternal::x_numInputs; ++i)
-                {
-                    coMuteMask.Set(i, coMutes[i]);
-                }
-
-                return operation.CountHighReachable(
-                    m_owner->m_nonagon.m_lameJuis.m_inputVector,
-                    coMuteMask,
-                    m_count);
+                const size_t trio = static_cast<size_t>(m_owner->GetActiveTrio());
+                return TheNonagonInternal::Bit(
+                    m_owner->m_nonagon.m_display.m_reachable[trio][m_operation].load(), m_count);
             }
         };
 
@@ -900,7 +970,7 @@ struct TheNonagonSmartGrid
             virtual SmartGrid::Color GetColor() override
             {
                 SmartGrid::Color c = SmartGrid::StateCell<bool, CountHighFiberFlash>::GetColor();
-                if (m_nonagon->m_lameJuis.m_operations[m_i].m_countTotal < static_cast<size_t>(m_j))
+                if (m_nonagon->m_display.m_activeCount[m_i].load() < static_cast<size_t>(m_j))
                 {
                     return c.Dim();
                 }
@@ -924,7 +994,7 @@ struct TheNonagonSmartGrid
         
         void InitGrid()
         {
-            for (size_t i = 0; i < LameJuisInternal::x_numOperations; ++i)
+            for (size_t i = 0; i < LogicMatrixSettings::x_numOperations; ++i)
             {
                 for (size_t j = 0; j < TheNonagonInternal::x_numTimeBits + 1; ++j)
                 {
@@ -960,21 +1030,21 @@ struct TheNonagonSmartGrid
         
         void InitGrid()
         {
-            for (size_t i = 0; i < LameJuisInternal::x_numAccumulators; ++i)
+            for (size_t i = 0; i < LogicMatrixSettings::x_numAccumulators; ++i)
             {
                 State* intervalState = m_owner->m_stateSaver.Insert(
                     "LameJuisInterval", i, &m_state->m_lameJuisInput.m_accumulatorInput[i].m_interval);
-                for (size_t j = 0; j < static_cast<size_t>(LameJuisInternal::Accumulator::Interval::NumIntervals); ++j)
+                for (size_t j = 0; j < static_cast<size_t>(LogicMatrixSettings::Interval::NumIntervals); ++j)
                 {
                     size_t xPos = 2 * i + (j == 0 || 6 < j ? 1 : 0);
                     size_t yPos = j == 0 ? 5 : (j - 1) % 6;
-                    Put(xPos, yPos, new SmartGrid::StateCell<LameJuisInternal::Accumulator::Interval>(
+                    Put(xPos, yPos, new SmartGrid::StateCell<LogicMatrixSettings::Interval>(
                             EquationColor(i),
                             SmartGrid::Color::White,
                             intervalState,
-                            static_cast<LameJuisInternal::Accumulator::Interval>(j),
-                            LameJuisInternal::Accumulator::Interval::Off,
-                            SmartGrid::StateCell<LameJuisInternal::Accumulator::Interval>::Mode::SetOnly));
+                            static_cast<LogicMatrixSettings::Interval>(j),
+                            LogicMatrixSettings::Interval::Off,
+                            SmartGrid::StateCell<LogicMatrixSettings::Interval>::Mode::SetOnly));
                 }
             }
         }
@@ -1024,7 +1094,7 @@ struct TheNonagonSmartGrid
         virtual SmartGrid::Color GetColor() override
         {
             size_t outputId = static_cast<size_t>(m_trio);
-            LameJuisInternal::GridSheafView::CellInfo cellInfo = m_owner->m_nonagon.m_lameJuis.GetCellInfo(outputId, static_cast<uint8_t>(m_x), static_cast<uint8_t>(m_y));
+            NonagonSheafGrid::CellInfo cellInfo = m_owner->m_nonagon.GetCellInfo(outputId, static_cast<uint8_t>(m_x), static_cast<uint8_t>(m_y));
 
             size_t rotateOffset = cellInfo.m_localHarmonicPosition.RotateAvoidOffset(outputId);
             SmartGrid::Color baseColor = SmartGrid::Color(
@@ -1043,7 +1113,7 @@ struct TheNonagonSmartGrid
                 for (size_t i = 0; i < TheNonagonInternal::x_voicesPerTrio; ++i)
                 {
                     size_t voiceIndex = outputId * TheNonagonInternal::x_voicesPerTrio + i;
-                    if (cellInfo.m_isPlaying[i] && m_owner->m_nonagon.m_output.m_gate[voiceIndex])
+                    if (cellInfo.m_isPlaying[i] && m_owner->m_nonagon.m_display.m_gate[voiceIndex].load())
                     {
                         return baseColor;
                     }
@@ -1107,7 +1177,7 @@ struct TheNonagonSmartGrid
 
         struct RhythmCell : public SmartGrid::Cell
         {
-            IndexArp* m_arp;
+            const std::atomic<int>* m_arpSlot;
             int m_rhythmSlotIndex;
             bool* m_shift;
             Trio m_trio;
@@ -1118,11 +1188,11 @@ struct TheNonagonSmartGrid
             RhythmCell(
                 TheNonagonSmartGrid* owner,
                 size_t voice,
-                IndexArp* arp,
+                const std::atomic<int>* arpSlot,
                 int rhythmSlotIndex,
                 bool* shift,
                 Trio trio)
-                : m_arp(arp)
+                : m_arpSlot(arpSlot)
                 , m_rhythmSlotIndex(rhythmSlotIndex)
                 , m_shift(shift)
                 , m_trio(trio)
@@ -1151,7 +1221,7 @@ struct TheNonagonSmartGrid
                 }
 
                 SmartGrid::Color result;
-                if (m_arp->m_rhythmSlotIndex != m_rhythmSlotIndex)
+                if (m_arpSlot->load() != m_rhythmSlotIndex)
                 {
                     result = SmartGrid::Color::White;
                 }
@@ -1187,7 +1257,7 @@ struct TheNonagonSmartGrid
                     Put(j, yPos, new RhythmCell(
                             m_owner,
                             voice,
-                            &m_nonagon->m_indexArp.m_arp[voice],
+                            &m_nonagon->m_display.m_arpSlot[voice],
                             j,
                             &m_state->m_shift,
                             m_trio));
@@ -1323,7 +1393,6 @@ struct TheNonagonSmartGrid
 
     void InitState()
     {
-        m_state.m_multiPhasorGateInput.m_numTrigs = TheNonagonInternal::x_numVoices;
         for (size_t i = 0; i < TheNonagonInternal::x_numVoices; ++i)
         {
             m_numClockSelectsHeld[i] = 0;
@@ -1435,17 +1504,96 @@ struct TheNonagonSmartGrid
         double phase = m_nonagon.m_theoryOfTime.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated);
         m_nonagon.m_noteWriter.SetCurPosition(static_cast<float>(phase - std::floor(phase)));
         m_nonagon.m_theoryOfTime.PopulateUIState(&uiState->m_theoryOfTimeUIState, m_state.m_theoryOfTimeInput);
-        m_nonagon.m_lameJuis.PopulateUIState(&uiState->m_lameJuisUIState);
-        m_nonagon.m_indexArp.PopulateUIState(&uiState->m_indexArpUIState, m_state.m_arpInput);
-
-        for (size_t i = 0; i < TheNonagonInternal::x_numTrios; ++i)
+        if (!m_nonagon.m_initialized)
         {
-            uiState->SetLoopMultiplier(i, m_nonagon.VoiceCycleRatio(m_state, i).m_ratio);
+            return;
         }
 
+        const auto& native = m_nonagon.m_nativeInput;
+        const auto& sequencer = m_nonagon.m_sequencer;
+        const auto indicators = NonagonIndicators::EvaluateFields(
+            native.m_change.m_time, native.m_settings.m_arp, sequencer, native.m_change.m_currentTick);
+        auto& display = m_nonagon.m_display;
+        auto& matrix = uiState->m_lameJuisUIState;
+        auto& arpUI = uiState->m_indexArpUIState;
+        auto& harmonic = matrix.m_harmonicSheafState;
+        display.m_slice.store(indicators.m_slice);
+        matrix.m_currentTimeSlice.store(indicators.m_slice);
+        for (size_t row = 0; row < indicators.m_rows.size(); ++row)
+        {
+            const auto& observed = indicators.m_rows[row];
+            display.m_rowGate[row].store(observed.m_gate);
+            display.m_activeCount[row].store(observed.m_activeCount);
+            for (size_t bit = 0; bit < TheNonagonInternal::x_numTimeBits; ++bit)
+            {
+                display.m_participant[row][bit].store(TheNonagonInternal::Bit(observed.m_high, bit));
+            }
+        }
+
+        const auto& arpConfig = native.m_settings.m_arp;
+        for (size_t trio = 0; trio < TheNonagonInternal::x_numTrios; ++trio)
+        {
+            const auto& clock = arpConfig.m_clock[trio];
+            const auto& reset = arpConfig.m_reset[trio];
+            arpUI.m_clockSelect[trio].store(clock.m_present ? static_cast<int>(clock.m_value) : -1);
+            arpUI.m_resetSelect[trio].store(reset.m_present ? static_cast<int>(reset.m_value) : -1);
+            uiState->SetLoopMultiplier(trio, static_cast<int>(indicators.m_cellRatios[trio]));
+            matrix.m_dimensions[trio].store(indicators.m_dimensions[trio]);
+            display.m_lens[trio].store(sequencer.m_logic.m_fst.m_laneChooser[trio].m_lens);
+            for (size_t row = 0; row < indicators.m_rows.size(); ++row)
+            {
+                display.m_reachable[trio][row].store(indicators.m_reachable[trio][row]);
+            }
+        }
+
+        const auto& sheaf = sequencer.m_logic.m_snd;
+        for (size_t index = 0; index < sheaf.m_entries.size(); ++index)
+        {
+            HarmonicSheaf::Section section;
+            const auto& counts = std::get<0>(sheaf.m_entries[index]);
+            const auto& high = std::get<0>(counts);
+            const auto& total = std::get<1>(counts);
+            std::copy_n(high.begin(), high.size(), section.m_high);
+            std::copy_n(total.begin(), total.size(), section.m_total);
+            display.m_sections[index].store(section);
+            harmonic.m_sectionState.m_sections[index].store(section);
+        }
+
+        uiState->PublishExactPitches(sheaf);
         for (size_t i = 0; i < TheNonagonInternal::x_numVoices; ++i)
         {
-            uiState->SetGate(i, m_nonagon.m_multiPhasorGate.m_gate[i]);
+            const size_t trio = i / TheNonagonInternal::x_voicesPerTrio;
+            const size_t lane = i % TheNonagonInternal::x_voicesPerTrio;
+            const auto& held = sequencer.m_heldNote[i];
+            const auto heldSection = TheNonagonInternal::DisplaySection(held.m_pitch.m_selectedSection);
+            display.m_heldSections[i].store(heldSection);
+            matrix.m_currentPitchSection[trio][lane].store(heldSection);
+            const auto& chooser = sheaf.m_chooser[i];
+            auto& chooserUI = harmonic.m_voiceChooserState[i];
+            chooserUI.m_lens.store(HarmonicSheaf::Lens(chooser.m_lens));
+            chooserUI.m_baseStrategy.store(static_cast<HarmonicSheaf::SectionChoiceStrategy>(chooser.m_baseStrategy));
+            chooserUI.m_strategy.store(static_cast<HarmonicSheaf::SectionChoiceStrategy>(chooser.m_strategy));
+
+            const auto& arp = arpConfig.m_settings[i];
+            auto& voiceArp = arpUI.m_arpUIState[i];
+            voiceArp.m_offset.store(static_cast<float>(arp.m_offset));
+            voiceArp.m_interval.store(static_cast<float>(arp.m_interval));
+            voiceArp.m_min.store(static_cast<float>(arp.m_min));
+            voiceArp.m_max.store(static_cast<float>(arp.m_max));
+            voiceArp.m_pageInterval.store(static_cast<float>(arp.m_pageInterval));
+            voiceArp.m_invert.store(arp.m_invert);
+            voiceArp.m_retro.store(arp.m_retro);
+            voiceArp.m_cycle.store(arp.m_cycle);
+            voiceArp.m_rhythmLength.store(static_cast<int>(arp.m_rhythm.m_size));
+            for (size_t slot = 0; slot < NonagonArpSettings::x_rhythmLength; ++slot)
+            {
+                voiceArp.m_rhythm[slot].store(TheNonagonInternal::Bit(arp.m_rhythm.m_gate, slot));
+            }
+
+            const auto& arpSlot = indicators.m_arpSlots[i];
+            display.m_arpSlot[i].store(arpSlot.m_present ? static_cast<int>(arpSlot.m_value) : -1);
+            display.m_gate[i].store(m_nonagon.m_output.m_gate[i]);
+            uiState->SetGate(i, m_nonagon.m_output.m_gate[i]);
             uiState->SetMuted(i, m_state.m_trigLogic.m_mute[i]);
             float cyclesPerSample = PhaseUtils::VOctToNatural(m_nonagon.m_output.m_voltPerOct[i], SampleTimer::x_samplePeriod);
             uiState->SetCyclesPerSamplePitch(i, cyclesPerSample);
@@ -1454,8 +1602,10 @@ struct TheNonagonSmartGrid
                 uiState->m_extraTimbre[i][axis].store(m_nonagon.m_output.m_extraTimbre[i][axis]);
             }
         }
+
+        uiState->FinishPublication();
     }
-    
+
     void ProcessSample()
     {
         m_stateSaver.Process();

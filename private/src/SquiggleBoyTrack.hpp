@@ -7,7 +7,7 @@
 #include "PhaseUtils.hpp"
 #include "Filter.hpp"
 #include "Slew.hpp"
-#include "AHD.hpp"
+#include "NonagonAHD.hpp"
 #include "ASD.hpp"
 #include "GangedRandomLFO.hpp"
 #include "Lissajous.hpp"
@@ -110,7 +110,7 @@ struct SquiggleBoyTrackGeneric
 
     struct AmpSection
     {
-        using Envelope = AHDGeneric<Size>;
+        using Envelope = NonagonAHDGeneric<Size>;
         using MutingEnvelope = ASDGeneric<Size>;
         using Wavefolder = WavefolderGeneric<Size>;
 
@@ -420,6 +420,8 @@ struct SquiggleBoyTrackGeneric
         };
 
         VoiceConfig* m_voiceConfig[Size];
+        const NonagonEnvelopeContext* m_nonagon = nullptr;
+        size_t m_firstNonagonVoice = 0;
         AHDControl<Size> m_ahdControl;
         ASD::ASDControl m_mutingControl[Size];
         const GangedRandomLFOInput* m_gangedRandomLFOInput;
@@ -455,6 +457,14 @@ struct SquiggleBoyTrackGeneric
 
         void SetGates()
         {
+            auto setContext = [&](auto& envelope)
+            {
+                envelope.m_nonagon = m_nonagon;
+                envelope.m_firstVoice = m_firstNonagonVoice;
+            };
+            setContext(m_ampInput.m_ahdInput);
+            setContext(m_ampInput.m_modulationAHDInput);
+            setContext(m_sourceInput.m_physicalModelingInput.m_ahdInput);
             m_ampInput.m_ahdInput.Set(m_ahdControl);
             m_ampInput.m_modulationAHDInput.Set(m_ahdControl);
             m_sourceInput.m_physicalModelingInput.m_ahdInput.Set(m_ahdControl);

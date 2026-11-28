@@ -36,6 +36,24 @@ structure Input (R : Type) where
   phaseSinceForwardStart : R
   releaseRequested : Bool
 
+structure PhaseDeltas (R : Type) where
+  deltaPhase : R
+  releaseDelta : R
+
+structure Events (R : Type) (n : Nat) where
+  trigger : Fin n → Bool
+  release : Fin n → Bool
+  holdFactor : R
+  voiceCellCrossed : Bool
+
+structure Control (R : Type) (n : Nat) where
+  events : Events R n
+  deltas : PhaseDeltas R
+
+def Events.withDeltas {R : Type} {n : Nat} (events : Events R n) (deltas : PhaseDeltas R) :
+    Control R n :=
+  ⟨events, deltas⟩
+
 structure Status where
   idle : Bool
   releasing : Bool

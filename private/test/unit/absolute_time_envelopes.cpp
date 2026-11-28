@@ -1,7 +1,7 @@
 #include "doctest.h"
 
 #include "AHD.hpp"
-#include "MultiPhasorGate.hpp"
+#include "../support/nonagon/MultiPhasorGate.hpp"
 
 #include <array>
 

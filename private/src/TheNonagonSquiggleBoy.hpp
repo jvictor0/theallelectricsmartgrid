@@ -363,7 +363,7 @@ struct TheNonagonSquiggleBoyInternal
         {
             const size_t track = i / SquiggleBoy::x_voicesPerTrack;
             const size_t channel = i % SquiggleBoy::x_voicesPerTrack;
-            auto& control = m_nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[track];
+            auto& control = m_nonagon.m_nonagon.m_ahdControl[track];
             auto& voiceInput = vocoderInput.m_voiceInput[i];
             if (control.m_trig[channel])
             {
@@ -382,7 +382,7 @@ struct TheNonagonSquiggleBoyInternal
                 }
                 else
                 {
-                    control.m_trig.Set(channel, false);
+                    m_nonagon.m_nonagon.VetoAttack(track, channel);
                 }
             }
             else if (!vocoderInput.m_enabled)
@@ -407,7 +407,9 @@ struct TheNonagonSquiggleBoyInternal
         for (size_t track = 0; track < SquiggleBoy::x_numTracks; ++track)
         {
             SquiggleBoyTrack::Input& trackInput = m_squiggleBoy.m_trackState[track];
-            trackInput.m_ahdControl = m_nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[track];
+            trackInput.m_nonagon = &m_nonagon.m_nonagon.m_envelopes;
+            trackInput.m_firstNonagonVoice = track * SquiggleBoy::x_voicesPerTrack;
+            trackInput.m_ahdControl = m_nonagon.m_nonagon.m_ahdControl[track];
             trackInput.m_ampInput.m_mutingPhaseDelta = m_nonagon.m_nonagon.m_theoryOfTime.m_sample.m_running
                 ? trackInput.m_ahdControl.m_deltaPhase : trackInput.m_ahdControl.m_releaseDelta;
             trackInput.m_sourceInput.m_theoryOfTime = &m_nonagon.m_nonagon.m_theoryOfTime;

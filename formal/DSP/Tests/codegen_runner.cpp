@@ -25,7 +25,26 @@
 #include "IndexedStateFold.hpp"
 #include "BoundedEdit.hpp"
 #include "BoundedExit.hpp"
+#include "FiniteTableStep.hpp"
+#include "OptionalStep.hpp"
+#include "ClockArithmetic.hpp"
+#include "BitArithmetic.hpp"
+#include "CellCrossing.hpp"
+#include "PreviousCell.hpp"
+#include "NoteVoltage.hpp"
+#include "RationalArithmetic.hpp"
+#include "Selector.hpp"
+#include "VoiceIndex.hpp"
+#include "NonagonSampleControls.hpp"
+#include "ArpLookback.hpp"
+#include "NonagonProcess.hpp"
+#include "NonagonInit.hpp"
+#include "NonagonPlayback.hpp"
+#include "EnumTable.hpp"
+#include "HarmonicRank.hpp"
+#include "MatrixSection.hpp"
 #include "RecordUpdate.hpp"
+#include "TableUpdate.hpp"
 #include "ReadBorrowedSample.hpp"
 #include "ReplaceBorrowedSample.hpp"
 
@@ -37,6 +56,7 @@
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <limits>
 #include <string>
 #include <type_traits>
 
@@ -78,6 +98,580 @@ void VerifyBorrowedEffectReturns()
     assert(result.m_current == 4.5);
     assert(writable.m_samples[0] == 4.5);
     assert(writable.m_reads == 2);
+}
+
+void VerifyFiniteTables()
+{
+    FiniteTableStep processor{};
+    static_assert(sizeof(processor.m_state.m_read) == 1);
+    static_assert(sizeof(processor.m_state.m_wide) == 2 * sizeof(uint64_t));
+    processor.m_state.m_read = 0x21;
+    processor.m_state.m_wide = {uint64_t{1} << 63, 1};
+    FiniteTableStep::Input input{5, 64, false, {10, 20, 30, 40, 50, 60}};
+    processor.Process(input);
+    assert(processor.m_output.m_oldRead && processor.m_output.m_oldWide);
+    assert(processor.m_output.m_selected == 60);
+    assert(processor.m_state.m_read == 1);
+    assert(processor.m_state.m_wide[0] == (UINT64_MAX >> 1));
+    assert(processor.m_state.m_wide[1] == 0 && processor.m_state.m_empty == 0);
+
+    input.m_wideSlot = 63;
+    input.m_replacement = true;
+    processor.Process(input);
+    assert(!processor.m_output.m_oldRead && !processor.m_output.m_oldWide);
+    assert(processor.m_state.m_read == 0x21);
+    assert(processor.m_state.m_wide[0] == (uint64_t{1} << 63));
+    assert(processor.m_state.m_wide[1] == 1 && processor.m_state.m_empty == 0);
+}
+
+void VerifyOptions()
+{
+    OptionalStep processor;
+    OptionalStep::Input input{1, {true, {2.5}}};
+    processor.Process(input);
+    assert(!processor.m_output.m_present);
+    assert(!processor.m_state.m_slots[0].m_present);
+    assert(processor.m_state.m_slots[1].m_present);
+    assert(processor.m_state.m_slots[1].m_value.m_x == 3.5);
+
+    input.m_slot = 0;
+    input.m_replacement = {true, {7.25}};
+    processor.Process(input);
+    assert(!processor.m_output.m_present);
+
+    input.m_slot = 1;
+    input.m_replacement = {false, {}};
+    processor.Process(input);
+    assert(processor.m_output.m_present && processor.m_output.m_value.m_x == 3.5);
+    assert(!processor.m_state.m_slots[1].m_present);
+    assert(processor.m_state.m_slots[0].m_present && processor.m_state.m_slots[0].m_value.m_x == 8.25);
+}
+
+void VerifyClockArithmetic()
+{
+    struct Input
+    {
+        int64_t m_tick;
+        int64_t m_divisor;
+        size_t m_period;
+        size_t m_reset;
+    };
+
+    const auto startup = ClockArithmetic::Evaluate(Input{-1, 12, 12, 36});
+    assert(startup.m_cell == -1 && startup.m_offset == 11);
+    assert(startup.m_startupCell == -1);
+    assert(startup.m_resetCycles == 3 && startup.m_resetRemainder == 0 && startup.m_grid == 12);
+    const auto reverse = ClockArithmetic::Evaluate(Input{-13, 12, 8, 18});
+    assert(reverse.m_cell == -2 && reverse.m_offset == 11);
+    assert(reverse.m_resetCycles == 2 && reverse.m_resetRemainder == 2 && reverse.m_grid == 2);
+    const auto negativeDivisor = ClockArithmetic::Evaluate(Input{-13, -12, 12, 18});
+    assert(negativeDivisor.m_cell == 2 && negativeDivisor.m_offset == 11);
+    const auto zeroDivisor = ClockArithmetic::Evaluate(Input{-13, 0, 0, 18});
+    assert(zeroDivisor.m_cell == 0 && zeroDivisor.m_offset == -13);
+    assert(zeroDivisor.m_startupCell == 0);
+    assert(zeroDivisor.m_resetCycles == 0 && zeroDivisor.m_resetRemainder == 18 && zeroDivisor.m_grid == 18);
+}
+
+void VerifyRationalAndSelector()
+{
+    using CodegenRational::Value;
+    struct Operands
+    {
+        Value m_left;
+        Value m_right;
+    };
+
+    struct ArithmeticInput
+    {
+        Operands m_operands;
+    };
+
+    const auto result = RationalArithmetic::Evaluate(ArithmeticInput{{{-7, 6}, {2, 9}}});
+    assert((result.m_sum == Value{-17, 18}));
+    assert((result.m_difference == Value{-25, 18}));
+    assert((result.m_product == Value{-7, 27}));
+    assert(result.m_floor == -2 && result.m_less && !result.m_equal);
+    assert(result.m_approximate == -7.0 / 6.0);
+
+    constexpr auto x_max = std::numeric_limits<int64_t>::max();
+    const Value wide{1, x_max - 1};
+    const auto scaled = RationalArithmetic::Evaluate(ArithmeticInput{{wide, {1, 1}}});
+    assert((scaled.m_product == wide));
+    assert(CodegenRational::Less({x_max - 2, x_max}, {x_max - 1, x_max}));
+
+    struct Pitch
+    {
+        int64_t m_octave;
+        double m_fractionOctaves;
+    };
+
+    struct SectionPitch
+    {
+        Pitch m_value;
+    };
+
+    struct Note
+    {
+        SectionPitch m_pitch;
+        int64_t m_octave;
+    };
+
+    struct VoltageInput
+    {
+        Note m_note;
+    };
+
+    assert(NoteVoltage::Evaluate(VoltageInput{{{{2, 0.5849625007211562}}, 3}})
+        == (2.0 + 0.5849625007211562) + 3.0);
+
+    struct Settings
+    {
+        double m_min;
+        double m_max;
+        bool m_cycle;
+        bool m_invert;
+    };
+
+    struct SelectorInput
+    {
+        Settings m_settings;
+        double m_phase;
+    };
+
+    assert(Selector::Evaluate(SelectorInput{{0.0, 4.0, false, false}, -0.25}) == 3.0);
+    assert(Selector::Evaluate(SelectorInput{{0.0, 4.0, true, true}, -0.25}) == 3.0);
+}
+
+void VerifyClockCrossings()
+{
+    struct Travel
+    {
+        int64_t m_previous;
+        int64_t m_current;
+    };
+
+    struct Input
+    {
+        size_t m_width;
+        Travel m_travel;
+    };
+
+    const auto startup = CellCrossing::Evaluate(Input{12, {-1, 0}});
+    assert(startup.m_present && startup.m_value.m_tick == 0 && startup.m_value.m_direction == 0);
+    const auto reverse = CellCrossing::Evaluate(Input{12, {-12, -13}});
+    assert(reverse.m_present && reverse.m_value.m_tick == -12 && reverse.m_value.m_direction == 1);
+    assert(!CellCrossing::Evaluate(Input{12, {-11, -10}}).m_present);
+
+    constexpr auto x_min = std::numeric_limits<int64_t>::min();
+    constexpr auto x_max = std::numeric_limits<int64_t>::max();
+    const auto nearMin = CellCrossing::Evaluate(Input{12, {x_min + 9, x_min + 1}});
+    const auto nearMax = CellCrossing::Evaluate(Input{1, {x_max, x_max - 1}});
+    assert(nearMin.m_present && nearMin.m_value.m_tick == x_min + 8);
+    assert(nearMax.m_present && nearMax.m_value.m_tick == x_max);
+
+    struct Crossing
+    {
+        int64_t m_tick;
+    };
+
+    struct PreviousInput
+    {
+        size_t m_width;
+        Crossing m_crossing;
+    };
+
+    const auto oldest = PreviousCell::Evaluate(PreviousInput{12, {x_min + 13}});
+    assert(oldest.m_boundary == x_min + 1 && oldest.m_previous == x_min);
+
+    struct ClockPoint
+    {
+        size_t m_reset;
+        int64_t m_position;
+    };
+
+    struct LookbackInput
+    {
+        ClockPoint m_clock;
+        size_t m_distance;
+    };
+
+    assert(ArpLookback::Evaluate(LookbackInput{{0, x_min + 15}, 15}) == x_min);
+    assert(ArpLookback::Evaluate(LookbackInput{{12, 0}, 1}) == 11);
+
+    struct VoiceInput
+    {
+        size_t m_trio;
+        size_t m_channel;
+    };
+
+    assert(VoiceIndex::Evaluate(VoiceInput{2, 2}) == 8);
+}
+
+void VerifyNonagonSampleControls()
+{
+    NonagonSampleControls processor{};
+    processor.m_state.m_bounds[0] = {true, {0.0, 0.5}};
+    processor.m_state.m_bounds[3] = {true, {0.0, 0.25}};
+
+    NonagonSampleControls::Input input{};
+    input.m_sample = {0.25, {-0.03125, 0.0625}, true, true};
+    input.m_muted = 0x12;
+    input.m_events.m_present = true;
+    input.m_events.m_value[0] = {0x5, 0x4, 0.125, true};
+    processor.Process(input);
+
+    const auto& output = processor.m_output;
+    assert(output.m_gate == 0x1);
+    const auto& first = output.m_ahd[0];
+    assert(first.m_events.m_trigger == 0x5 && first.m_events.m_release == 0x6);
+    assert(first.m_events.m_holdFactor == 0.125 && first.m_events.m_voiceCellCrossed);
+    assert(first.m_deltas.m_deltaPhase == -0.03125 && first.m_deltas.m_releaseDelta == 0.0625);
+    assert(output.m_ahd[1].m_events.m_release == 0x2);
+
+    input.m_events.m_present = false;
+    input.m_sample.m_deltas = {0.015625, 0.03125};
+    input.m_sample.m_transportRunning = false;
+    processor.Process(input);
+    assert(output.m_gate == 0x1);
+    assert(first.m_events.m_release == 0x6);
+    for (const auto& control : output.m_ahd)
+    {
+        assert(control.m_events.m_trigger == 0 && !control.m_events.m_voiceCellCrossed);
+        assert(control.m_events.m_holdFactor == 1.0);
+        assert(control.m_deltas.m_deltaPhase == 0.015625 && control.m_deltas.m_releaseDelta == 0.03125);
+    }
+
+    input.m_sample.m_modulatedPhase = 0.5;
+    processor.Process(input);
+    assert(output.m_gate == 0 && first.m_events.m_release == 0x7);
+
+    input.m_sample.m_modulatedPhase = 0.25;
+    input.m_sample.m_clockRunning = false;
+    processor.Process(input);
+    assert(output.m_gate == 0);
+    for (const auto& control : output.m_ahd)
+    {
+        assert(control.m_events.m_release == 0x7);
+    }
+}
+
+void VerifyEnumTable()
+{
+    struct Input
+    {
+        unsigned m_key;
+        unsigned short m_enabled;
+        std::array<uint8_t, 12> m_counts;
+        size_t m_replacement;
+    };
+
+    Input input{11, 1, {}, 511};
+    input.m_counts[11] = 254;
+    const auto last = EnumTable::Evaluate(input);
+    assert(last.m_enabled == 0x801 && last.m_count == 254 && last.m_replacement == 255);
+    input.m_key = 0;
+    const auto first = EnumTable::Evaluate(input);
+    assert(first.m_enabled == 0 && first.m_count == 0);
+}
+
+void VerifyNonagonProcess()
+{
+
+    NonagonProcess::Input input{};
+    auto& settings = input.m_settings;
+    for (auto& row : settings.m_matrix.m_operations)
+    {
+        row.m_inputs.fill(1u);
+    }
+
+    settings.m_matrix.m_operations[0].m_inputs[0] = 2u;
+    settings.m_matrix.m_operations[0].m_rhs = 2u;
+    settings.m_matrix.m_intervals.fill(1u);
+    for (auto& chooser : settings.m_matrix.m_laneChooser)
+    {
+        chooser.m_lens = 1u;
+        chooser.m_strategy = 1u;
+    }
+
+    for (auto& arp : settings.m_arp.m_settings)
+    {
+        arp.m_rhythm.m_size = 1;
+        arp.m_rhythm.m_gate = 1u;
+    }
+
+    for (auto& clock : settings.m_arp.m_clock)
+    {
+        clock.m_present = true;
+        clock.m_value = 0;
+    }
+
+    for (auto& reset : settings.m_arp.m_reset)
+    {
+        reset.m_present = true;
+        reset.m_value = 5;
+    }
+
+    settings.m_routing.m_onSubTrigger = 7u;
+    settings.m_routing.m_muted = 0x1feu;
+    auto state = NonagonInit::Evaluate(settings);
+    auto& time = input.m_change.m_time;
+    time.m_period.fill(1);
+    time.m_period[5] = 6;
+    for (auto& rhythm : time.m_rhythm)
+    {
+        rhythm.m_gates.m_size = 2;
+        rhythm.m_gates.m_gate = 1u;
+    }
+
+    time.m_rhythm[0].m_reset.m_present = true;
+    time.m_rhythm[0].m_reset.m_value = 5;
+    input.m_change.m_previousTick.m_present = true;
+    input.m_change.m_previousTick.m_value = -1;
+    input.m_change.m_currentTick = 0;
+    input.m_anyChange = true;
+    input.m_sample.m_transportRunning = true;
+    input.m_sample.m_clockRunning = true;
+
+    const auto startup = NonagonProcess::Process(state, input);
+    assert(startup.m_change.m_present && (startup.m_change.m_value.m_noteStarted & 1u));
+    assert(startup.m_controls.m_gate & 1u);
+    assert(startup.m_controls.m_ahd[0].m_events.m_trigger & 1u);
+
+    input.m_change.m_previousTick.m_value = 1;
+    input.m_change.m_currentTick = 2;
+    input.m_sample.m_modulatedPhase = 65.0 / 192.0;
+    const auto forward = NonagonProcess::Process(state, input);
+    assert(forward.m_change.m_present && (forward.m_change.m_value.m_noteStarted & 1u));
+    assert(forward.m_controls.m_gate & 1u);
+    assert(state.m_heldNote[0].m_pitch.m_value.m_octave == 1);
+
+    input.m_anyChange = false;
+    input.m_sample.m_deltas.m_deltaPhase = -1.0 / 96.0;
+    const auto steady = NonagonProcess::Process(state, input);
+    assert(!steady.m_change.m_present);
+    assert(steady.m_controls.m_ahd[0].m_deltas.m_deltaPhase == -1.0 / 96.0);
+    assert(!(steady.m_controls.m_ahd[0].m_events.m_trigger & 1u));
+    assert(state.m_heldNote[0].m_pitch.m_value.m_octave == 1);
+
+    input.m_anyChange = true;
+    input.m_change.m_previousTick.m_value = 2;
+    input.m_change.m_currentTick = 1;
+    input.m_sample.m_modulatedPhase = 63.0 / 192.0;
+    const auto backward = NonagonProcess::Process(state, input);
+    assert(backward.m_change.m_present && (backward.m_change.m_value.m_noteStarted & 1u));
+    assert(!(backward.m_controls.m_ahd[0].m_events.m_trigger & 1u));
+    assert(backward.m_controls.m_ahd[0].m_events.m_voiceCellCrossed);
+    assert(state.m_heldNote[0].m_pitch.m_value.m_octave == 0);
+
+    using PlaybackInput = NonagonPlayback::Input;
+    using Change = decltype(backward.m_change);
+    using Controls = decltype(backward.m_controls);
+    struct ConfigView
+    {
+        const std::remove_reference_t<decltype(time)>& m_time;
+        const decltype(settings.m_arp)& m_arp;
+        const decltype(state.m_logic.m_snd)& m_harmonic;
+    };
+
+    struct PlaybackView
+    {
+        ConfigView m_config;
+        const decltype(settings.m_routing)& m_routing;
+        const Change& m_change;
+        const Controls& m_controls;
+        double m_phase;
+        size_t m_voice;
+        decltype(PlaybackInput{}.m_settings) m_settings;
+    };
+
+    const ConfigView accepted{time, settings.m_arp, state.m_logic.m_snd};
+    const auto& edge = backward.m_change.m_value.m_crossings[0].m_value;
+    using CachedTrigger = decltype(NonagonRecovery::Input{}.m_enteredCellTrigger);
+    const auto recovered = NonagonRecovery::EvaluateFields(
+        accepted, settings.m_routing, edge, size_t{0}, false, 1.0 / 8.0, CachedTrigger{});
+    const auto cached = NonagonRecovery::EvaluateFields(
+        accepted, settings.m_routing, edge, size_t{0}, false, 1.0 / 8.0, CachedTrigger{true, true});
+    assert(recovered.m_present && cached.m_present);
+    assert(recovered.m_value == cached.m_value);
+    assert(std::abs(recovered.m_value - (1.0 / 8.0 - 1.0 / 6.0)) < 1e-12);
+
+    for (const double holdLoops : {0.25, 3.0})
+    {
+        NonagonPlayback::State envelope{};
+        envelope.m_holdFactor = 1.0;
+        double previousPhase = 0.0;
+        auto playback = [&](int64_t previousTick, int64_t tick, double phase, bool changed)
+        {
+            input.m_change.m_previousTick.m_value = previousTick;
+            input.m_change.m_currentTick = tick;
+            input.m_anyChange = changed;
+            input.m_sample.m_modulatedPhase = phase;
+            input.m_sample.m_deltas.m_deltaPhase = phase - previousPhase;
+            previousPhase = phase;
+            const auto packet = NonagonProcess::Process(state, input);
+            const PlaybackView sample{
+                {time, settings.m_arp, state.m_logic.m_snd}, settings.m_routing, packet.m_change,
+                packet.m_controls, phase, 0, {24.0, holdLoops, 24.0, 1.0}};
+            return NonagonPlayback::Process(envelope, sample).m_level;
+        };
+
+        const double forwardPhase = holdLoops == 0.25 ? 5.0 / 48.0 : 1.0 / 48.0;
+        assert(playback(-1, 0, 0.0, true) == 0.0);
+        assert(std::abs(playback(0, 0, forwardPhase, false) - 0.5) < 1e-12);
+        playback(0, 1, 1.0 / 6.0, true);
+        const double atTurn = playback(1, 2, 2.0 / 6.0, true);
+        assert(atTurn == (holdLoops == 0.25 ? 0.0 : 1.0));
+        assert(playback(2, 1, 2.0 / 6.0 - 1.0 / 48.0, true) == atTurn);
+        if (holdLoops == 0.25)
+        {
+            playback(1, 1, 1.0 / 6.0, false);
+            assert(playback(1, 0, 1.0 / 6.0 - 1.0 / 48.0, true) == 0.0);
+            assert(std::abs(playback(0, 0, forwardPhase, false) - 0.5) < 1e-12);
+        }
+        else
+        {
+            assert(std::abs(playback(1, 1, 1.0 / 6.0 + 1.0 / 48.0, false) - 0.5) < 1e-12);
+        }
+    }
+
+    input.m_anyChange = true;
+    time.m_period[5] = 8;
+    time.m_period[0] = 2;
+    input.m_change.m_previousTick.m_value = 1;
+    input.m_change.m_currentTick = 2;
+    input.m_change.m_rebased = true;
+    input.m_sample.m_modulatedPhase = 0.26;
+    const auto rebased = NonagonProcess::Process(state, input);
+    assert(rebased.m_change.m_present && rebased.m_change.m_value.m_rebased);
+    assert(rebased.m_change.m_value.m_crossings[0].m_present);
+    assert(rebased.m_change.m_value.m_crossings[0].m_value.m_tick == 2);
+    assert(state.m_gateBounds[0].m_value.m_start == 0.25);
+}
+
+void VerifyHarmonicRank()
+{
+    using Section = std::tuple<std::array<uint8_t, 3>, std::array<uint8_t, 3>>;
+    using Entry = std::tuple<Section, size_t>;
+
+    struct Sheaf
+    {
+        std::array<Entry, 64> m_entries;
+    };
+
+    struct Input
+    {
+        Sheaf m_sheaf;
+        unsigned char m_lens;
+        unsigned char m_slice;
+        size_t m_rank;
+    };
+
+    Input input{};
+    input.m_slice = 42;
+    for (size_t i = 0; i < input.m_sheaf.m_entries.size(); ++i)
+    {
+        auto& entry = input.m_sheaf.m_entries[i];
+        std::get<1>(entry) = (63 - i) % 5;
+        std::get<1>(std::get<0>(entry))[0] = static_cast<uint8_t>(i);
+    }
+
+    for (const auto lens : std::array<unsigned char, 4>{0, 11, 32, 63})
+    {
+        input.m_lens = lens;
+        std::array<size_t, 64> order{};
+        size_t count = 0;
+        for (size_t i = 0; i < order.size(); ++i)
+        {
+            if ((i & lens) == (input.m_slice & lens))
+            {
+                order[count++] = i;
+            }
+        }
+
+        std::stable_sort(order.begin(), order.begin() + static_cast<ptrdiff_t>(count),
+            [&](size_t left, size_t right)
+            {
+                return std::get<1>(input.m_sheaf.m_entries[left]) < std::get<1>(input.m_sheaf.m_entries[right]);
+            });
+        for (size_t rank = 0; rank <= count; ++rank)
+        {
+            input.m_rank = rank;
+            const auto found = HarmonicRank::Evaluate(input);
+            const auto expected = order[std::min(rank, count - 1)];
+            assert(found.m_selectedSection.m_total[0] == expected);
+            assert(found.m_value == std::get<1>(input.m_sheaf.m_entries[expected]));
+        }
+    }
+}
+
+void VerifyMatrixSection()
+{
+    struct Operation
+    {
+        std::array<unsigned, 6> m_inputs;
+        unsigned char m_rhs;
+        size_t m_target;
+    };
+
+    struct Config
+    {
+        std::array<Operation, 6> m_operations;
+    };
+
+    struct Input
+    {
+        Config m_config;
+        unsigned char m_slice;
+    };
+
+    Input input{};
+    auto& operations = input.m_config.m_operations;
+    for (auto& op : operations)
+    {
+        op.m_inputs.fill(1);
+    }
+
+    operations[0].m_inputs[0] = 2;
+    operations[0].m_rhs = 0x2;
+    operations[1].m_inputs[1] = 0;
+    operations[1].m_rhs = 0x2;
+    operations[2].m_inputs[2] = 2;
+    operations[2].m_rhs = 0x1;
+    operations[2].m_target = 2;
+
+    input.m_slice = 1;
+    const auto high = MatrixSection::Evaluate(input);
+    assert((high.m_high == std::array<uint8_t, 3>{2, 0, 1}));
+    assert((high.m_total == std::array<uint8_t, 3>{2, 0, 1}));
+    input.m_slice = 6;
+    const auto low = MatrixSection::Evaluate(input);
+    assert((low.m_high == std::array<uint8_t, 3>{0, 0, 0}));
+    assert(low.m_total == high.m_total);
+}
+
+void VerifyBitArithmetic()
+{
+    struct Input
+    {
+        unsigned char m_slice;
+        unsigned char m_lens;
+        size_t m_slot;
+        size_t m_shift;
+        unsigned long long m_wide;
+    };
+
+    const auto narrow = BitArithmetic::Evaluate(Input{0x2a, 0x0f, 2, 2, 5});
+    assert(narrow.m_mask == 0x3e && narrow.m_sliceIndex == 0x3e && narrow.m_selected);
+    assert(narrow.m_available.m_present && narrow.m_available.m_value == 0x3e);
+    assert(narrow.m_shifted == 20 && narrow.m_tested);
+    const auto bit63 = BitArithmetic::Evaluate(Input{0x2a, 0x0f, 0, 63, (1ULL << 63) | 1});
+    assert(bit63.m_mask == 0x3a && !bit63.m_selected);
+    assert(bit63.m_converted == 63);
+    assert(bit63.m_shifted == (1ULL << 63) && bit63.m_tested);
+    const auto bit64 = BitArithmetic::Evaluate(Input{0x2a, 0x0f, 0, 64, ~0ULL});
+    assert(bit64.m_mask == 0x3a && bit64.m_shifted == 0 && !bit64.m_tested);
+    assert(!bit64.m_available.m_present);
+    assert(bit64.m_converted == 0);
 }
 
 template<typename Value, typename Bits>
@@ -340,6 +934,41 @@ void CheckPolyXFaderShapes()
     }
 }
 
+void VerifyTableUpdate()
+{
+    struct SampleTable
+    {
+        std::array<double, 4> m_rows;
+        double m_offset;
+    };
+
+    struct TableState
+    {
+        SampleTable m_table;
+        double m_previousFirst;
+    };
+
+    TableState state{{{1.0, 2.0, 3.0, 4.0}, 0.25}, 0.0};
+    const auto unchanged = TableUpdate::Process(state, {false, true, false, 5, 1});
+    assert(unchanged.m_beforeWrite == 2.75 && unchanged.m_saved == 2.75 && unchanged.m_current == 2.75);
+    assert(state.m_previousFirst == 0.0);
+
+    const auto offset = TableUpdate::Process(state, {true, false, false, 5, 1});
+    assert(offset.m_beforeWrite == 2.75 && offset.m_saved == 2.75 && offset.m_current == 3.75);
+    assert((state.m_table.m_rows == std::array<double, 4>{1.0, 2.0, 3.0, 4.0}));
+    assert(state.m_previousFirst == 1.0);
+
+    const auto rebuilt = TableUpdate::Process(state, {true, true, false, 5, 1});
+    assert(rebuilt.m_beforeWrite == 3.75 && rebuilt.m_saved == 3.75 && rebuilt.m_current == 8.75);
+    assert((state.m_table.m_rows == std::array<double, 4>{5.0, 6.0, 7.0, 8.0}));
+    assert(state.m_previousFirst == 1.0);
+
+    const auto rotated = TableUpdate::Process(state, {true, true, true, 5, 1});
+    assert(rotated.m_beforeWrite == 8.75 && rotated.m_saved == 8.75 && rotated.m_current == 15.75);
+    assert((state.m_table.m_rows == std::array<double, 4>{11.0, 12.0, 13.0, 10.0}));
+    assert(state.m_previousFirst == 5.0);
+}
+
 int main()
 {
     using Copy = PackedCopy<float, 3>;
@@ -372,7 +1001,19 @@ int main()
     const auto restored = RecordUpdate::Process(record, {true, true, 0});
     assert(restored == 11);
     assert(record.m_left == 5 && record.m_right == 6 && record.m_values[0] == 7);
+    VerifyTableUpdate();
     VerifyBorrowedEffectReturns();
+    VerifyFiniteTables();
+    VerifyOptions();
+    VerifyClockArithmetic();
+    VerifyClockCrossings();
+    VerifyRationalAndSelector();
+    VerifyNonagonProcess();
+    VerifyNonagonSampleControls();
+    VerifyEnumTable();
+    VerifyHarmonicRank();
+    VerifyMatrixSection();
+    VerifyBitArithmetic();
 
     IndexedStateFold fold{};
     IndexedStateFold::Input indexedInput{};

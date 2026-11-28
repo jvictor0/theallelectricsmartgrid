@@ -161,8 +161,16 @@ An export can run an ordinary `StateM` action and project its result into either
 form. The evaluator unfolds the state transitions and preserves reads of the
 old value before storing the returned state. A field of type `Vector A n`
 with a closed capacity uses indexed storage. `Vector.ofFn` over that field emits
-one counted loop and `Vector.get` reads at a bounded index. Small function-valued
-`Fin n → A` topologies still use the existing unrolled representation.
+one counted loop and `Vector.get` reads at a bounded index. Finite function fields
+can also be applied at runtime indices. `Fin n → Bool` uses a packed word for up
+to 64 entries and a fixed array of words for larger tables. In bounded exports a
+Boolean tabulation emits a counted loop. Other `Fin n → A` tables retain their
+existing layout and support runtime access to the corresponding array.
+Functions indexed by a fieldless enum use its constructor order for the table
+layout. Native callers supply a valid constructor tag.
+An `Option A` field stores a presence flag and the payload. The evaluator uses
+the same two fields to read options from generated records and native calls
+such as PVDR's heap pop.
 
 For local scalar scratch space, [Scratch.ofFn](Scratch.lean) uses a literal
 capacity and a runtime count with a proof that it fits. The initializer takes
@@ -187,6 +195,15 @@ arithmetic, and signed/unsigned conversions against their machine ranges.
 `Float.toInt64` truncates toward zero, saturates at the signed 64-bit limits,
 and returns zero for NaN, matching Lean. `Int64.ofInt` and `Int64.toInt`
 preserve the integer value in the bounded native dialect.
+Native clock arithmetic in that dialect stores `Int` in `int64_t` and `Nat`
+in `size_t`. Signed division and remainder follow Lean's Euclidean convention,
+including negative ticks and zero divisors. Natural division, remainder, and
+GCD also preserve Lean's zero cases. Runtime multiplication of `Int` or
+`Nat` requires a Lean range proof at `Index.mul` or `Index.mulNat`. The emitter
+erases that proof and emits native multiplication. A closed `BitVec n` up to
+64 bits uses one unsigned native word. Bitwise
+operations preserve the logical width, and out-of-range shifts and bit tests
+produce zero and false respectively.
 
 The [native allowlist](NativeBindings.lean) binds Lean names to storage types
 and methods, existing C++ records, and numerical and packed operations. Both
@@ -201,6 +218,14 @@ storage export that assumes a proof about its input or state must declare
 `#generate_cpp_effect name with_contract as ...`. The native caller must
 establish that contract. Unsigned index operations that rely on the 64-bit
 range emit a compile-time size check.
+
+The bounded backend also carries a Lean `Rat` as its reduced signed
+numerator and positive signed denominator. Addition, subtraction, and
+multiplication require a result range proof at
+[`Codegen.Rational`](Rational.lean). The native implementation uses wider
+intermediates, normalizes the result, and erases the proof before narrowing
+the two words. Comparison stays exact. `Rational.toFloat` converts each word
+to binary64 before dividing, with the same evaluation order in Lean and C++.
 
 Add `scalar_inputs` before `as` on a borrowed storage export whose input record
 contains only scalar fields. The Lean function still takes a record. Its C++
@@ -218,6 +243,22 @@ can be called directly from another action. Add `outlined` before `as` to
 keep its code in a separate function, or add `owning` to emit the state layout
 alongside the method. These state exports take their generated `Input` record
 by const reference.
+
+Use `#generate_cpp_state … borrow_input as …` when the input borrows data
+from another processor. It emits the same state action with a templated
+read-only input view and a generated `State` record.
+
+When a branch installs a `Vector.ofFn` into an indexed state field, the
+emitter can fill that field directly. It saves the tabulation inputs and
+other pending field values before the first store. A branch that retains
+the current array emits no array assignment.
+
+`#generate_cpp_view_callable` exports a pure call that other generated
+functions can invoke. A compatible aggregate field can be passed by const
+reference. The emitter tracks state writes at generation time and uses a
+saved value when an intervening write may invalidate the reference. Scalar
+fields are passed by value. Packed and constructed fields are materialized
+when their layout cannot be passed directly to the view.
 
 `DSP.focus` runs a child action on one field of its parent. The emitter checks
 the getter and setter and passes the field by reference. Use it to access a

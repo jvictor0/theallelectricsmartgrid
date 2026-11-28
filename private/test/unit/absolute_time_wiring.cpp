@@ -34,46 +34,42 @@ DOCTEST_TEST_CASE("AbsoluteTime: Nonagon publishes global deltas and the selecte
     GlobalEnv::ResetPerTest();
     auto nonagon = std::make_unique<TheNonagonInternal>();
     TheNonagonInternal::Input input;
-    auto clock = FlatClock(1.25);
+    auto clock = FlatClock(0.0);
     clock.m_input[0].m_parentMult = 7;
     clock.m_input[4].m_parentMult = 3;
-    Step(nonagon->m_theoryOfTime, clock);
-    nonagon->m_theoryOfTime.m_globalPeriodSamples = 18000.0;
-    for (size_t trio = 0; trio < TheNonagonInternal::x_numTrios; ++trio)
-    {
-        input.m_arpInput.m_clockSelect[trio] = 4;
-        for (size_t bit = 0; bit < TheNonagonInternal::x_numTimeBits; ++bit)
-        {
-            nonagon->m_lameJuis.m_lanes[trio].m_coMuteState.m_coMutes[bit] = true;
-        }
-    }
-
+    input.m_theoryOfTimeInput.m_rhythm = clock.m_rhythm;
     input.m_running = true;
-    input.m_multiPhasorGateInput.m_numTrigs = TheNonagonInternal::x_numVoices;
+    input.m_arpInput.m_clockSelect[0] = 4;
+    std::fill_n(input.m_lameJuisInput.m_laneInput[0].m_coMuteInput.m_coMutes,
+        TheNonagonInternal::x_numTimeBits, true);
     input.m_trigLogic.m_trigOnSubTrigger[0] = true;
-    nonagon->m_indexArp.m_arp[0].m_triggered = true;
-    nonagon->SetMultiPhasorGateInputs(input);
-    DOCTEST_REQUIRE(input.m_multiPhasorGateInput.m_trigs[0]);
-    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_trioCycleRatio[0] == 3);
-    nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
-    auto& control = nonagon->m_multiPhasorGate.m_ahdControl[0];
+    nonagon->m_theoryOfTime.m_globalPeriodSamples = 18000.0;
+    Step(nonagon->m_theoryOfTime, clock);
+    nonagon->ProcessAcceptedTime(input);
+
+    auto& control = nonagon->m_ahdControl[0];
     DOCTEST_REQUIRE(control.m_trig[0]);
     DOCTEST_CHECK(control.m_holdFactor == 1.0 / 3.0);
 
-    AHD envelope;
-    AHD::Input envelopeInput;
-    envelopeInput.m_attackIncrement = 1.0f;
-    envelopeInput.Set(control, 0);
-    envelope.Process(envelopeInput);
-    envelopeInput.m_trig = false;
-    clock.m_unmodulatedPhase = 1.375;
+    NonagonAHDGeneric<3> envelope;
+    NonagonAHDGeneric<3>::Input envelopeInput;
+    envelopeInput.m_nonagon = &nonagon->m_envelopes;
+    for (auto& lane : envelopeInput.m_channels)
+    {
+        lane.m_attackIncrement = 1.0f;
+        lane.m_decayIncrement = 1.0f;
+    }
+
+    envelopeInput.Set(control);
+    DOCTEST_CHECK(envelope.Process(envelopeInput)[0] == 0.0f);
+    clock.m_unmodulatedPhase = 0.125;
     Step(nonagon->m_theoryOfTime, clock);
-    input.m_multiPhasorGateInput.m_trigs[0] = false;
-    nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
+    nonagon->ProcessAcceptedTime(input);
     DOCTEST_CHECK(control.m_deltaPhase == 0.125);
     DOCTEST_CHECK(control.m_releaseDelta == 1.0 / 18000.0);
-    envelopeInput.Set(control, 0);
-    DOCTEST_CHECK(envelope.Process(envelopeInput) == doctest::Approx(0.125));
+    envelopeInput.Set(control);
+    DOCTEST_CHECK(envelope.Process(envelopeInput)[0] == doctest::Approx(0.125));
+    DOCTEST_CHECK(envelope.m_playback[0].m_holdFactor == 1.0 / 3.0);
 }
 
 DOCTEST_TEST_CASE("AbsoluteTime: physical-model hold uses the captured cell width")
@@ -227,190 +223,105 @@ DOCTEST_TEST_CASE("AbsoluteTime: time warp scope keeps an unwarped period throug
     DOCTEST_CHECK(time.m_unmodulatedPhaseClock.m_phase == stopped);
 }
 
-DOCTEST_TEST_CASE("WholeTick: voice timing uses undoubled clock and read LCM and captures it at trigger")
+DOCTEST_TEST_CASE("WholeTick: a gate uses the width captured at its trigger")
 {
     GlobalEnv::ResetPerTest();
     auto nonagon = std::make_unique<TheNonagonInternal>();
     TheNonagonInternal::Input input;
-    auto clock = FlatClock(0.1);
+    auto clock = FlatClock(0.0);
     clock.m_input[0].m_parentMult = 7;
     clock.m_input[4].m_parentMult = 3;
-    Step(nonagon->m_theoryOfTime, clock);
-    nonagon->m_theoryOfTime.m_globalPeriodSamples = 21000.0;
-    for (size_t bit = 0; bit < TheNonagonInternal::x_numTimeBits; ++bit)
-    {
-        nonagon->m_lameJuis.m_lanes[0].m_coMuteState.m_coMutes[bit] = true;
-    }
-
-    input.m_arpInput.m_clockSelect[0] = -1;
-    DOCTEST_CHECK(nonagon->VoiceCycleRatio(input, 0).m_ratio == 1);
-    input.m_arpInput.m_clockSelect[0] = 4;
-    DOCTEST_CHECK(nonagon->VoiceCycleRatio(input, 0).m_ratio == 3);
-    input.m_arpInput.m_clockSelect[0] = -1;
-    nonagon->m_lameJuis.m_lanes[0].m_coMuteState.m_coMutes[0] = false;
-    DOCTEST_CHECK(nonagon->VoiceCycleRatio(input, 0).m_ratio == 7);
-
-    input.m_arpInput.m_clockSelect[0] = 4;
+    input.m_theoryOfTimeInput.m_rhythm = clock.m_rhythm;
     input.m_running = true;
-    input.m_multiPhasorGateInput.m_numTrigs = TheNonagonInternal::x_numVoices;
+    input.m_arpInput.m_clockSelect[0] = 4;
     input.m_trigLogic.m_trigOnSubTrigger[0] = true;
-    nonagon->m_indexArp.m_arp[0].m_triggered = true;
-    nonagon->SetMultiPhasorGateInputs(input);
-    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_trioCycleRatio[0] == 21);
-    nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
-    DOCTEST_REQUIRE(nonagon->m_multiPhasorGate.m_gate[0]);
-    DOCTEST_CHECK(nonagon->m_multiPhasorGate.m_ahdControl[0].m_holdFactor == 1.0 / 21.0);
-
-    nonagon->m_indexArp.m_arp[0].m_triggered = false;
-    nonagon->m_lameJuis.m_lanes[0].m_coMuteState.m_coMutes[0] = true;
-    nonagon->m_theoryOfTime.m_globalPeriodSamples = 63000.0;
-    nonagon->SetMultiPhasorGateInputs(input);
-    DOCTEST_CHECK(nonagon->VoiceCycleRatio(input, 0).m_ratio == 3);
-    clock.m_unmodulatedPhase = 0.1 + 0.49 / 21.0;
-    Step(nonagon->m_theoryOfTime, clock);
-    nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
-    DOCTEST_CHECK(nonagon->m_multiPhasorGate.m_gate[0]);
-    DOCTEST_CHECK(nonagon->m_multiPhasorGate.m_ahdControl[0].m_holdFactor == 1.0 / 21.0);
-    clock.m_unmodulatedPhase = 0.1 + 0.51 / 21.0;
-    Step(nonagon->m_theoryOfTime, clock);
-    nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
-    DOCTEST_CHECK_FALSE(nonagon->m_multiPhasorGate.m_gate[0]);
-}
-
-DOCTEST_TEST_CASE("WholeTick: voice cell crosses only for relevant modulated cycles")
-{
-    GlobalEnv::ResetPerTest();
-    auto nonagon = std::make_unique<TheNonagonInternal>();
-    TheNonagonInternal::Input input;
-    auto clock = FlatClock(0.1);
-    clock.m_input[0].m_parentMult = 7;
-    clock.m_input[4].m_parentMult = 3;
-    Step(nonagon->m_theoryOfTime, clock);
-    input.m_arpInput.m_clockSelect[0] = 4;
     for (size_t bit = 0; bit < TheNonagonInternal::x_numTimeBits; ++bit)
     {
-        nonagon->m_lameJuis.m_lanes[0].m_coMuteState.m_coMutes[bit] = bit != 0;
+        input.m_lameJuisInput.m_laneInput[0].m_coMuteInput.m_coMutes[bit] = bit != 0;
     }
 
-    auto& loops = nonagon->m_theoryOfTime.m_sample.m_loops;
-    for (auto& loop : loops)
-    {
-        loop.m_modulatedCycleCrossed = false;
-        loop.m_unmodulatedCycleCrossed = true;
-    }
+    Step(nonagon->m_theoryOfTime, clock);
+    nonagon->ProcessAcceptedTime(input);
+    DOCTEST_REQUIRE(nonagon->m_output.m_gate[0]);
+    DOCTEST_CHECK(nonagon->m_ahdControl[0].m_holdFactor == 1.0 / 21.0);
+    clock.m_unmodulatedPhase = 0.49 / 21.0;
+    Step(nonagon->m_theoryOfTime, clock);
+    nonagon->ProcessAcceptedTime(input);
+    DOCTEST_CHECK(nonagon->m_output.m_gate[0]);
 
-    DOCTEST_CHECK(nonagon->VoiceCycleRatio(input, 0).m_ratio == 21);
-    DOCTEST_CHECK_FALSE(nonagon->VoiceCycleRatio(input, 0).m_crossed);
-    for (size_t bit = 0; bit < TheoryOfTimeBase::x_numLoops; ++bit)
-    {
-        DOCTEST_CAPTURE(bit);
-        loops[bit].m_modulatedCycleCrossed = true;
-        DOCTEST_CHECK(nonagon->VoiceCycleRatio(input, 0).m_crossed == (bit == 0 || bit == 4));
-        loops[bit].m_modulatedCycleCrossed = false;
-    }
-
-    loops[0].m_modulatedCycleCrossed = true;
-    loops[4].m_modulatedCycleCrossed = true;
-    DOCTEST_CHECK(nonagon->VoiceCycleRatio(input, 0).m_crossed);
-    input.m_arpInput.m_clockSelect[0] = -1;
-    nonagon->m_lameJuis.m_lanes[0].m_coMuteState.m_coMutes[0] = true;
-    DOCTEST_CHECK(nonagon->VoiceCycleRatio(input, 0).m_ratio == 1);
-    DOCTEST_CHECK_FALSE(nonagon->VoiceCycleRatio(input, 0).m_crossed);
+    clock.m_unmodulatedPhase = 0.51 / 21.0;
+    Step(nonagon->m_theoryOfTime, clock);
+    nonagon->ProcessAcceptedTime(input);
+    DOCTEST_CHECK_FALSE(nonagon->m_output.m_gate[0]);
 }
 
-DOCTEST_TEST_CASE("WholeTick: voice crossings reach AHD without triggers and update only on time changes")
+DOCTEST_TEST_CASE("WholeTick: a voice-cell crossing reaches AHD between contributing loop ticks")
 {
     GlobalEnv::ResetPerTest();
     auto nonagon = std::make_unique<TheNonagonInternal>();
     TheNonagonInternal::Input input;
-    auto clock = FlatClock(0.1);
+    auto clock = FlatClock(0.0);
     clock.m_input[0].m_parentMult = 7;
     clock.m_input[4].m_parentMult = 3;
-    Step(nonagon->m_theoryOfTime, clock);
+    input.m_theoryOfTimeInput.m_rhythm = clock.m_rhythm;
     input.m_running = true;
-    input.m_multiPhasorGateInput.m_numTrigs = TheNonagonInternal::x_numVoices;
     for (size_t trio = 0; trio < TheNonagonInternal::x_numTrios; ++trio)
     {
+        input.m_trigLogic.m_trigOnPitchChanged[trio] = false;
         input.m_arpInput.m_clockSelect[trio] = trio == 0 ? 4 : -1;
         for (size_t bit = 0; bit < TheNonagonInternal::x_numTimeBits; ++bit)
         {
-            nonagon->m_lameJuis.m_lanes[trio].m_coMuteState.m_coMutes[bit] = true;
+            input.m_lameJuisInput.m_laneInput[trio].m_coMuteInput.m_coMutes[bit] =
+                trio != 0 || bit != 0;
         }
     }
 
-    clock.m_unmodulatedPhase = 0.34;
     Step(nonagon->m_theoryOfTime, clock);
-    nonagon->SetMultiPhasorGateInputs(input);
-    nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
-    for (size_t voice = 0; voice < TheNonagonInternal::x_numVoices; ++voice)
+    nonagon->ProcessAcceptedTime(input);
+    clock.m_unmodulatedPhase = 1.01 / 21.0;
+    Step(nonagon->m_theoryOfTime, clock);
+    nonagon->ProcessAcceptedTime(input);
+    DOCTEST_CHECK_FALSE(nonagon->m_theoryOfTime.AnyTick(0));
+    DOCTEST_CHECK_FALSE(nonagon->m_theoryOfTime.AnyTick(4));
+    for (size_t trio = 0; trio < TheNonagonInternal::x_numTrios; ++trio)
     {
-        const auto& control = nonagon->m_multiPhasorGate.m_ahdControl[voice / TheNonagonInternal::x_voicesPerTrio];
+        const auto& control = nonagon->m_ahdControl[trio];
         DOCTEST_CHECK_FALSE(control.m_trig.ToBits());
-        DOCTEST_CHECK(control.m_voiceCellCrossed == (voice < TheNonagonInternal::x_voicesPerTrio));
+        DOCTEST_CHECK(control.m_voiceCellCrossed == (trio == 0));
     }
 
-    auto& control = nonagon->m_multiPhasorGate.m_ahdControl[0];
-    AHD envelope;
-    AHD::Input envelopeInput;
-    envelopeInput.Set(control, 0);
-    envelope.Process(envelopeInput);
-    DOCTEST_CHECK(envelope.m_voiceCellCrossed);
-    DOCTEST_CHECK_FALSE(envelopeInput.m_voiceCellCrossed);
-    DOCTEST_CHECK(control.m_voiceCellCrossed);
-    envelope.Process(envelopeInput);
-    DOCTEST_CHECK_FALSE(envelope.m_voiceCellCrossed);
-
-    input.m_arpInput.m_clockSelect[0] = 0;
-    clock.m_unmodulatedPhase = 0.341;
+    clock.m_unmodulatedPhase = 1.02 / 21.0;
     Step(nonagon->m_theoryOfTime, clock);
-    DOCTEST_REQUIRE_FALSE(nonagon->m_theoryOfTime.AnyChange());
-    nonagon->SetMultiPhasorGateInputs(input);
-    nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
-    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_trioCycleRatio[0] == 3);
-    DOCTEST_CHECK_FALSE(control.m_voiceCellCrossed);
-
-    clock.m_unmodulatedPhase = 0.43;
+    nonagon->ProcessAcceptedTime(input);
+    DOCTEST_CHECK_FALSE(nonagon->m_ahdControl[0].m_voiceCellCrossed);
+    clock.m_unmodulatedPhase = 0.99 / 21.0;
     Step(nonagon->m_theoryOfTime, clock);
-    DOCTEST_REQUIRE(nonagon->m_theoryOfTime.AnyChange());
-    nonagon->SetMultiPhasorGateInputs(input);
-    nonagon->m_multiPhasorGate.Process(input.m_multiPhasorGateInput);
-    DOCTEST_CHECK(input.m_multiPhasorGateInput.m_trioCycleRatio[0] == 7);
-    DOCTEST_CHECK(control.m_voiceCellCrossed);
-    DOCTEST_CHECK_FALSE(control.m_trig.ToBits());
-    nonagon->m_multiPhasorGate.Reset(0.01);
-    DOCTEST_CHECK_FALSE(control.m_voiceCellCrossed);
+    nonagon->ProcessAcceptedTime(input);
+    DOCTEST_CHECK(nonagon->m_ahdControl[0].m_voiceCellCrossed);
+    DOCTEST_CHECK(nonagon->m_ahdControl[0].m_deltaPhase < 0.0);
 }
 
-DOCTEST_TEST_CASE("WholeTick: Nonagon clocks and reads tick even when gate values repeat")
+DOCTEST_TEST_CASE("WholeTick: Nonagon arp clocks tick even when gate values repeat")
 {
     GlobalEnv::ResetPerTest();
     auto nonagon = std::make_unique<TheNonagonInternal>();
     TheNonagonInternal::Input input;
-    auto clock = FlatClock(0.1);
+    auto clock = FlatClock(0.0);
     clock.m_rhythm[5].m_gate[1] = true;
+    input.m_theoryOfTimeInput.m_rhythm = clock.m_rhythm;
+    input.m_running = true;
     input.m_arpInput.m_clockSelect[0] = 5;
-    input.m_arpInput.m_resetSelect[0] = -1;
-    for (size_t bit = 0; bit < TheNonagonInternal::x_numTimeBits; ++bit)
-    {
-        nonagon->m_lameJuis.m_lanes[0].m_coMuteState.m_coMutes[bit] = bit != 5;
-    }
-
+    input.m_trigLogic.m_trigOnSubTrigger[0] = true;
     Step(nonagon->m_theoryOfTime, clock);
+    nonagon->ProcessAcceptedTime(input);
+    DOCTEST_REQUIRE(nonagon->m_ahdControl[0].m_trig[0]);
     clock.m_unmodulatedPhase = 0.5;
     Step(nonagon->m_theoryOfTime, clock);
-    nonagon->SetIndexArpInputs(input);
-    DOCTEST_CHECK_FALSE(input.m_arpInput.m_clocks[5]);
-    DOCTEST_CHECK_FALSE(input.m_arpInput.m_input[0].m_read);
+    nonagon->ProcessAcceptedTime(input);
+    DOCTEST_CHECK_FALSE(nonagon->m_ahdControl[0].m_trig[0]);
     clock.m_unmodulatedPhase = 1.1;
     Step(nonagon->m_theoryOfTime, clock);
-    nonagon->SetIndexArpInputs(input);
-    nonagon->SetLameJuisInput(input);
-    DOCTEST_CHECK(input.m_lameJuisInput.m_inputBitInput[5].m_value);
-    DOCTEST_CHECK(input.m_arpInput.m_clocks[5]);
-    DOCTEST_CHECK(input.m_arpInput.m_input[0].m_read);
-    DOCTEST_CHECK(input.m_arpInput.m_clockPosition[0] == 1);
-    input.m_arpInput.m_resetSelect[0] = 5;
-    nonagon->SetIndexArpInputs(input);
-    DOCTEST_CHECK(input.m_arpInput.m_clocks[5]);
-    DOCTEST_CHECK(input.m_arpInput.m_clockPosition[0] == 0);
+    nonagon->ProcessAcceptedTime(input);
+    DOCTEST_CHECK(nonagon->m_theoryOfTime.GetLoop(5).m_gate);
+    DOCTEST_CHECK(nonagon->m_ahdControl[0].m_trig[0]);
 }

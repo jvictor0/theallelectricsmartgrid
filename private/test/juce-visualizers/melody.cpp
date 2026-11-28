@@ -2,8 +2,10 @@
 #include "doctest.h"
 #include "SequencerMelodyVisualizerComponent.hpp"
 
-#include <memory>
+#include <cmath>
 #include <limits>
+#include <memory>
+#include <numeric>
 
 namespace
 {
@@ -16,6 +18,7 @@ struct MelodyRig
     int m_voiceOffset = -1;
     std::atomic<double> m_phase{9.0 / 32.0};
     Visualizer m_visualizer;
+    std::array<double, 3> m_intervals{0.25, 0.5, 2.0};
 
     MelodyRig()
         : m_ui(std::make_unique<TheNonagonSquiggleBoyInternal::UIState>())
@@ -48,9 +51,6 @@ struct MelodyRig
             harmonic.m_sectionState.m_sections[slice].store(section);
         }
 
-        harmonic.m_evaluatorState.m_coefficients[0].store(0.25f);
-        harmonic.m_evaluatorState.m_coefficients[1].store(0.5f);
-        harmonic.m_evaluatorState.m_coefficients[2].store(2.0f);
         for (size_t trio = 0; trio < 3; ++trio)
         {
             state.m_indexArpUIState.m_clockSelect[trio].store(0);
@@ -70,6 +70,43 @@ struct MelodyRig
             chooser.m_baseStrategy.store(Strategy::None);
             chooser.m_strategy.store(Strategy::ClosestModOne);
         }
+
+        PublishPitches();
+        state.FinishPublication();
+    }
+
+    void PublishPitches()
+    {
+        auto& state = m_ui->m_nonagonUIState;
+        decltype(state.m_generatedView.m_config.m_harmonic) harmonic{};
+        std::array<double, 64> volts{};
+        for (size_t slice = 0; slice < volts.size(); ++slice)
+        {
+            for (size_t axis = 0; axis < m_intervals.size(); ++axis)
+            {
+                if ((slice >> axis) & 1)
+                {
+                    volts[slice] += m_intervals[axis];
+                }
+            }
+
+            const auto octave = static_cast<size_t>(volts[slice]);
+            constexpr size_t x_denominator = size_t{1} << 28;
+            const auto numerator = static_cast<size_t>(
+                std::llround(x_denominator * std::exp2(volts[slice] - static_cast<double>(octave))));
+            const auto divisor = std::gcd(numerator, x_denominator);
+            const auto fraction = static_cast<double>(numerator) / x_denominator;
+            std::get<1>(harmonic.m_entries[slice]) =
+                {{numerator / divisor, x_denominator / divisor}, octave, std::log2(fraction)};
+        }
+
+        std::iota(harmonic.m_pitchOrder.begin(), harmonic.m_pitchOrder.end(), size_t{0});
+        std::stable_sort(harmonic.m_pitchOrder.begin(), harmonic.m_pitchOrder.end(),
+            [&](size_t a, size_t b)
+            {
+                return volts[a] < volts[b];
+            });
+        state.PublishExactPitches(harmonic);
     }
 };
 
@@ -168,6 +205,26 @@ bool HasPixels(const juce::Image& image, juce::Rectangle<int> area)
 
     return false;
 }
+}
+
+DOCTEST_TEST_CASE("Melody: published clock periods alone do not open a melody frame")
+{
+    auto ui = std::make_unique<TheNonagonSquiggleBoyInternal::UIState>();
+    int voiceOffset = 0;
+    std::atomic<double> phase{0.0};
+    auto& state = ui->m_nonagonUIState;
+    for (auto& period : state.m_theoryOfTimeUIState.m_periodTicks)
+    {
+        period.store(1);
+    }
+
+    decltype(state.m_generatedView.m_config.m_harmonic) pitches{};
+    state.PublishExactPitches(pitches);
+    Visualizer visualizer(ui.get(), &voiceOffset, &phase);
+    Visualizer::Frame frame;
+    DOCTEST_CHECK_FALSE(state.HasPublication());
+    DOCTEST_CHECK_FALSE(visualizer.PrepareFrame(frame));
+    DOCTEST_CHECK(state.m_sequences[0].m_points.empty());
 }
 
 DOCTEST_TEST_CASE("Melody: pitch range follows only displayed voice bounds without sheaf padding")
@@ -301,8 +358,8 @@ DOCTEST_TEST_CASE("Melody: a collapsed arp range places its line at the vertical
 DOCTEST_TEST_CASE("Melody: percentile interpolation preserves duplicate ranks and signed octave shifts")
 {
     MelodyRig rig;
-    auto& harmonic = rig.m_ui->m_nonagonUIState.m_lameJuisUIState.m_harmonicSheafState;
-    harmonic.m_evaluatorState.m_coefficients[0].store(0.0f);
+    rig.m_intervals[0] = 0.0;
+    rig.PublishPitches();
     Visualizer::Frame frame;
     DOCTEST_REQUIRE(rig.m_visualizer.PrepareFrame(frame));
     const auto& pitches = frame.m_pitchSlices[60];
@@ -319,7 +376,8 @@ DOCTEST_TEST_CASE("Melody: percentile range includes extrema between bounds at o
     rig.m_voiceOffset = 0;
     auto& state = rig.m_ui->m_nonagonUIState;
     auto& harmonic = state.m_lameJuisUIState.m_harmonicSheafState;
-    harmonic.m_evaluatorState.m_coefficients[1].store(4.0f);
+    rig.m_intervals[1] = 4.0;
+    rig.PublishPitches();
     harmonic.m_voiceChooserState[0].m_strategy.store(Strategy::Percentile);
     auto& arp = state.m_indexArpUIState.m_arpUIState[0];
     arp.m_min.store(0.8f);
@@ -413,10 +471,8 @@ DOCTEST_TEST_CASE("Melody: diminished grid ranks octaves above tritones and off 
     rig.m_voiceOffset = 0;
     auto& state = rig.m_ui->m_nonagonUIState;
     auto& harmonic = state.m_lameJuisUIState.m_harmonicSheafState;
-    for (auto& coefficient : harmonic.m_evaluatorState.m_coefficients)
-    {
-        coefficient.store(0.0f);
-    }
+    rig.m_intervals.fill(0.0);
+    rig.PublishPitches();
 
     harmonic.m_voiceChooserState[0].m_strategy.store(Strategy::None);
     auto& arp = state.m_indexArpUIState.m_arpUIState[0];
@@ -467,7 +523,7 @@ DOCTEST_TEST_CASE("Melody: motive identity follows held notes across rests and s
     state.Snapshot();
     auto MotiveAt = [&](int64_t tick)
     {
-        return rig.m_visualizer.GetMotive(state.GetVoicePoint(tick, 0), 0);
+        return state.GetVoicePoint(tick, 0).m_motive;
     };
 
     DOCTEST_CHECK(MotiveAt(3) == MotiveAt(4));

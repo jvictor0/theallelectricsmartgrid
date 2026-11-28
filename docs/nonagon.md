@@ -1,71 +1,40 @@
 # The Nonagon (Sequencer)
 
-The **Nonagon** (`TheNonagonInternal` in `private/src/TheNonagon.hpp`) is the core sequencer logic class. It wires together the [Theory of Time](theory-of-time.md), [LameJuis](lamejuis.md), index arp, and [Multi-Phasor Gate](multi-phasor-gate.md) into a single unified polyphonic sequence generator.
+The Nonagon sequences nine voices in three trios. The C++ host advances Theory of
+Time, packs the accepted clock and panel settings, and invokes the generated Lean
+processor. Panel settings and their patch keys live in the C++ host.
+[Host](../private/src/TheNonagon.hpp) · [Processor](../formal/Nonagon/Processor.lean)
 
----
+## Sample flow
 
-## 1. Overview
+1. Theory of Time advances one sample. The clock keeps moving while transport
+   runs or a voice gate is still high.
+2. On a clock change, initialization, or a stopped host frame, Nonagon passes the
+   accepted tick span and current settings to the processor. It accepts logic
+   matrix edits, refreshes the harmonic sheaf when needed, and evaluates pitch
+   and trigger decisions in the accepted grid.
+3. Every sample updates the voice gates and sends signed phase and release
+   deltas to the AHDs. The generated playback step handles crossings and
+   recovers the relevant forward trigger when an envelope needs it.
+4. The host exposes gates, held pitch, and timbre. It records forward attacks
+   and gate ends in the note writer.
 
-The Nonagon is responsible for:
-- Aggregating inputs for all subcomponents into `TheNonagonInternal::Input`.
-- Running the subcomponents in the correct order during `Process()`.
-- Distributing outputs from one subcomponent to the inputs of another.
-- Emitting the final `TheNonagonInternal::Output` (which includes `m_gate`, `m_voltPerOct`, and `m_extraTimbre`).
-- Recording note-on and note-off events into the `NonagonNoteWriter` for MIDI/UI consumption.
+## Voice timing and loop rhythms
 
-It manages **9 voices** arranged in **3 trios**.
-
----
-
-## 2. Process Flow
-
-`Process` runs once per engine sample. It first advances the Theory of Time by one sample, so the sequencer logic always reads the sample just produced. Triggers, gate ends, and note starts and ends are therefore sample-exact.
-
-Each call executes the following steps:
-
-1. **Theory of Time**:
-   - `SetTheoryOfTimeInput(input)` keeps the timebase running while the user transport is running or any Multi-Phasor Gate voice gate is still high.
-   - `m_theoryOfTime.Process(input.m_theoryOfTimeInput)` advances the current sample. When the user transport is stopped and no voice gate keeps the timebase alive, this takes the stopped branch of `TheoryOfTimeBase::Process`, keeping accepted topology and periods current and clearing phases, positions, gates, and crossing flags.
-   - If the global loop crosses an unmodulated cycle boundary (`CrossedCycleBoundary`), it records a start index in the note writer.
-
-2. **Index Arp and LameJuis (On change, or while the transport is stopped)**:
-   - If the user transport is stopped, or the Theory of Time reports position motion, startup, stop, or an accepted topology edit on this sample (`m_theoryOfTime.AnyChange()`), the sequencer state is updated.
-   - `SetIndexArpInputs(input)` samples signed `m_clockPosition` from `GetLoopCyclePosition(clockLoop, resetLoop)` when `AnyTick(clockLoop)` is true. Read flags follow ticks of lens dimensions, even when neighboring loop rhythm values are equal. One unit of clock position spans a complete loop cycle.
-   - `m_indexArp.Process(input.m_arpInput)` runs the arpeggiators to find the point in the range.
-   - `SetLameJuisInput(input)` feeds the Theory of Time gates and the index arp outputs (as `m_choiceValue` for the chosen strategy) into LameJuis.
-   - `m_lameJuis.Process(input.m_lameJuisInput)` evaluates the logic matrix and sheaf to produce pitches and extra timbres.
-
-3. **Multi-Phasor Gate (Only when running)**:
-   - If the timebase is running (`m_theoryOfTime.m_sample.m_running`), `SetMultiPhasorGateInputs(input)` evaluates trigger logic (pitch-changed, sub-trigger, mutes, interrupts).
-   - `m_multiPhasorGate.Process(input.m_multiPhasorGateInput)` determines which voices emit a trigger and tracks their gate lengths based on the absolute modulated global phase.
-   - Otherwise the Multi-Phasor Gate and LameJuis are reset before outputs are set.
-
-4. **Outputs and Note Writer**:
-   - `SetOutputs(input)` gathers the results.
-   - For each voice, if a trigger was emitted (its lane’s trigger flag in `AHDControl`), it:
-     - Sets `m_output.m_gate[i] = true`.
-     - Applies the trio octave switch to the LameJuis pitch (`Octavize`).
-     - Records a note-on event (`m_noteWriter.RecordNote`).
-   - For each triggering voice, it latches the extra timbre modulators from the LameJuis section into `m_output.m_extraTimbre[i][j]` (via `result.m_section.Timbre(j)`). These are captured per voice at trigger time and are not slewed.
-   - If a voice's gate turns off (`!m_multiPhasorGate.m_gate[i]`), it clears `m_output.m_gate[i]` and records a note-off (`m_noteWriter.RecordNoteEnd`).
-
----
-
-## 3. Voice timing and loop rhythms
-
-For each trio, `SetMultiPhasorGateInputs` takes the LCM of its selected clock loop's cycle ratio and every read (non-co-muted) lens loop's ratio. It starts at one when no clock is selected. Neither the clock contribution nor the read contribution is doubled. For clock ratio 3 and read ratio 4, `m_trioCycleRatio` is 12.
-
-The Multi-Phasor Gate publishes `1 / voiceCycleRatio` as the width of a voice cell in global cycles. AHD captures that width on trigger to time hold. The note gate closes after half a voice cell. Theory of Time rhythm steps span whole loop cycles.
+A trio's voice cell width is the greatest common divisor of the global period,
+the selected arp clock period, and the periods of its read loops, in global
+ticks. A note gate occupies half a voice cell. An AHD captures the cell width in
+global phase units on attack and uses it to scale hold.
 
 Each of the six input bits now has an editable loop rhythm, defaulting to a full cycle on and a full cycle off. Rhythm edits hold until that loop's next modulated tick and do not create synthetic sequencer changes. The left rhythm and right ancestor-reset pages are available in Wrld.Bldr's TheoryOfTimeRhythm mode; see [Controller Integrations](ui-controller-integrations.md).
 
-## 4. Trio Octave Switches
+## Trio octave and spread
 
-The Nonagon applies an octave shift per trio via `TrioOctaveSwitches`. The raw pitch from LameJuis is passed through `Octavize(preOctave, i)`, which adds or subtracts octaves based on the UI state before being sent to the DSP.
+The host packs each voice’s trio octave and spread into the generated settings. A held note carries the resulting octave offset together with its harmonic pitch and section.
 
 ---
 
-## 5. Note Writer
+## Note writer
 
 The `NonagonNoteWriter` acts as a bridge between the core sequencer logic and the outside world (like MIDI out or UI piano rolls). It records `EventData` containing the voice index, pitch, wrapped unmodulated global phase position, and extra timbres. Unmodulated global cycle crossings split held notes at the display-loop boundary.
 
@@ -76,5 +45,5 @@ The `NonagonNoteWriter` acts as a bridge between the core sequencer logic and th
 - [Sequencer UI State](sequencer-ui-state.md) — Published inputs and forward pitch queries outside the audio thread, including current implementation limits.
 - [Theory of Time](theory-of-time.md)
 - [LameJuis](lamejuis.md)
-- [Multi-Phasor Gate](multi-phasor-gate.md)
+- [Legacy Multi-Phasor Gate benchmark](multi-phasor-gate.md)
 - [Glossary](glossary.md)

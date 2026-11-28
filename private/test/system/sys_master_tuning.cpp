@@ -39,11 +39,11 @@ DOCTEST_TEST_CASE("SynthRig: master tuning moves held notes in every trio and pu
     for (size_t voice = 0; voice < SquiggleBoy::x_numVoices; ++voice)
     {
         system.m_nonagon.m_nonagon.m_output.m_voltPerOct[voice] = static_cast<float>(voice) / 8.0f;
-        system.m_nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl[voice / 3].m_trig.Set(voice % 3, true);
+        system.m_nonagon.m_nonagon.m_ahdControl[voice / 3].m_trig.Set(voice % 3, true);
     }
 
     system.SetSquiggleBoyInputs();
-    for (auto& control : system.m_nonagon.m_nonagon.m_multiPhasorGate.m_ahdControl)
+    for (auto& control : system.m_nonagon.m_nonagon.m_ahdControl)
     {
         control.m_trig = {};
     }
@@ -121,7 +121,7 @@ DOCTEST_TEST_CASE("SynthRig: master tuning precedes DV selection and the visuali
 
         system.m_nonagon.m_state.m_trioOctaveSwitchesInput.m_octave[2] = 1;
         nonagon.m_output.m_voltPerOct[x_voice] = 1.0f;
-        auto& control = nonagon.m_multiPhasorGate.m_ahdControl[x_voice / 3];
+        auto& control = nonagon.m_ahdControl[x_voice / 3];
         control.m_trig.Set(x_voice % 3, true);
         system.SetSquiggleBoyInputs();
         DOCTEST_REQUIRE(control.m_trig[x_voice % 3]);

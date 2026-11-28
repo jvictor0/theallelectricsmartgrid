@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
+#include <numeric>
 #include <type_traits>
 
 namespace CodegenInteger
@@ -39,6 +40,68 @@ inline int64_t Subtract(int64_t a, int64_t b)
     }
 
     return a - b;
+}
+
+inline int64_t Negate(int64_t value)
+{
+    return Subtract(0, value);
+}
+
+inline int64_t FloorDiv(int64_t value, int64_t positiveDivisor)
+{
+    return value / positiveDivisor - (value % positiveDivisor < 0 ? 1 : 0);
+}
+
+inline int64_t EuclideanDiv(int64_t value, int64_t divisor)
+{
+    if (divisor > 0)
+    {
+        return FloorDiv(value, divisor);
+    }
+
+    if (divisor == 0)
+    {
+        return 0;
+    }
+
+    if (divisor == -1)
+    {
+        return Negate(value);
+    }
+
+    const int64_t quotient = value / divisor;
+    return quotient + (value % divisor < 0 ? 1 : 0);
+}
+
+inline int64_t EuclideanMod(int64_t value, int64_t divisor)
+{
+    if (divisor == 0)
+    {
+        return value;
+    }
+
+    if (divisor == -1)
+    {
+        return 0;
+    }
+
+    const int64_t remainder = value % divisor;
+    if (remainder < 0)
+    {
+        return divisor > 0 ? remainder + divisor : remainder - divisor;
+    }
+
+    return remainder;
+}
+
+inline size_t NatDiv(size_t value, size_t divisor)
+{
+    return divisor == 0 ? 0 : value / divisor;
+}
+
+inline size_t NatMod(size_t value, size_t divisor)
+{
+    return divisor == 0 ? value : value % divisor;
 }
 
 inline int64_t FromIndex(size_t value)

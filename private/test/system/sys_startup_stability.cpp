@@ -18,7 +18,7 @@
 //
 //   * The master phasor only begins advancing once m_running is set (the
 //     sequencer's running toggle). TheNonagonInternal forces TheoryOfTime to
-//     run when m_running || m_multiPhasorGate.m_anyGate; pre-start neither is
+//     run when transport or a held gate; pre-start neither is
 //     true, so time is stopped. THIS is the observable behind "feels unstable
 //     until you press start": before the first start the instrument simply
 //     produces nothing -- no clock, no notes -- which reads as a dead/limbo

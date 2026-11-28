@@ -182,7 +182,7 @@ struct SequencerMelodyVisualizerComponent : public SmartGridOneMainVisualizerCom
             int64_t resetPeriod = reset < 0 ? -1 : time.m_snapshotPeriodTicks[reset];
             int64_t resetCycles = TheoryOfTimeBase::GetResetCycleCount(clockPeriod, resetPeriod);
             int64_t length = arps.m_arpUIState[voice].m_snapshot.m_rhythmLength;
-            assert(length > 0 && length <= static_cast<int64_t>(IndexArp::x_rhythmLength));
+            assert(length > 0 && length <= static_cast<int64_t>(NonagonArpSettings::x_rhythmLength));
             int64_t period;
             if (!zeroPageIntervals)
             {
@@ -282,12 +282,9 @@ struct SequencerMelodyVisualizerComponent : public SmartGridOneMainVisualizerCom
         }
 
         auto& state = m_uiState->m_nonagonUIState;
-        for (const auto& period : state.m_theoryOfTimeUIState.m_periodTicks)
+        if (!state.HasPublication())
         {
-            if (period.load() <= 0)
-            {
-                return false;
-            }
+            return false;
         }
 
         frame.m_trioIndex = m_uiState->m_squiggleBoyUIState.m_activeTrack.load();
@@ -357,9 +354,6 @@ struct SequencerMelodyVisualizerComponent : public SmartGridOneMainVisualizerCom
     void PreparePitchSlices(Frame& frame)
     {
         auto& state = m_uiState->m_nonagonUIState;
-        auto& harmonic = state.m_lameJuisUIState.m_harmonicSheafState;
-        HarmonicSheaf::SectionChooser chooser;
-        chooser.m_evaluator = harmonic.m_evaluatorState.m_snapshot;
         for (size_t voice = 0; voice <= frame.m_numVoices; ++voice)
         {
             size_t voiceIndex = voice == frame.m_numVoices ? frame.m_referenceVoice : frame.m_voices[voice];
@@ -379,11 +373,7 @@ struct SequencerMelodyVisualizerComponent : public SmartGridOneMainVisualizerCom
                 pitches.m_numPitches = size_t{1} << (TheoryOfTimeBase::x_numLoops - frame.m_lens.CountSetBits());
                 for (size_t rank = 0; rank < pitches.m_numPitches; ++rank)
                 {
-                    // Query the shared chooser at its exact rank boundaries, retaining duplicate sections.
-                    //
-                    float percentile = static_cast<float>(rank) / static_cast<float>(pitches.m_numPitches);
-                    pitches.m_pitches[rank] = chooser.ChoosePercentile(
-                        harmonic.m_sectionState.m_snapshot, frame.m_lens, timeSlice, percentile).m_value;
+                    pitches.m_pitches[rank] = state.PitchAtRank(frame.m_lens, timeSlice, rank);
                 }
             }
         }
@@ -558,36 +548,6 @@ struct SequencerMelodyVisualizerComponent : public SmartGridOneMainVisualizerCom
         }
     }
 
-    std::pair<int64_t, int64_t> GetMotive(const TheNonagonUIState::VoicePoint& point, size_t voiceIndex) const
-    {
-        const auto& state = m_uiState->m_nonagonUIState;
-        const auto& arps = state.m_indexArpUIState;
-        if (arps.GetClockSelect(voiceIndex) < 0)
-        {
-            return {0, 0};
-        }
-
-        const auto& arp = arps.m_arpUIState[voiceIndex].m_snapshot;
-        auto held = IndexArp::GetForwardCoordinates(arp, point.m_loopCyclePosition, point.m_resetCycleCount);
-        int64_t resetCycle = 0;
-        if (point.m_resetCycleCount > 0)
-        {
-            int resetLoop = arps.GetResetSelect(voiceIndex);
-            int64_t resetPeriod = state.m_theoryOfTimeUIState.m_snapshotPeriodTicks[resetLoop];
-            resetCycle = PhaseUtils::FloorDiv(point.m_globalTickPosition, resetPeriod);
-            auto current = IndexArp::GetCoordinates(arp, point.m_loopCyclePosition);
-            if (std::make_pair(held.m_motivePosition, held.m_rhythmSlotIndex)
-                > std::make_pair(current.m_motivePosition, current.m_rhythmSlotIndex))
-            {
-                // A leading rest may still display the previous reset cycle's final enabled note.
-                //
-                --resetCycle;
-            }
-        }
-
-        return {resetCycle, held.m_motivePosition};
-    }
-
     std::vector<juce::Path> BuildChoicePaths(const Frame& frame, juce::Rectangle<float> plot, size_t voiceIndex) const
     {
         const auto& sequence = m_uiState->m_nonagonUIState.m_sequences[voiceIndex];
@@ -619,7 +579,7 @@ struct SequencerMelodyVisualizerComponent : public SmartGridOneMainVisualizerCom
             if (hasNext)
             {
                 auto nextPoint = sequence.GetPoint(position + 1);
-                if (GetMotive(point, voiceIndex) == GetMotive(nextPoint, voiceIndex))
+                if (point.m_motive == nextPoint.m_motive)
                 {
                     float nextY = GetY(nextPoint);
                     float midpoint = (x + nextX) * 0.5f;

@@ -8,12 +8,205 @@ import DSP.Filters.MultibandSaturator.Exports
 import DSP.Resynthesis.FrameStorage
 import DSP.Resynthesis.PVDRStorage
 import DSP.PolyXFader
+import Nonagon.Runtime
 
 #generate_cpp DSP.Tests.swapProcessor as SwapProcessor to "build/lean/codegen-test/fixtures/SwapProcessor.hpp"
 #generate_cpp DSP.Tests.gainProcessor as GainProcessor to "build/lean/codegen-test/fixtures/GainProcessor.hpp"
 #generate_cpp DSP.Tests.indexedStateFold as IndexedStateFold to "build/lean/codegen-test/fixtures/IndexedStateFold.hpp"
 #generate_cpp DSP.Tests.boundedEdit as BoundedEdit to "build/lean/codegen-test/fixtures/BoundedEdit.hpp"
 #generate_cpp DSP.Tests.boundedExit as BoundedExit to "build/lean/codegen-test/fixtures/BoundedExit.hpp"
+#generate_cpp_bounded DSP.Tests.finiteTableStep as FiniteTableStep to "build/lean/codegen-test/fixtures/FiniteTableStep.hpp"
+#generate_cpp_bounded DSP.Tests.optionalStep as OptionalStep to "build/lean/codegen-test/fixtures/OptionalStep.hpp"
+#generate_cpp_view DSP.Tests.clockArithmetic as ClockArithmetic to "build/lean/codegen-test/fixtures/ClockArithmetic.hpp"
+#generate_cpp_view DSP.Tests.bitArithmetic as BitArithmetic to "build/lean/codegen-test/fixtures/BitArithmetic.hpp"
+
+namespace DSP.Tests
+
+structure RationalOperands where
+  left : {value : Rat // Codegen.Rational.Fits value}
+  right : {value : Rat // Codegen.Rational.Fits value}
+
+structure RationalArithmeticInput where
+  operands : {values : RationalOperands //
+    Codegen.Rational.Fits (values.left.val + values.right.val) ∧
+    Codegen.Rational.Fits (values.left.val - values.right.val) ∧
+    Codegen.Rational.Fits (values.left.val * values.right.val)}
+
+structure RationalArithmeticOutput where
+  sum : Rat
+  difference : Rat
+  product : Rat
+  floor : Int
+  less : Bool
+  equal : Bool
+  approximate : Float
+
+def rationalArithmetic (input : RationalArithmeticInput) : RationalArithmeticOutput :=
+  let left := input.operands.val.left.val
+  let right := input.operands.val.right.val
+  let fits := input.operands.property
+  ⟨Codegen.Rational.add left right fits.1,
+    Codegen.Rational.sub left right fits.2.1,
+    Codegen.Rational.mul left right fits.2.2,
+    left.floor, decide (left < right), decide (left = right), Codegen.Rational.toFloat left⟩
+
+def unprovedRationalAddition (input : RationalOperands) : Rat := input.left.val + input.right.val
+
+structure SelectorInput where
+  settings : Nonagon.ArpSettings Float
+  phase : Float
+
+def selector (input : SelectorInput) : Float :=
+  Nonagon.choiceFromPhase input.settings input.phase
+
+structure CellCrossingInput where
+  width : Nonagon.PeriodTicks
+  travel : Nonagon.TickSpan
+
+def cellCrossing (input : CellCrossingInput) : Option Nonagon.VoiceCellCrossing :=
+  Nonagon.voiceCellCrossing input.width input.travel
+
+structure PreviousCellInput where
+  width : Nonagon.PeriodTicks
+  crossing : Nonagon.VoiceCellCrossing width.val
+
+structure PreviousCellOutput where
+  boundary : Int
+  previous : Int
+
+def previousCell (input : PreviousCellInput) : PreviousCellOutput :=
+  let tick := input.crossing.previousCellTick (reserve := 0) input.width (Nat.le_refl _)
+  ⟨tick.val, tick.predecessor.val⟩
+
+structure NoteVoltageInput where
+  note : Nonagon.VoiceNote Float
+
+def noteVoltage (input : NoteVoltageInput) : Float :=
+  input.note.voltsPerOctave
+
+structure VoiceIndexInput where
+  trio : Nonagon.Trio
+  channel : Fin 3
+
+def voiceIndex (input : VoiceIndexInput) : Nonagon.Voice :=
+  Nonagon.voiceInTrio input.trio input.channel
+
+structure SampleControlsState where
+  bounds : Nonagon.GateBounds Float
+
+structure SampleControlsInput where
+  sample : Nonagon.SampleTime Float
+  muted : Nonagon.Voice → Bool
+  events : Option (Nonagon.Trio → DSP.AHD.Events Float 3)
+
+def nonagonSampleControls (state : SampleControlsState) (input : SampleControlsInput) :
+    SampleControlsState × Nonagon.SampleControls Float :=
+  (state, Nonagon.processSample state.bounds input.sample input.muted input.events)
+
+structure EnumTableInput where
+  key : Nonagon.AccumulatorInterval
+  enabled : Nonagon.AccumulatorInterval → Bool
+  counts : Nonagon.AccumulatorInterval → UInt8
+  replacement : Nat
+
+structure EnumTableOutput where
+  enabled : Nonagon.AccumulatorInterval → Bool
+  count : Nat
+  replacement : UInt8
+
+def enumTable (input : EnumTableInput) : EnumTableOutput :=
+  ⟨fun key => if key = input.key then !input.enabled key else input.enabled key,
+    (input.counts input.key).toNat, UInt8.ofNat input.replacement⟩
+
+structure HarmonicRankInput where
+  sheaf : Nonagon.HarmonicSheaf Nat
+  lens : Nonagon.Lens
+  slice : Nonagon.TimeSlice
+  rank : Nat
+
+def harmonicRank (input : HarmonicRankInput) : Nonagon.SectionWithValue Nat :=
+  let order := Nonagon.pitchOrderWith input.sheaf.entries (fun l r => decide (l < r))
+    (by simp)
+  Nonagon.rankedSection { input.sheaf with pitchOrder := order } input.lens input.slice fun _ => input.rank
+
+structure MatrixSectionInput where
+  config : Nonagon.LogicMatrixConfig
+  slice : Nonagon.TimeSlice
+
+def matrixSection (input : MatrixSectionInput) : Nonagon.Section :=
+  Nonagon.evaluate input.config input.slice
+
+
+structure ArpLookbackInput where
+  clock : Nonagon.ClockPoint
+  distance : Fin (Nonagon.arpHistory + 1)
+
+def arpLookback (input : ArpLookbackInput) : Int :=
+  Nonagon.heldPosition input.clock input.distance
+
+end DSP.Tests
+
+#generate_cpp_view DSP.Tests.rationalArithmetic as RationalArithmetic to "build/lean/codegen-test/fixtures/RationalArithmetic.hpp"
+#generate_cpp_view DSP.Tests.selector as Selector to "build/lean/codegen-test/fixtures/Selector.hpp"
+
+#generate_cpp_view DSP.Tests.cellCrossing as CellCrossing to "build/lean/codegen-test/fixtures/CellCrossing.hpp"
+#generate_cpp_view DSP.Tests.previousCell as PreviousCell to "build/lean/codegen-test/fixtures/PreviousCell.hpp"
+#generate_cpp_view DSP.Tests.noteVoltage as NoteVoltage to "build/lean/codegen-test/fixtures/NoteVoltage.hpp"
+#generate_cpp_view DSP.Tests.voiceIndex as VoiceIndex to "build/lean/codegen-test/fixtures/VoiceIndex.hpp"
+#generate_cpp_bounded DSP.Tests.nonagonSampleControls as NonagonSampleControls to "build/lean/codegen-test/fixtures/NonagonSampleControls.hpp"
+#generate_cpp_view DSP.Tests.enumTable as EnumTable to "build/lean/codegen-test/fixtures/EnumTable.hpp"
+#generate_cpp_view DSP.Tests.harmonicRank as HarmonicRank to "build/lean/codegen-test/fixtures/HarmonicRank.hpp"
+#generate_cpp_view DSP.Tests.matrixSection as MatrixSection to "build/lean/codegen-test/fixtures/MatrixSection.hpp"
+
+#generate_cpp_view DSP.Tests.arpLookback as ArpLookback to "build/lean/codegen-test/fixtures/ArpLookback.hpp"
+open Lean Elab Command in
+run_cmd liftTermElabM do
+  for name in #["NonagonInit", "NonagonProcess", "NonagonRecovery", "NonagonPlayback", "SelectNonagonPitch", "NonagonNote", "NonagonVoicePoint", "NonagonRankedPitch"] do
+    let code ← IO.FS.readFile s!"build/lean/generated/{name}.hpp"
+    if code.contains "std::log" then
+      throwError "cached pitch coordinates must eliminate runtime logarithms in {name}"
+  let nonagon ← IO.FS.readFile "build/lean/generated/NonagonProcess.hpp"
+  let selectorCalls := (nonagon.splitOn "\n").filter (·.contains "SelectNonagonPitch::Evaluate")
+  unless selectorCalls.length == 3 &&
+      selectorCalls.all (·.contains "SelectNonagonPitch::EvaluateFields(state.m_logic.m_snd,") do
+    throwError "each Nonagon selector site must borrow the cached sheaf"
+  unless nonagon.contains "state.m_logic.m_snd.m_entries[" &&
+      !nonagon.contains "state.m_logic.m_snd.m_entries = " &&
+      !nonagon.contains " = state.m_logic.m_snd.m_entries;" do
+    throwError "Nonagon must rebuild the sheaf directly and keep unchanged entries in place"
+  let playback ← IO.FS.readFile "build/lean/generated/NonagonPlayback.hpp"
+  let recoveryCalls := (playback.splitOn "\n").filter (·.contains "NonagonRecovery::Evaluate")
+  unless !recoveryCalls.isEmpty &&
+      recoveryCalls.all (·.contains "NonagonRecovery::EvaluateFields(input.m_config,") do
+    throwError "AHD recovery must borrow Nonagon's configuration and harmonic sheaf"
+  let code ← DSP.Codegen.generateView ``DSP.Tests.cellCrossing "ProvedCrossing"
+  unless code.contains " * " && !code.contains "CodegenInteger::Add" &&
+      !code.contains "CodegenInteger::FromIndex" && !code.contains "CodegenInteger::EuclideanDiv" do
+    throwError "the proved crossing must emit the native arithmetic"
+  let code ← DSP.Codegen.generateView ``DSP.Tests.previousCell "PreviousCell"
+  unless code.contains " - " && !code.contains "CodegenInteger::Subtract" do
+    throwError "the previous cell and its predecessor must emit direct subtractions"
+  let code ← DSP.Codegen.generateView ``DSP.Tests.arpLookback "ArpLookback"
+  unless code.contains " - " && !code.contains "CodegenInteger::Subtract" &&
+      !code.contains "CodegenInteger::Add" do
+    throwError "arp lookback must emit direct arithmetic"
+  for source in #[``DSP.Tests.rawSignedProduct, ``DSP.Tests.rawNaturalProduct] do
+    let mut rejected := false
+    try
+      let _ ← DSP.Codegen.generateView source "UnprovedProduct"
+    catch error =>
+      unless (← error.toMessageData.toString).contains "integer multiplication requires a range proof" do
+        throw error
+      rejected := true
+    unless rejected do throwError "codegen accepted unproved runtime multiplication in {source}"
+  let mut rejected := false
+  try
+    let _ ← DSP.Codegen.generateView ``DSP.Tests.unprovedRationalAddition "UnprovedRationalAddition"
+  catch error =>
+    unless (← error.toMessageData.toString).contains "rational arithmetic requires a range proof" do
+      throw error
+    rejected := true
+  unless rejected do throwError "codegen accepted unproved rational addition"
 #generate_cpp DSP.Tests.fmaProcessorFloat as FMAProcessor to "build/lean/codegen-test/fixtures/FMAProcessor.hpp"
 #generate_cpp DSP.Tests.fmaProcessorFloat32 as FMAProcessor32 to "build/lean/codegen-test/fixtures/FMAProcessor32.hpp"
 #generate_cpp_generic DSP.Tests.fmaProcessor as FMAProcessorGeneric to "build/lean/codegen-test/fixtures/FMAProcessorGeneric.hpp"
@@ -62,6 +255,54 @@ def focusCapturesParent (_ : PUnit.{1}) : StateM FocusState Float := fun parent 
     let saved := (readFocusParent ⟨⟩).run parent
     (saved.1, child))).run parent
 
+structure SampleTable where
+  rows : Vector Float 4
+  offset : Float
+
+structure ReadSampleInput where
+  table : SampleTable
+  slot : Fin 4
+  shift : Float
+
+def readSample (input : ReadSampleInput) : Float :=
+  input.table.rows.get input.slot + input.table.offset + input.shift
+
+def readSampleView := readSample
+
+structure TableState where
+  table : SampleTable
+  previousFirst : Float
+
+structure TableInput where
+  update : Bool
+  rebuild : Bool
+  rotate : Bool
+  base : Float
+  slot : Fin 4
+
+structure TableReadings where
+  beforeWrite : Float
+  saved : Float
+  current : Float
+
+def tableUpdate (input : TableInput) : StateM TableState TableReadings := do
+  let saved ← get
+  let read := fun table => readSample ⟨table, input.slot, 0.5⟩
+  let beforeWrite := read saved.table
+  if input.update then
+    modify fun state =>
+      let table := if input.rebuild then
+        let rows := Vector.ofFn fun (slot : Fin 4) =>
+          if input.rotate then
+            let next := DSP.Codegen.Index.addNat slot.val 1 (by have := slot.isLt; omega)
+            state.table.rows.get ⟨next % 4, Nat.mod_lt _ (by decide)⟩ + input.base
+          else input.base + Float.ofNat slot.val
+        ⟨rows, state.table.offset + 1⟩
+      else { state.table with offset := state.table.offset + 1 }
+      ⟨table, state.table.rows.get 0⟩
+  let current ← get
+  return ⟨beforeWrite, read saved.table, read current.table⟩
+
 structure PackedCopyInput (R : Type) where
   samples : Vector R 2
 
@@ -81,12 +322,20 @@ end DSP.Tests
 
 #generate_cpp_state_generic DSP.Tests.copyPacked owning as PackedCopy to "build/lean/codegen-test/fixtures/PackedCopy.hpp"
 #generate_cpp_view DSP.Tests.curveBodyView as CurveBodyView to "build/lean/codegen-test/fixtures/CurveBodyView.hpp"
+#generate_cpp_view_callable DSP.Tests.readSampleView as ReadSample to "build/lean/codegen-test/fixtures/ReadSample.hpp"
+#generate_cpp_state DSP.Tests.tableUpdate as TableUpdate to "build/lean/codegen-test/fixtures/TableUpdate.hpp"
 #generate_cpp_state DSP.Tests.recordPairUpdate outlined as RecordPairUpdate to "build/lean/codegen-test/fixtures/RecordPairUpdate.hpp"
 #generate_cpp_state DSP.Tests.recordUpdate as RecordUpdate to "build/lean/codegen-test/fixtures/RecordUpdate.hpp"
 #generate_cpp_state DSP.Tests.readFocusParent outlined as ReadFocusParent to "build/lean/codegen-test/fixtures/ReadFocusParent.hpp"
 
 open Lean Elab Command in
 run_cmd liftTermElabM do
+  let table ← IO.FS.readFile "build/lean/codegen-test/fixtures/TableUpdate.hpp"
+  let liveCalls := (table.splitOn "\n").filter (·.contains "ReadSample::EvaluateFields(state.m_table,")
+  unless liveCalls.length == 4 && table.contains "decltype(ReadSample::Input::m_table)" do
+    throwError "generated view must borrow the current table and use a saved value across a possible write"
+  unless table.contains "state.m_table.m_rows[" && !table.contains "state.m_table.m_rows = " do
+    throwError "tabulation must write the replacement slots directly without copying the table back"
   let code ← DSP.Codegen.generateEffect ``DSP.Tests.recordPairUpdate "StateUpdate" (ownRecord := true)
   let [swap, increment] := code.splitOn "else\n" | throwError "expected one state update branch"
   if code.contains "state.m_values" || increment.contains "state.m_left = " then

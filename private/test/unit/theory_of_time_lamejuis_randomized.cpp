@@ -12,8 +12,8 @@
 
 namespace
 {
-using Matrix = LameJuisInternal::MatrixSwitch;
-using Target = LameJuisInternal::LogicOperation::SwitchVal;
+using Matrix = LogicMatrixSettings::MatrixSwitch;
+using Target = LogicMatrixSettings::Output;
 using Section = HarmonicSheaf::Section;
 constexpr size_t x_bits = 6;
 constexpr size_t x_lanes = 3;
@@ -105,7 +105,7 @@ struct FrontendRig
     std::array<size_t, x_bits> m_ticks{};
     size_t m_step = 0;
     size_t m_constantGateTicks = 0;
-    size_t m_denominatorOnlyTriggers = 0;
+    size_t m_noteUpdates = 0;
     size_t m_backwardTicks = 0;
     std::string m_lastEdit = "initialization";
 
@@ -119,7 +119,7 @@ struct FrontendRig
         for (size_t lane = 0; lane < x_lanes; ++lane)
         {
             Set("LameJuisStrategy", lane, HarmonicSheaf::SectionChoiceStrategy::Lowest);
-            Set("LameJuisInterval", lane, LameJuisInternal::Accumulator::Interval::Octave);
+            Set("LameJuisInterval", lane, LogicMatrixSettings::Interval::Octave);
         }
     }
 
@@ -216,81 +216,77 @@ struct FrontendRig
         }
     }
 
+    uint8_t SliceAt(int64_t tick) const
+    {
+        const auto& clock = m_frontend->m_nonagon.m_theoryOfTime.m_sample;
+        const auto& rhythms = m_frontend->m_state.m_theoryOfTimeInput.m_rhythm;
+        uint8_t bits = 0;
+        for (size_t bit = 0; bit < x_bits; ++bit)
+        {
+            const auto width = clock.m_loops[bit].m_periodTicks;
+            auto index = PhaseUtils::FloorDiv(tick, width);
+            const int reset = rhythms[bit].m_resetLoopIndex;
+            if (reset >= 0)
+            {
+                const auto resetWidth = clock.m_loops[reset].m_periodTicks;
+                if (resetWidth % width == 0)
+                {
+                    index = Wrap(index, resetWidth / width);
+                }
+            }
+
+            if (rhythms[bit].GateAt(index))
+            {
+                bits |= static_cast<uint8_t>(1u << bit);
+            }
+        }
+
+        return bits;
+    }
+
     void Step()
     {
         DOCTEST_CAPTURE(m_step);
         DOCTEST_CAPTURE(m_lastEdit);
         auto& engine = m_frontend->m_nonagon;
         auto& request = m_frontend->m_state;
-        auto previous = engine.m_theoryOfTime.m_sample;
-        auto oldCoMutes = m_coMutes;
-        std::array<int64_t, x_lanes> expectedClockPosition;
-        std::array<std::array<HarmonicSheaf::SectionWithValue, 3>, 3> oldNotes;
-        for (size_t lane = 0; lane < x_lanes; ++lane)
-        {
-            expectedClockPosition[lane] = request.m_arpInput.m_clockPosition[lane];
-            for (size_t voice = 0; voice < 3; ++voice)
-            {
-                oldNotes[lane][voice] = engine.m_lameJuis.m_lanes[lane].m_pitch[voice];
-            }
-        }
+        const auto previous = engine.m_theoryOfTime.m_sample;
+        const auto old = engine.m_sequencer.m_heldNote;
 
         SampleTimer::s_instance->m_sample = m_step;
         m_frontend->ProcessSample();
         ++m_step;
         CheckClock(previous);
 
-        // The sequencer runs on the sample the theory of time just produced.
-        //
-        const auto& current = engine.m_theoryOfTime.m_sample;
-        bool process = current.m_anyChange;
+        const auto& clock = engine.m_theoryOfTime.m_sample;
+        const auto& change = engine.m_nativeInput.m_change;
         std::array<bool, x_bits> ticks{};
-        uint8_t bits = 0;
-        for (size_t bit = 0; bit < x_bits; ++bit)
+        if (engine.m_nativeInput.m_anyChange)
         {
-            ticks[bit] = current.m_loops[bit].m_modulatedCycleCrossed;
-            bits |= static_cast<uint8_t>(current.m_loops[bit].m_gate ? 1u << bit : 0);
-            m_ticks[bit] += ticks[bit];
-        }
-
-        for (size_t lane = 0; lane < x_lanes; ++lane)
-        {
-            int clock = request.m_arpInput.m_clockSelect[lane];
-            if (process && clock < 0)
+            for (size_t bit = 0; bit < x_bits; ++bit)
             {
-                expectedClockPosition[lane] = 0;
+                const auto width = clock.m_loops[bit].m_periodTicks;
+                ticks[bit] = change.m_previousTick.m_present &&
+                    PhaseUtils::FloorDiv(change.m_previousTick.m_value, width) !=
+                    PhaseUtils::FloorDiv(change.m_currentTick, width);
+                m_ticks[bit] += ticks[bit];
             }
-            else if (process && ticks[clock])
-            {
-                int64_t ratio = current.m_loops[clock].m_cycleRatio;
-                int64_t index = Cycle(current.m_modulatedPhase, ratio);
-                int reset = request.m_arpInput.m_resetSelect[lane];
-                if (reset >= 0 && ratio % current.m_loops[reset].m_cycleRatio == 0)
-                {
-                    index = Wrap(index, ratio / current.m_loops[reset].m_cycleRatio);
-                }
 
-                expectedClockPosition[lane] = index;
-            }
-        }
-
-        if (process)
-        {
             for (size_t row = 0; row < x_bits; ++row)
             {
                 auto& expected = m_rows[row];
                 const auto& wanted = request.m_lameJuisInput.m_operationInput[row];
-                bool readRow = false;
+                bool accept = false;
                 for (size_t bit = 0; bit < x_bits; ++bit)
                 {
                     if (ticks[bit])
                     {
-                        readRow = readRow || expected.m_elements[bit] != Matrix::Muted || wanted.m_elements[bit] != Matrix::Muted;
+                        accept |= expected.m_elements[bit] != Matrix::Muted || wanted.m_elements[bit] != Matrix::Muted;
                         expected.m_elements[bit] = wanted.m_elements[bit];
                     }
                 }
 
-                if (readRow)
+                if (accept)
                 {
                     std::copy(std::begin(wanted.m_rhs), std::end(wanted.m_rhs), expected.m_rhs.begin());
                     expected.m_target = wanted.m_switch;
@@ -309,113 +305,84 @@ struct FrontendRig
             }
         }
 
+        const auto& matrix = engine.m_sequencer.m_logic.m_fst;
+        const auto& sheaf = engine.m_sequencer.m_logic.m_snd;
         for (size_t row = 0; row < x_bits; ++row)
         {
             DOCTEST_CAPTURE(row);
-            const auto& actual = engine.m_lameJuis.m_operations[row];
+            const auto& actual = matrix.m_operations[row];
             const auto& expected = m_rows[row];
-            DOCTEST_REQUIRE(actual.m_countTotal == expected.Total());
-            DOCTEST_REQUIRE(actual.m_switch == expected.m_target);
+            DOCTEST_REQUIRE(actual.m_target == expected.Accumulator());
             for (size_t bit = 0; bit < x_bits; ++bit)
             {
-                DOCTEST_REQUIRE(actual.m_elements[bit] == expected.m_elements[bit]);
-                DOCTEST_REQUIRE(((actual.m_active.m_bits & (1u << bit)) != 0) == (expected.m_elements[bit] != Matrix::Muted));
-                DOCTEST_REQUIRE(((actual.m_inverted.m_bits & (1u << bit)) != 0) == (expected.m_elements[bit] == Matrix::Inverted));
+                DOCTEST_REQUIRE(actual.m_inputs[bit] == static_cast<unsigned>(expected.m_elements[bit]));
             }
 
             for (size_t count = 0; count <= x_bits; ++count)
             {
-                DOCTEST_REQUIRE(actual.m_rhs[count] == expected.m_rhs[count]);
-            }
-
-            if (process)
-            {
-                DOCTEST_REQUIRE(actual.m_countHigh == expected.High(bits));
-                DOCTEST_REQUIRE(actual.m_gate == expected.Gate(bits));
+                DOCTEST_REQUIRE(TheNonagonInternal::Bit(actual.m_rhs, count) == expected.m_rhs[count]);
             }
         }
 
-        LameJuisInternal::UIState ui;
-        engine.m_lameJuis.PopulateUIState(&ui);
         for (uint8_t point = 0; point < 64; ++point)
         {
-            DOCTEST_CAPTURE(point);
-            const auto& actual = engine.m_lameJuis.m_sheaf.m_sections[point];
-            Section expected = Evaluate(point);
-            for (size_t accumulator = 0; accumulator < x_lanes; ++accumulator)
+            const auto& counts = std::get<0>(sheaf.m_entries[point]);
+            const auto expected = Evaluate(point);
+            for (size_t axis = 0; axis < x_lanes; ++axis)
             {
-                DOCTEST_REQUIRE(actual.m_total[accumulator] == expected.m_total[accumulator]);
-                DOCTEST_REQUIRE(actual.m_high[accumulator] == expected.m_high[accumulator]);
-                DOCTEST_REQUIRE(ui.m_dimensions[accumulator].load() == expected.m_total[accumulator]);
+                DOCTEST_REQUIRE(std::get<0>(counts)[axis] == expected.m_high[axis]);
+                DOCTEST_REQUIRE(std::get<1>(counts)[axis] == expected.m_total[axis]);
             }
         }
 
-        for (size_t lane = 0; lane < x_lanes; ++lane)
+        const auto& packet = engine.m_packet.m_change;
+        for (size_t trio = 0; trio < x_lanes; ++trio)
         {
-            DOCTEST_CAPTURE(lane);
-            DOCTEST_REQUIRE(request.m_arpInput.m_clockPosition[lane] == expectedClockPosition[lane]);
-            bool read = false;
-            uint8_t fixedMask = 0;
+            const auto lens = matrix.m_laneChooser[trio].m_lens;
             for (size_t bit = 0; bit < x_bits; ++bit)
             {
-                read = read || (ticks[bit] && !oldCoMutes[lane][bit]);
-                fixedMask |= static_cast<uint8_t>(m_coMutes[lane][bit] ? 0 : 1u << bit);
-                DOCTEST_REQUIRE(engine.m_lameJuis.m_lanes[lane].m_coMuteState.m_coMutes[bit] == m_coMutes[lane][bit]);
+                DOCTEST_REQUIRE(TheNonagonInternal::Bit(lens, bit) == !m_coMutes[trio][bit]);
             }
 
-            int clock = request.m_arpInput.m_clockSelect[lane];
-            read = process && (read || (clock >= 0 && ticks[clock]));
-            Section selected;
-            int minimum = 100;
-            for (uint8_t point = 0; point < 64; ++point)
+            for (size_t lane = 0; lane < 3; ++lane)
             {
-                if (((point ^ bits) & fixedMask) == 0)
+                const size_t voice = trio * 3 + lane;
+                const auto& held = engine.m_sequencer.m_heldNote[voice];
+                const auto actual = TheNonagonInternal::DisplaySection(held.m_pitch.m_selectedSection);
+                const bool started = packet.m_present && TheNonagonInternal::Bit(packet.m_value.m_noteStarted, voice);
+                if (!started)
                 {
-                    Section candidate = Evaluate(point);
-                    int value = candidate.m_high[0] + candidate.m_high[1] + candidate.m_high[2];
-                    if (value < minimum)
-                    {
-                        minimum = value;
-                        selected = candidate;
-                    }
+                    DOCTEST_REQUIRE(SameSection(actual, TheNonagonInternal::DisplaySection(old[voice].m_pitch.m_selectedSection)));
+                    DOCTEST_REQUIRE_FALSE(engine.m_ahdControl[trio].m_trig[lane]);
+                    continue;
                 }
-            }
 
-            for (size_t voice = 0; voice < 3; ++voice)
-            {
-                DOCTEST_CAPTURE(voice);
-                const auto& old = oldNotes[lane][voice];
-                const auto& actual = engine.m_lameJuis.m_lanes[lane].m_pitch[voice];
-                if (read)
+                ++m_noteUpdates;
+                const bool forward = engine.m_ahdControl[trio].m_trig[lane];
+                const auto& edge = packet.m_value.m_crossings[trio];
+                DOCTEST_REQUIRE(edge.m_present);
+                const auto slice = SliceAt(forward ? change.m_currentTick : edge.m_value.m_tick - 1);
+                Section selected;
+                int minimum = 100;
+                for (uint8_t point = 0; point < 64; ++point)
                 {
-                    DOCTEST_REQUIRE(SameSection(actual.m_section, selected));
-                    DOCTEST_REQUIRE(actual.m_value == static_cast<float>(minimum));
-                    bool changed = !SameSection(old.m_section, selected) || old.m_value != minimum;
-                    DOCTEST_REQUIRE(engine.m_lameJuis.m_lanes[lane].m_trigger[voice] == changed);
-                    size_t voiceIndex = lane * 3 + voice;
-                    DOCTEST_REQUIRE(engine.m_multiPhasorGate.m_ahdControl[lane].m_trig[voice] == changed);
-                    if (changed)
+                    if (((point ^ slice) & lens) == 0)
                     {
-                        for (size_t accumulator = 0; accumulator < x_lanes; ++accumulator)
+                        const auto candidate = Evaluate(point);
+                        const int value = candidate.m_high[0] + candidate.m_high[1] + candidate.m_high[2];
+                        if (value < minimum)
                         {
-                            float timbre = selected.m_total[accumulator] == 0 ? 0.0f
-                                : static_cast<float>(selected.m_high[accumulator]) / selected.m_total[accumulator];
-                            DOCTEST_REQUIRE(engine.m_output.m_extraTimbre[voiceIndex][accumulator] == doctest::Approx(timbre));
+                            minimum = value;
+                            selected = candidate;
                         }
                     }
-
-                    m_denominatorOnlyTriggers += changed && old.m_value == minimum
-                        && std::equal(std::begin(old.m_section.m_high), std::end(old.m_section.m_high), std::begin(selected.m_high));
                 }
-                else if (previous.m_running && m_step > 1)
+
+                DOCTEST_REQUIRE(SameSection(actual, selected));
+                DOCTEST_CHECK(engine.m_output.m_voltPerOct[voice] == static_cast<float>(minimum));
+                for (size_t axis = 0; axis < x_lanes; ++axis)
                 {
-                    DOCTEST_REQUIRE(SameSection(actual.m_section, old.m_section));
-                    DOCTEST_REQUIRE(actual.m_value == old.m_value);
-                    DOCTEST_REQUIRE_FALSE(engine.m_multiPhasorGate.m_ahdControl[lane].m_trig[voice]);
-                    if (process)
-                    {
-                        DOCTEST_REQUIRE_FALSE(engine.m_lameJuis.m_lanes[lane].m_trigger[voice]);
-                    }
+                    DOCTEST_CHECK(engine.m_output.m_extraTimbre[voice][axis] == doctest::Approx(selected.Timbre(axis)));
                 }
             }
         }
@@ -468,41 +435,30 @@ struct FrontendRig
 
     void CheckGrid()
     {
-        for (size_t lane = 0; lane < x_lanes; ++lane)
+        TheNonagonInternal::UIState ui;
+        m_frontend->PopulateUIState(&ui);
+        auto& engine = m_frontend->m_nonagon;
+        for (size_t trio = 0; trio < x_lanes; ++trio)
         {
-            DOCTEST_CAPTURE(lane);
-            auto& view = m_frontend->m_nonagon.m_lameJuis.m_lanes[lane].m_gridSheafView;
-            uint8_t fixedMask = 0;
-            for (size_t bit = 0; bit < x_bits; ++bit)
-            {
-                fixedMask |= static_cast<uint8_t>(m_coMutes[lane][bit] ? 0 : 1u << bit);
-            }
-
+            DOCTEST_CAPTURE(trio);
+            const auto lens = engine.m_display.m_lens[trio].load();
+            const auto slice = engine.m_display.m_slice.load();
             uint64_t cells = 0;
             for (uint8_t x = 0; x < 8; ++x)
             {
                 for (uint8_t y = 0; y < 8; ++y)
                 {
-                    uint8_t point = view.m_cellBaseTimeSlices[x][y].m_bits;
+                    const auto cell = engine.GetCellInfo(trio, x, y);
+                    const auto point = cell.m_baseTimeSlice.m_bits;
                     DOCTEST_REQUIRE((cells & (uint64_t{1} << point)) == 0);
                     cells |= uint64_t{1} << point;
-                    for (uint8_t bit = 0; bit < x_bits; ++bit)
-                    {
-                        uint8_t other = static_cast<uint8_t>(point ^ (1u << bit));
-                        bool sameSlice = ((point ^ other) & fixedMask) == 0;
-                        bool actualSameSlice = view.LensEquivalent(HarmonicSheaf::BitVector(point), HarmonicSheaf::BitVector(other));
-                        DOCTEST_CHECK(actualSameSlice == sameSlice);
-                        if (actualSameSlice != sameSlice)
-                        {
-                            return;
-                        }
-                    }
+                    DOCTEST_CHECK(cell.m_isCurrentSlice == (((point ^ slice) & lens) == 0));
+                    DOCTEST_CHECK(SameSection(cell.m_localHarmonicPosition, Evaluate(point)));
                 }
             }
 
             DOCTEST_REQUIRE(cells == UINT64_MAX);
         }
-
     }
 
     void Settle()
@@ -617,7 +573,7 @@ DOCTEST_TEST_CASE("Frontend convergence: seeded clock and matrix edits latch on 
             }
 
             DOCTEST_REQUIRE(rig.m_constantGateTicks > 0);
-            DOCTEST_REQUIRE(rig.m_denominatorOnlyTriggers > 0);
+            DOCTEST_REQUIRE(rig.m_noteUpdates > 0);
             DOCTEST_REQUIRE(rig.m_backwardTicks > 0);
         }
     }

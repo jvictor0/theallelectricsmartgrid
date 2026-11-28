@@ -61,9 +61,12 @@ struct TheoryOfTimeBase
         double m_modulatedPhaseIncrement = 0.0;
         int64_t m_unmodulatedGlobalTickPosition = 0;
         int64_t m_modulatedGlobalTickPosition = 0;
+        int64_t m_previousModulatedGlobalTickPosition = 0;
         std::array<TimeLoop, x_numLoops> m_loops;
         bool m_running = false;
         bool m_anyChange = false;
+        bool m_started = false;
+        bool m_rebased = false;
 
         Sample()
         {
@@ -347,6 +350,8 @@ struct TheoryOfTimeBase
         double previousUnmodulatedPhase = sample.m_unmodulatedPhase;
         double previousModulatedPhase = sample.m_modulatedPhase;
         sample.m_running = input.m_running;
+        sample.m_started = input.m_running && !wasRunning;
+        sample.m_rebased = false;
 
         if (!input.m_running)
         {
@@ -368,7 +373,7 @@ struct TheoryOfTimeBase
             return;
         }
 
-        bool started = !wasRunning;
+        const bool started = sample.m_started;
         if (started)
         {
             AcceptTopology(sample, input, false);
@@ -382,7 +387,8 @@ struct TheoryOfTimeBase
         SetPositions(sample);
         SetCrossings(sample, previousUnmodulatedPhase, previousModulatedPhase, started);
 
-        if (!started && AcceptTopology(sample, input, true))
+        sample.m_rebased = !started && AcceptTopology(sample, input, true);
+        if (sample.m_rebased)
         {
             // Remap coordinates without turning a topology edit into elapsed travel.
             // Keep the crossing events that made this edit eligible.
@@ -391,6 +397,8 @@ struct TheoryOfTimeBase
             sample.m_anyChange = true;
         }
 
+        sample.m_previousModulatedGlobalTickPosition = started ? -1
+            : ComputeGlobalTickPosition(previousModulatedPhase, sample.m_loops[x_globalLoop].m_periodTicks);
         SetGates(sample, input);
         m_phaseClock.Update(sample.m_modulatedPhase, true, GetUnmodulatedGlobalPhaseIncrement());
         m_unmodulatedPhaseClock.Update(sample.m_unmodulatedPhase, true, GetUnmodulatedGlobalPhaseIncrement());

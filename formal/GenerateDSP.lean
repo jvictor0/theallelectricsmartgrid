@@ -31,6 +31,7 @@ import DSP.AHD
 import DSP.SampleRateReducer
 import DSP.TapeHead
 import DSP.PolyXFader
+import Nonagon.Runtime
 
 #generate_cpp_record DSP.AHD.Memory as AHDMemory to "build/lean/generated/AHDMemory.hpp"
 #generate_cpp_state DSP.AHD.processFloat as AHDProcess to "build/lean/generated/AHDProcess.hpp"
@@ -47,6 +48,23 @@ import DSP.PolyXFader
 #generate_cpp_function_generic DSP.LissajousLFO.evaluate as LissajousFigureGeneric method Evaluate returning_record
   to "build/lean/generated/LissajousFigureGeneric.hpp"
 #generate_cpp_state DSP.LissajousLFO.advance64 as LissajousClock to "build/lean/generated/LissajousClock.hpp"
+
+set_option maxHeartbeats 1000000 in
+#generate_cpp_view_callable Nonagon.Runtime.selectPitch as SelectNonagonPitch to "build/lean/generated/SelectNonagonPitch.hpp"
+set_option maxHeartbeats 5000000 in
+#generate_cpp_state Nonagon.Runtime.process as NonagonProcess to "build/lean/generated/NonagonProcess.hpp"
+#generate_cpp_view Nonagon.Runtime.init as NonagonInit to "build/lean/generated/NonagonInit.hpp"
+set_option maxHeartbeats 5000000 in
+#generate_cpp_view_callable Nonagon.Runtime.recover as NonagonRecovery to "build/lean/generated/NonagonRecovery.hpp"
+set_option maxHeartbeats 5000000 in
+#generate_cpp_state Nonagon.Runtime.playback borrow_input as NonagonPlayback to "build/lean/generated/NonagonPlayback.hpp"
+#generate_cpp_view_callable Nonagon.Runtime.readNote as NonagonNote to "build/lean/generated/NonagonNote.hpp"
+set_option maxHeartbeats 5000000 in
+#generate_cpp_view_callable Nonagon.Runtime.readIndicators as NonagonIndicators to "build/lean/generated/NonagonIndicators.hpp"
+set_option maxHeartbeats 5000000 in
+#generate_cpp_view_callable Nonagon.Runtime.voiceAt as NonagonVoicePoint to "build/lean/generated/NonagonVoicePoint.hpp"
+
+#generate_cpp_view_callable Nonagon.Runtime.rankedPitch as NonagonRankedPitch to "build/lean/generated/NonagonRankedPitch.hpp"
 
 #generate_cpp_preparation_generic DSP.SmoothRandomLFO.prepare as SmoothRandomLFOPrepareGeneric to "build/lean/generated/SmoothRandomLFOPrepareGeneric.hpp"
 #generate_cpp_function_generic DSP.SmoothRandomLFO.evaluate as SmoothRandomLFOCubicGeneric method Evaluate to "build/lean/generated/SmoothRandomLFOCubicGeneric.hpp"

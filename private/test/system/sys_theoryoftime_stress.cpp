@@ -125,7 +125,7 @@ DOCTEST_TEST_CASE("tot-stress: aggressive tempo/LFO sweep stays bounded & recove
     for (int f = 0; f < 80; ++f)
     {
         rig.RunFrames(1);
-        if (nonagon.m_multiPhasorGate.m_anyGate)
+        if (nonagon.m_packet.m_controls.m_gate != 0)
         {
             ++gateFrames;
         }

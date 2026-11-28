@@ -1,6 +1,6 @@
 #include "doctest.h"
 
-#include "TheoryOfTimeBaseUIState.hpp"
+#include "TheNonagonUIState.hpp"
 
 #include <array>
 
@@ -23,6 +23,15 @@ void PrepareSnapshotClock(TheoryOfTimeBase& time, const TheoryOfTimeBase::Input&
 {
     time.Process(input);
 }
+TheNonagonUIState::VoicePoint PreviewTimePoint(
+    TheNonagonUIState& preview, int64_t tick, int64_t clock, int64_t reset)
+{
+    auto& arps = preview.m_generatedView.m_config.m_arp;
+    TheNonagonUIState::SetSelection(arps.m_clock[0], clock);
+    TheNonagonUIState::SetSelection(arps.m_reset[0], reset);
+    return preview.GetVoicePoint(tick, 0);
+}
+
 }
 
 DOCTEST_TEST_CASE("SequencerUI: loop rhythm snapshots retain all sixteen slots and signed lookup")
@@ -79,28 +88,30 @@ DOCTEST_TEST_CASE("SequencerUI: time points reconstruct six rhythm bits at absol
     input.m_input[0].m_parentMult = 4;
     input.m_input[1].m_parentMult = 2;
     PrepareSnapshotClock(time, input);
-    TheoryOfTimeBaseUIState ui;
+    TheNonagonUIState preview;
+    auto& ui = preview.m_theoryOfTimeUIState;
+    preview.FinishPublication();
     time.PopulateUIState(ui, input);
-    ui.Snapshot();
+    preview.Snapshot();
     DOCTEST_REQUIRE(ui.GetGlobalPeriodTicks() == 4);
     for (const auto& example : x_examples)
     {
         DOCTEST_CAPTURE(example.m_tick);
-        auto point = ui.GetTimePoint(example.m_tick, 0, 5);
+        auto point = PreviewTimePoint(preview, example.m_tick, 0, 5);
         DOCTEST_CHECK(point.m_globalTickPosition == example.m_tick);
         DOCTEST_CHECK(point.m_timeSlice.m_bits == example.m_slice);
         DOCTEST_CHECK(point.m_loopCyclePosition == example.m_resetPosition);
-        DOCTEST_CHECK(ui.GetTimePoint(example.m_tick, 0, -1).m_loopCyclePosition == example.m_tick);
-        DOCTEST_CHECK(ui.GetTimePoint(example.m_tick, -1, -1).m_loopCyclePosition == 0);
+        DOCTEST_CHECK(PreviewTimePoint(preview, example.m_tick, 0, -1).m_loopCyclePosition == example.m_tick);
+        DOCTEST_CHECK(PreviewTimePoint(preview, example.m_tick, -1, -1).m_loopCyclePosition == 0);
     }
 
     input.m_rhythm[0].m_gate[1] = true;
     time.PopulateUIState(ui, input);
     DOCTEST_CHECK(ui.Changed());
-    DOCTEST_CHECK(ui.GetTimePoint(1, 0, 5).m_timeSlice.m_bits == 62);
-    ui.Snapshot();
+    DOCTEST_CHECK(PreviewTimePoint(preview, 1, 0, 5).m_timeSlice.m_bits == 62);
+    preview.Snapshot();
     DOCTEST_CHECK_FALSE(ui.Changed());
-    DOCTEST_CHECK(ui.GetTimePoint(1, 0, 5).m_timeSlice.m_bits == 63);
+    DOCTEST_CHECK(PreviewTimePoint(preview, 1, 0, 5).m_timeSlice.m_bits == 63);
 }
 
 DOCTEST_TEST_CASE("SequencerUI: live modulated phase and ticks retain absolute position without invalidating snapshots")
@@ -151,21 +162,23 @@ DOCTEST_TEST_CASE("SequencerUI: reset inference completes the divisibility squar
     input.m_rhythm[2].m_size = 3;
     input.m_unmodulatedPhase = 1.75;
     PrepareSnapshotClock(time, input);
-    TheoryOfTimeBaseUIState ui;
+    TheNonagonUIState preview;
+    auto& ui = preview.m_theoryOfTimeUIState;
+    preview.FinishPublication();
     time.PopulateUIState(ui, input);
-    ui.Snapshot();
+    preview.Snapshot();
 
     DOCTEST_REQUIRE(ui.GetGlobalPeriodTicks() == 6);
     DOCTEST_CHECK(time.GetLoopCyclePosition(2, -1) == 10);
     DOCTEST_CHECK(time.GetLoopCyclePosition(2, 3) == 0);
-    DOCTEST_CHECK(ui.GetTimePoint(10, 2, 3).m_loopCyclePosition == 0);
-    DOCTEST_CHECK(ui.GetTimePoint(-1, 2, 3).m_loopCyclePosition == 1);
+    DOCTEST_CHECK(PreviewTimePoint(preview, 10, 2, 3).m_loopCyclePosition == 0);
+    DOCTEST_CHECK(PreviewTimePoint(preview, -1, 2, 3).m_loopCyclePosition == 1);
     DOCTEST_CHECK(time.GetLoopCyclePosition(2, 1) == 0);
-    DOCTEST_CHECK(ui.GetTimePoint(10, 2, 1).m_loopCyclePosition == 0);
+    DOCTEST_CHECK(PreviewTimePoint(preview, 10, 2, 1).m_loopCyclePosition == 0);
     DOCTEST_CHECK(time.GetLoopCyclePosition(3, 4) == 5);
-    DOCTEST_CHECK(ui.GetTimePoint(10, 3, 4).m_loopCyclePosition == 5);
+    DOCTEST_CHECK(PreviewTimePoint(preview, 10, 3, 4).m_loopCyclePosition == 5);
     DOCTEST_CHECK(time.GetLoop(2).m_gate);
-    DOCTEST_CHECK(ui.GetTimePoint(10, 2, 3).m_timeSlice.Get(2));
+    DOCTEST_CHECK(PreviewTimePoint(preview, 10, 2, 3).m_timeSlice.Get(2));
 }
 
 DOCTEST_TEST_CASE("SequencerUI: pending topology does not replace accepted snapshot periods")

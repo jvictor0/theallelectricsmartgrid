@@ -5,7 +5,7 @@
 
 #include "doctest.h"
 
-#include "LameJuis.hpp"
+#include "../support/nonagon/LameJuis.hpp"
 
 namespace
 {

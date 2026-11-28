@@ -5,10 +5,12 @@ set_option veil.smt.trust false
 set_option veil.solver "grind"
 set_option autoImplicit true
 
+noncomputable section
+
 open Nonagon.AHDReverse
 
 local instance : Inhabited Timing := ⟨⟨1, 1, 0, 1, 1,
-  by decide, by decide, by decide, by decide, by decide⟩⟩
+  zero_lt_one, zero_lt_one, le_refl 0, zero_lt_one, zero_lt_one⟩⟩
 
 local instance : Inhabited Nonagon.AHDReverse.State := ⟨initial⟩
 
@@ -25,7 +27,7 @@ veil module NonagonAHDReverseRuntime
 param timing : Timing
 param hasForwardTrigger : VoiceTick → Bool
 type phase_delta
-immutable function magnitude : phase_delta → Rat
+immutable function magnitude : phase_delta → ℝ
 
 individual state : Nonagon.AHDReverse.State
 
@@ -35,35 +37,31 @@ after_init {
   state := initial
 }
 
-action forward_tick (step : phase_delta) {
-  require state.canTickForward timing (magnitude step)
-  state := forwardTick timing state (magnitude step)
+/- The guards and state updates are relations over exact reals. Veil
+checks the proof model without compiling the real-number operations. -/
+transition forward_tick (step : phase_delta) {
+  state.canTickForward timing (magnitude step) ∧
+  state' = forwardTick timing state (magnitude step)
 }
 
-action backward_tick (step : phase_delta) {
-  require state.canTickBackward timing (magnitude step)
-  state := backwardTick timing state (magnitude step)
+transition backward_tick (step : phase_delta) {
+  state.canTickBackward timing (magnitude step) ∧
+  state' = backwardTick timing state (magnitude step)
 }
 
-action forward_voice_cell_crossing {
-  require state.phase = timing.cellPhase (state.cell + 1)
-  let oldLevel := state.level timing
-  state := forwardCell timing hasForwardTrigger state
-  assert state.level timing = oldLevel
+transition forward_voice_cell_crossing {
+  state.phase = timing.cellPhase (state.cell + 1) ∧
+  state' = forwardCell timing hasForwardTrigger state
 }
 
-action backward_voice_cell_crossing {
-  require state.phase = timing.cellPhase state.cell
-  let oldLevel := state.level timing
-  state := backwardCell timing hasForwardTrigger state
-  assert state.level timing = oldLevel
+transition backward_voice_cell_crossing {
+  state.phase = timing.cellPhase state.cell ∧
+  state' = backwardCell timing hasForwardTrigger state
 }
 
-action release (step : phase_delta) {
-  require 0 ≤ magnitude step
-  let oldLevel := state.level timing
-  state := Nonagon.AHDReverse.release timing state (magnitude step)
-  assert state.level timing ≤ oldLevel
+transition release (step : phase_delta) {
+  0 ≤ magnitude step ∧
+  state' = Nonagon.AHDReverse.release timing state (magnitude step)
 }
 
 invariant [phase_in_voice_cell] state.inCell timing

@@ -1,7 +1,7 @@
 #pragma once
 #include "SampleTop.hpp"
 
-#include "AHD.hpp"
+#include "NonagonAHD.hpp"
 #include "BitCrush.hpp"
 #include "TunedDecayComb.hpp"
 #include "Math.hpp"
@@ -88,7 +88,7 @@ struct PhysicalModelingSourceGeneric
         });
     }
 
-    using Envelope = AHDGeneric<Size>;
+    using Envelope = NonagonAHDGeneric<Size>;
 
     WhiteNoiseGeneric<Size> m_noise;
     SampleRateReducerGeneric<Size> m_sampleRateReducer;

@@ -365,7 +365,7 @@ DOCTEST_TEST_CASE("MIDI clock sync restarts at the origin while stopped voice ga
     system.m_clockSynchronizer.m_freqOut = SampleTimer::HzToCycPerSamp(0.5);
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiStart));
     auto& nonagon = system.m_nonagon.m_nonagon;
-    nonagon.m_multiPhasorGate.m_anyGate = true;
+    nonagon.m_packet.m_controls.m_gate = 1u;
     nonagon.m_theoryOfTime.m_sample.m_unmodulatedPhase = 0.4;
     nonagon.m_theoryOfTime.m_sample.m_modulatedPhase = 0.4;
     nonagon.m_theoryOfTime.m_sample.m_running = true;

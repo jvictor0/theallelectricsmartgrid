@@ -1,24 +1,14 @@
+import DSP.AHD
 import Nonagon.Trigger
 
 namespace Nonagon
+
+open DSP.AHD (Events PhaseDeltas)
 
 structure HalfCellGate (R : Type) where
   start : R
   endExclusive : R
   deriving DecidableEq
-
-structure PhaseDeltas (R : Type) where
-  deltaPhase : R
-  releaseDelta : R
-
-structure AHDEvents (R : Type) (n : Nat) where
-  trigger : Fin n → Bool
-  release : Fin n → Bool
-  holdFactor : R
-  voiceCellCrossed : Bool
-
-structure AHDControl (R : Type) (n : Nat) extends AHDEvents R n where
-  deltas : PhaseDeltas R
 
 abbrev GateBounds (R : Type) := Voice → Option (HalfCellGate R)
 
@@ -35,21 +25,18 @@ def TriggerChange.forward (tick : GlobalTick) (output : TriggerOutput) (release 
 def updateDeltas {R : Type} (deltas : PhaseDeltas R) : StateM (PhaseDeltas R) Unit :=
   set deltas
 
-def AHDEvents.withDeltas {R : Type} {n : Nat} (events : AHDEvents R n) (deltas : PhaseDeltas R) :
-    AHDControl R n :=
-  { toAHDEvents := events, deltas }
+def HalfCellGate.contains {R : Type} [LE R] [LT R] [DecidableLE R] [DecidableLT R]
+    (gate : HalfCellGate R) (phase : R) : Bool :=
+  decide (gate.start ≤ phase ∧ phase < gate.endExclusive)
+
+def phaseAtTick {R : Type} [IntCast R] [NatCast R] [Div R] (time : TimeConfig) (tick : GlobalTick) : R :=
+  (tick : R) / ((time.period globalLoop).val : R)
 
 variable {R : Type} [Field R] [LinearOrder R] [FloorRing R]
 
-def phaseAtTick (time : TimeConfig) (tick : GlobalTick) : R :=
-  (tick : R) / ((time.period globalLoop).val : R)
-
-def HalfCellGate.contains (gate : HalfCellGate R) (phase : R) : Bool :=
-  decide (gate.start ≤ phase ∧ phase < gate.endExclusive)
-
 /-- Publish forward trigger and release controls at a Theory of Time change. -/
-def onAnyChange (config : NonagonConfig R) (change : TriggerChange) :
-    StateM (GateBounds R) ((Trio → AHDEvents R 3) × GateBounds R) := do
+def onAnyChange {S : Type} (config : NonagonConfig S) (change : TriggerChange) :
+    StateM (GateBounds R) ((Trio → Events R 3) × GateBounds R) := do
   let previous ← get
   let start := phaseAtTick config.time change.tick
   let holdFactor := fun trio => phaseAtTick config.time ((voiceCellWidth config trio).val : Int)

@@ -31,7 +31,7 @@ private def cappedLcm (first second : ViewPeriod) : ViewPeriod := do
 def loopPeriod (time : TimeConfig) (loop : Loop) : ViewPeriod := Id.run do
   let period := time.period loop
   let rhythm := time.rhythm loop
-  let resetCount := resetCycleCount period (rhythm.reset.map time.period)
+  let resetCount := (resetCycleCount period (rhythm.reset.map time.period)).val
   let size := rhythm.gates.length
   let cycles := if resetCount == 0 then size else resetCount
   let gate := fun slot : Nat => rhythm.gates.gateAt slot
@@ -48,16 +48,16 @@ def loopPeriod (time : TimeConfig) (loop : Loop) : ViewPeriod := Id.run do
         return withinBudget (period.val * candidate)
   return none
 
-def arpPeriod {R : Type} [Zero R] [DecidableEq R] (time : TimeConfig) (arp : ArpConfig R)
+def arpPeriod {R : Type} [Zero R] [BEq R] (time : TimeConfig) (arp : ArpConfig R)
     (voices : Array Voice) : ViewPeriod :=
-  let zeroPages := voices.all (fun voice => decide ((arp.settings voice).pageInterval = 0))
+  let zeroPages := voices.all (fun voice => (arp.settings voice).pageInterval == 0)
   voices.foldl (fun result voice =>
     match clockSelect arp voice with
     | none => result
     | some clock =>
       let clockPeriod := time.period clock
       let resetPeriod := (resetSelect arp voice).map time.period
-      let resetCount := resetCycleCount clockPeriod resetPeriod
+      let resetCount := (resetCycleCount clockPeriod resetPeriod).val
       let length := (arp.settings voice).rhythm.length
       let period :=
         if resetCount > 0 && (!zeroPages || resetCount % length != 0) then
@@ -66,7 +66,7 @@ def arpPeriod {R : Type} [Zero R] [DecidableEq R] (time : TimeConfig) (arp : Arp
         else none
       cappedLcm result period) singleTick
 
-def viewPeriod {R : Type} [Zero R] [DecidableEq R] (config : NonagonConfig R) (lens : Lens)
+def viewPeriod {R : Type} [Zero R] [BEq R] (config : NonagonConfig R) (lens : Lens)
     (voices : Array Voice) : ViewPeriod := Id.run do
   let reads := (List.finRange 6).filterMap fun loop =>
     if lens.getLsb loop then some (loop, loopPeriod config.time loop) else none
@@ -103,19 +103,29 @@ def sampleWindow {R : Type} (melody : Melody R) (window : TickWindow) : Array (V
   Array.ofFn (fun i : Fin window.length => melody (window.start + (i.val : Int)))
 
 /-- Identify the occurrence of the held motive, including rests crossing a reset. -/
-def motiveAt {R : Type} (config : NonagonConfig R) (voice : Voice) (point : TimePoint) : Int × Int :=
+def motiveAt {R : Type} (config : NonagonConfig R) (voice : Voice)
+    (tick : ClockTick arpHistory) (clock : ClockPoint) : Int × Int :=
   if (clockSelect config.arp voice).isNone then (0, 0)
   else
     let settings := config.arp.settings voice
-    let held := forwardCoordinates settings point.clockPosition point.resetCycleCount
+    let held := forwardCoordinates settings clock
     let occurrence := match resetSelect config.arp voice with
       | some reset =>
-        if point.resetCycleCount > 0 then
-          let cycle := point.tick / ((config.time.period reset).val : Int)
-          let current := coordinates settings point.clockPosition
+        if clock.reset.val > 0 then
+          let period := config.time.period reset
+          let cycle := DSP.Codegen.Index.floorDiv tick.val period.toInt period.toInt_pos
+          let current := coordinates settings clock.position.val
           if held.motivePosition > current.motivePosition ||
               (held.motivePosition == current.motivePosition && held.rhythmSlot.val > current.rhythmSlot.val)
-          then cycle - 1 else cycle
+          then DSP.Codegen.Index.sub cycle 1 (by
+            have bounds := ClockTick.divided_fits period.toInt_pos tick
+            change ClockTick.Fits arpHistory cycle at bounds
+            have lower := bounds.1
+            have upper := bounds.2
+            unfold arpHistory at lower
+            unfold DSP.Codegen.Index.Fits
+            omega)
+          else cycle
         else 0
       | none => 0
     (occurrence, held.motivePosition)

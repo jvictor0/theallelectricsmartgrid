@@ -1,5 +1,4 @@
 #include "PercentileSequencer.hpp"
-#include "IndexArp.hpp"
 
 struct ClockSelectCell : public SmartGrid::Cell
 {

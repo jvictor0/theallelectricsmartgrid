@@ -5,6 +5,8 @@ import DSP.DelayMath
 import DSP.Nonlinear
 import DSP.UnitPhase
 import DSP.Widening
+import DSP.Codegen.Index
+import DSP.Codegen.Rational
 
 namespace DSP.Codegen
 
@@ -63,8 +65,19 @@ inductive PackedStorageLowering where
   | broadcastLane
   | gather
 
+inductive BitVecLowering where
+  | fromNat
+  | bitwise (operator : String)
+  | complement
+  | shiftLeft
+  | testBit (bounded : Bool)
+
 inductive ValueLowering where
   | numeric (operation : NumericLowering)
+  | integer (method type : String) (operands : Nat)
+  | integerCast (source target : String)
+  | wordCall (method result : String) (operands : Array String)
+  | bitVec (operation : BitVecLowering)
   | packedStorage (operation : PackedStorageLowering)
 
 inductive NativeBinding where
@@ -80,6 +93,11 @@ private def native (source : Name) (method : String) (arguments : Nat) : NativeB
 
 private def numeric (source : Name) (operation : NumericLowering) : NativeBinding :=
   .value source (.numeric operation)
+
+private def integer (source : Name) (method type : String) (operands : Nat) : NativeBinding :=
+  .value source (.integer method type operands)
+
+def rationalWord := "CodegenRational::Value"
 
 /-- The native storage and numeric allowlist. Actions marked generated must
 resolve to two emitted Lean procedures, one per sample precision. -/
@@ -132,8 +150,33 @@ def nativeBindings : Array NativeBinding := #[
   numeric ``Float.isFinite (.libm "isfinite" "bool"),
   numeric ``Float.exp (.libm "exp" "double"),
   numeric ``Float.log (.libm "log" "double"),
+  numeric ``Float.log2 (.libm "log2" "double"),
   numeric ``Float.cos (.libm "cos" "double"),
   numeric ``Float.tan (.libm "tan" "double"),
+  integer ``Int.ediv "CodegenInteger::EuclideanDiv" "std::int64_t" 2,
+  integer ``Index.floorDiv "CodegenInteger::FloorDiv" "std::int64_t" 2,
+  integer ``Int.emod "CodegenInteger::EuclideanMod" "std::int64_t" 2,
+  integer ``Int.neg "CodegenInteger::Negate" "std::int64_t" 1,
+  integer ``Nat.div "CodegenInteger::NatDiv" "size_t" 2,
+  integer ``Nat.mod "CodegenInteger::NatMod" "size_t" 2,
+  integer ``Nat.gcd "std::gcd<size_t, size_t>" "size_t" 2,
+  .value ``Rat.ofInt (.wordCall "CodegenRational::FromInt" rationalWord #["std::int64_t"]),
+  .value ``Rat.blt (.wordCall "CodegenRational::Less" "bool" #[rationalWord, rationalWord]),
+  .value ``Rat.floor (.wordCall "CodegenRational::Floor" "std::int64_t" #[rationalWord]),
+  .value ``Rational.toFloat (.wordCall "CodegenRational::ToFloat" "double" #[rationalWord]),
+  .value ``Rational.add (.wordCall "CodegenRational::Add" rationalWord #[rationalWord, rationalWord]),
+  .value ``Rational.sub (.wordCall "CodegenRational::Subtract" rationalWord #[rationalWord, rationalWord]),
+  .value ``Rational.mul (.wordCall "CodegenRational::Multiply" rationalWord #[rationalWord, rationalWord]),
+  .value ``UInt8.ofNat (.integerCast "size_t" "std::uint8_t"),
+  .value ``UInt8.toNat (.integerCast "std::uint8_t" "size_t"),
+  .value ``BitVec.ofNat (.bitVec .fromNat),
+  .value ``BitVec.and (.bitVec (.bitwise "&")),
+  .value ``BitVec.or (.bitVec (.bitwise "|")),
+  .value ``BitVec.xor (.bitVec (.bitwise "^")),
+  .value ``BitVec.not (.bitVec .complement),
+  .value ``BitVec.shiftLeft (.bitVec .shiftLeft),
+  .value ``BitVec.getLsb (.bitVec (.testBit true)),
+  .value ``BitVec.getLsbD (.bitVec (.testBit false)),
   .value ``DelayBuffer.SampleIndex.ofWord (.packedStorage (.sampleWord true)),
   .value ``DelayBuffer.SampleIndex.toWord (.packedStorage (.sampleWord false)),
   .value ``DelayBuffer.SampleAges.toAges (.packedStorage .sampleAges),

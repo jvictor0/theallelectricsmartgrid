@@ -10,6 +10,9 @@
 #include <stdexcept>
 
 void RunButterworth(const std::vector<std::string>& arguments, std::ostream& output);
+#if defined(SMARTGRID_PERF_NONAGON)
+void RunNonagon(const std::vector<std::string>& arguments, std::ostream& output);
+#endif
 
 void RunInverter(const std::vector<std::string>& arguments, std::ostream& output)
 {
@@ -153,6 +156,12 @@ const std::vector<BenchmarkCase>& BenchmarkCases()
 {
     static const std::vector<BenchmarkCase> x_cases
     {
+#if defined(SMARTGRID_PERF_NONAGON)
+        {"nonagon", "Replay the same clock positions into legacy and generated Nonagon. Measures steady "
+            "samples and individual forward or reverse clock changes with eight or 32 section candidates. "
+            "Excludes Theory of Time, audio envelopes, and note-writer telemetry. Arguments: [REPEATS] [EVENT_SAMPLES].",
+            RunNonagon},
+#endif
         {"inverter", "Isolate inverse write/read cost across warp settings. Writes at 192 kHz; "
             "four reads per 1024-host-frame hop. Excludes trajectory generation and allocation; "
             "discards the first half-second. Metrics are CPU ms/audio second and per-hop times. "

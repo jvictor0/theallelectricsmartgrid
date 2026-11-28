@@ -1216,7 +1216,7 @@ struct SheafyModulatorComponent : public SmartGridOneMainVisualizerComponent
 
         auto bounds = boundsRect.toFloat();
         size_t trioIndex = m_uiState->m_squiggleBoyUIState.m_activeTrack.load();
-        if (trioIndex >= LameJuisInternal::x_numLanes)
+        if (trioIndex >= LogicMatrixSettings::x_numLanes)
         {
             return;
         }

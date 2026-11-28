@@ -18,15 +18,24 @@ open Lean Meta Elab Command
 inductive Shape where
   | scalar (type : String)
   | record (fields : Array (String × Shape))
+  | optional (payload : Shape)
   | vector (size : Nat) (element : Shape)
   | indexed (type : String) (element : Shape)
   | storage (type header : String)
   deriving Inhabited
 
+structure AggregatePlace where
+  text : String
+  packed : Bool := false
+  version : Option Nat := none
+
+def AggregatePlace.current (place : AggregatePlace) (version : Nat) : Bool :=
+  place.version.all (· == version)
+
 inductive Value where
   | scalar (type text : String)
-  | record (fields : Array Value)
-  | vector (elements : Array Value)
+  | record (fields : Array Value) (storage : Option AggregatePlace := none)
+  | vector (elements : Array Value) (storage : Option AggregatePlace := none)
   | indexed (type : String) (element : Shape) (text : String)
   | indexedWrite (type : String) (element : Shape) (base index : String) (value : Value)
   | storage (type text : String)
@@ -39,6 +48,9 @@ structure StateExport extends RecordExport where
   borrowed : Bool := false
   scalarInputs : Bool := false
 
+structure ViewExport extends RecordExport where
+  parameters : Array Expr
+
 structure Emission where
   lines : Array String := #[]
   next : Nat := 0
@@ -50,6 +62,9 @@ structure Emission where
   boundedIndices : Bool := false
   checkedIndices : Bool := false
   usesWideIndices : Bool := false
+  usesTuples : Bool := false
+  usesViewCalls : Bool := false
+  usesRational : Bool := false
   stateDialect : Bool := false
   stateVersion : Nat := 0
   recordState : Option Shape := none
@@ -57,6 +72,7 @@ structure Emission where
   /-- Saved record leaves still denote their original fields until the next state update. -/
   stateSnapshots : Std.HashMap String (Nat × String) := {}
   stateCalls : Array (Name × StateExport) := #[]
+  viewCalls : Array (Name × ViewExport) := #[]
   stateHeaders : Array String := #[]
   foldVectorConstants : Bool := false
 
@@ -76,6 +92,12 @@ private def availableRecords (env : Environment) : NameMap RecordExport :=
     (recordExports.getState env)
 
 initialize stateExports : SimplePersistentEnvExtension (Name × StateExport) (NameMap StateExport) ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := fun state (name, target) => state.insert name target
+    addImportedFn := fun imports => imports.foldl (init := ∅) fun state entries =>
+      entries.foldl (init := state) fun state (name, target) => state.insert name target }
+
+initialize viewExports : SimplePersistentEnvExtension (Name × ViewExport) (NameMap ViewExport) ←
   registerSimplePersistentEnvExtension {
     addEntryFn := fun state (name, target) => state.insert name target
     addImportedFn := fun imports => imports.foldl (init := ∅) fun state entries =>
@@ -158,23 +180,58 @@ def savedScalar (type text : String) : GenM Value := do
     return .scalar type text
   temporary type text
 
-/-- Remove unused pure expression temporaries after projecting compound results.
-Mutable branch joins and all observable assignments remain in place. -/
-def pruneTemporaries (lines : Array String) : Array String := Id.run do
+private def temporaryName (name : String) : Bool :=
+  name.startsWith "v" && name.length > 1 && (name.drop 1).toString.toList.all Char.isDigit
+
+private def temporaryDeclaration (line : String) : Option String := do
+  let stripped := line.trimAscii.toString
+  guard (stripped.endsWith ";" && !(stripped.contains '=') && !stripped.startsWith "return ")
+  let name ← ((stripped.dropEnd 1).toString.splitOn " ").getLast?
+  guard (temporaryName name)
+  pure name
+
+private def temporaryAssignment (line : String) : Option String := do
+  let [left, _] := line.trimAscii.toString.splitOn " = " | none
+  guard (temporaryName left)
+  pure left
+
+private def codeTokens (line : String) : List String :=
+  (line.splitToList fun c => !(c.isAlphanum || c == '_')).filter (· != "")
+
+private def constantTemporary (line : String) : Option String := do
+  guard (line.trimAscii.toString.startsWith "const ")
+  let [declaration, _] := line.splitOn " = " | none
+  let name ← (declaration.splitOn " ").getLast?
+  guard (temporaryName name)
+  pure name
+
+/-- Track expression and join temporaries back from their observable uses.
+A join value may have definitions in more than one branch. -/
+def pruneTemporaries (lines : Array String) (pruneJoins : Bool := false) : Array String := Id.run do
+  let mut dependencies : Std.HashMap String (List String) := {}
+  let mut work := []
+  let owners := lines.map fun line =>
+    if pruneJoins then
+      (temporaryDeclaration line).orElse (fun _ =>
+        (temporaryAssignment line).orElse (fun _ => constantTemporary line))
+    else
+      constantTemporary line
+  for i in [:lines.size] do
+    let tokens := (codeTokens lines[i]!).filter temporaryName
+    match owners[i]! with
+    | some name =>
+      let previous := dependencies.getD name []
+      dependencies := dependencies.insert name (tokens.filter (· != name) ++ previous)
+    | none =>
+      work := tokens ++ work
   let mut live : Std.HashSet String := {}
-  let mut kept := #[]
-  for line in lines.reverse do
-    let tokens := (line.splitToList fun c => !(c.isAlphanum || c == '_')).filter (· != "")
-    let temporary := do
-      guard (tokens.head? == some "const")
-      let declaration ← (line.splitOn " = ").head?
-      let name ← (declaration.splitOn " ").getLast?
-      guard (name.startsWith "v" && (name.drop 1).toString.toList.all Char.isDigit)
-      pure name
-    if temporary.any (fun name => !live.contains name) then continue
-    for token in tokens do live := live.insert token
-    kept := kept.push line
-  return kept.reverse
+  while let some name := work.head? do
+    work := work.tail
+    if !live.contains name then
+      live := live.insert name
+      work := dependencies.getD name [] ++ work
+  return (lines.zip owners).filterMap fun (line, owner) =>
+    if owner.all live.contains then some line else none
 
 /-- Commit a returned scalar after its last old-state read and last use of its
 saved value. This shortens SIMD live ranges without reordering arithmetic.
@@ -257,7 +314,10 @@ def scalarType (type : Expr) (numberType : Option Expr) : MetaM String := do
   | .const ``Float _ => return "double"
   | .const ``Float32 _ => return "float"
   | .const ``Bool _ => return "bool"
+  | .const ``Nat _ => return "size_t"
   | .const ``Int _ => return "std::int64_t"
+  | .const ``Rat _ => return rationalWord
+  | .const ``UInt8 _ => return "std::uint8_t"
   | .const ``UInt64 _ => return "std::uint64_t"
   | .const ``DelayBuffer.QuadAges _ => return quadAgesType
   | .const name _ =>
@@ -269,19 +329,77 @@ def validIdentifier (s : String) : Bool :=
   !s.isEmpty && !s.contains "__" &&
     s.toList.head!.isAlpha && s.toList.all (fun c => c.toNat < 128 && (c.isAlphanum || c == '_'))
 
-def finSize (type : Expr) : MetaM Nat := do
+private inductive TableDomain where
+  | fin (size : Nat)
+  | enumeration (constructors : Array Name)
+
+private def TableDomain.size : TableDomain → Nat
+  | .fin size => size
+  | .enumeration constructors => constructors.size
+
+private def TableDomain.nativeIndex : TableDomain → String
+  | .fin _ => "size_t"
+  | .enumeration _ => "unsigned"
+
+private def tableDomain (type : Expr) : MetaM TableDomain := do
   let type ← whnf type
-  unless type.isAppOfArity ``Fin 1 do
-    throwError "C++ codegen: only fixed Fin-indexed vectors are supported; got {type}"
-  let .lit (.natVal n) ← whnf type.getAppArgs[0]!
-    | throwError "C++ codegen: vector dimension must be a literal"
-  unless n ≤ 256 do throwError "C++ codegen: vector dimension exceeds the 256-element export limit"
-  return n
+  let domain ← if type.isAppOfArity ``Fin 1 then do
+    let .lit (.natVal size) ← whnf type.getAppArgs[0]!
+      | throwError "C++ codegen: vector dimension must be a literal"
+    pure (TableDomain.fin size)
+  else do
+    let .const name _ := type | throwError "C++ codegen: expected Fin or an enum index, got {type}"
+    let some constructors ← enumConstructors name
+      | throwError "C++ codegen: expected Fin or an enum index, got {type}"
+    pure (TableDomain.enumeration constructors)
+  unless domain.size ≤ 256 do throwError "C++ codegen: vector dimension exceeds the 256-element export limit"
+  return domain
+
+private def TableDomain.literal (domain : TableDomain) (type : Expr) (index : Nat) : MetaM Expr :=
+  match domain with
+  | .fin _ => mkAppOptM ``OfNat.ofNat #[some type, some (mkNatLit index), none]
+  | .enumeration constructors => pure (mkConst constructors[index]!)
+
+private def nativeTagEquality (proposition : Expr) : MetaM Bool := do
+  unless proposition.isAppOfArity ``Eq 3 do return false
+  let type ← whnf proposition.getAppArgs[0]!
+  if type.isAppOfArity ``BitVec 1 || type.isConstOf ``UInt8 || type.isConstOf ``Rat then return true
+  let .const name _ := type | return false
+  return (← enumConstructors name).isSome
+
+private def bitTableWordType (size : Nat) : String :=
+  if size ≤ 8 then "unsigned char"
+  else if size ≤ 16 then "unsigned short"
+  else if size ≤ 32 then "unsigned int"
+  else "unsigned long long"
+
+private def bitVecWidth (width : Expr) : MetaM Nat := do
+  let .lit (.natVal width) ← whnf width
+    | throwError "C++ codegen: bit vector width must be a literal"
+  unless width ≤ 64 do throwError "C++ codegen: bit vectors must fit in one native word"
+  return width
+
+private def bitTableShape (size : Nat) : Shape :=
+  let word := bitTableWordType size
+  if size ≤ 64 then .scalar word
+  else .indexed s!"std::array<{word}, {(size + 63) / 64}>" (.scalar word)
+
+private def optionPresent := "m_present"
+private def optionPayload := "m_value"
+
+private def optionFields (payload : Shape) : Array (String × Shape) :=
+  #[(optionPresent, .scalar "bool"), (optionPayload, payload)]
+
+private def recordFields : Shape → Option (Array (String × Shape))
+  | .record fields => some fields
+  | .optional payload => some (optionFields payload)
+  | _ => none
 
 partial def cppElementType (shape : Shape) (packed : Bool := false) : MetaM String := do
   match shape with
   | .scalar type | .indexed type _ | .storage type _ => return type
   | .vector n element => return s!"std::array<{← cppElementType element packed}, {n}>"
+  | .optional payload => cppElementType (.record (optionFields payload)) packed
   | .record fields =>
     unless packed do throwError "C++ codegen: an array element needs a nameable C++ type"
     let types ← fields.toList.mapM fun (_, field) => cppElementType field true
@@ -311,6 +429,10 @@ partial def fieldShape (type : Expr) (numberType : Option Expr)
   if let some type ← genericCppType type numberType then
     return .scalar (if type == "Vector" then numberName else type)
   if type.isConstOf ``PUnit then return .record #[]
+  if type.isAppOfArity ``Option 1 then
+    return .optional (← fieldShape type.getAppArgs[0]! numberType numberName nativeStorage)
+  if type.isAppOfArity ``BitVec 1 then
+    return .scalar (bitTableWordType (← bitVecWidth type.getAppArgs[0]!))
   if type.isAppOfArity ``Subtype 2 then return ← fieldShape type.getAppArgs[0]! numberType numberName
   if type.isAppOfArity ``Scratch 3 then
     throwError "C++ codegen: scratch storage must stay local"
@@ -322,8 +444,10 @@ partial def fieldShape (type : Expr) (numberType : Option Expr)
     return .indexed s!"std::array<{← cppElementType element true}, {count}>" element
   if let .forallE _ domain body _ := type then
     unless !body.hasLooseBVars do throwError "C++ codegen: dependent vector elements are unsupported"
-    return .vector (← finSize domain) (← fieldShape body numberType numberName nativeStorage)
-  if #[``Float, ``Float32, ``Bool, ``Int, ``UInt64, ``DelayBuffer.QuadAges].any type.isConstOf ||
+    let size := (← tableDomain domain).size
+    if (← whnf body).isConstOf ``Bool then return bitTableShape size
+    return .vector size (← fieldShape body numberType numberName nativeStorage)
+  if #[``Float, ``Float32, ``Bool, ``Nat, ``Int, ``Rat, ``UInt8, ``UInt64, ``DelayBuffer.QuadAges].any type.isConstOf ||
       type.isAppOfArity ``Fin 1 then
     return .scalar (← scalarType type numberType)
   let .const name _ := type.getAppFn
@@ -349,24 +473,45 @@ partial def fieldShape (type : Expr) (numberType : Option Expr)
 def memberPlace (base field : String) (index : Nat) (packed : Bool) : String :=
   if packed then s!"std::get<{index}>({base})" else s!"{base}.{field}"
 
+private partial def shapeUsesRational : Shape → Bool
+  | .scalar type => type == rationalWord
+  | .record fields => fields.any (fun (_, field) => shapeUsesRational field)
+  | .vector _ element | .indexed _ element | .optional element => shapeUsesRational element
+  | .storage .. => false
+
+private partial def shapeUsesTuples : Shape → Bool
+  | .indexed _ element => (recordFields element).isSome || shapeUsesTuples element
+  | .record fields => fields.any (fun (_, field) => shapeUsesTuples field)
+  | .vector _ element | .optional element => shapeUsesTuples element
+  | _ => false
+
+private def rationalIncludes (emission : Emission) (shapes : Array Shape) : Array String :=
+  if emission.usesRational || shapes.any shapeUsesRational then #["#include \"CodegenRational.hpp\""] else #[]
+
 partial def readValue (shape : Shape) (base : String) (packed : Bool := false) : Value :=
   match shape with
   | .scalar type => .scalar type base
   | .record fields => .record (fields.mapIdx fun i (name, shape) =>
-      readValue shape (memberPlace base name i packed) packed)
-  | .vector n shape => .vector ((List.range n).toArray.map fun i => readValue shape s!"{base}[{i}]" packed)
+      readValue shape (memberPlace base name i packed) packed) (some ⟨base, packed, none⟩)
+  | .optional payload => .optional (memberPlace base optionPresent 0 packed)
+      (readValue payload (memberPlace base optionPayload 1 packed) packed)
+  | .vector n shape => .vector
+    ((List.range n).toArray.map fun i => readValue shape s!"{base}[{i}]" packed) (some ⟨base, packed, none⟩)
   | .indexed type element => .indexed type element base
   | .storage type _ => .storage type base
 
 partial def zeroValue : Shape → Value
-  | .scalar type => .scalar type (type ++ "{}")
+  | .scalar type =>
+    .scalar type (if type.startsWith "unsigned " then s!"static_cast<{type}>(0)" else type ++ "{}")
   | .record fields => .record (fields.map fun (_, shape) => zeroValue shape)
+  | .optional payload => .optional "false" (zeroValue payload)
   | .vector n element => .vector (Array.replicate n (zeroValue element))
   | .indexed type element => .indexed type element (type ++ "{}")
   | .storage type _ => .storage type (type ++ "{}")
 
 private def compilerPrimitive (name : Name) : Bool :=
-  #[``Subtype.mk, ``Index.add, ``Index.sub, ``Index.ofNat, ``Index.toNat, ``Index.addNat, ``Index.fromFloat,
+  #[``Subtype.mk, ``BitVec.ofFin, ``Index.add, ``Index.sub, ``Index.mul, ``Index.ofNat, ``Index.toNat,
+    ``Index.addNat, ``Index.mulNat, ``Index.fromFloat,
     ``Scratch.ofFn, ``Scratch.get,
     ``Vector.ofFn, ``Vector.get, ``Vector.set, ``Fin.foldl, ``Fin.foldlM, ``DSP.foldUntil, ``DSP.foldUntilM,
     ``Float.add, ``Float.sub, ``Float.mul, ``Float.div, ``Float.neg,
@@ -375,13 +520,14 @@ private def compilerPrimitive (name : Name) : Bool :=
     ``UInt64.ofNat, ``UInt64.add, ``UInt64.sub, ``UInt64.mul, ``UInt64.xor, ``UInt64.shiftRight, ``UInt64.toFloat,
     ``UInt64.decEq, ``Int.ofNat, ``Int.toNat,
     ``Float.toInt64, ``Int64.toInt, ``Int64.ofInt, ``Int64.toFloat,
-    ``Int.add, ``Int.sub, ``Int.lt, ``Int.le, ``Int.decLt, ``Int.decLe, ``Int.decEq,
+    ``Rat.add, ``Rat.sub, ``Rat.mul, ``Rat.div, ``Rat.neg,
+    ``Int.add, ``Int.sub, ``Int.mul, ``Int.lt, ``Int.le, ``Int.decLt, ``Int.decLe, ``Int.decEq,
     ``Float.ofNat, ``Float32.ofNat, ``Float.ofScientific, ``Float32.ofScientific,
     ``Float.lt, ``Float.le, ``Float32.lt, ``Float32.le,
     ``Bool.not, ``Bool.and, ``Bool.or, ``Option.isSome, ``Option.isNone,
     ``Float.beq, ``Float32.beq, ``ite, ``Bool.true, ``Bool.false, ``Eq,
     ``Bool.decEq, ``Float.decLt, ``Float.decLe, ``Float32.decLt, ``Float32.decLe,
-    ``dite, ``instDecidableOr, ``instDecidableAnd,
+    ``dite, ``cond, ``instDecidableOr, ``instDecidableAnd,
     ``Fin.mk, ``Fin.val, ``Nat.lt, ``Nat.le, ``Nat.decLt, ``Nat.decLe].contains name
 
 /-- Unfold one pure definition at a time, so unknown external implementations
@@ -401,7 +547,7 @@ partial def expose (expression : Expr) (opaqueCalls : Array Name := #[]) : MetaM
       if let .ctorInfo info ← getConstInfo ctor then
         let args := value.getAppArgs
         if info.induct == name && info.numParams + index < args.size then
-          return ← expose args[info.numParams + index]!
+          return ← expose args[info.numParams + index]! opaqueCalls
     return .proj name index value
   | _ =>
     match e.getAppFn with
@@ -414,7 +560,7 @@ partial def expose (expression : Expr) (opaqueCalls : Array Name := #[]) : MetaM
       if name == ``Nat.succ && e.getAppArgs.size == 1 then
         if let .lit (.natVal n) ← expose e.getAppArgs[0]! then return .lit (.natVal (n + 1))
       if let some (_, op) := (#[(``Nat.add, Nat.add), (``Nat.sub, Nat.sub),
-          (``Nat.mul, Nat.mul), (``Nat.mod, Nat.mod), (``Nat.div, Nat.div)]).find?
+          (``Nat.mul, Nat.mul), (``Nat.mod, Nat.mod), (``Nat.div, Nat.div), (``Nat.gcd, Nat.gcd)]).find?
           (fun entry => entry.1 == name) then
         let args := e.getAppArgs
         if args.size < 2 then return e
@@ -423,8 +569,7 @@ partial def expose (expression : Expr) (opaqueCalls : Array Name := #[]) : MetaM
           let b ← expose args[1]! opaqueCalls
           if let (.lit (.natVal a), .lit (.natVal b)) := (a, b) then
             return .lit (.natVal (op a b))
-        if name == ``Nat.add || name == ``Nat.sub then return e
-        throwError "C++ codegen: natural arithmetic must be statically known: {e}"
+        return e
       -- Topology selection is compile-time natural arithmetic. Reduce only
       -- these known predicates; runtime arithmetic still uses the checked
       -- primitive paths below, including their external-operation boundary.
@@ -543,7 +688,7 @@ def withLocal {α : Type} (name : Name) (type : Expr) (k : Expr → GenM α) : G
   fun state => withLocalDeclD name type fun value => k value state
 
 def selectField (value : Value) (index : Nat) : GenM Value := do
-  let .record fields := value | throwError "C++ codegen: field access on a scalar"
+  let .record fields _ := value | throwError "C++ codegen: field access on a scalar"
   let some field := fields[index]? | throwError "C++ codegen: invalid field index {index}"
   return field
 
@@ -552,11 +697,13 @@ partial def commitValue (shape : Shape) (value : Value) (target : String) (packe
   | .scalar type, .scalar type' text =>
     unless type == type' do throwError "C++ codegen: result field type mismatch"
     emit s!"{target} = {text};"
-  | .record fields, .record values =>
+  | .record fields, .record values _ =>
     unless fields.size == values.size do throwError "C++ codegen: result shape mismatch"
     for i in [:fields.size] do
       commitValue fields[i]!.2 values[i]! (memberPlace target fields[i]!.1 i packed) packed
-  | .vector n element, .vector values =>
+  | .optional shape, .optional present payload =>
+    commitValue (.record (optionFields shape)) (.record #[.scalar "bool" present, payload]) target packed
+  | .vector n element, .vector values _ =>
     unless n == values.size do throwError "C++ codegen: result vector size mismatch"
     for i in [:n] do commitValue element values[i]! s!"{target}[{i}]" packed
   | .indexed type _, .indexed type' _ text =>
@@ -569,6 +716,27 @@ partial def commitValue (shape : Shape) (value : Value) (target : String) (packe
     commitValue element value s!"{copy}[{index}]" true
     emit s!"{target} = {copy};"
   | _, _ => throwError "C++ codegen: result shape mismatch"
+
+private def isScalarField : Shape → Bool
+  | .scalar _ => true
+  | _ => false
+
+private def viewArgument (cppName name : String) (shape : Shape) (value : Value) : GenM String := do
+  if isScalarField shape then return (← scalar value).2
+  let emission ← get
+  let place := match value with
+    | .record _ place | .vector _ place =>
+      (place.filter fun source => !source.packed && source.current emission.stateVersion).map (·.text)
+    | .indexed _ _ text =>
+      some (match emission.stateSnapshots[text]? with
+        | some (version, source) => if version == emission.stateVersion then source else text
+        | none => text)
+    | _ => none
+  if let some text := place then return text
+  let storage ← fresh
+  emit s!"decltype({cppName}::Input::{name}) {storage};"
+  commitValue shape value storage
+  return storage
 
 def materializeArray : Value → GenM Value
   | .indexedWrite type element base index value => do
@@ -594,7 +762,7 @@ partial def joinValues (yes no : Value) : GenM (Value × Array String × Array S
     let name ← fresh
     emit s!"{ty} {name};"
     return (.scalar ty name, #[s!"{name} = {a};"], #[s!"{name} = {b};"])
-  | .record a, .record b =>
+  | .record a _, .record b _ =>
     unless a.size == b.size do throwError "C++ codegen: branch record mismatch"
     let mut fields := #[]
     let mut yesLines := #[]
@@ -605,9 +773,9 @@ partial def joinValues (yes no : Value) : GenM (Value × Array String × Array S
       yesLines := yesLines ++ ys
       noLines := noLines ++ ns
     return (.record fields, yesLines, noLines)
-  | .vector a, .vector b =>
+  | .vector a _, .vector b _ =>
     let (result, ys, ns) ← joinValues (.record a) (.record b)
-    let .record fields := result | throwError "C++ codegen: invalid vector join"
+    let .record fields _ := result | throwError "C++ codegen: invalid vector join"
     return (.vector fields, ys, ns)
   | .indexed type element _, _ | .indexedWrite type element .., _ =>
     let name ← fresh
@@ -629,7 +797,7 @@ partial def joinValues (yes no : Value) : GenM (Value × Array String × Array S
 private partial def checkBorrowedVersion (version : Nat) : Value → GenM Unit
   | .borrowed _ actual =>
     unless actual == version do throwError "C++ codegen: branch returned an old storage snapshot"
-  | .record fields | .vector fields => fields.forM (checkBorrowedVersion version)
+  | .record fields _ | .vector fields _ => fields.forM (checkBorrowedVersion version)
   | .optional _ payload | .indexedWrite _ _ _ _ payload => checkBorrowedVersion version payload
   | _ => pure ()
 
@@ -673,6 +841,11 @@ def mathIncludes (used : Bool) : Array String :=
 private def emissionIncludes (emission : Emission) (storage : Array String := #[]) : Array String :=
   let headers := (storage ++ emission.stateHeaders).toList.eraseDups.toArray
   mathIncludes emission.usesMath ++ headers.map (fun header => s!"#include \"{header}\"")
+
+private def wideIndexAssertion (emission : Emission) : Array String :=
+  if emission.usesWideIndices then
+    #["    static_assert(std::numeric_limits<std::size_t>::digits >= 64);", ""]
+  else #[]
 
 /-- Only exact eighth-cycle phases have a constexpr Math4096 table entry.
 Other constants and all runtime phases retain the ordinary lookup path. -/
@@ -767,14 +940,32 @@ private def emitNumeric (operation : NumericLowering) (type : String) (values : 
   | .libm method result, #[x] => temporary result s!"std::{method}({x})"
   | _, _ => throwError "C++ codegen: invalid native numeric application"
 
+private def emitBitVec (operation : BitVecLowering) (width : Nat) (values : Array String) : GenM Value := do
+  let type := bitTableWordType width
+  let mask := s!"{2 ^ width - 1}ULL"
+  let pack := fun value => temporary type s!"static_cast<{type}>(({value}) & {mask})"
+  match operation, values with
+  | .fromNat, #[value] => pack (s!"static_cast<unsigned long long>({value})")
+  | .bitwise op, #[left, right] => temporary type s!"({left} {op} {right})"
+  | .complement, #[value] => pack (s!"~static_cast<unsigned long long>({value})")
+  | .shiftLeft, #[value, index] =>
+    if width == 0 then return zeroValue (.scalar type)
+    pack (s!"{index} < {width} ? static_cast<unsigned long long>({value}) << {index} : 0ULL")
+  | .testBit bounded, #[value, index] =>
+    if width == 0 then return .scalar "bool" "false"
+    let bit := s!"((static_cast<unsigned long long>({value}) >> {index}) & 1u) != 0"
+    let test := if bounded then bit else s!"{index} < {width} && ({bit})"
+    temporary "bool" (s!"({test})")
+  | _, _ => throwError "C++ codegen: invalid bit vector application"
+
 private partial def callArgument : Value → GenM String
   | .scalar _ text => pure text
-  | .record fields => return "{" ++ String.intercalate ", " (← fields.toList.mapM callArgument) ++ "}"
-  | .vector _ => throwError "C++ codegen: a bound call requires packed vectors"
+  | .record fields _ => return "{" ++ String.intercalate ", " (← fields.toList.mapM callArgument) ++ "}"
+  | .vector .. => throwError "C++ codegen: a bound call requires packed vectors"
   | .indexed _ _ text => pure text
   | .scratch .. => throwError "C++ codegen: scratch storage cannot be passed to a bound call"
   | value@(.indexedWrite ..) => do callArgument (← materializeArray value)
-  | .optional .. => throwError "C++ codegen: a bound call needs an explicit option representation"
+  | .optional present payload => callArgument (.record #[.scalar "bool" present, payload])
   | .borrowed .. => throwError "C++ codegen: a value binding cannot consume borrowed state"
   | .storage .. => throwError "C++ codegen: native storage is passed through a focused state action"
 
@@ -788,6 +979,46 @@ def emitIndexLoop (count : String) (body : String → GenM Unit) : GenM Unit := 
   emit "}"
   emit ""
 
+private def bitTablePlace (size : Nat) (base index : String) : String × String :=
+  if size ≤ 64 then (base, index)
+  else (s!"{base}[{index} / 64]", s!"({index} % 64)")
+
+private def emitBitTable (size : Nat) (tabulate : (String → Value → GenM Unit) → GenM Unit) :
+    GenM Value := do
+  let shape := bitTableShape size
+  let name ← fresh
+  emit (s!"{← cppElementType shape} {name}" ++ "{};")
+  tabulate fun index value => do
+    let (type, text) ← scalar value
+    unless type == "bool" do throwError "C++ codegen: a Boolean table needs Boolean elements"
+    let (word, bit) := bitTablePlace size name index
+    emit s!"{word} |= static_cast<{bitTableWordType size}>(static_cast<unsigned long long>({text}) << {bit});"
+  return readValue shape name
+
+private def readBitTable (size : Nat) (value : Value) (index : String) : GenM Value := do
+  let value ← materializeArray value
+  let base ← match bitTableShape size, value with
+    | .scalar expected, .scalar actual text
+    | .indexed expected _, .indexed actual _ text =>
+      unless expected == actual do throwError "C++ codegen: Boolean table layout mismatch"
+      pure text
+    | _, _ => throwError "C++ codegen: expected a packed Boolean table"
+  let (word, bit) := bitTablePlace size base index
+  return .scalar "bool" s!"(((({word}) >> {bit}) & 1u) != 0)"
+
+private def indexVector (element : Shape) (values : Array Value) (storage : Option AggregatePlace)
+    (index : String) : GenM Value := do
+  if let some place := storage then
+    return readValue element s!"{place.text}[{index}]" place.packed
+  let type ← cppElementType element true
+  if (recordFields element).isSome || shapeUsesTuples element then
+    modify fun s => { s with usesTuples := true }
+  let data ← fresh
+  emit s!"std::array<{type}, {values.size}> {data};"
+  for i in [:values.size] do
+    commitValue element values[i]! s!"{data}[{i}]" true
+  return readValue element s!"{data}[{index}]" true
+
 def emitBreak (condition : String) : GenM Unit := do
   if condition == "false" then return
   if condition == "true" then emit "break;"
@@ -798,26 +1029,58 @@ def emitBreak (condition : String) : GenM Unit := do
     emit "}"
 
 partial def renderField (name : String) (shape : Shape) (indent : String) : MetaM (Array String) := do
-  match shape with
-  | .record fields =>
+  let initializer := fun
+    | Shape.optional _ => "{}"
+    | _ => ""
+  if let some fields := recordFields shape then
     let mut lines := #[indent ++ "struct", indent ++ "{"]
     for (name, shape) in fields do
       lines := lines ++ (← renderField name shape (indent ++ "    "))
-    return lines ++ #[indent ++ "} " ++ name ++ ";", ""]
-  | .vector n (.record fields) =>
-    let elementName := name ++ "_Element"
-    let mut lines := #[s!"{indent}struct {elementName}", indent ++ "{"]
-    for (field, shape) in fields do
-      lines := lines ++ (← renderField field shape (indent ++ "    "))
-    return lines ++ #[indent ++ "};", "", s!"{indent}std::array<{elementName}, {n}> {name};"]
-  | _ => return #[s!"{indent}{← cppElementType shape} {name};"]
+    return lines ++ #[indent ++ "} " ++ name ++ initializer shape ++ ";", ""]
+  if let .vector n element := shape then
+    if let some fields := recordFields element then
+      let elementName := name ++ "_Element"
+      let mut lines := #[s!"{indent}struct {elementName}", indent ++ "{"]
+      for (field, shape) in fields do
+        lines := lines ++ (← renderField field shape (indent ++ "    "))
+      return lines ++ #[indent ++ "};", "",
+        s!"{indent}std::array<{elementName}, {n}> {name}{initializer element};"]
+  return #[s!"{indent}{← cppElementType shape} {name};"]
 
 def renderRecord (name : String) (shape : Shape) (indent : String := "    ") : MetaM (Array String) := do
-  let .record fields := shape | throwError "C++ codegen: expected a named State/Input/Output record"
+  let some fields := recordFields shape | throwError "C++ codegen: expected a named State/Input/Output record"
   let mut lines := #[s!"{indent}struct {name}", indent ++ "{"]
   for (name, shape) in fields do
     lines := lines ++ (← renderField name shape (indent ++ "    "))
   return lines ++ #[indent ++ "};", ""]
+
+/-- A callable's adapter gives each aggregate field a const reference.
+The callee's structural input contract is shared with the owning Input. -/
+private def renderViewAdapter (input : Shape) (output : String) : Array String := Id.run do
+  let .record fields := input | return #[]
+  if fields.all (isScalarField ·.2) then return #[]
+  let mut types := #[]
+  let mut members := #[]
+  let mut parameters := #[]
+  let mut arguments := #[]
+  for i in [:fields.size] do
+    let (name, shape) := fields[i]!
+    let parameter := "field" ++ toString i
+    let type := match shape with
+      | .scalar type => type
+      | _ => s!"const Field{i}&"
+    unless isScalarField shape do types := types.push s!"Field{i}"
+    members := members.push s!"        {type} {name};"
+    parameters := parameters.push s!"{type} {parameter}"
+    arguments := arguments.push parameter
+  let templateDecl := "    template<" ++ String.intercalate ", " (types.toList.map ("typename " ++ ·)) ++ ">"
+  let templateArgs := String.intercalate ", " types.toList
+  let parameterList := String.intercalate ", " parameters.toList
+  let argumentList := String.intercalate ", " arguments.toList
+  return #[templateDecl, "    struct InputView", "    {"] ++ members ++ #["    };", "",
+    templateDecl, s!"    static {output} EvaluateFields({parameterList})", "    {",
+    "        return Evaluate(InputView<" ++ templateArgs ++ ">{" ++ argumentList ++ "});",
+    "    }", ""]
 
 private def sameStatePlace (text target : String) : GenM Bool := do
   let emission ← get
@@ -833,14 +1096,17 @@ partial def changedAssignments (shape : Shape) (value : Value) (target : String)
     if ← sameStatePlace text target then return #[]
     let (_, saved) ← scalar (← savedScalar type text)
     return #[s!"{target} = {saved};"]
-  | .record fields, .record values =>
+  | .record fields, .record values _ =>
     unless fields.size == values.size do throwError "C++ codegen: updated record shape mismatch"
     let mut lines := #[]
     for i in [:fields.size] do
       lines := lines ++ (← changedAssignments fields[i]!.2 values[i]!
         (memberPlace target fields[i]!.1 i packed) owned packed)
     return lines
-  | .vector n element, .vector values =>
+  | .optional shape, .optional present payload =>
+    changedAssignments (.record (optionFields shape)) (.record #[.scalar "bool" present, payload])
+      target owned packed
+  | .vector n element, .vector values _ =>
     unless n == values.size do throwError "C++ codegen: updated vector shape mismatch"
     let mut lines := #[]
     for i in [:n] do
@@ -872,25 +1138,28 @@ private def snapshotScalar (type text : String) (stateRead : Bool) : GenM Value 
 
 /-- Capture projected leaves while reusing existing saved expression values. -/
 partial def snapshot (value : Value) (stateRead : Bool := false) : GenM Value := do
+  let version := (← get).stateVersion
+  let origin := fun (place : Option AggregatePlace) =>
+    if stateRead then place.map (fun source => {source with version := some version}) else none
   match value with
   | .scalar type text => snapshotScalar type text stateRead
-  | .record fields => return .record (← fields.mapM (snapshot · stateRead))
-  | .vector fields => return .vector (← fields.mapM (snapshot · stateRead))
+  | .record fields place => return .record (← fields.mapM (snapshot · stateRead)) (origin place)
+  | .vector fields place => return .vector (← fields.mapM (snapshot · stateRead)) (origin place)
   | .indexed type element text =>
     let (_, saved) ← scalar (← snapshotScalar type text stateRead)
     return .indexed type element saved
   | value@(.scratch ..) => return value
   | value@(.indexedWrite ..) => snapshot (← materializeArray value)
   | .optional present payload =>
-    let (_, present) ← scalar (← savedScalar "bool" present)
-    return .optional present (← snapshot payload)
+    let (_, present) ← scalar (← snapshotScalar "bool" present stateRead)
+    return .optional present (← snapshot payload stateRead)
   | .borrowed .. => throwError "C++ codegen: borrowed state cannot be saved by value"
   | .storage .. => throwError "C++ codegen: focus on a field to read state containing native storage"
 
 def initializeLoopValue (shape : Shape) (initial : Value) : GenM String := do
   let name := "loop_" ++ (← fresh)
   let type ← match shape with
-    | .record _ =>
+    | .record _ | .optional _ =>
       let type := name ++ "_Type"
       for line in ← renderRecord type shape "" do emit line
       pure type
@@ -904,6 +1173,40 @@ inductive Destination where
   | state (shape : Shape) (receiver : String)
   | stateAndResult (shape : Shape) (receiver : String)
   | action (shape : Shape) (receiver : String)
+
+private partial def hasIndexedField : Shape → Bool
+  | .indexed .. => true
+  | .record fields => fields.any (fun (_, field) => hasIndexedField field)
+  | _ => false
+
+private partial def binderUses (value : Expr) (index : Nat := 0) : Nat :=
+  match value with
+  | .bvar i => if i == index then 1 else 0
+  | .app f x => binderUses f index + binderUses x index
+  | .lam _ type body _ | .forallE _ type body _ => binderUses type index + binderUses body (index + 1)
+  | .letE _ type item body _ =>
+    binderUses type index + binderUses item index + binderUses body (index + 1)
+  | .mdata _ inner | .proj _ _ inner => binderUses inner index
+  | _ => 0
+
+private def forwardsState (destination : Destination) : Bool :=
+  match destination with
+  | .state shape _ | .stateAndResult shape _ => hasIndexedField shape
+  | _ => false
+
+/-- Capture the inputs of a tabulation before writing any of its destinations.
+In particular, a tabulation can read another slot of the array it replaces. -/
+private def captureTabulation (body : Expr) (locals : Locals) : GenM (Option Locals) := do
+  let before ← get
+  try
+    let values ← locals.mapM fun (id, value) => do
+      if (body.find? (fun expr => expr.isFVar && expr.fvarId! == id)).isSome then
+        return (id, ← snapshot value)
+      return (id, value)
+    return some values
+  catch _ =>
+    set before
+    return none
 
 private def writeState (shape : Shape) (receiver : String) (value : Value) : GenM Unit := do
   for assignment in ← changedAssignments shape value receiver true do
@@ -951,22 +1254,45 @@ partial def evaluate (expression : Expr) (locals : Locals)
     (destination : Destination := .value) : GenM Value := do
   let effects := if (← get).stateDialect then stateBindings else #[]
   let stateCalls := (← get).stateCalls
-  let opaqueCalls := effects.map (·.source) ++ stateCalls.map (·.1) ++
+  let viewCalls := (← get).viewCalls
+  let opaqueCalls := effects.map (·.source) ++ stateCalls.map (·.1) ++ viewCalls.map (·.1) ++
     (if (← get).stateDialect then #[``StateT.get] else #[]) ++
     (if (← get).recordState.isSome then #[``StateT.bind, ``StateT.set, ``StateT.modifyGet, ``DSP.focus] else #[]) ++
-    (if (← get).boundedIndices then #[``Nat.decEq, ``Nat.beq] else #[])
+    (if (← get).boundedIndices then #[``Nat.decEq, ``Nat.beq, ``Decidable.decide] else #[])
   let e ← expose expression opaqueCalls
   -- Tail branches of an update write into the record directly. This keeps
   -- writes that belong to one branch out of the common continuation.
   let inTail := match e with
     | .letE .. => true
     | _ => e.getAppFn.isConstOf ``ite || e.getAppFn.isConstOf ``dite ||
+      (forwardsState destination &&
+        #[``Prod.rec, ``Option.rec, ``cond].any e.getAppFn.isConstOf) ||
+      (e.isAppOfArity ``Vector.ofFn 3 && (match destination with
+        | .state (.indexed ..) _ => true
+        | _ => false)) ||
       (e.getAppFn.isConstOf ``StateT.bind && (match destination with | .action .. => true | _ => false))
   unless inTail do
     match destination with
     | .value => pure ()
     | .action shape receiver => return ← finishAction shape receiver (← evaluate e locals)
     | .state shape receiver =>
+      if let .record fields := shape then
+        if let some selected := fields.findIdx? (hasIndexedField ·.2) then
+          if let .const constructor _ := e.getAppFn then
+            if let .ctorInfo info ← getConstInfo constructor then
+              let args := e.getAppArgs
+              if fields.size == info.numFields && args.size == info.numParams + fields.size then
+                -- Save sibling values first. The selected field may write directly.
+                let mut stores := #[]
+                for i in [:fields.size] do
+                  unless i == selected do
+                    let (field, fieldShape) := fields[i]!
+                    let value ← evaluate args[info.numParams + i]! locals
+                    stores := stores ++ (← changedAssignments fieldShape value s!"{receiver}.{field}" true)
+                let (field, fieldShape) := fields[selected]!
+                let _ ← evaluate args[info.numParams + selected]! locals (.state fieldShape s!"{receiver}.{field}")
+                for store in stores do emit store
+                return .record #[]
       writeState shape receiver (← evaluate e locals)
       return .record #[]
     | .stateAndResult shape receiver =>
@@ -1016,44 +1342,104 @@ partial def evaluate (expression : Expr) (locals : Locals)
   | .lit (.natVal n) =>
     unless (← get).boundedIndices do
       throwError "C++ codegen: runtime natural values require the bounded buffer backend"
+    unless n < 2 ^ 64 do throwError "C++ codegen: natural literal exceeds native storage"
+    if n ≥ 2 ^ 63 then
+      emit "static_assert(std::numeric_limits<std::size_t>::digits >= 64);"
+      return .scalar "size_t" s!"{n}ULL"
     return .scalar "size_t" s!"{n}"
   | .fvar id =>
     let some (_, value) := locals.find? (fun item => item.1 == id)
       | throwError "C++ codegen: unbound variable {e}"
     return value
   | .lam _ domain _ _ =>
-    unless (← whnf domain).isAppOfArity ``Fin 1 do
-      throwError "C++ codegen: unsupported runtime function {e}"
-    let n ← finSize domain
+    let indices ← tableDomain domain
+    let n := indices.size
+    let .forallE _ _ codomain _ ← whnf (← inferType e)
+      | throwError "C++ codegen: expected a function type"
+    if (← whnf codomain).isConstOf ``Bool then
+      return ← emitBitTable n fun store => do
+        if (← get).boundedIndices then
+          emitIndexLoop (toString n) fun index =>
+            withLocal `index domain fun var => do
+              let text := if indices.nativeIndex == "unsigned" then s!"static_cast<unsigned>({index})" else index
+              store index (← evaluate (mkApp e var) ((var.fvarId!, .scalar indices.nativeIndex text) :: locals))
+        else
+          for i in [:n] do
+            let index ← indices.literal domain i
+            store (toString i) (← evaluate (mkApp e index) locals)
     let mut values := #[]
     for i in [:n] do
-      let index ← mkAppOptM ``OfNat.ofNat #[some domain, some (mkNatLit i), none]
+      let index ← indices.literal domain i
       values := values.push (← evaluate (mkApp e index) locals)
     return .vector values
   | .letE name type value body _ =>
     if (← whnf type).isForall || (← isProp type) then
       return ← evaluate (body.instantiate1 value) locals destination
+    if forwardsState destination && binderUses body == 1 then
+      let bound ← expose value opaqueCalls
+      let forward ← if bound.getAppFn.isConstOf ``ite || bound.getAppFn.isConstOf ``dite then
+        try pure (hasIndexedField (← fieldShape type (← get).numberType)) catch _ => pure false
+      else pure (bound.isAppOfArity ``Vector.ofFn 3)
+      if forward then
+        return ← evaluate (body.instantiate1 bound) locals destination
     let value ← evaluate value locals
     withLocal name type fun bound =>
       evaluate (body.instantiate1 bound) ((bound.fvarId!, value) :: locals) destination
   | .proj record index value =>
     let value ← evaluate value locals
     if record == ``Subtype && index == 0 then return value
+    if record == ``Rat && index < 2 then
+      let (type, text) ← scalar value
+      unless type == rationalWord do throwError "C++ codegen: expected a rational value"
+      modify fun s => {s with usesRational := true}
+      if index == 0 then return ← temporary "std::int64_t" s!"{text}.m_numerator"
+      return ← temporary "size_t" s!"static_cast<size_t>({text}.m_denominator)"
+    if record == ``BitVec && index == 0 then
+      let (type, text) ← scalar value
+      if type == "unsigned long long" then
+        emit "static_assert(std::numeric_limits<std::size_t>::digits >= 64);"
+      return ← temporary "size_t" s!"static_cast<size_t>({text})"
     if record == ``Fin && index == 0 then
       let (type, _) ← scalar value
       unless type == "size_t" do throwError "C++ codegen: expected a bounded index"
       return value
-    let .record _ := value | throwError "C++ codegen: cannot project field {index} of {record} in {e}"
+    let .record .. := value | throwError "C++ codegen: cannot project field {index} of {record} in {e}"
     selectField value index
   | _ =>
     if !e.getAppFn.isConst && e.isApp then
       let mut value ← evaluate e.getAppFn locals
+      let mut fnType ← inferType e.getAppFn
       for arg in e.getAppArgs do
-        let .vector elements := value | throwError "C++ codegen: expected a fixed vector"
-        let index ← expose (← mkAppM ``Fin.val #[arg])
-        let .lit (.natVal i) := index | throwError "C++ codegen: vector index must be statically known: {repr index}"
-        let some element := elements[i]? | throwError "C++ codegen: vector index out of bounds"
-        value := element
+        let .forallE _ domain body _ ← whnf fnType
+          | throwError "C++ codegen: expected a finite function type"
+        let indices ← tableDomain domain
+        let size := indices.size
+        fnType := body.instantiate1 arg
+        let literal ← match indices with
+          | .fin _ => pure (natLiteral (← expose (← mkAppM ``Fin.val #[arg]) opaqueCalls))
+          | .enumeration constructors => do
+            let indexExpr ← expose arg opaqueCalls
+            pure (indexExpr.constName?.bind constructors.idxOf?)
+        let isBool := (← whnf fnType).isConstOf ``Bool
+        if let (false, .vector elements _, some i) := (isBool, value, literal) then
+          let some element := elements[i]? | throwError "C++ codegen: vector index out of bounds"
+          value := element
+        else
+          let indexText ← match literal with
+            | some i => pure (toString i)
+            | none => do
+              let (type, text) ← scalar (← evaluate arg locals)
+              unless type == indices.nativeIndex do throwError "C++ codegen: expected a bounded table index"
+              pure text
+          if isBool then
+            value ← readBitTable size value indexText
+          else
+            let .vector elements storage := value | throwError "C++ codegen: expected a fixed vector"
+            let element ← fieldShape fnType (← get).numberType
+            let version := (← get).stateVersion
+            let storage := storage.filter (·.current version)
+            let selected ← indexVector element elements storage indexText
+            value ← if storage.any (·.version.isSome) then snapshot selected true else pure selected
       return value
     let .const name _ := e.getAppFn
       | throwError "C++ codegen: unsupported expression {e}"
@@ -1186,14 +1572,42 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let shape ← fieldShape (← inferType e) (← get).numberType
       let .indexed type element := shape
         | throwError "C++ codegen: expected an indexed array"
-      let array ← fresh
-      emit s!"{type} {array};"
+      if shapeUsesTuples shape then modify fun s => { s with usesTuples := true }
+      let target ← match destination with
+        | .state (.indexed expected _) target => do
+          unless type == expected do throwError "C++ codegen: tabulation destination type mismatch"
+          pure (some target)
+        | _ => pure none
+      let captured ← if target.isSome then captureTabulation args[2]! locals else pure none
+      let array ← match target, captured with
+        | some target, some _ => pure target
+        | _, _ => do
+          let array ← fresh
+          emit s!"{type} {array};"
+          pure array
+      let locals := captured.getD locals
       let indexType ← mkAppM ``Fin #[args[0]!]
       emitIndexLoop (toString count) fun index =>
         withLocal `index indexType fun var => do
           let value ← evaluate (mkApp args[2]! var) ((var.fvarId!, .scalar "size_t" index) :: locals)
           commitValue element value s!"{array}[{index}]" true
-      return .indexed type element array
+      let value := Value.indexed type element array
+      if let some target := target then
+        if captured.isNone then writeState shape target value
+        return .record #[]
+      return value
+    if name == ``Vector.get && args.size == 3 then
+      let .lit (.natVal count) ← whnf args[1]!
+        | throwError "C++ codegen: a finite view needs a literal capacity"
+      let .indexed _ element array ← materializeArray (← evaluate args[2]! locals)
+        | throwError "C++ codegen: expected an indexed array"
+      if (← whnf args[0]!).isConstOf ``Bool then
+        return ← emitBitTable count fun store =>
+          emitIndexLoop (toString count) fun index =>
+            store index (readValue element s!"{array}[{index}]" true)
+      let values := (List.range count).toArray.map fun i =>
+        readValue element s!"{array}[{i}]" true
+      return .vector values (some ⟨array, true, none⟩)
     if (name == ``Vector.get && args.size == 4) || (name == ``Vector.set && args.size == 6) then
       let .indexed type element array ← materializeArray (← evaluate args[2]! locals)
         | throwError "C++ codegen: expected an indexed array"
@@ -1267,6 +1681,33 @@ partial def evaluate (expression : Expr) (locals : Locals)
         checkBorrowedVersion (← get).stateVersion (.borrowed receiver version)
         modify fun s => {s with stateVersion := version + 1}
         return .record #[result, .borrowed receiver (version + 1)]
+    if let some (_, call) := viewCalls.find? (·.1 == name) then
+      unless args.size == call.parameters.size + 1 do
+        throwError "C++ codegen: a generated view call needs a complete record input"
+      for i in [:call.parameters.size] do
+        unless ← isDefEq args[i]! call.parameters[i]! do
+          throwError "C++ codegen: generated view call does not match its exported specialization"
+      let input := args.back!
+      let shape ← fieldShape (← inferType input) none
+      let output ← fieldShape (← inferType e) none
+      let value ← evaluate input locals
+      let .record fields := shape | throwError "C++ codegen: expected a view input record"
+      let .record values _ := value | throwError "C++ codegen: expected a view input value"
+      unless fields.size == values.size do throwError "C++ codegen: view input size mismatch"
+      let invocation ← if fields.all (isScalarField ·.2) then do
+        let storage ← fresh
+        emit s!"{call.cppName}::Input {storage};"
+        commitValue shape value storage
+        pure s!"{call.cppName}::Evaluate({storage})"
+      else do
+        let arguments ← (fields.zip values).toList.mapM fun ((name, field), value) =>
+          viewArgument call.cppName name field value
+        pure s!"{call.cppName}::EvaluateFields({String.intercalate ", " arguments})"
+      let result ← fresh
+      emit s!"[[maybe_unused]] const auto {result} = {invocation};"
+      modify fun s => { s with usesViewCalls := true, stateHeaders :=
+        if s.stateHeaders.contains call.header then s.stateHeaders else s.stateHeaders.push call.header }
+      return readValue output result
     if let some (_, call) := stateCalls.find? (·.1 == name) then
       let values ← args.filterM fun arg => return !(← isProp (← inferType arg))
       unless values.size == 2 do throwError "C++ codegen: generated state call expects input and state"
@@ -1278,7 +1719,7 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let value ← evaluate values[0]! locals
       let arguments ← if inputType.isConstOf ``PUnit then pure receiver
         else if call.scalarInputs then do
-          let .record fields := value
+          let .record fields _ := value
             | throwError "C++ codegen: scalar state call requires a record input"
           let fields ← fields.mapM fun field => return (← scalar field).2
           pure (String.intercalate ", " (receiver :: fields.toList))
@@ -1321,7 +1762,7 @@ partial def evaluate (expression : Expr) (locals : Locals)
       unless version == (← get).stateVersion do throwError "C++ codegen: effect used an old state snapshot"
       let arguments ← (args.extract (args.size - effect.arguments - 1) (args.size - 1)).mapM fun arg => do
         let value ← evaluate arg locals
-        if let .vector elements := value then
+        if let .vector elements _ := value then
           let shape ← fieldShape (← inferType arg) (← get).numberType
           let type ← cppElementType shape true
           let elements ← elements.toList.mapM callArgument
@@ -1336,11 +1777,6 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let value ← if output.isConstOf ``PUnit then do
         emit (call ++ ";")
         pure (.record #[])
-      else if output.isAppOfArity ``Option 1 then do
-        let inner ← fieldShape output.getAppArgs[0]! (← get).numberType
-        let name ← fresh
-        emit s!"[[maybe_unused]] const auto {name} = {call};"
-        pure (.optional s!"{name}.m_present" (readValue inner s!"{name}.m_value"))
       else do
         let shape ← fieldShape output (← get).numberType
         let name ← fresh
@@ -1361,12 +1797,18 @@ partial def evaluate (expression : Expr) (locals : Locals)
       return ← temporary "bool" s!"!{present}"
     if (name == ``ForInStep.done || name == ``ForInStep.yield) && args.size == 2 then
       return .optional (if name == ``ForInStep.done then "true" else "false") (← evaluate args[1]! locals)
+    if name == ``Decidable.decide && args.size == 2 then
+      let test ← mkAppOptM ``ite #[some (mkConst ``Bool), some args[0]!, some args[1]!,
+        some (mkConst ``Bool.true), some (mkConst ``Bool.false)]
+      return ← evaluate test locals destination
+    if name == ``cond && args.size ≥ 4 then
+      let (_, condition) ← scalar (← evaluate args[1]! locals)
+      let rest := args.extract 4 args.size
+      return ← emitBranch condition
+        (evaluate (mkAppN args[2]! rest) locals destination)
+        (evaluate (mkAppN args[3]! rest) locals destination)
     if (name == ``ite || name == ``dite) && args.size ≥ 5 then
       let rest := args.extract 5 args.size
-      let decision ← expose args[2]! opaqueCalls
-      let .const decisionName _ := decision.getAppFn
-        | throwError "C++ codegen: unsupported conditional decision {decision}"
-      let decisionArgs := decision.getAppArgs
       let yes := if name == ``dite then
           withLocal `proof args[1]! fun proof => evaluate (mkAppN (mkApp args[3]! proof) rest) locals destination
         else evaluate (mkAppN args[3]! rest) locals destination
@@ -1374,6 +1816,25 @@ partial def evaluate (expression : Expr) (locals : Locals)
           withLocal `proof (mkApp (mkConst ``Not) args[1]!) fun proof =>
             evaluate (mkAppN (mkApp args[4]! proof) rest) locals destination
         else evaluate (mkAppN args[4]! rest) locals destination
+      let proposition := args[1]!
+      if ← nativeTagEquality proposition then
+        let (_, condition) ← scalar (← evaluate proposition locals)
+        return ← emitBranch condition yes no
+      if (proposition.isAppOfArity ``LT.lt 4 || proposition.isAppOfArity ``LE.le 4) &&
+          (← whnf proposition.getAppArgs[0]!).isConstOf ``Rat then
+        let a := proposition.getAppArgs[2]!
+        let b := proposition.getAppArgs[3]!
+        let less := proposition.getAppFn.isConstOf ``LT.lt
+        let predicate := if less then mkApp2 (mkConst ``Rat.blt) a b else
+          mkApp (mkConst ``Bool.not) (mkApp2 (mkConst ``Rat.blt) b a)
+        let (_, condition) ← scalar (← evaluate predicate locals)
+        return ← emitBranch condition yes no
+      let decision ← expose args[2]! opaqueCalls
+      let .const decisionName _ := decision.getAppFn
+        | throwError "C++ codegen: unsupported conditional decision {decision}"
+      let decisionArgs := decision.getAppArgs
+      if decisionName == ``Decidable.isTrue then return ← yes
+      if decisionName == ``Decidable.isFalse then return ← no
       if name == ``dite && decisionName == ``instDecidableAnd && decisionArgs.size == 4 then
         let test := fun i => mkAppOptM ``ite #[some (mkConst ``Bool), some decisionArgs[i]!,
           some decisionArgs[i + 2]!, some (mkConst ``Bool.true), some (mkConst ``Bool.false)]
@@ -1413,7 +1874,7 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let (_, condition) ← scalar (← evaluate conditionExpr locals)
       return ← emitBranch condition yes no
     if name == ``Eq && args.size == 3 && (args[0]!.isConstOf ``Bool || args[0]!.isConstOf ``UInt64 ||
-        (args[0]!.isConstOf ``Int && (← get).boundedIndices)) then
+        (args[0]!.isConstOf ``Int && (← get).boundedIndices) || (← nativeTagEquality e)) then
       let (_, a) ← scalar (← evaluate args[1]! locals)
       let (_, b) ← scalar (← evaluate args[2]! locals)
       if (a == "true" || a == "false") && (b == "true" || b == "false") then
@@ -1424,18 +1885,31 @@ partial def evaluate (expression : Expr) (locals : Locals)
     if name == ``PUnit.unit then return .record #[]
     if name == ``Subtype.mk && args.size == 4 then
       return ← evaluate args[2]! locals destination
-    if #[``Index.add, ``Index.sub, ``Index.ofNat, ``Index.toNat, ``Index.addNat, ``Index.fromFloat].contains name then
+    if name == ``BitVec.ofFin && args.size == 2 then
+      let type := bitTableWordType (← bitVecWidth args[0]!)
+      let (_, value) ← scalar (← evaluate args[1]! locals)
+      return ← temporary type s!"static_cast<{type}>({value})"
+    if #[``Rat.add, ``Rat.sub, ``Rat.mul, ``Rat.div, ``Rat.neg].contains name then
+      throwError "C++ codegen: rational arithmetic requires a range proof via Codegen.Rational"
+    if #[``Int.mul, ``Nat.mul].contains name then
+      throwError "C++ codegen: runtime integer multiplication requires a range proof via Index.mul or Index.mulNat"
+    if #[``Index.add, ``Index.sub, ``Index.mul, ``Index.ofNat, ``Index.toNat, ``Index.addNat,
+        ``Index.mulNat, ``Index.fromFloat].contains name then
       unless (← get).boundedIndices do
         throwError "C++ codegen: proved index operations require bounded storage"
-      if name == ``Index.toNat || name == ``Index.addNat then
+      let natural := name == ``Index.addNat || name == ``Index.mulNat
+      if natural || name == ``Index.toNat then
         modify fun s => {s with usesWideIndices := true}
       let (_, left) ← scalar (← evaluate args[0]! locals)
       if name == ``Index.fromFloat || name == ``Index.ofNat then
         return ← temporary "std::int64_t" s!"static_cast<std::int64_t>({left})"
       if name == ``Index.toNat then return ← temporary "size_t" s!"static_cast<size_t>({left})"
       let (_, right) ← scalar (← evaluate args[1]! locals)
-      let type := if name == ``Index.addNat then "size_t" else "std::int64_t"
-      let op := if name == ``Index.sub then "-" else "+"
+      let type := if natural then "size_t" else "std::int64_t"
+      if name == ``Index.mulNat then
+        return ← temporary type s!"(static_cast<size_t>({left}) * static_cast<size_t>({right}))"
+      let op := if name == ``Index.mul then "*"
+        else if name == ``Index.sub then "-" else "+"
       return ← temporary type s!"({left} {op} {right})"
     if name == ``Fin.mk || name == ``Fin.val then
       let value ← evaluate args[1]! locals
@@ -1477,6 +1951,40 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let pairs ← args.mapM fun arg => do scalar (← evaluate arg locals)
       let some (type, _) := pairs[0]? | throwError "C++ codegen: native numeric operation needs operands"
       return ← emitNumeric operation type (pairs.map Prod.snd)
+    | some (.integer method type operands) =>
+      let args ← args.filterM fun arg => return !(← isProp (← inferType arg))
+      unless (← get).boundedIndices && args.size == operands do
+        throwError "C++ codegen: native integer arithmetic requires bounded storage"
+      let values ← args.mapM fun arg => do
+        let (found, text) ← scalar (← evaluate arg locals)
+        unless found == type do throwError "C++ codegen: native integer operand type mismatch"
+        pure text
+      return ← temporary type s!"{method}({String.intercalate ", " values.toList})"
+    | some (.integerCast source target) =>
+      unless (← get).boundedIndices && args.size == 1 do
+        throwError "C++ codegen: native integer conversion requires bounded storage"
+      let (type, text) ← scalar (← evaluate args[0]! locals)
+      unless type == source do throwError "C++ codegen: native integer operand type mismatch"
+      return ← temporary target s!"static_cast<{target}>({text})"
+    | some (.wordCall method result operands) =>
+      let args ← args.filterM fun arg => return !(← isProp (← inferType arg))
+      unless (← get).boundedIndices && args.size == operands.size do
+        throwError "C++ codegen: native word operations require bounded storage"
+      let values ← args.mapIdxM fun i arg => do
+        let (type, text) ← scalar (← evaluate arg locals)
+        unless type == operands[i]! do throwError "C++ codegen: native word operand type mismatch"
+        pure text
+      if result == rationalWord || operands.contains rationalWord then
+        modify fun s => {s with usesRational := true}
+      return ← temporary result s!"{method}({String.intercalate ", " values.toList})"
+    | some (.bitVec operation) =>
+      let width ← bitVecWidth args[0]!
+      if name == ``BitVec.ofNat then
+        if let some n := natLiteral (← expose args[1]! opaqueCalls) then
+          let type := bitTableWordType width
+          return .scalar type s!"static_cast<{type}>({n % 2 ^ width}ULL)"
+      let values ← (args.extract 1 args.size).mapM fun arg => return (← scalar (← evaluate arg locals)).2
+      return ← emitBitVec operation width values
     | some (.packedStorage (.sampleWord fromWord)) =>
       let (type, value) ← scalar (← evaluate args.back! locals)
       unless (← get).numberType == some args[0]! && (← get).checkedIndices do
@@ -1506,7 +2014,7 @@ partial def evaluate (expression : Expr) (locals : Locals)
         throwError "C++ codegen: lane projection expects a packed sample"
       return ← temporary "Vector" s!"Vector::Splat({sample}[{index}])"
     | some (.packedStorage .gather) =>
-      let .vector lanes ← evaluate args.back! locals
+      let .vector lanes _ ← evaluate args.back! locals
         | throwError "C++ codegen: gather expects four packed sources"
       unless lanes.size == 4 && (← get).numberType == some args[0]! do
         throwError "C++ codegen: gather expects four packed sources"
@@ -1579,12 +2087,13 @@ partial def evaluate (expression : Expr) (locals : Locals)
       if info.getMajorInduct == ``Prod then
         let major := info.getMajorIdx
         unless major < args.size do throwError "C++ codegen: missing argument for {name}"
-        let .record #[first, second] ← evaluate args[major]! locals
+        let .record #[first, second] _ ← evaluate args[major]! locals
           | throwError "C++ codegen: expected a pair for {name}"
         let arm := args[info.getFirstMinorIdx]!
         let rest := args.extract (major + 1) args.size
         return ← withLocal `first args[0]! fun a => withLocal `second args[1]! fun b =>
-          evaluate (mkAppN (mkApp2 arm a b) rest) ((a.fvarId!, first) :: (b.fvarId!, second) :: locals)
+          evaluate (mkAppN (mkApp2 arm a b) rest)
+            ((a.fvarId!, first) :: (b.fvarId!, second) :: locals) destination
       if info.getMajorInduct == ``Option then
         let major := info.getMajorIdx
         unless major < args.size do throwError "C++ codegen: missing argument for {name}"
@@ -1593,8 +2102,8 @@ partial def evaluate (expression : Expr) (locals : Locals)
         let minors := info.getFirstMinorIdx
         let rest := args.extract (major + 1) args.size
         let yes := withLocal `payload args[0]! fun value =>
-          evaluate (mkAppN (mkApp args[minors + 1]! value) rest) ((value.fvarId!, payload) :: locals)
-        let no := evaluate (mkAppN args[minors]! rest) locals
+          evaluate (mkAppN (mkApp args[minors + 1]! value) rest) ((value.fvarId!, payload) :: locals) destination
+        let no := evaluate (mkAppN args[minors]! rest) locals destination
         return ← emitBranch present yes no
       if let some ctors ← enumConstructors info.getMajorInduct then
         let major := info.getMajorIdx
@@ -1922,18 +2431,20 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
       let lines := cache ++ specRecord ++ inlineAttribute ++
         #[s!"    void {tuningMethod}({specArgument})", "    {"] ++
         (pruneTemporaries body).map (fun line => if line.isEmpty then "" else "        " ++ line) ++ #["    }", ""]
-      return (emissionIncludes emission, lines)
+      return (emissionIncludes emission ++ rationalIncludes emission #[stateFields, inputFields], lines)
     let outputLines ← match outputFields with
       | none => pure #["    State m_state;", ""]
       | some outputFields => do
         let record ← renderRecord "Output" outputFields
         pure (record ++ #["    State m_state;", "    Output m_output;", ""])
-    let lines := (← renderRecord "State" stateFields) ++ (← renderRecord "Input" inputFields) ++
+    let lines := wideIndexAssertion emission ++
+      (← renderRecord "State" stateFields) ++ (← renderRecord "Input" inputFields) ++
       outputLines ++ #["    void Process(Input& input)", "    {"] ++
       (scheduleStores (pruneTemporaries body)).map (fun line => if line.isEmpty then "" else "        " ++ line) ++
       #["    }", ""]
     let indexIncludes := if boundedIndices then #["#include \"CodegenInteger.hpp\""] else #[]
-    return (indexIncludes ++ emissionIncludes emission, lines)
+    let shapes := #[stateFields, inputFields] ++ outputFields.toArray
+    return (indexIncludes ++ emissionIncludes emission ++ rationalIncludes emission shapes, lines)
 
 private def generateResetParts (step reset : Name) (cppName : String) (generic : Bool) :
     MetaM (Array String × Array String) := do
@@ -1962,7 +2473,7 @@ def generateWithTarget (function : Name) (cppName : String) (generic : Bool)
 
 /-- Export a read-only computation over any compatible storage view. A view
 provides the record members and indexing interface derived from the Lean type. -/
-def generateView (function : Name) (cppName : String) (into : Bool := false) : MetaM String := do
+def generateView (function : Name) (cppName : String) (into : Bool := false) (callable : Bool := false) : MetaM String := do
   unless validIdentifier cppName do throwError "C++ codegen: invalid view export name"
   let info ← getConstInfo function
   unless info.levelParams.isEmpty do throwError "C++ codegen: view export needs a specialized function"
@@ -1973,15 +2484,16 @@ def generateView (function : Name) (cppName : String) (into : Bool := false) : M
     let .record _ := shape | throwError "C++ codegen: view export expects one record input"
     let outputShape ← fieldShape resultType none
     if into then
-      let .record _ := outputShape | throwError "C++ codegen: a result view needs a record output"
-      pure ()
+      unless (recordFields outputShape).isSome do
+        throwError "C++ codegen: a result view needs a record output"
     let result ← match outputShape with
       | .scalar type => pure type
-      | .record _ => pure "Output"
+      | .record _ | .optional _ => pure "Output"
       | _ => cppElementType outputShape
     let declarations ← match outputShape with
-      | .record _ => if into then pure #[] else renderRecord result outputShape
+      | .record _ | .optional _ => if into then pure #[] else renderRecord result outputShape
       | _ => pure #[]
+    let viewCalls := (viewExports.getState (← getEnv)).toList.toArray
     let (_, emission) ← (do
       let value ← evaluate (mkApp (mkConst function) input) [(input.fvarId!, readValue shape "input")]
       match outputShape with
@@ -1993,22 +2505,30 @@ def generateView (function : Name) (cppName : String) (into : Bool := false) : M
         unless into do emit s!"{result} output;"
         let value ← if into then snapshot value else pure value
         commitValue outputShape value "output"
-        unless into do emit "return output;").run {boundedIndices := true, checkedIndices := true}
-    let body := (pruneTemporaries emission.lines).map fun line =>
+        unless into do emit "return output;").run {boundedIndices := true, checkedIndices := true, viewCalls}
+    let body := (pruneTemporaries emission.lines true).map fun line =>
       if line.isEmpty then "" else "        " ++ line
     let signature := if into then
       #["    template<typename Input, typename Output>",
         "    static void Evaluate([[maybe_unused]] const Input& input, Output& output)"]
       else #["    template<typename Input>",
         s!"    static {result} Evaluate([[maybe_unused]] const Input& input)"]
-    let includes := #["#include \"CodegenInteger.hpp\""] ++ emissionIncludes emission
-    return String.intercalate "\n" (renderHeader function cppName false includes ++ declarations ++
-      signature ++ #["    {"] ++ body ++ #["    }", "", "};", ""]).toList
+    let inputDeclaration ← if callable then renderRecord "Input" shape else pure #[]
+    let adapter := if callable then renderViewAdapter shape result else #[]
+    let shapes := #[shape, outputShape]
+    let tupleHeaders := if emission.usesTuples || shapes.any shapeUsesTuples
+      then #["#include <tuple>"] else #[]
+    let includes :=
+      #["#include \"CodegenInteger.hpp\""] ++ tupleHeaders ++ emissionIncludes emission ++
+        rationalIncludes emission shapes
+    return String.intercalate "\n" (renderHeader function cppName false includes ++
+      wideIndexAssertion emission ++ inputDeclaration ++ declarations ++
+      signature ++ #["    {"] ++ body ++ #["    }", ""] ++ adapter ++ #["};", ""]).toList
 
 private partial def storageHeaders : Shape → Array String
   | .storage _ header => #[header]
   | .record fields => fields.flatMap (fun (_, field) => storageHeaders field)
-  | .vector _ element | .indexed _ element => storageHeaders element
+  | .vector _ element | .indexed _ element | .optional element => storageHeaders element
   | .scalar _ => #[]
 
 /-- Export a StateM action over exclusive storage. A record view also supports
@@ -2017,7 +2537,7 @@ The action returns its Lean result, with `PUnit` emitted as `void`. -/
 def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := false)
     (outlined : Bool := false) (generic : Bool := false) (declareState : Bool := false)
     (entryContract : Bool := false)
-    (scalarInputs : Bool := false) (callable : Bool := false) : MetaM String := do
+    (scalarInputs : Bool := false) (callable : Bool := false) (borrowInput : Bool := false) : MetaM String := do
   unless validIdentifier cppName do throwError "C++ codegen: invalid state view export name"
   let info ← getConstInfo function
   unless info.levelParams.isEmpty do throwError "C++ codegen: state export needs a specialized action"
@@ -2039,7 +2559,7 @@ def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := fal
     let inputType ← whnf (← inferType input)
     let shape ← fieldShape inputType numberType
     let noInput := (ownRecord || callable) && inputType.isConstOf ``PUnit
-    let viewInput := (ownRecord && generic || callable) && !noInput && !scalarInputs
+    let viewInput := (ownRecord && (generic || borrowInput) || callable) && !noInput && !scalarInputs
     let (inputValue, inputParameters) ← if scalarInputs then do
       let .record fields := shape
         | throwError "C++ codegen: scalar_inputs requires a record"
@@ -2068,16 +2588,17 @@ def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := fal
     let outputShape ← fieldShape result numberType
     let returnType ← if noResult then pure "void" else
       match outputShape with
-      | .record _ => pure "Output"
+      | .record _ | .optional _ => pure "Output"
       | _ => cppElementType outputShape
     let env ← getEnv
     let stateCalls := (stateExports.getState env).toList.toArray.filter fun (source, target) =>
       source != function && target.borrowed == !ownRecord
+    let viewCalls := (viewExports.getState env).toList.toArray
     let (_, emission) ← (do
       let destination := recordState.elim Destination.value (Destination.action · "state")
       let result ← evaluate (mkAppN (mkConst function) parameters)
         [(input.fvarId!, inputValue), (state.fvarId!, .borrowed "state" 0)] destination
-      let .record fields := result | throwError "C++ codegen: state action did not return a value and state"
+      let .record fields _ := result | throwError "C++ codegen: state action did not return a value and state"
       let .borrowed "state" version := fields[1]!
         | throwError "C++ codegen: action replaced its borrowed storage"
       unless version == (← get).stateVersion do
@@ -2092,31 +2613,31 @@ def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := fal
           emit s!"{returnType} output;"
           commitValue outputShape value "output"
           emit "return output;").run {
-          stateDialect := true, boundedIndices := true, checkedIndices := true, recordState, stateCalls,
+          stateDialect := true, boundedIndices := true, checkedIndices := true, recordState, stateCalls, viewCalls,
           numberType, arithmetic, foldVectorConstants := generic && ownRecord}
-    let body := (pruneTemporaries emission.lines).map fun line =>
+    let body := (pruneTemporaries emission.lines emission.usesViewCalls).map fun line =>
       if line.isEmpty then "" else "        " ++ line
     let inputDeclaration ← if !(ownRecord || callable) || noInput || scalarInputs then pure #[] else
       match shape with
-      | .record _ => renderRecord "Input" shape
+      | .record _ | .optional _ => renderRecord "Input" shape
       | _ => pure #[s!"    using Input = {← cppElementType shape};", ""]
     let outputDeclaration ← match outputShape with
-      | .record _ => if noResult then pure #[] else renderRecord "Output" outputShape
+      | .record _ | .optional _ => if noResult then pure #[] else renderRecord "Output" outputShape
       | _ => pure #[]
     let parameters := "State& state" ++ inputParameters
     let template := if viewInput then "    template<typename State, typename InputView>"
       else if ownRecord || callable || scalarInputs then "    template<typename State>"
       else "    template<typename State, typename Input>"
     let inlineAttribute := if outlined then "[[gnu::noinline]] " else ""
-    let includes := #["#include \"CodegenInteger.hpp\"", "#include <tuple>"] ++
-      emissionIncludes emission (recordState.elim #[] storageHeaders)
+    let includes :=
+      #["#include \"CodegenInteger.hpp\"", "#include <tuple>"] ++
+        emissionIncludes emission (recordState.elim #[] storageHeaders) ++
+        rationalIncludes emission (#[shape, outputShape] ++ recordState.toArray)
     let stateDeclaration ← if declareState then
       renderRecord "State" recordState.get!
     else pure #[]
-    let sizeAssert := if emission.usesWideIndices then
-      #["    static_assert(std::numeric_limits<std::size_t>::digits >= 64);", ""] else #[]
     return String.intercalate "\n" (renderHeader function cppName generic includes wideNumber ++
-      sizeAssert ++ stateDeclaration ++ inputDeclaration ++ outputDeclaration ++
+      wideIndexAssertion emission ++ stateDeclaration ++ inputDeclaration ++ outputDeclaration ++
       #[template, s!"    {inlineAttribute}static {returnType} Process({parameters})", "    {"] ++
       body ++ #["    }", "", "};", ""]).toList
 
@@ -2414,6 +2935,40 @@ elab "#generate_cpp_view " function:ident " as " cppName:ident " to " path:str :
   IO.FS.writeFile output code
   logInfo m!"Generated {output} from {function.getId} as a read-only view"
 
+/-- Export a closed specialization of a Lean function with one record input.
+Subsequent exports call the same procedure through the common emitter. -/
+elab "#generate_cpp_view_callable " function:ident " as " cppName:ident " to " path:str : command => do
+  let wrapper := function.getId
+  let target := cppName.getId.toString
+  let output : System.FilePath := path.getString
+  let header := target ++ ".hpp"
+  unless output.fileName == some header do
+    throwError "C++ codegen: view header must be named {header}"
+  let (source, parameters) ← liftTermElabM do
+    let info ← getConstInfo wrapper
+    let some body := info.value? | throwError "C++ codegen: a callable view must be a definition"
+    let .forallE _ domain _ _ ← whnf info.type
+      | throwError "C++ codegen: a callable view needs one record argument"
+    withLocalDeclD `input domain fun input => do
+      let call := (mkApp body input).headBeta
+      let .const source _ := call.getAppFn
+        | throwError "C++ codegen: a callable view must specialize a named definition"
+      let args := call.getAppArgs
+      unless args.back? == some input do
+        throwError "C++ codegen: a callable view must pass its record argument directly"
+      let parameters := args.extract 0 (args.size - 1)
+      unless parameters.all (!·.hasFVar) do
+        throwError "C++ codegen: specialization arguments must be closed"
+      pure (source, parameters)
+  let exported := viewExports.getState (← getEnv)
+  if exported.contains source || exported.toList.any (fun entry => entry.2.cppName == target) then
+    throwError "C++ codegen: view is already exported or its C++ name is in use"
+  let code ← liftTermElabM <| generateView wrapper target (callable := true)
+  if let some parent := output.parent then IO.FS.createDirAll parent
+  IO.FS.writeFile output code
+  modifyEnv fun env => viewExports.addEntry env (source, { cppName := target, header, parameters })
+  logInfo m!"Generated {output} from {wrapper} as a callable view"
+
 elab "#generate_cpp_view_into " function:ident " as " cppName:ident " to " path:str : command => do
   let code ← liftTermElabM <| generateView function.getId cppName.getId.toString (into := true)
   let output : System.FilePath := path.getString
@@ -2460,11 +3015,11 @@ elab "#generate_cpp_effect_generic " function:ident " as " cppName:ident " to " 
   logInfo m!"Generated {output} from {function.getId} as a packed state action"
 
 private def exportStateAction (source : Name) (cppName path : String)
-    (outlined : Bool) (declareState : Bool := false) : CommandElabM Unit := do
+    (outlined : Bool) (declareState : Bool := false) (borrowInput : Bool := false) : CommandElabM Unit := do
   let output : System.FilePath := path
   let header ← checkStateExport source cppName output
   let code ← liftTermElabM <| generateEffect source cppName
-    (ownRecord := true) (outlined := outlined) (declareState := declareState)
+    (ownRecord := true) (outlined := outlined) (declareState := declareState) (borrowInput := borrowInput)
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
   modifyEnv fun env => stateExports.addEntry env (source, { cppName, header })
@@ -2478,6 +3033,9 @@ elab "#generate_cpp_state " function:ident " outlined " "as " cppName:ident " to
 
 elab "#generate_cpp_state " function:ident " owning " "as " cppName:ident " to " path:str : command =>
   exportStateAction function.getId cppName.getId.toString path.getString false true
+
+elab "#generate_cpp_state " function:ident " borrow_input " "as " cppName:ident " to " path:str : command =>
+  exportStateAction function.getId cppName.getId.toString path.getString false true true
 
 private def exportPackedStateAction (function : Name) (cppName path : String)
     (declareState : Bool) (entryContract : Bool := false) : CommandElabM Unit := do

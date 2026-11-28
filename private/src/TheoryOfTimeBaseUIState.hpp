@@ -80,46 +80,6 @@ struct TheoryOfTimeBaseUIState
         }
     }
 
-    TimePoint GetTimePoint(
-        int64_t globalTickPosition,
-        int64_t loopIndex,
-        int64_t resetLoopIndex) const
-    {
-        int64_t loopCyclePosition = 0;
-        int64_t resetCycleCount = 0;
-        if (loopIndex >= 0)
-        {
-            int64_t loopPeriodTicks = m_snapshotPeriodTicks[loopIndex];
-            int64_t resetPeriodTicks = resetLoopIndex == -1
-                ? -1
-                : m_snapshotPeriodTicks[resetLoopIndex];
-            resetCycleCount = TheoryOfTimeBase::GetResetCycleCount(loopPeriodTicks, resetPeriodTicks);
-            loopCyclePosition = TheoryOfTimeBase::GetLoopCyclePositionFromTicks(
-                loopPeriodTicks,
-                resetPeriodTicks,
-                globalTickPosition);
-        }
-
-        HarmonicSheaf::BitVector timeSlice(0);
-        for (int64_t i = 0; i < TheoryOfTimeBase::x_numLoops; ++i)
-        {
-            const TheoryOfTimeRhythm& rhythm = m_rhythm[i].m_snapshot;
-            int64_t rhythmResetPeriodTicks = rhythm.m_resetLoopIndex == -1
-                ? -1
-                : m_snapshotPeriodTicks[rhythm.m_resetLoopIndex];
-            int64_t rhythmLoopCyclePosition = TheoryOfTimeBase::GetLoopCyclePositionFromTicks(
-                m_snapshotPeriodTicks[i],
-                rhythmResetPeriodTicks,
-                globalTickPosition);
-            if (rhythm.GateAt(rhythmLoopCyclePosition))
-            {
-                timeSlice.Set(i, true);
-            }
-        }
-
-        return TimePoint(globalTickPosition, timeSlice, loopCyclePosition, resetCycleCount);
-    }
-
     int64_t GetGlobalPeriodTicks() const
     {
         return m_snapshotPeriodTicks[TheoryOfTimeBase::x_globalLoop];

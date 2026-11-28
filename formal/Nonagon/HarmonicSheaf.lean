@@ -1,16 +1,15 @@
 import Nonagon.Time
-import Mathlib.Algebra.Order.Floor.Ring
+import Nonagon.HarmonicRank
 
 namespace Nonagon
+
+open DSP.Codegen
 
 structure Section where
   high : Fin 3 → UInt8
   total : Fin 3 → UInt8
 
 def Section.empty : Section := ⟨fun _ => 0, fun _ => 0⟩
-
-def Section.gcd (left right : Section) : Section :=
-  ⟨fun i => min (left.high i) (right.high i), fun _ => 0⟩
 
 structure SectionWithValue (R : Type) where
   selectedSection : Section
@@ -26,82 +25,190 @@ structure VoiceChooser where
   strategy : Strategy
 
 structure HarmonicSheaf (R : Type) where
-  sections : Fin 64 → Section
-  coefficients : Fin 3 → R
+  entries : Vector (SectionWithValue R) 64
   chooser : Voice → VoiceChooser
+  pitchOrder : Vector (Fin 64) 64
 
 def canonicalize (lens : Lens) (slice : TimeSlice) : TimeSlice := lens &&& slice
 
-/-- The canonical representative comes first, followed by the other members in bit order. -/
-def candidateSections {R : Type} (sheaf : HarmonicSheaf R) (lens : Lens) (slice : TimeSlice) :
-    Section × List Section :=
+private def nextFreeBits (lens : Lens) (bits : TimeSlice) : TimeSlice :=
+  let next := Index.addNat bits.toNat (Index.addNat lens.toNat 1 (by have := lens.isLt; omega))
+    (by unfold Index.addNat; have := bits.isLt; have := lens.isLt; omega)
+  BitVec.ofNat 6 next &&& ~~~lens
+
+/-- Enumerate the free-bit subsets in ascending order, starting after the representative. -/
+private def foldOtherCandidates {A : Type} (lens : Lens) (representative : TimeSlice)
+    (step : A → Fin 64 → A) (initial : A) : A :=
+  (DSP.foldUntil 64 (fun (cursor : TimeSlice × A) =>
+    let next := nextFreeBits lens cursor.1
+    if next.toNat == 0 then .done cursor
+    else .yield (next, step cursor.2 (representative ||| next).toFin)) (0, initial)).2
+
+private def classSize (lens : Lens) : Nat :=
+  (Fin.foldl 6 (fun (count : BitVec 7) slot => if lens.getLsb slot then count else count <<< (1 : Nat))
+    (1 : BitVec 7)).toNat
+
+private def orderIndex (slot : TimeSlice) : TimeSlice :=
+  BitVec.ofNat 6 (Index.addNat slot.toNat 1 (by have := slot.isLt; omega))
+
+/-- Filter a cached stable order by the actual lens class, retaining equal pitches at separate ranks. -/
+def rankedSection {R : Type} (sheaf : HarmonicSheaf R) (lens : Lens) (slice : TimeSlice)
+    (rank : Nat → Nat) : SectionWithValue R :=
   let representative := canonicalize lens slice
-  let rest := (List.finRange 64).filterMap fun i =>
-    let bits : TimeSlice := ⟨i⟩
-    if bits != representative && canonicalize lens bits == representative then
-      some (sheaf.sections i)
-    else none
-  (sheaf.sections representative.toFin, rest)
+  let count := classSize lens
+  let wanted := min (rank count) (count - 1)
+  let result := DSP.foldUntil 64 (fun (cursor : TimeSlice × Nat × Fin 64) =>
+    let index := sheaf.pitchOrder.get cursor.1.toFin
+    if (canonicalize lens ⟨index⟩).toNat == representative.toNat then
+      if cursor.2.1 == 0 then .done (cursor.1, 0, index)
+      else .yield (orderIndex cursor.1, cursor.2.1 - 1, cursor.2.2)
+    else .yield (orderIndex cursor.1, cursor.2.1, cursor.2.2)) (0, wanted, representative.toFin)
+  sheaf.entries.get result.2.2
 
-variable {R : Type} [Field R] [LinearOrder R] [FloorRing R]
+/-- The input index breaks ties, so matching pitches retain ascending slice order. -/
+def stablePitchBefore {R : Type} (entries : Vector (SectionWithValue R) 64)
+    (less : R → R → Bool) (i j : Fin 64) : Bool :=
+  let a := (entries.get i).value
+  let b := (entries.get j).value
+  if i.val < j.val then !less b a else less a b
 
-def evaluateSection (sheaf : HarmonicSheaf R) (entry : Section) : SectionWithValue R :=
-  let value := (List.finRange 3).foldl (fun sum axis =>
-    sum + sheaf.coefficients axis * ((entry.high axis).toNat : R)) 0
-  ⟨entry, value⟩
+def pitchOrderWith {R : Type} (entries : Vector (SectionWithValue R) 64)
+    (less : R → R → Bool) (irrefl : ∀ a, less a a = false) : Vector (Fin 64) 64 :=
+  HarmonicRank.order (stablePitchBefore entries less) (by
+    intro i
+    simp [stablePitchBefore, irrefl])
 
-def bestSection (score : SectionWithValue R → R) (first : SectionWithValue R)
-    (rest : List (SectionWithValue R)) : SectionWithValue R :=
-  rest.foldl (fun best next => if score next < score best then next else best) first
+abbrev SectionPitch (R : Type) := SectionWithValue (PitchProduct R 6)
 
-def nearerSection (target : R) (best next : SectionWithValue R) : SectionWithValue R :=
-  if (if best.value < next.value then |next.value - target| ≤ |best.value - target|
-      else |next.value - target| < |best.value - target|) then next else best
+def SectionWithValue.toNote {R : Type} (entry : SectionPitch R) : SectionWithValue (Pitch R) :=
+  ⟨entry.selectedSection, entry.value.toPitch⟩
 
-def liftClosest (target : R) (pitch : SectionWithValue R) : SectionWithValue R :=
-  let value := Int.fract pitch.value + (Int.floor target : R)
-  let delta := value - target
-  let octaveValue :=
-    if |delta + 1| ≤ |delta| then value + 1
-    else if |delta - 1| < |delta| then value - 1
-    else value
-  { pitch with value := octaveValue }
+private def productLess {R : Type} (left right : PitchProduct R 6) : Bool :=
+  left.toPitch.less right.toPitch
 
-/-- Compare the actual pitches after octave placement. The higher pitch owns a midpoint. -/
-def closestSection (target : R) (modOne : Bool) (first : SectionWithValue R)
-    (rest : List (SectionWithValue R)) : SectionWithValue R :=
-  if modOne then
-    (rest.map (liftClosest target)).foldl (nearerSection target) (liftClosest target first)
-  else rest.foldl (nearerSection target) first
+def pitchOrder {R : Type} (entries : Vector (SectionPitch R) 64) : Vector (Fin 64) 64 :=
+  pitchOrderWith entries productLess (fun a => by
+    change a.toPitch.less a.toPitch = false
+    exact Bool.eq_false_iff.mpr (fun yes => lt_irrefl _ ((Pitch.less_iff_orderKey _ _).mp yes)))
 
-def percentileSection (target : R) (first : SectionWithValue R)
-    (rest : List (SectionWithValue R)) : SectionWithValue R :=
-  -- Retain duplicate ranks, with traversal order as the tie break for equal values.
-  let ranked := (first :: rest).mergeSort (fun a b => a.value ≤ b.value)
-  have nonempty : 0 < ranked.length := by simp [ranked]
-  let index := min (Int.floor (Int.fract target * (ranked.length : R))).toNat (ranked.length - 1)
-  have inRange : index < ranked.length :=
-    lt_of_le_of_lt (Nat.min_le_right _ _) (by omega)
-  let pitch := ranked[index]
-  { pitch with value := pitch.value + (Int.floor target : R) }
+theorem pitchOrder_correct {R : Type} (entries : Vector (SectionPitch R) 64) :
+    Function.Bijective (pitchOrder entries).get ∧
+      ∀ i j : Fin 64, i.val < j.val →
+        let a := (entries.get ((pitchOrder entries).get i)).value.toPitch.orderKey
+        let b := (entries.get ((pitchOrder entries).get j)).value.toPitch.orderKey
+        a < b ∨ (a = b ∧ ((pitchOrder entries).get i).val < ((pitchOrder entries).get j).val) := by
+  let key (i : Fin 64) := (entries.get i).value.toPitch.orderKey
+  have before (i j : Fin 64) :
+      stablePitchBefore entries productLess i j = true ↔ key i < key j ∨ (key i = key j ∧ i.val < j.val) := by
+    by_cases h : i.val < j.val
+    · simp [stablePitchBefore, productLess, h, key]
+      exact Bool.eq_false_iff.trans ((not_congr (Pitch.less_iff_orderKey _ _)).trans
+        (not_lt.trans le_iff_lt_or_eq))
+    · simp [stablePitchBefore, productLess, h, key, Pitch.less_iff_orderKey]
+  unfold pitchOrder pitchOrderWith
+  obtain ⟨bijective, sorted⟩ := HarmonicRank.order_correct _ _
+    (fun i j k ij jk => (before i k).mpr (by
+      rcases (before i j).mp ij with h | ⟨h, hi⟩ <;>
+        rcases (before j k).mp jk with t | ⟨t, ht⟩
+      · exact Or.inl (h.trans t)
+      · exact Or.inl (h.trans_le t.le)
+      · exact Or.inl (h.le.trans_lt t)
+      · exact Or.inr ⟨h.trans t, hi.trans ht⟩))
+    (fun i j ne => by
+      rcases lt_trichotomy (key i) (key j) with h | h | h
+      · exact Or.inl ((before i j).mpr (Or.inl h))
+      · have distinct : i.val ≠ j.val := fun equal => ne (Fin.ext equal)
+        rcases lt_or_gt_of_ne distinct with ij | ji
+        · exact Or.inl ((before i j).mpr (Or.inr ⟨h, ij⟩))
+        · exact Or.inr ((before j i).mpr (Or.inr ⟨h.symm, ji⟩))
+      · exact Or.inr ((before j i).mpr (Or.inl h)))
+  exact ⟨bijective, fun i j lt => (before _ _).mp (sorted i j lt)⟩
 
-def chooseStrategy (sheaf : HarmonicSheaf R) (lens : Lens) (slice : TimeSlice)
-    (strategy : Strategy) (target : R) : SectionWithValue R :=
-  let (first, rest) := candidateSections sheaf lens slice
-  let firstPitch := evaluateSection sheaf first
-  let restPitches := rest.map (evaluateSection sheaf)
+variable {R : Type} [SelectorMath R]
+
+def nearerSection (target : R) (best next : SectionWithValue (Pitch R)) : SectionWithValue (Pitch R) :=
+  let nextDistance := SelectorMath.abs (next.value.volts - target)
+  let bestDistance := SelectorMath.abs (best.value.volts - target)
+  bif best.value.less next.value then
+    if nextDistance ≤ bestDistance then next else best
+  else if nextDistance < bestDistance then
+    bif best.value.same next.value then best else next
+  else best
+
+private abbrev OctaveOffset := {value : Int // -1 ≤ value ∧ value ≤ 11}
+
+private def closestOffset (delta : R) : OctaveOffset :=
+  let distance := SelectorMath.abs delta
+  if SelectorMath.abs (delta + ((1 : Nat) : R)) ≤ distance then ⟨1, by decide⟩
+  else if SelectorMath.abs (delta - ((1 : Nat) : R)) < distance then ⟨-1, by decide⟩
+  else ⟨0, by decide⟩
+
+def liftClosest (target : R) (pitch : SectionWithValue (Pitch R)) : SectionWithValue (Pitch R) :=
+  let octave := SelectorMath.octave target
+  let delta := (octave.val : R) + pitch.value.fractionOctaves - target
+  { pitch with value := pitch.value.place octave (closestOffset delta) }
+
+private structure ClosestCandidate (R : Type) where
+  index : Fin 64
+  offset : OctaveOffset
+  distance : R
+
+private def chooseClosestModOne (sheaf : HarmonicSheaf (PitchProduct R 6)) (lens : Lens)
+    (representative : TimeSlice) (target : R) : SectionWithValue (Pitch R) :=
+  let octave := SelectorMath.octave target
+  let base := (octave.val : R)
+  let candidate (index : Fin 64) : ClosestCandidate R :=
+    let fraction := (sheaf.entries.get index).value.fractionOctaves
+    let offset := closestOffset (base + fraction - target)
+    let distance := SelectorMath.abs ((base + (offset.val : R)) + fraction - target)
+    ⟨index, offset, distance⟩
+  let tiePitch (choice : ClosestCandidate R) : Pitch R :=
+    let value := (sheaf.entries.get choice.index).value
+    ⟨value.fraction, choice.offset.val, value.fractionOctaves⟩
+  let best := foldOtherCandidates lens representative (fun best index =>
+    let next := candidate index
+    if next.distance < best.distance then
+      bif (tiePitch best).same (tiePitch next) then best else next
+    else if next.distance ≤ best.distance then
+      bif (tiePitch best).less (tiePitch next) then next else best
+    else best) (candidate representative.toFin)
+  let entry := (sheaf.entries.get best.index).toNote
+  { entry with value := entry.value.place octave best.offset }
+
+def chooseStrategy (sheaf : HarmonicSheaf (PitchProduct R 6)) (lens : Lens) (slice : TimeSlice)
+    (strategy : Strategy) (target : R) : SectionWithValue (Pitch R) :=
+  let representative := canonicalize lens slice
+  let first := (sheaf.entries.get representative.toFin).toNote
   match strategy with
-  | .none => evaluateSection sheaf .empty
-  | .lowest => bestSection (·.value) firstPitch restPitches
-  | .gcd => evaluateSection sheaf ((first :: rest).foldl Section.gcd .empty)
-  | .closest => closestSection target false firstPitch restPitches
-  | .closestModOne => closestSection target true firstPitch restPitches
-  | .percentile => percentileSection target firstPitch restPitches
+  | .none | .gcd => ⟨.empty, .unison⟩
+  | .lowest =>
+    foldOtherCandidates lens representative (fun best index =>
+      let next := (sheaf.entries.get index).toNote
+      bif next.value.less best.value then next else best) first
+  | .closest =>
+    foldOtherCandidates lens representative (fun best index =>
+      nearerSection target best (sheaf.entries.get index).toNote) first
+  | .closestModOne =>
+    chooseClosestModOne sheaf lens representative target
+  | .percentile =>
+    let selected := rankedSection sheaf lens slice (fun count =>
+      (SelectorMath.floorInt (SelectorMath.fract target * (count : R))).toNat)
+    let pitch := selected.value.toPitch
+    ⟨selected.selectedSection, pitch.place (SelectorMath.octave target)
+      ⟨pitch.octave, by
+        change -1 ≤ (selected.value.octave.val : Int) ∧ (selected.value.octave.val : Int) ≤ 11
+        have := selected.value.octave.isLt
+        omega⟩⟩
 
-def chooseSection (sheaf : HarmonicSheaf R) (voice : Voice) (slice : TimeSlice)
-    (choice : R) : SectionWithValue R :=
-  let chooser := sheaf.chooser voice
-  let base := chooseStrategy sheaf chooser.lens slice chooser.baseStrategy choice
-  chooseStrategy sheaf chooser.lens slice chooser.strategy (choice + base.value)
+structure SelectionInput (R : Type) where
+  sheaf : HarmonicSheaf (PitchProduct R 6)
+  voice : Voice
+  slice : TimeSlice
+  choice : R
+
+def chooseSection (input : SelectionInput R) : SectionWithValue (Pitch R) :=
+  let chooser := input.sheaf.chooser input.voice
+  let base := chooseStrategy input.sheaf chooser.lens input.slice chooser.baseStrategy input.choice
+  chooseStrategy input.sheaf chooser.lens input.slice chooser.strategy (input.choice + base.value.volts)
 
 end Nonagon

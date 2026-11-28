@@ -1,8 +1,9 @@
 import DSP
+import Nonagon.AHDPacketProofs
 import Lean.Util.CollectAxioms
 
 /-! Check the public correctness results and all transitive dependencies of
-every DSP declaration. Admissions and added axioms are rejected. -/
+every DSP and Nonagon declaration. Admissions and added axioms are rejected. -/
 
 open Lean in
 run_cmd do
@@ -37,6 +38,9 @@ run_cmd do
     ``DSP.LissajousLFO.cycle_bounds,
     ``DSP.LissajousLFO.evaluate_bounds,
     ``DSP.LissajousLFO.advance_phase_bounds,
+    ``Nonagon.AHDReverse.process_playback_matches_veil,
+    ``Nonagon.AHDReverse.playback_matches_release,
+    ``Nonagon.AHDReverse.aligned_round_trip_same_phase,
     ``DSP.Resynthesis.PVDR.analyze_order_nodup,
     ``DSP.Resynthesis.PVDR.analyze_roots,
     ``DSP.Resynthesis.PVDR.analyze_root_precedes_bin,
@@ -581,10 +585,10 @@ run_cmd do
   let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   let mut theorems := 0
   for (name, info) in env.constants.toList do
-    if name.toString.startsWith "DSP." then
+    if name.toString.startsWith "DSP." || name.toString.startsWith "Nonagon." then
       if info matches .thmInfo _ then theorems := theorems + 1
-      if info matches .axiomInfo _ then throwError "DSP model introduces an axiom: {name}"
+      if info matches .axiomInfo _ then throwError "DSP or Nonagon model introduces an axiom: {name}"
       for dependency in (← collectAxioms name) do
         unless allowed.contains dependency do
           throwError "unapproved axiom {dependency} in {name}"
-  logInfo m!"DSP proof audit: {theorems} theorems; only standard Lean axioms."
+  logInfo m!"DSP and Nonagon proof audit: {theorems} theorems; only standard Lean axioms."
