@@ -23,6 +23,7 @@ import DSP.Filters.Capture
 import DSP.Filters.NaiveReuppingLadder.Runtime
 import DSP.Filters.MultibandSaturator.Runtime
 import DSP.Filters.Runtime
+import DSP.LissajousLFO
 import DSP.SmoothRandomLFO
 import DSP.WanderingRandomLFO
 import DSP.AHD
@@ -43,6 +44,10 @@ import DSP.PolyXFader
 #generate_cpp_state DSP.PolyXFader.processMono owning as PolyXFaderMono to "build/lean/generated/PolyXFaderMono.hpp"
 #generate_cpp_state DSP.PolyXFader.processTrio owning as PolyXFaderTrio to "build/lean/generated/PolyXFaderTrio.hpp"
 #generate_cpp_state DSP.PolyXFader.processQuad owning as PolyXFaderQuad to "build/lean/generated/PolyXFaderQuad.hpp"
+
+#generate_cpp_function_generic DSP.LissajousLFO.evaluate as LissajousFigureGeneric method Evaluate returning_record
+  to "build/lean/generated/LissajousFigureGeneric.hpp"
+#generate_cpp_state DSP.LissajousLFO.advance64 as LissajousClock to "build/lean/generated/LissajousClock.hpp"
 
 #generate_cpp_preparation_generic DSP.SmoothRandomLFO.prepare as SmoothRandomLFOPrepareGeneric to "build/lean/generated/SmoothRandomLFOPrepareGeneric.hpp"
 #generate_cpp_function_generic DSP.SmoothRandomLFO.evaluate as SmoothRandomLFOCubicGeneric method Evaluate to "build/lean/generated/SmoothRandomLFOCubicGeneric.hpp"

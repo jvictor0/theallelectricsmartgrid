@@ -1,16 +1,13 @@
 #pragma once
-#include "Slew.hpp"
-#include "Filter.hpp"
-#include "Math.hpp"
+#include "LissajousFigureGeneric.hpp"
 #include "MultiChannelNumber.hpp"
 #include "PhaseUtils.hpp"
-#include "Saturator.hpp"
 
 template <size_t Size>
 struct LissajousLFOGeneric
 {
     using Vector = MultiChannelNumber<float, Size>;
-    using Saturator = TanhSaturatorGeneric<float, Size, false>;
+    using Figure = LissajousFigureGeneric<float, Size>;
 
     struct Input
     {
@@ -39,30 +36,12 @@ struct LissajousLFOGeneric
             m_radius.Update(Vector::Splat(0.5f));
         }
 
-        // Past the last whole cycle the partial cycle is stretched to full
-        // length and scaled down by its fraction.
-        //
-        static Vector Wrap(const Vector& t, const Vector& mult, Vector& amp)
-        {
-            Vector floorMult = mult.Floor();
-            Vector partialAmp = mult - floorMult;
-            amp = Vector::IfLess(floorMult, t, partialAmp, Vector::Splat(1));
-            return Vector::IfLess(floorMult, t, (t - floorMult) / partialAmp, t - t.Floor());
-        }
-
         void Compute(const Vector& phase, Vector& outX, Vector& outY) const
         {
-            Vector t = phase + m_phaseShift;
-            Vector shiftedX = t + 0.25f;
-            Vector ampX;
-            Vector ampY;
-            Vector tx = Wrap((shiftedX - shiftedX.Floor()) * m_multX, m_multX, ampX);
-            Vector ty = Wrap((t - t.Floor()) * m_multY, m_multY, ampY);
-
-            Vector rad = m_radius.m_expParam;
-            Vector centerWeight = Vector::Splat(1) - rad / x_maxRadius;
-            outX = Saturator::Tanh(rad * ampX * Math::Sin2pi(tx) + centerWeight * m_centerX);
-            outY = Saturator::Tanh(rad * ampY * Math::Sin2pi(ty) + centerWeight * m_centerY);
+            const auto result = Figure::Evaluate({m_multX, m_multY, m_centerX, m_centerY,
+                m_phaseShift, m_radius.m_expParam, Vector::Splat(x_maxRadius)}, phase);
+            outX = result.m_x;
+            outY = result.m_y;
         }
     };
 

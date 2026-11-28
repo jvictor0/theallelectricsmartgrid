@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cassert>
 #include "AsyncLogger.hpp"
+#include "LissajousClock.hpp"
 #include "MultiChannelNumber.hpp"
 #include "SampleTimer.hpp"
 #include "Tuning.hpp"
@@ -222,11 +223,7 @@ struct SimpleOsc
 
     void Process()
     {
-        m_phase += static_cast<double>(m_phaseDelta.m_expParam);
-        if (m_phase >= 1.0)
-        {
-            m_phase -= 1.0;
-        }
+        LissajousClock::Process(*this, static_cast<double>(m_phaseDelta.m_expParam));
     }
 };
 

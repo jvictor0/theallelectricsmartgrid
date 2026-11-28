@@ -360,6 +360,7 @@ or inheritance requirement.
 The standalone `#generate_cpp_function` and `#generate_cpp_function_generic`
 forms remain available for other pure kernels. They accept a named snapshot
 and a numeric or registered-record input, returning the same numeric type.
+Add `returning_record` after the method name to export a named `Output` record.
 `#generate_cpp_record` emits a new data template. Existing C++ templates used
 as Lean records are declared in the native allowlist.
 

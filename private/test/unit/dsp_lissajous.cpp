@@ -4,7 +4,9 @@
 
 #include "Filter.hpp"
 #include "Lissajous.hpp"
+#include "Math.hpp"
 #include "PartialMachine.hpp"
+#include "PhaseUtils.hpp"
 #include "Saturator.hpp"
 
 namespace
@@ -65,12 +67,53 @@ DOCTEST_TEST_CASE("Lissajous high radius squishes the circle toward a square")
     input.m_radius.Update(1.0f);
     std::pair<float, float> squareXY = Compute(input, 0.125f);
 
-    DOCTEST_CHECK(circleXY.first == doctest::Approx(SaturateAxis(1.0f, Math::Sin2pi(0.375f))).epsilon(1e-5));
-    DOCTEST_CHECK(circleXY.second == doctest::Approx(SaturateAxis(1.0f, Math::Sin2pi(0.125f))).epsilon(1e-5));
-    DOCTEST_CHECK(squareXY.first == doctest::Approx(SaturateAxis(5.0f, Math::Sin2pi(0.375f))).epsilon(1e-5));
-    DOCTEST_CHECK(squareXY.second == doctest::Approx(SaturateAxis(5.0f, Math::Sin2pi(0.125f))).epsilon(1e-5));
+    DOCTEST_CHECK(circleXY.first == doctest::Approx(SaturateAxis(1.0f, Math4096::Sin2pi(0.375f))).epsilon(1e-5));
+    DOCTEST_CHECK(circleXY.second == doctest::Approx(SaturateAxis(1.0f, Math4096::Sin2pi(0.125f))).epsilon(1e-5));
+    DOCTEST_CHECK(squareXY.first == doctest::Approx(SaturateAxis(5.0f, Math4096::Sin2pi(0.375f))).epsilon(1e-5));
+    DOCTEST_CHECK(squareXY.second == doctest::Approx(SaturateAxis(5.0f, Math4096::Sin2pi(0.125f))).epsilon(1e-5));
     DOCTEST_CHECK(std::fabs(squareXY.first) > std::fabs(circleXY.first));
     DOCTEST_CHECK(std::fabs(squareXY.second) > std::fabs(circleXY.second));
+}
+
+DOCTEST_TEST_CASE("Lissajous trio wraps full and partial cycles per lane")
+{
+    using Vector = TrioLissajousLFO::Vector;
+    TrioLissajousLFO lfo;
+    TrioLissajousLFO::Input input;
+    input.m_multY = Vector(1.0f, 2.0f, 2.5f);
+    input.m_phaseShift = Vector(0.0f, -0.125f, 0.0f);
+    lfo.Process(Vector(0.101f, 0.75f, 0.875f), input);
+
+    const auto radius = input.m_radius.m_expParam;
+    const auto x = radius * Math4096::Sin2pi(Vector(0.101f + 0.25f, 0.875f, 0.125f));
+    const auto y = radius * Vector(1.0f, 1.0f, 0.5f) * Math4096::Sin2pi(Vector(0.101f, 0.25f, 0.375f));
+    const auto expectedX = TanhSaturatorGeneric<float, 3, false>::Tanh(x);
+    const auto expectedY = TanhSaturatorGeneric<float, 3, false>::Tanh(y);
+    for (size_t lane = 0; lane < 3; ++lane)
+    {
+        DOCTEST_CAPTURE(lane);
+        DOCTEST_CHECK(lfo.m_outputX[lane] == expectedX[lane]);
+        DOCTEST_CHECK(lfo.m_outputY[lane] == expectedY[lane]);
+    }
+}
+
+DOCTEST_TEST_CASE("Lissajous clock preserves small increments and wrap overshoot")
+{
+    PhaseUtils::SimpleOsc clock;
+    const float increment = 0x1p-27f;
+    clock.m_phaseDelta.m_expParam = increment;
+
+    clock.m_phase = 0.75;
+    clock.Process();
+    DOCTEST_CHECK(clock.m_phase == 0.75 + increment);
+
+    clock.m_phase = 1.0 - increment;
+    clock.Process();
+    DOCTEST_CHECK(clock.m_phase == 0.0);
+
+    clock.m_phase = 1.0 - increment * 0.5;
+    clock.Process();
+    DOCTEST_CHECK(clock.m_phase == increment * 0.5);
 }
 
 DOCTEST_TEST_CASE("PartialMachine pan uses the same unnormalized tanh")

@@ -72,6 +72,7 @@ import DSP.Filters.DelayChannelsProofs
 import DSP.Filters.TunedDecayComb.ResponseProofs
 import DSP.Filters.DelayKernelsProofs
 import DSP.Filters.DelayKernels.Runtime
+import DSP.LissajousLFO.Proofs
 import DSP.SmoothRandomLFO.FramedProofs
 import DSP.WanderingRandomLFO.Distribution
 import DSP.WanderingRandomLFO.FramedProofs

@@ -1631,11 +1631,11 @@ def renderHeader (function : Name) (cppName : String) (generic : Bool)
     "    static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);",
     "    static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);", ""]
 
-/-- Export a read-only snapshot and numeric or shared-record input to a numeric result. This uses
+/-- Export a read-only snapshot and numeric or shared-record input to a numeric or record result. This uses
 the same evaluator as processors, but returns the value without committing state. -/
 def renderFunction (function : Name) (method : String) (parameters runtime : Array Expr)
     (resultType : Expr) (numberType : Option Expr) (arithmetic : Array FVarId) (inputName : String)
-    (declareRecords : Bool) :
+    (declareRecords recordResult : Bool) :
     MetaM (Array String × Array String) := do
   let snapshotFields ← fieldShape (← inferType runtime[0]!) numberType
   let .record _ := snapshotFields
@@ -1651,14 +1651,23 @@ def renderFunction (function : Name) (method : String) (parameters runtime : Arr
   let inputNumber ← if numericInput then pure inputType else do
     unless inputType.getAppArgs.size == 1 do throwError "C++ codegen: record input expects one number type"
     pure inputType.getAppArgs[0]!
-  unless (← isDefEq inputNumber resultType) || (numberType.isNone && inputRecord.isNone &&
-      (resultType.isConstOf ``Float || resultType.isConstOf ``Float32)) do
-    throwError "C++ codegen: function result must have the input's numeric type"
   unless (numberType == some inputNumber) ||
       (numberType.isNone && (inputNumber.isConstOf ``Float || inputNumber.isConstOf ``Float32)) do
     throwError "C++ codegen: record input must use the exported number type"
   let cppType ← scalarType inputNumber numberType
-  let resultCppType ← scalarType resultType numberType
+  let resultShape ← if recordResult then do
+    let shape ← fieldShape resultType numberType
+    let .record _ := shape | throwError "C++ codegen: expected a record result"
+    pure shape
+  else do
+    unless (← isDefEq inputNumber resultType) || (numberType.isNone && inputRecord.isNone &&
+        (resultType.isConstOf ``Float || resultType.isConstOf ``Float32)) do
+      throwError "C++ codegen: function result must have the input's numeric type"
+    pure (.scalar (← scalarType resultType numberType))
+  let (resultCppType, outputDeclaration) ← match resultShape with
+    | .record _ => pure ("Output", ← renderRecord "Output" resultShape)
+    | .scalar type => pure (type, #[])
+    | _ => throwError "C++ codegen: unsupported function result shape"
   let inputFields ← fieldShape inputType numberType
   let (includes, aliases, inputCppType) := match inputRecord with
     | none => (#[], #[], cppType)
@@ -1667,18 +1676,25 @@ def renderFunction (function : Name) (method : String) (parameters runtime : Arr
   let locals := [(runtime[0]!.fvarId!, readValue snapshotFields "snapshot"),
     (runtime[1]!.fvarId!, readValue inputFields "input")]
   let (_, emission) ← (do
-    let (type, result) ← scalar (← evaluate (mkAppN (mkConst function) parameters) locals)
-    unless type == resultCppType do throwError "C++ codegen: function result type mismatch"
-    emit s!"return {result};").run { numberType, arithmetic }
+    let result ← evaluate (mkAppN (mkConst function) parameters) locals
+    match resultShape with
+    | .record _ =>
+      emit "Output output;"
+      commitValue resultShape result "output"
+      emit "return output;"
+    | _ =>
+      let (type, text) ← scalar result
+      unless type == resultCppType do throwError "C++ codegen: function result type mismatch"
+      emit s!"return {text};").run { numberType, arithmetic }
   let mut body := pruneTemporaries emission.lines
   for name in #["snapshot", "input"] do
     unless body.any (fun line =>
         (line.splitToList fun c => !(c.isAlphanum || c == '_')).contains name) do
       body := #[s!"static_cast<void>({name});"] ++ body
   let record ← renderRecord "Snapshot" snapshotFields
-  let declarations := if declareRecords then aliases ++ record else #[]
+  let declarations := if declareRecords then aliases ++ record ++ outputDeclaration else #[]
   let includes := withPackedNumberInclude (includes ++ emissionIncludes emission)
-    #[snapshotFields, inputFields]
+    #[snapshotFields, inputFields, resultShape]
   return (includes, declarations ++
     #[s!"    static {resultCppType} {method}(const Snapshot& snapshot, const {inputCppType}& input)", "    {"] ++
     body.map (fun line => if line.isEmpty then "" else "        " ++ line) ++ #["    }", ""])
@@ -1722,7 +1738,8 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
     (tuningMethod : String := "ComputeCoefficients")
     (resetState : Option Expr := none) (preparation : Bool := false)
     (declareCache : Bool := true) (copySpec : Bool := false)
-    (resetOutput : Option Expr := none) (boundedIndices : Bool := false) :
+    (resetOutput : Option Expr := none) (boundedIndices : Bool := false)
+    (recordFunctionResult : Bool := false) :
     MetaM (Array String × Array String) := do
   unless validIdentifier cppName && cppName.toList.head!.isUpper do
     throwError "C++ codegen: processor name must be a simple uppercase C++ identifier"
@@ -1734,7 +1751,7 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
   if let some method := method then
     unless validIdentifier method && method.toList.head!.isUpper do
       throwError "C++ codegen: method name must be a simple uppercase C++ identifier"
-    if cppName == "Snapshot" || method == cppName ||
+    if cppName == "Snapshot" || method == cppName || (recordFunctionResult && method == "Output") ||
         #["Snapshot", "Input", "Frequency", "Number", "Size", "Vector"].contains method then
       throwError "C++ codegen: function name conflicts with an enclosing or nested name"
   let info ← getConstInfo function
@@ -1819,7 +1836,8 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
     if let some expected := captureSpec then
       return ← renderSnapshot function parameters runtime resultType numberType arithmetic expected
     if let some method := method then
-      return ← renderFunction function method parameters runtime resultType numberType arithmetic inputName declareRecords
+      return ← renderFunction function method parameters runtime resultType numberType arithmetic
+        inputName declareRecords recordFunctionResult
     if tuningState.isSome then runtime := #[runtime[1]!, runtime[0]!]
     let inputVariable := if tuningState.isSome then "spec" else "input"
     let stateType ← inferType runtime[0]!
@@ -1914,8 +1932,8 @@ private def generateResetParts (step reset : Name) (cppName : String) (generic :
   return (includes, #[s!"    // Reset generated from {reset}.", "    //", ""] ++ body)
 
 def generateWithTarget (function : Name) (cppName : String) (generic : Bool)
-    (method : Option String) (reset : Option Name := none) : MetaM String := do
-  let (includes, body) ← generateParts function cppName generic method "Input"
+    (method : Option String) (reset : Option Name := none) (recordResult : Bool := false) : MetaM String := do
+  let (includes, body) ← generateParts function cppName generic method "Input" (recordFunctionResult := recordResult)
   let (resetIncludes, resetBody) ← match reset with
     | none => pure (#[], #[])
     | some name => generateResetParts function name cppName generic
@@ -2233,8 +2251,9 @@ def generatePreparation (function : Name) (cppName : String) (generic : Bool) : 
   let (includes, body) ← generateParts function cppName generic none "Input" (preparation := true)
   return String.intercalate "\n" (renderHeader function cppName generic includes ++ body ++ #["};", ""]).toList
 
-def generateFunction (function : Name) (cppName method : String) (generic : Bool) : MetaM String :=
-  generateWithTarget function cppName generic (some method)
+def generateFunction (function : Name) (cppName method : String) (generic : Bool)
+    (recordResult : Bool := false) : MetaM String :=
+  generateWithTarget function cppName generic (some method) (recordResult := recordResult)
 
 elab "#generate_cpp_filter " step:ident " response " response:ident " as " cppName:ident
     " to " path:str : command => do
@@ -2347,10 +2366,12 @@ elab "#generate_cpp_generic " function:ident resetSyntax:(cppReset)?
   IO.FS.writeFile output code
   logInfo m!"Generated {output} from {function.getId} with MultiChannelNumber arithmetic"
 
-elab "#generate_cpp_function " function:ident " as " cppName:ident " method " methodName:ident
+syntax cppFunctionResult := "returning_record"
+
+elab "#generate_cpp_function " function:ident " as " cppName:ident " method " methodName:ident result:(cppFunctionResult)?
     " to " path:str : command => do
   let code ← liftTermElabM <| generateFunction function.getId cppName.getId.toString
-    methodName.getId.toString false
+    methodName.getId.toString false result.isSome
   let output : System.FilePath := path.getString
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
@@ -2470,10 +2491,10 @@ elab "#generate_cpp_preparation_generic " function:ident " as " cppName:ident
     " to " path:str : command =>
   exportPreparation function.getId cppName.getId.toString path.getString true
 
-elab "#generate_cpp_function_generic " function:ident " as " cppName:ident " method " methodName:ident
+elab "#generate_cpp_function_generic " function:ident " as " cppName:ident " method " methodName:ident result:(cppFunctionResult)?
     " to " path:str : command => do
   let code ← liftTermElabM <| generateFunction function.getId cppName.getId.toString
-    methodName.getId.toString true
+    methodName.getId.toString true result.isSome
   let output : System.FilePath := path.getString
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
