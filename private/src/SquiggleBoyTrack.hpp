@@ -234,7 +234,7 @@ struct SquiggleBoyTrackGeneric
         {
             for (size_t i = 0; i < Size; ++i)
             {
-                if (!input.m_ahdInput.m_channels[i].m_trig)
+                if (!input.m_ahdInput.Triggered(i))
                 {
                     continue;
                 }
@@ -422,7 +422,6 @@ struct SquiggleBoyTrackGeneric
         VoiceConfig* m_voiceConfig[Size];
         const NonagonEnvelopeContext* m_nonagon = nullptr;
         size_t m_firstNonagonVoice = 0;
-        AHDControl<Size> m_ahdControl;
         ASD::ASDControl m_mutingControl[Size];
         const GangedRandomLFOInput* m_gangedRandomLFOInput;
 
@@ -465,15 +464,13 @@ struct SquiggleBoyTrackGeneric
             setContext(m_ampInput.m_ahdInput);
             setContext(m_ampInput.m_modulationAHDInput);
             setContext(m_sourceInput.m_physicalModelingInput.m_ahdInput);
-            m_ampInput.m_ahdInput.Set(m_ahdControl);
-            m_ampInput.m_modulationAHDInput.Set(m_ahdControl);
-            m_sourceInput.m_physicalModelingInput.m_ahdInput.Set(m_ahdControl);
             for (size_t i = 0; i < Size; ++i)
             {
                 m_ampInput.m_mutingASDInput.Set(i, m_mutingControl[i]);
 
-                m_squiggleLFOInput[0].m_polyXFaderInput.m_trig[i] = m_ahdControl.m_trig[i];
-                m_squiggleLFOInput[1].m_polyXFaderInput.m_trig[i] = m_ahdControl.m_trig[i];
+                const bool triggered = m_ampInput.m_ahdInput.Triggered(i);
+                m_squiggleLFOInput[0].m_polyXFaderInput.m_trig[i] = triggered;
+                m_squiggleLFOInput[1].m_polyXFaderInput.m_trig[i] = triggered;
             }
         }
 

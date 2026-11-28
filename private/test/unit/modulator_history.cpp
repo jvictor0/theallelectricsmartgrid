@@ -453,7 +453,7 @@ DOCTEST_TEST_CASE("Modulator history: UI reconstructs every random lane and inte
     DOCTEST_CHECK(ui.GetModulatorValue(ModulatorRef(VoiceModulator::Sheaf1, 3), 24.0) == 0.0f);
 
     auto& nonagon = rig.Internal().m_nonagon;
-    nonagon.m_nonagon.m_ahdControl[1].m_trig.Set(1, true);
+    nonagon.m_nonagon.SetVoiceTrigger(4, true);
     nonagon.m_nonagon.m_packet.m_change.m_present = true;
     nonagon.m_nonagon.m_packet.m_change.m_value.m_noteStarted = 1u << 4;
     nonagon.m_nonagon.PublishOutputs();

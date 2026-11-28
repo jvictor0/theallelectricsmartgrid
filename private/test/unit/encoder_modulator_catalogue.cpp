@@ -151,7 +151,7 @@ DOCTEST_TEST_CASE("encoder visualizers: Sheafy UI publishes held outputs includi
                 section.m_total[axis] = 4;
             }
 
-            nonagon.m_nonagon.m_ahdControl[trio].m_trig.Set(voice, true);
+            engine.SetVoiceTrigger(trio * 3 + voice, true);
         }
     }
 
@@ -168,7 +168,7 @@ DOCTEST_TEST_CASE("encoder visualizers: Sheafy UI publishes held outputs includi
                 DOCTEST_CHECK(ui.m_extraTimbre[voice][axis].load() == expected[voice < 3 ? 1 : voice % 3][axis]);
             }
 
-            nonagon.m_nonagon.m_ahdControl[voice / 3].m_trig.Set(voice % 3, false);
+            engine.SetVoiceTrigger(voice, false);
             std::get<0>(engine.m_sequencer.m_logic.m_snd.m_entries[voice]) = {};
         }
 

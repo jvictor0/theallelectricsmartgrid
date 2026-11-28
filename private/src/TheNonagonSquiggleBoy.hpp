@@ -363,9 +363,9 @@ struct TheNonagonSquiggleBoyInternal
         {
             const size_t track = i / SquiggleBoy::x_voicesPerTrack;
             const size_t channel = i % SquiggleBoy::x_voicesPerTrack;
-            auto& control = m_nonagon.m_nonagon.m_ahdControl[track];
+            const bool triggered = m_nonagon.m_nonagon.m_envelopes.Triggered(i);
             auto& voiceInput = vocoderInput.m_voiceInput[i];
-            if (control.m_trig[channel])
+            if (triggered)
             {
                 m_squiggleBoy.m_trackState[track].m_ampInput.m_subTrig[channel] =
                     m_nonagon.m_state.m_trigLogic.IsUnisonMaster(i);
@@ -374,7 +374,7 @@ struct TheNonagonSquiggleBoyInternal
 
             float noteRatio = m_notePitchRatio[i].Update(m_nonagon.m_nonagon.m_output.m_voltPerOct[i]);
             voiceInput.m_pitchCenter = noteRatio * masterTune / voiceInput.m_pitchRatioPost;
-            if (control.m_trig[channel])
+            if (triggered)
             {
                 if (const auto baseFreq = m_squiggleBoy.m_deepVocoder.TransformNote(i, vocoderInput))
                 {
@@ -382,7 +382,7 @@ struct TheNonagonSquiggleBoyInternal
                 }
                 else
                 {
-                    m_nonagon.m_nonagon.VetoAttack(track, channel);
+                    m_nonagon.m_nonagon.SetVoiceTrigger(i, false);
                 }
             }
             else if (!vocoderInput.m_enabled)
@@ -409,9 +409,9 @@ struct TheNonagonSquiggleBoyInternal
             SquiggleBoyTrack::Input& trackInput = m_squiggleBoy.m_trackState[track];
             trackInput.m_nonagon = &m_nonagon.m_nonagon.m_envelopes;
             trackInput.m_firstNonagonVoice = track * SquiggleBoy::x_voicesPerTrack;
-            trackInput.m_ahdControl = m_nonagon.m_nonagon.m_ahdControl[track];
+            const auto& deltas = trackInput.m_nonagon->ControlForVoice(trackInput.m_firstNonagonVoice).m_deltas;
             trackInput.m_ampInput.m_mutingPhaseDelta = m_nonagon.m_nonagon.m_theoryOfTime.m_sample.m_running
-                ? trackInput.m_ahdControl.m_deltaPhase : trackInput.m_ahdControl.m_releaseDelta;
+                ? deltas.m_deltaPhase : deltas.m_releaseDelta;
             trackInput.m_sourceInput.m_theoryOfTime = &m_nonagon.m_nonagon.m_theoryOfTime;
         }
 

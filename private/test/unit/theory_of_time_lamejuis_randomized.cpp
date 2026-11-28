@@ -357,12 +357,12 @@ struct FrontendRig
                 if (!started)
                 {
                     DOCTEST_REQUIRE(SameSection(actual, TheNonagonInternal::DisplaySection(old[voice].m_pitch.m_selectedSection)));
-                    DOCTEST_REQUIRE_FALSE(engine.m_ahdControl[trio].m_trig[lane]);
+                    DOCTEST_REQUIRE_FALSE(engine.m_envelopes.Triggered(voice));
                     continue;
                 }
 
                 ++m_noteUpdates;
-                const bool forward = engine.m_ahdControl[trio].m_trig[lane];
+                const bool forward = engine.m_envelopes.Triggered(voice);
                 const auto& edge = packet.m_value.m_crossings[trio];
                 DOCTEST_REQUIRE(edge.m_present);
                 const auto slice = SliceAt(forward ? change.m_currentTick : edge.m_value.m_tick - 1);

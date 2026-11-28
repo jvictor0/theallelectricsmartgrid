@@ -40,6 +40,7 @@
 #include "NonagonProcess.hpp"
 #include "NonagonInit.hpp"
 #include "NonagonPlayback.hpp"
+#include "NonagonAHD.hpp"
 #include "EnumTable.hpp"
 #include "HarmonicRank.hpp"
 #include "MatrixSection.hpp"
@@ -554,6 +555,18 @@ void VerifyNonagonProcess()
         auto sampledState = NonagonInit::Evaluate(sampledSettings);
         NonagonPlayback::State envelope{};
         envelope.m_holdFactor = 1.0;
+        NonagonProcess::Output packet{};
+        const NonagonEnvelopeContext context{{sampledTime, sampledSettings.m_arp, sampledState.m_logic.m_snd},
+            sampledSettings.m_routing, packet.m_change, packet.m_controls};
+        NonagonAHDGeneric<3> applicationEnvelope;
+        NonagonAHDGeneric<3>::Input applicationInput;
+        applicationInput.m_nonagon = &context;
+        for (auto& channel : applicationInput.m_channels)
+        {
+            channel.m_attackIncrement = 4.0f;
+            channel.m_decayIncrement = 4.0f;
+        }
+
         double previousPhase = 0.0;
         auto playback = [&](int64_t previousTick, int64_t tick, double phase)
         {
@@ -563,12 +576,19 @@ void VerifyNonagonProcess()
             sampled.m_sample.m_modulatedPhase = phase;
             sampled.m_sample.m_deltas.m_deltaPhase = phase - previousPhase;
             previousPhase = phase;
-            const auto packet = NonagonProcess::Process(sampledState, sampled);
+            packet = NonagonProcess::Process(sampledState, sampled);
             const PlaybackView sample{
                 {sampledTime, sampledSettings.m_arp, sampledState.m_logic.m_snd},
                 sampledSettings.m_routing, packet.m_change, packet.m_controls, 0,
                 {4.0, 0.0, 4.0, 1.0}};
-            return NonagonPlayback::Process(envelope, sample).m_level;
+            const double level = NonagonPlayback::Process(envelope, sample).m_level;
+            applicationEnvelope.Process(applicationInput);
+            const auto& published = applicationEnvelope.m_channels[0];
+            const auto& events = packet.m_controls.m_ahd[0].m_events;
+            assert(published.m_rawOutput == level);
+            assert(published.m_triggered == ((events.m_trigger & 1u) != 0));
+            assert(published.m_voiceCellCrossed == events.m_voiceCellCrossed);
+            return level;
         };
 
         assert(playback(-1, 0, 0.0) == 0.0);

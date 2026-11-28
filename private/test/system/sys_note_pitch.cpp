@@ -31,11 +31,11 @@ DOCTEST_TEST_CASE("SynthRig: bypassed vocoder hands the current note to the synt
         DOCTEST_CAPTURE(note.m_pitch);
         internal.m_nonagon.m_state.m_trioOctaveSwitchesInput.m_octave[2] = note.m_octave;
         nonagon.m_output.m_voltPerOct[x_voice] = note.m_pitch;
-        nonagon.m_ahdControl[x_voice / 3].m_trig.Set(x_voice % 3, true);
+        nonagon.SetVoiceTrigger(x_voice, true);
 
         internal.SetSquiggleBoyInputs();
 
-        DOCTEST_CHECK(nonagon.m_ahdControl[x_voice / 3].m_trig[x_voice % 3]);
+        DOCTEST_CHECK(nonagon.m_envelopes.Triggered(x_voice));
         DOCTEST_CHECK(internal.m_squiggleBoyState.m_baseFreq[x_voice] * static_cast<float>(SampleTimer::x_sampleRate)
             == doctest::Approx(note.m_expectedHz));
         for (size_t sample = 0; sample < note.m_samplesAfter; ++sample)
@@ -90,19 +90,19 @@ DOCTEST_TEST_CASE("SynthRig: enabled vocoder selects partials with the current n
         voice.m_pitchRatioPre.m_expParam = note.m_ratioPre;
         internal.m_nonagon.m_state.m_trioOctaveSwitchesInput.m_octave[2] = note.m_octave;
         nonagon.m_output.m_voltPerOct[x_voice] = note.m_pitch;
-        nonagon.m_ahdControl[x_voice / 3].m_trig.Set(x_voice % 3, true);
+        nonagon.SetVoiceTrigger(x_voice, true);
 
         internal.SetSquiggleBoyInputs();
 
-        DOCTEST_CHECK(nonagon.m_ahdControl[x_voice / 3].m_trig[x_voice % 3]);
+        DOCTEST_CHECK(nonagon.m_envelopes.Triggered(x_voice));
         DOCTEST_CHECK(internal.m_squiggleBoyState.m_baseFreq[x_voice] * static_cast<float>(SampleTimer::x_sampleRate)
             == doctest::Approx(note.m_expectedHz));
     }
 
     voice.m_gainThreshold.m_expParam = 1.0f;
-    nonagon.m_ahdControl[x_voice / 3].m_trig.Set(x_voice % 3, true);
+    nonagon.SetVoiceTrigger(x_voice, true);
     internal.SetSquiggleBoyInputs();
-    DOCTEST_CHECK_FALSE(nonagon.m_ahdControl[x_voice / 3].m_trig[x_voice % 3]);
+    DOCTEST_CHECK_FALSE(nonagon.m_envelopes.Triggered(x_voice));
     DOCTEST_CHECK(internal.m_squiggleBoyState.m_baseFreq[x_voice] * static_cast<float>(SampleTimer::x_sampleRate)
         == doctest::Approx(1046.502262f));
 }
@@ -118,11 +118,11 @@ DOCTEST_TEST_CASE("SynthRig: enabled vocoder without partials suppresses the not
     internal.m_squiggleBoy.m_deepVocoder.Process(0.0f, input);
     internal.m_squiggleBoyState.m_baseFreq[x_voice] = static_cast<float>(SampleTimer::HzToCycPerSamp(440.0));
     nonagon.m_output.m_voltPerOct[x_voice] = 1.0f;
-    nonagon.m_ahdControl[x_voice / 3].m_trig.Set(x_voice % 3, true);
+    nonagon.SetVoiceTrigger(x_voice, true);
 
     internal.SetSquiggleBoyInputs();
 
-    DOCTEST_CHECK_FALSE(nonagon.m_ahdControl[x_voice / 3].m_trig[x_voice % 3]);
+    DOCTEST_CHECK_FALSE(nonagon.m_envelopes.Triggered(x_voice));
     DOCTEST_CHECK(internal.m_squiggleBoyState.m_baseFreq[x_voice] * static_cast<float>(SampleTimer::x_sampleRate)
         == doctest::Approx(440.0f));
 }

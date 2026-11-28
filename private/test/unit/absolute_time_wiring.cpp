@@ -46,9 +46,9 @@ DOCTEST_TEST_CASE("AbsoluteTime: Nonagon publishes global deltas and the selecte
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
 
-    auto& control = nonagon->m_ahdControl[0];
-    DOCTEST_REQUIRE(control.m_trig[0]);
-    DOCTEST_CHECK(control.m_holdFactor == 1.0 / 3.0);
+    const auto& control = nonagon->m_envelopes.ControlForVoice(0);
+    DOCTEST_REQUIRE(nonagon->m_envelopes.Triggered(0));
+    DOCTEST_CHECK(control.m_events.m_holdFactor == 1.0 / 3.0);
 
     NonagonAHDGeneric<3> envelope;
     NonagonAHDGeneric<3>::Input envelopeInput;
@@ -59,15 +59,17 @@ DOCTEST_TEST_CASE("AbsoluteTime: Nonagon publishes global deltas and the selecte
         lane.m_decayIncrement = 1.0f;
     }
 
-    envelopeInput.Set(control);
     DOCTEST_CHECK(envelope.Process(envelopeInput)[0] == 0.0f);
+    DOCTEST_CHECK(envelope.m_channels[0].m_triggered);
+    DOCTEST_CHECK(envelope.m_channels[0].m_voiceCellCrossed);
     clock.m_unmodulatedPhase = 0.125;
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
-    DOCTEST_CHECK(control.m_deltaPhase == 0.125);
-    DOCTEST_CHECK(control.m_releaseDelta == 1.0 / 18000.0);
-    envelopeInput.Set(control);
+    DOCTEST_CHECK(control.m_deltas.m_deltaPhase == 0.125);
+    DOCTEST_CHECK(control.m_deltas.m_releaseDelta == 1.0 / 18000.0);
     DOCTEST_CHECK(envelope.Process(envelopeInput)[0] == doctest::Approx(0.125));
+    DOCTEST_CHECK_FALSE(envelope.m_channels[0].m_triggered);
+    DOCTEST_CHECK_FALSE(envelope.m_channels[0].m_voiceCellCrossed);
     DOCTEST_CHECK(envelope.m_playback[0].m_holdFactor == 1.0 / 3.0);
 }
 
@@ -241,7 +243,7 @@ DOCTEST_TEST_CASE("WholeTick: a gate uses the width captured at its trigger")
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
     DOCTEST_REQUIRE(nonagon->m_output.m_gate[0]);
-    DOCTEST_CHECK(nonagon->m_ahdControl[0].m_holdFactor == 1.0 / 21.0);
+    DOCTEST_CHECK(nonagon->m_envelopes.ControlForVoice(0).m_events.m_holdFactor == 1.0 / 21.0);
     clock.m_unmodulatedPhase = 0.49 / 21.0;
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
@@ -282,20 +284,20 @@ DOCTEST_TEST_CASE("WholeTick: a voice-cell crossing reaches AHD between contribu
     DOCTEST_CHECK_FALSE(nonagon->m_theoryOfTime.AnyTick(4));
     for (size_t trio = 0; trio < TheNonagonInternal::x_numTrios; ++trio)
     {
-        const auto& control = nonagon->m_ahdControl[trio];
-        DOCTEST_CHECK_FALSE(control.m_trig.ToBits());
-        DOCTEST_CHECK(control.m_voiceCellCrossed == (trio == 0));
+        const auto& control = nonagon->m_packet.m_controls.m_ahd[trio];
+        DOCTEST_CHECK_FALSE(control.m_events.m_trigger);
+        DOCTEST_CHECK(control.m_events.m_voiceCellCrossed == (trio == 0));
     }
 
     clock.m_unmodulatedPhase = 1.02 / 21.0;
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
-    DOCTEST_CHECK_FALSE(nonagon->m_ahdControl[0].m_voiceCellCrossed);
+    DOCTEST_CHECK_FALSE(nonagon->m_envelopes.ControlForVoice(0).m_events.m_voiceCellCrossed);
     clock.m_unmodulatedPhase = 0.99 / 21.0;
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
-    DOCTEST_CHECK(nonagon->m_ahdControl[0].m_voiceCellCrossed);
-    DOCTEST_CHECK(nonagon->m_ahdControl[0].m_deltaPhase < 0.0);
+    DOCTEST_CHECK(nonagon->m_envelopes.ControlForVoice(0).m_events.m_voiceCellCrossed);
+    DOCTEST_CHECK(nonagon->m_envelopes.ControlForVoice(0).m_deltas.m_deltaPhase < 0.0);
 }
 
 DOCTEST_TEST_CASE("WholeTick: Nonagon arp clocks tick even when gate values repeat")
@@ -310,16 +312,16 @@ DOCTEST_TEST_CASE("WholeTick: Nonagon arp clocks tick even when gate values repe
     input.m_trigLogic.m_trigOnSubTrigger[0] = true;
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
-    DOCTEST_REQUIRE(nonagon->m_ahdControl[0].m_trig[0]);
+    DOCTEST_REQUIRE(nonagon->m_envelopes.Triggered(0));
     clock.m_unmodulatedPhase = 0.5;
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
-    DOCTEST_CHECK_FALSE(nonagon->m_ahdControl[0].m_trig[0]);
+    DOCTEST_CHECK_FALSE(nonagon->m_envelopes.Triggered(0));
     clock.m_unmodulatedPhase = 1.1;
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
     DOCTEST_CHECK(nonagon->m_theoryOfTime.GetLoop(5).m_gate);
-    DOCTEST_CHECK(nonagon->m_ahdControl[0].m_trig[0]);
+    DOCTEST_CHECK(nonagon->m_envelopes.Triggered(0));
 }
 
 DOCTEST_TEST_CASE("WholeTick: Nonagon uses the slow rhythm until its own tick accepts the edit")
@@ -353,7 +355,7 @@ DOCTEST_TEST_CASE("WholeTick: Nonagon uses the slow rhythm until its own tick ac
         clock.m_unmodulatedPhase = phase;
         Step(nonagon->m_theoryOfTime, clock);
         nonagon->ProcessAcceptedTime(input);
-        DOCTEST_CHECK(nonagon->m_ahdControl[0].m_trig[0]);
+        DOCTEST_CHECK(nonagon->m_envelopes.Triggered(0));
     };
 
     sample(0.0);

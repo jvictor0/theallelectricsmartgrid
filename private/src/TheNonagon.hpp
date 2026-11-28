@@ -92,7 +92,6 @@ struct TheNonagonInternal
     NonagonInit::Output m_sequencer{};
     NonagonProcess::Output m_packet{};
     bool m_initialized = false;
-    std::array<AHDControl<x_voicesPerTrio>, x_numTrios> m_ahdControl{};
     NonagonEnvelopeContext m_envelopes{
         {m_nativeInput.m_change.m_time, m_nativeInput.m_settings.m_arp, m_sequencer.m_logic.m_snd},
         m_nativeInput.m_settings.m_routing, m_packet.m_change, m_packet.m_controls};
@@ -293,24 +292,6 @@ struct TheNonagonInternal
         assert(!change.m_previousTick.m_present || change.m_previousTick.m_value >= INT64_MIN + history);
     }
 
-    void PublishControls()
-    {
-        for (size_t trio = 0; trio < x_numTrios; ++trio)
-        {
-            const auto& generated = m_packet.m_controls.m_ahd[trio];
-            auto& control = m_ahdControl[trio];
-            control.m_deltaPhase = generated.m_deltas.m_deltaPhase;
-            control.m_releaseDelta = generated.m_deltas.m_releaseDelta;
-            control.m_holdFactor = generated.m_events.m_holdFactor;
-            control.m_voiceCellCrossed = generated.m_events.m_voiceCellCrossed;
-            for (size_t lane = 0; lane < x_voicesPerTrio; ++lane)
-            {
-                control.m_trig.Set(lane, Bit(generated.m_events.m_trigger, lane));
-                control.m_release.Set(lane, Bit(generated.m_events.m_release, lane));
-            }
-        }
-    }
-
     void PublishOutputs()
     {
         const auto notes = m_packet.m_change.m_present ? m_packet.m_change.m_value.m_noteStarted : 0;
@@ -329,7 +310,7 @@ struct TheNonagonInternal
                     m_output.m_extraTimbre[voice][axis] = static_cast<float>(note.m_timbre[axis]);
                 }
 
-                if (m_ahdControl[voice / x_voicesPerTrio].m_trig[voice % x_voicesPerTrio])
+                if (m_envelopes.Triggered(voice))
                 {
                     NonagonNoteWriter::EventData event{};
                     event.m_startSample = SampleTimer::GetSample();
@@ -384,15 +365,14 @@ struct TheNonagonInternal
             {m_theoryOfTime.GetModulatedGlobalPhaseIncrement(), m_theoryOfTime.GetUnmodulatedGlobalPhaseIncrement()},
             input.m_running, clock.m_running};
         m_packet = NonagonProcess::Process(m_sequencer, m_nativeInput);
-        PublishControls();
         PublishOutputs();
     }
 
-    void VetoAttack(size_t trio, size_t lane)
+    void SetVoiceTrigger(size_t voice, bool triggered)
     {
-        m_ahdControl[trio].m_trig.Set(lane, false);
-        auto& mask = m_packet.m_controls.m_ahd[trio].m_events.m_trigger;
-        mask &= static_cast<unsigned char>(~(1u << lane));
+        auto& mask = m_packet.m_controls.m_ahd[voice / x_voicesPerTrio].m_events.m_trigger;
+        const auto bit = static_cast<unsigned char>(1u << (voice % x_voicesPerTrio));
+        mask = triggered ? static_cast<unsigned char>(mask | bit) : static_cast<unsigned char>(mask & ~bit);
     }
 
     NonagonSheafGrid::CellInfo GetCellInfo(size_t trio, uint8_t x, uint8_t y)

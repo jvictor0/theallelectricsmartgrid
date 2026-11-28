@@ -294,7 +294,6 @@ struct Live
             for (size_t bank = 0; bank < m_envelopes[trio].size(); ++bank)
             {
                 auto& input = m_envelopeInputs[trio][bank];
-                input.Set(m_sequencer.m_ahdControl[trio]);
                 m_envelopes[trio][bank].Process(input);
             }
         }

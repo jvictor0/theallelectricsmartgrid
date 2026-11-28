@@ -144,11 +144,11 @@ struct AHD : AHDMemory<double>
     {
     }
 
-    float PublishSample(Input& input, State before)
+    float PublishSample(Input& input, State before, bool triggered, bool voiceCellCrossed)
     {
         m_changed = before != m_state;
-        m_triggered = input.m_trig;
-        m_voiceCellCrossed = input.m_voiceCellCrossed;
+        m_triggered = triggered;
+        m_voiceCellCrossed = voiceCellCrossed;
         m_amplitude = input.m_amplitude;
         const double scaled = m_rawOutput * m_amplitude;
         m_output = static_cast<float>(input.m_amplitudePolarity ? scaled : (1.0 - m_amplitude) + scaled);
@@ -188,7 +188,7 @@ struct AHD : AHDMemory<double>
             m_state = status.m_idle ? State::Idle : (status.m_releasing ? State::Release : State::Running);
         }
 
-        return PublishSample(input, before);
+        return PublishSample(input, before, input.m_trig, input.m_voiceCellCrossed);
     }
 };
 
