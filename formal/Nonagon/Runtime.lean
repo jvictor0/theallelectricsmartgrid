@@ -72,7 +72,9 @@ def indicators (input : IndicatorsInput) : Indicators :=
       ⟨countTimeBits (fun bit => row.inputs bit != .muted), highParticipant row slice,
        (row.evaluate slice).any Prod.snd⟩
     dimensions := (evaluate matrix slice).total
-    cellRatios := fun trio => (input.time.period globalLoop).val / (voiceCellWidth config trio).val
+    cellRatios := fun trio =>
+      let width := voiceCellWidth config trio
+      DSP.Codegen.Index.divNat (input.time.period globalLoop).val width.val width.property.1
     arpSlots := fun voice => do
       let clock ← clockSelect input.arp voice
       let point := selectedClockPoint input.time input.tick (some clock) (resetSelect input.arp voice)

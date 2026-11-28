@@ -164,12 +164,16 @@ void VerifyClockArithmetic()
     const auto reverse = ClockArithmetic::Evaluate(Input{-13, 12, 8, 18});
     assert(reverse.m_cell == -2 && reverse.m_offset == 11);
     assert(reverse.m_resetCycles == 2 && reverse.m_resetRemainder == 2 && reverse.m_grid == 2);
-    const auto negativeDivisor = ClockArithmetic::Evaluate(Input{-13, -12, 12, 18});
-    assert(negativeDivisor.m_cell == 2 && negativeDivisor.m_offset == 11);
-    const auto zeroDivisor = ClockArithmetic::Evaluate(Input{-13, 0, 0, 18});
-    assert(zeroDivisor.m_cell == 0 && zeroDivisor.m_offset == -13);
-    assert(zeroDivisor.m_startupCell == 0);
-    assert(zeroDivisor.m_resetCycles == 0 && zeroDivisor.m_resetRemainder == 18 && zeroDivisor.m_grid == 18);
+    constexpr auto x_smallestTick = std::numeric_limits<std::int64_t>::min();
+    constexpr auto x_largestDivisor = std::numeric_limits<std::int64_t>::max();
+    constexpr auto x_largestCount = std::numeric_limits<std::size_t>::max();
+    const auto low = ClockArithmetic::Evaluate(Input{x_smallestTick, x_largestDivisor, 2, x_largestCount});
+    assert(low.m_cell == -2 && low.m_offset == x_largestDivisor - 1);
+    assert(low.m_resetCycles == x_largestCount / 2 && low.m_resetRemainder == 1 && low.m_grid == 1);
+    const auto whole = ClockArithmetic::Evaluate(Input{x_smallestTick, 1, 1, 0});
+    assert(whole.m_cell == x_smallestTick && whole.m_offset == 0);
+    assert(whole.m_startupCell == -1);
+    assert(whole.m_resetCycles == 0 && whole.m_resetRemainder == 0 && whole.m_grid == 1);
 }
 
 void VerifyRationalAndSelector()
@@ -317,7 +321,7 @@ void VerifyNonagonSampleControls()
     input.m_sample = {0.25, {-0.03125, 0.0625}, true, true};
     input.m_muted = 0x12;
     input.m_events.m_present = true;
-    input.m_events.m_value[0] = {0x5, 0x4, 0.125, true};
+    input.m_events.m_value[0] = {0x5, 0x4, 0.125, true, -0.015625};
     processor.Process(input);
 
     const auto& output = processor.m_output;
@@ -325,6 +329,7 @@ void VerifyNonagonSampleControls()
     const auto& first = output.m_ahd[0];
     assert(first.m_events.m_trigger == 0x5 && first.m_events.m_release == 0x6);
     assert(first.m_events.m_holdFactor == 0.125 && first.m_events.m_voiceCellCrossed);
+    assert(first.m_events.m_subsampleTrigger == -0.015625);
     assert(first.m_deltas.m_deltaPhase == -0.03125 && first.m_deltas.m_releaseDelta == 0.0625);
     assert(output.m_ahd[1].m_events.m_release == 0x2);
 
@@ -338,6 +343,7 @@ void VerifyNonagonSampleControls()
     {
         assert(control.m_events.m_trigger == 0 && !control.m_events.m_voiceCellCrossed);
         assert(control.m_events.m_holdFactor == 1.0);
+        assert(control.m_events.m_subsampleTrigger == 0.0);
         assert(control.m_deltas.m_deltaPhase == 0.015625 && control.m_deltas.m_releaseDelta == 0.03125);
     }
 

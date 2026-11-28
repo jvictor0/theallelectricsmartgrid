@@ -34,7 +34,7 @@ def loopPeriod (time : TimeConfig) (loop : Loop) : ViewPeriod := Id.run do
   let resetCount := (resetCycleCount period (rhythm.reset.map time.period)).val
   let size := rhythm.gates.length
   let cycles := if resetCount == 0 then size else resetCount
-  let gate := fun slot : Nat => rhythm.gates.gateAt slot
+  let gate := fun slot : Nat => rhythm.gates.gateAt slot (by decide)
   if (List.range (min cycles size)).all (fun slot => gate slot == gate 0) then
     return singleTick
   for candidate in [1:min cycles (maxViewTicks / period.val) + 1] do

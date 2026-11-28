@@ -65,7 +65,7 @@ struct NonagonRankedPitch
         }
 
         const size_t v7 = static_cast<size_t>(loop_v1);
-        const size_t v8 = (v7 < 1 ? 0 : v7 - 1);
+        const size_t v8 = (static_cast<size_t>(v7) - static_cast<size_t>(1));
         const bool v9 = (input.m_rank <= v8);
         size_t v11;
         if (v9)
@@ -74,7 +74,7 @@ struct NonagonRankedPitch
         }
         else
         {
-            const size_t v10 = (v7 < 1 ? 0 : v7 - 1);
+            const size_t v10 = (static_cast<size_t>(v7) - static_cast<size_t>(1));
             v11 = v10;
         }
 
@@ -113,111 +113,100 @@ struct NonagonRankedPitch
             }
 
             const bool v22 = (v21 == true);
-            bool v37;
-            unsigned char v38;
-            size_t v39;
-            size_t v40;
+            bool v35;
+            unsigned char v36;
+            size_t v37;
+            size_t v38;
             if (v22)
             {
                 const bool v23 = (loop_v13.m_snd.m_fst == 0);
-                bool v24;
+                bool v28;
+                unsigned char v29;
+                size_t v30;
+                size_t v31;
                 if (v23)
                 {
-                    v24 = true;
+                    v28 = true;
+                    v29 = loop_v13.m_fst;
+                    v30 = 0;
+                    v31 = input.m_harmonic.m_pitchOrder[v15];
                 }
                 else
                 {
-                    v24 = false;
+                    const size_t v24 = static_cast<size_t>(loop_v13.m_fst);
+                    const size_t v25 = (static_cast<size_t>(v24) + static_cast<size_t>(1));
+                    const unsigned char v26 = static_cast<unsigned char>((static_cast<unsigned long long>(v25)) & 63ULL);
+                    const size_t v27 = (static_cast<size_t>(loop_v13.m_snd.m_fst) - static_cast<size_t>(1));
+                    v28 = false;
+                    v29 = v26;
+                    v30 = v27;
+                    v31 = loop_v13.m_snd.m_snd;
                 }
 
-                const bool v25 = (v24 == true);
-                bool v30;
-                unsigned char v31;
-                size_t v32;
-                size_t v33;
-                if (v25)
-                {
-                    v30 = true;
-                    v31 = loop_v13.m_fst;
-                    v32 = 0;
-                    v33 = input.m_harmonic.m_pitchOrder[v15];
-                }
-                else
-                {
-                    const size_t v26 = static_cast<size_t>(loop_v13.m_fst);
-                    const size_t v27 = (v26 + 1);
-                    const unsigned char v28 = static_cast<unsigned char>((static_cast<unsigned long long>(v27)) & 63ULL);
-                    const size_t v29 = (loop_v13.m_snd.m_fst < 1 ? 0 : loop_v13.m_snd.m_fst - 1);
-                    v30 = false;
-                    v31 = v28;
-                    v32 = v29;
-                    v33 = loop_v13.m_snd.m_snd;
-                }
-
+                v35 = v28;
+                v36 = v29;
                 v37 = v30;
                 v38 = v31;
-                v39 = v32;
-                v40 = v33;
             }
             else
             {
-                const size_t v34 = static_cast<size_t>(loop_v13.m_fst);
-                const size_t v35 = (v34 + 1);
-                const unsigned char v36 = static_cast<unsigned char>((static_cast<unsigned long long>(v35)) & 63ULL);
-                v37 = false;
-                v38 = v36;
-                v39 = loop_v13.m_snd.m_fst;
-                v40 = loop_v13.m_snd.m_snd;
+                const size_t v32 = static_cast<size_t>(loop_v13.m_fst);
+                const size_t v33 = (static_cast<size_t>(v32) + static_cast<size_t>(1));
+                const unsigned char v34 = static_cast<unsigned char>((static_cast<unsigned long long>(v33)) & 63ULL);
+                v35 = false;
+                v36 = v34;
+                v37 = loop_v13.m_snd.m_fst;
+                v38 = loop_v13.m_snd.m_snd;
             }
 
-            loop_v13.m_fst = v38;
-            loop_v13.m_snd.m_fst = v39;
-            loop_v13.m_snd.m_snd = v40;
-            if (v37)
+            loop_v13.m_fst = v36;
+            loop_v13.m_snd.m_fst = v37;
+            loop_v13.m_snd.m_snd = v38;
+            if (v35)
             {
                 break;
             }
         }
 
-        const std::int64_t v41 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_harmonic.m_entries[loop_v13.m_snd.m_snd])));
-        const double v42 = static_cast<double>(v41);
-        const unsigned char v43 = (input.m_lens & input.m_slice);
-        [[maybe_unused]] unsigned char loop_v44;
-        loop_v44 = static_cast<unsigned char>(1ULL);
-        for (std::size_t v45 = 0; v45 < 6; ++v45)
+        const std::int64_t v39 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_harmonic.m_entries[loop_v13.m_snd.m_snd])));
+        const double v40 = static_cast<double>(v39);
+        const unsigned char v41 = (input.m_lens & input.m_slice);
+        [[maybe_unused]] unsigned char loop_v42;
+        loop_v42 = static_cast<unsigned char>(1ULL);
+        for (std::size_t v43 = 0; v43 < 6; ++v43)
         {
-            const bool v46 = (((static_cast<unsigned long long>(input.m_lens) >> v45) & 1u) != 0);
-            const bool v47 = (v46 == true);
-            unsigned char v49;
-            if (v47)
+            const bool v44 = (((static_cast<unsigned long long>(input.m_lens) >> v43) & 1u) != 0);
+            const bool v45 = (v44 == true);
+            unsigned char v47;
+            if (v45)
             {
-                v49 = loop_v44;
+                v47 = loop_v42;
             }
             else
             {
-                const unsigned char v48 = static_cast<unsigned char>((1 < 7 ? static_cast<unsigned long long>(loop_v44) << 1 : 0ULL) & 127ULL);
-                v49 = v48;
+                const unsigned char v46 = static_cast<unsigned char>((1 < 7 ? static_cast<unsigned long long>(loop_v42) << 1 : 0ULL) & 127ULL);
+                v47 = v46;
             }
 
-            loop_v44 = v49;
+            loop_v42 = v47;
         }
 
-        const size_t v50 = static_cast<size_t>(loop_v44);
-        const size_t v51 = (v50 < 1 ? 0 : v50 - 1);
-        const bool v52 = (input.m_rank <= v51);
-        size_t v54;
-        if (v52)
+        const size_t v48 = static_cast<size_t>(loop_v42);
+        const size_t v49 = (static_cast<size_t>(v48) - static_cast<size_t>(1));
+        const bool v50 = (input.m_rank <= v49);
+        size_t v52;
+        if (v50)
         {
-            v54 = input.m_rank;
+            v52 = input.m_rank;
         }
         else
         {
-            const size_t v53 = (v50 < 1 ? 0 : v50 - 1);
-            v54 = v53;
+            const size_t v51 = (static_cast<size_t>(v48) - static_cast<size_t>(1));
+            v52 = v51;
         }
 
-        const size_t v55 = static_cast<size_t>(v43);
-        struct loop_v56_Type
+        const size_t v53 = static_cast<size_t>(v41);
+        struct loop_v54_Type
         {
             unsigned char m_fst;
             struct
@@ -228,97 +217,86 @@ struct NonagonRankedPitch
 
         };
 
-        [[maybe_unused]] loop_v56_Type loop_v56;
-        loop_v56.m_fst = static_cast<unsigned char>(0ULL);
-        loop_v56.m_snd.m_fst = v54;
-        loop_v56.m_snd.m_snd = v55;
-        for (std::size_t v57 = 0; v57 < 64; ++v57)
+        [[maybe_unused]] loop_v54_Type loop_v54;
+        loop_v54.m_fst = static_cast<unsigned char>(0ULL);
+        loop_v54.m_snd.m_fst = v52;
+        loop_v54.m_snd.m_snd = v53;
+        for (std::size_t v55 = 0; v55 < 64; ++v55)
         {
-            const size_t v58 = static_cast<size_t>(loop_v56.m_fst);
-            const unsigned char v59 = static_cast<unsigned char>(input.m_harmonic.m_pitchOrder[v58]);
-            const unsigned char v60 = (input.m_lens & v59);
-            const size_t v61 = static_cast<size_t>(v60);
-            const size_t v62 = static_cast<size_t>(v43);
-            const bool v63 = (v61 == v62);
-            bool v64;
+            const size_t v56 = static_cast<size_t>(loop_v54.m_fst);
+            const unsigned char v57 = static_cast<unsigned char>(input.m_harmonic.m_pitchOrder[v56]);
+            const unsigned char v58 = (input.m_lens & v57);
+            const size_t v59 = static_cast<size_t>(v58);
+            const size_t v60 = static_cast<size_t>(v41);
+            const bool v61 = (v59 == v60);
+            bool v62;
+            if (v61)
+            {
+                v62 = true;
+            }
+            else
+            {
+                v62 = false;
+            }
+
+            const bool v63 = (v62 == true);
+            bool v76;
+            unsigned char v77;
+            size_t v78;
+            size_t v79;
             if (v63)
             {
-                v64 = true;
-            }
-            else
-            {
-                v64 = false;
-            }
-
-            const bool v65 = (v64 == true);
-            bool v80;
-            unsigned char v81;
-            size_t v82;
-            size_t v83;
-            if (v65)
-            {
-                const bool v66 = (loop_v56.m_snd.m_fst == 0);
-                bool v67;
-                if (v66)
+                const bool v64 = (loop_v54.m_snd.m_fst == 0);
+                bool v69;
+                unsigned char v70;
+                size_t v71;
+                size_t v72;
+                if (v64)
                 {
-                    v67 = true;
+                    v69 = true;
+                    v70 = loop_v54.m_fst;
+                    v71 = 0;
+                    v72 = input.m_harmonic.m_pitchOrder[v56];
                 }
                 else
                 {
-                    v67 = false;
+                    const size_t v65 = static_cast<size_t>(loop_v54.m_fst);
+                    const size_t v66 = (static_cast<size_t>(v65) + static_cast<size_t>(1));
+                    const unsigned char v67 = static_cast<unsigned char>((static_cast<unsigned long long>(v66)) & 63ULL);
+                    const size_t v68 = (static_cast<size_t>(loop_v54.m_snd.m_fst) - static_cast<size_t>(1));
+                    v69 = false;
+                    v70 = v67;
+                    v71 = v68;
+                    v72 = loop_v54.m_snd.m_snd;
                 }
 
-                const bool v68 = (v67 == true);
-                bool v73;
-                unsigned char v74;
-                size_t v75;
-                size_t v76;
-                if (v68)
-                {
-                    v73 = true;
-                    v74 = loop_v56.m_fst;
-                    v75 = 0;
-                    v76 = input.m_harmonic.m_pitchOrder[v58];
-                }
-                else
-                {
-                    const size_t v69 = static_cast<size_t>(loop_v56.m_fst);
-                    const size_t v70 = (v69 + 1);
-                    const unsigned char v71 = static_cast<unsigned char>((static_cast<unsigned long long>(v70)) & 63ULL);
-                    const size_t v72 = (loop_v56.m_snd.m_fst < 1 ? 0 : loop_v56.m_snd.m_fst - 1);
-                    v73 = false;
-                    v74 = v71;
-                    v75 = v72;
-                    v76 = loop_v56.m_snd.m_snd;
-                }
-
-                v80 = v73;
-                v81 = v74;
-                v82 = v75;
-                v83 = v76;
+                v76 = v69;
+                v77 = v70;
+                v78 = v71;
+                v79 = v72;
             }
             else
             {
-                const size_t v77 = static_cast<size_t>(loop_v56.m_fst);
-                const size_t v78 = (v77 + 1);
-                const unsigned char v79 = static_cast<unsigned char>((static_cast<unsigned long long>(v78)) & 63ULL);
-                v80 = false;
-                v81 = v79;
-                v82 = loop_v56.m_snd.m_fst;
-                v83 = loop_v56.m_snd.m_snd;
+                const size_t v73 = static_cast<size_t>(loop_v54.m_fst);
+                const size_t v74 = (static_cast<size_t>(v73) + static_cast<size_t>(1));
+                const unsigned char v75 = static_cast<unsigned char>((static_cast<unsigned long long>(v74)) & 63ULL);
+                v76 = false;
+                v77 = v75;
+                v78 = loop_v54.m_snd.m_fst;
+                v79 = loop_v54.m_snd.m_snd;
             }
 
-            loop_v56.m_fst = v81;
-            loop_v56.m_snd.m_fst = v82;
-            loop_v56.m_snd.m_snd = v83;
-            if (v80)
+            loop_v54.m_fst = v77;
+            loop_v54.m_snd.m_fst = v78;
+            loop_v54.m_snd.m_snd = v79;
+            if (v76)
             {
                 break;
             }
         }
 
-        const double v84 = (v42 + std::get<2>(std::get<1>(input.m_harmonic.m_entries[loop_v56.m_snd.m_snd])));
-        return v84;
+        const double v80 = (v40 + std::get<2>(std::get<1>(input.m_harmonic.m_entries[loop_v54.m_snd.m_snd])));
+        return v80;
     }
 
     template<typename Field0>

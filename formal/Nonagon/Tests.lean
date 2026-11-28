@@ -77,7 +77,7 @@ private def disabledClock : NonagonConfig Float :=
 #guard (melodies disabledClock 0 (-1)).choice == 1
 
 -- Retro uses the enabled slots in storage even when the active length is shorter.
-#guard choiceValue { testArp.settings 0 with retro := true } 0 0 == 2
+#guard choiceValue { testArp.settings 0 with retro := true } ⟨0, by decide⟩ 0 == 2
 
 -- Equal pitches retain both ranks and their sections across an octave boundary.
 private def tiedPercentile : SectionWithValue (Pitch Float) :=

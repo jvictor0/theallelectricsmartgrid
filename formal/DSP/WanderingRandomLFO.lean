@@ -1,10 +1,11 @@
 import DSP.SmoothRandomLFO
 import DSP.Nonlinear
 import DSP.Codegen.Control
+import DSP.Codegen.Index
 
 namespace DSP.WanderingRandomLFO
 
-open SmoothRandomLFO
+open SmoothRandomLFO DSP.Codegen
 
 /-- Audio precision is independent of the double-precision knot clock. -/
 class SampleValue (R : Type) where
@@ -96,11 +97,11 @@ private def prepareSpeed {R : Type} (state : Stream R) : Stream R :=
     frameRemaining := ⟨frameSamples, Nat.lt_succ_self _⟩
     speedSeed := speedSeed }
 
-private def advancePhase {R : Type} (state : Stream R) (count : Nat) : Stream R :=
+private def advancePhase {R : Type} (state : Stream R) (count : Nat)
+    (frameRemaining : Fin (frameSamples + 1)) : Stream R :=
   { state with
     phase := phaseAfter state.phase state.phaseIncrement (Float.ofNat count)
-    frameRemaining := ⟨state.frameRemaining.val - count,
-      Nat.lt_of_le_of_lt (Nat.sub_le ..) state.frameRemaining.isLt⟩ }
+    frameRemaining }
 
 /-- Advance the phase clock in chunks ending at the 32-sample update boundaries. -/
 private def advanceM {R S : Type} (stream : S → Stream R) (replace : S → Stream R → S)
@@ -109,13 +110,18 @@ private def advanceM {R S : Type} (stream : S → Stream R) (replace : S → Str
   let _ ← foldUntilM samples (fun remaining => do
     if remaining.val = 0 then return .done remaining
     if (stream (← get)).frameRemaining.val = 0 then refresh
-    let count := min remaining.val (stream (← get)).frameRemaining.val
-    modify fun state => replace state ((stream state).advancePhase count)
+    let state ← get
+    let current := stream state
+    let count := min remaining.val current.frameRemaining.val
+    let frameRemaining : Fin (frameSamples + 1) :=
+      ⟨Index.subNat current.frameRemaining.val count (Nat.min_le_right ..),
+        Nat.lt_of_le_of_lt (Nat.sub_le ..) current.frameRemaining.isLt⟩
+    set (replace state (current.advancePhase count frameRemaining))
     let _ ← foldUntilM count (fun (_ : PUnit) => do
       if (stream (← get)).phase < 1 then return .done ⟨⟩
       wrap
       return .yield ⟨⟩) ⟨⟩
-    return .yield ⟨remaining.val - count,
+    return .yield ⟨Index.subNat remaining.val count (Nat.min_le_left ..),
       Nat.lt_of_le_of_lt (Nat.sub_le ..) remaining.isLt⟩) initial
   return ⟨⟩
 
@@ -124,17 +130,24 @@ def advance {R : Type} [SampleValue R] (state : Stream R) (samples : Nat) : Stre
 
 /-- A one-sample advance consumes one tick of the bounded knot clock. -/
 private def tick {R : Type} [SampleValue R] [FMA R]
-    (refresh wrap : StateM (Stream R) PUnit) : StateM (Stream R) R := do
-  let output := (← get : Stream R).value
-  let remaining := (← get : Stream R).frameRemaining.val
-  (if remaining = 0 then refresh else pure ⟨⟩)
-  modify fun state => state.advancePhase 1
+    (refresh wrap : StateM (Stream R) PUnit)
+    (_refreshStartsFrame : ∀ state, (refresh.run state).2.frameRemaining.val = frameSamples) :
+    StateM (Stream R) R := do
+  let state : Stream R ← get
+  let output := state.value
+  let remaining := state.frameRemaining
+  let next : Fin (frameSamples + 1) ← if empty : remaining.val = 0 then do
+    refresh
+    pure ⟨frameSamples - 1, by decide⟩
+  else pure ⟨Index.subNat remaining.val 1 (by omega),
+    Nat.lt_of_le_of_lt (Nat.sub_le ..) remaining.isLt⟩
+  modify fun state => state.advancePhase 1 next
   let phase := (← get : Stream R).phase
   (if phase < 1 then pure ⟨⟩ else wrap)
   return output
 
 def step {R : Type} [SampleValue R] [FMA R] (state : Stream R) : Stream R × R :=
-  let (value, next) := (tick (modify prepareSpeed) (modify advanceWrapped)).run state
+  let (value, next) := (tick (modify prepareSpeed) (modify advanceWrapped) (by intro; rfl)).run state
   (next, value)
 
 end Stream
@@ -191,7 +204,7 @@ private def tick {R : Type} [SampleValue R] [FMA R]
       pure ⟨0, by decide⟩
   modifyGet fun state =>
     (reconstruct state.left state.slope (SampleValue.fromDouble (Float.ofNat index.val)),
-      { state with position := ⟨index.val + 1, Nat.succ_lt_succ index.isLt⟩ })
+      { state with position := Index.addFin index.val 1 (frameSamples + 1) (Nat.succ_lt_succ index.isLt) })
 
 /-- The executable model and generated framed processor share the same state action. -/
 def step {R : Type} [SampleValue R] [Sub R] [Div R] [FMA R]
@@ -215,8 +228,8 @@ def refresh64 (_ : PUnit.{1}) : StateM (Stream Float) PUnit := modify Stream.pre
 def wrap32 (_ : PUnit.{1}) : StateM (Stream Float32) PUnit := modify Stream.advanceWrapped
 def wrap64 (_ : PUnit.{1}) : StateM (Stream Float) PUnit := modify Stream.advanceWrapped
 
-def process32 (_ : PUnit.{1}) := Stream.tick (refresh32 ⟨⟩) (wrap32 ⟨⟩)
-def process64 (_ : PUnit.{1}) := Stream.tick (refresh64 ⟨⟩) (wrap64 ⟨⟩)
+def process32 (_ : PUnit.{1}) := Stream.tick (refresh32 ⟨⟩) (wrap32 ⟨⟩) (by intro; rfl)
+def process64 (_ : PUnit.{1}) := Stream.tick (refresh64 ⟨⟩) (wrap64 ⟨⟩) (by intro; rfl)
 
 def wrapFramed32 (_ : PUnit.{1}) := FramedStream.wrapEndpoint (R := Float32)
 def wrapFramed64 (_ : PUnit.{1}) := FramedStream.wrapEndpoint (R := Float)

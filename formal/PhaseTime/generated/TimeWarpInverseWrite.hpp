@@ -83,156 +83,154 @@ struct TimeWarpInverseWrite
                     if (v18)
                     {
                         const bool v19 = (v2.m_present == true);
-                        bool v33;
+                        bool v31;
                         if (v19)
                         {
-                            std::int64_t v21;
+                            std::int64_t v20;
                             if (v2.m_present)
                             {
-                                v21 = v2.m_value;
+                                v20 = v2.m_value;
                             }
                             else
                             {
-                                const std::int64_t v20 = CodegenInteger::FromIndex(0);
-                                v21 = v20;
+                                v20 = static_cast<std::int64_t>(0LL);
                             }
 
-                            const std::int64_t v22 = (v21 - v3);
-                            const double v23 = std::floor(v6);
-                            const std::int64_t v24 = static_cast<std::int64_t>(v23);
-                            const bool v25 = (v22 <= v24);
-                            bool v32;
-                            if (v25)
+                            const std::int64_t v21 = (static_cast<std::int64_t>(v20) - static_cast<std::int64_t>(v3));
+                            const double v22 = std::floor(v6);
+                            const std::int64_t v23 = static_cast<std::int64_t>(v22);
+                            const bool v24 = (v21 <= v23);
+                            bool v30;
+                            if (v24)
                             {
-                                const double v26 = std::floor(v6);
-                                const std::int64_t v27 = static_cast<std::int64_t>(v26);
-                                std::int64_t v29;
+                                const double v25 = std::floor(v6);
+                                const std::int64_t v26 = static_cast<std::int64_t>(v25);
+                                std::int64_t v27;
                                 if (v2.m_present)
                                 {
-                                    v29 = v2.m_value;
+                                    v27 = v2.m_value;
                                 }
                                 else
                                 {
-                                    const std::int64_t v28 = CodegenInteger::FromIndex(0);
-                                    v29 = v28;
+                                    v27 = static_cast<std::int64_t>(0LL);
                                 }
 
-                                const bool v30 = (v27 <= v29);
-                                bool v31;
-                                if (v30)
+                                const bool v28 = (v26 <= v27);
+                                bool v29;
+                                if (v28)
                                 {
-                                    v31 = true;
+                                    v29 = true;
                                 }
                                 else
                                 {
-                                    v31 = false;
+                                    v29 = false;
                                 }
 
-                                v32 = v31;
+                                v30 = v29;
                             }
                             else
                             {
-                                v32 = false;
+                                v30 = false;
                             }
 
-                            v33 = v32;
+                            v31 = v30;
                         }
                         else
                         {
-                            v33 = false;
+                            v31 = false;
                         }
 
-                        const double v34 = std::floor(v6);
-                        const std::int64_t v35 = static_cast<std::int64_t>(v34);
-                        const double v36 = static_cast<double>(v35);
-                        const bool v37 = (v6 == v36);
-                        const bool v38 = (v37 == true);
-                        if (v38)
+                        const double v32 = std::floor(v6);
+                        const std::int64_t v33 = static_cast<std::int64_t>(v32);
+                        const double v34 = static_cast<double>(v33);
+                        const bool v35 = (v6 == v34);
+                        const bool v36 = (v35 == true);
+                        if (v36)
                         {
                         }
                         else
                         {
                             state.BeginWrite();
-                            const double v39 = std::floor(v6);
-                            const std::int64_t v40 = static_cast<std::int64_t>(v39);
-                            [[maybe_unused]] const auto v41 = state.LoadBase(v40);
-                            [[maybe_unused]] const auto v42 = state.LoadSeed();
-                            bool v49;
-                            if (v42.m_present)
+                            const double v37 = std::floor(v6);
+                            const std::int64_t v38 = static_cast<std::int64_t>(v37);
+                            [[maybe_unused]] const auto v39 = state.LoadBase(v38);
+                            [[maybe_unused]] const auto v40 = state.LoadSeed();
+                            bool v47;
+                            if (v40.m_present)
                             {
-                                const double v43 = std::floor(v6);
-                                const std::int64_t v44 = static_cast<std::int64_t>(v43);
-                                const bool v45 = (v42.m_value.m_index == v44);
-                                bool v48;
-                                if (v45)
+                                const double v41 = std::floor(v6);
+                                const std::int64_t v42 = static_cast<std::int64_t>(v41);
+                                const bool v43 = (v40.m_value.m_index == v42);
+                                bool v46;
+                                if (v43)
                                 {
-                                    const bool v46 = (v6 < v42.m_value.m_phase);
-                                    bool v47;
-                                    if (v46)
+                                    const bool v44 = (v6 < v40.m_value.m_phase);
+                                    bool v45;
+                                    if (v44)
                                     {
-                                        v47 = true;
+                                        v45 = true;
                                     }
                                     else
                                     {
-                                        v47 = false;
+                                        v45 = false;
                                     }
 
-                                    v48 = v47;
+                                    v46 = v45;
                                 }
                                 else
                                 {
-                                    v48 = false;
+                                    v46 = false;
                                 }
 
-                                v49 = v48;
+                                v47 = v46;
                             }
                             else
                             {
-                                v49 = false;
+                                v47 = false;
                             }
 
-                            const bool v50 = !v33;
-                            bool v52;
+                            const bool v48 = !v31;
+                            bool v50;
+                            if (v48)
+                            {
+                                v50 = true;
+                            }
+                            else
+                            {
+                                const bool v49 = !v39.m_present;
+                                v50 = v49;
+                            }
+
+                            bool v51;
                             if (v50)
                             {
-                                v52 = true;
+                                v51 = true;
                             }
                             else
                             {
-                                const bool v51 = !v41.m_present;
-                                v52 = v51;
+                                v51 = v47;
                             }
 
-                            bool v53;
+                            const bool v52 = (v51 == true);
                             if (v52)
                             {
-                                v53 = true;
-                            }
-                            else
-                            {
-                                v53 = v49;
-                            }
-
-                            const bool v54 = (v53 == true);
-                            if (v54)
-                            {
-                                [[maybe_unused]] const auto v55 = state.LoadSeed();
-                                if (v55.m_present)
+                                [[maybe_unused]] const auto v53 = state.LoadSeed();
+                                if (v53.m_present)
                                 {
-                                    state.ClearIndex(v55.m_value.m_index);
+                                    state.ClearIndex(v53.m_value.m_index);
                                 }
                                 else
                                 {
                                 }
 
-                                [[maybe_unused]] const auto v56 = state.LoadSeed();
-                                if (v56.m_present)
+                                [[maybe_unused]] const auto v54 = state.LoadSeed();
+                                if (v54.m_present)
                                 {
-                                    const double v57 = std::floor(v6);
-                                    const std::int64_t v58 = static_cast<std::int64_t>(v57);
-                                    [[maybe_unused]] const auto v59 = state.SameSlot(v56.m_value.m_index, v58);
-                                    const bool v60 = (v59 == true);
-                                    if (v60)
+                                    const double v55 = std::floor(v6);
+                                    const std::int64_t v56 = static_cast<std::int64_t>(v55);
+                                    [[maybe_unused]] const auto v57 = state.SameSlot(v54.m_value.m_index, v56);
+                                    const bool v58 = (v57 == true);
+                                    if (v58)
                                     {
                                         state.ClearSeed();
                                     }
@@ -245,134 +243,133 @@ struct TimeWarpInverseWrite
                                 {
                                 }
 
+                                const double v59 = std::floor(v6);
+                                const std::int64_t v60 = static_cast<std::int64_t>(v59);
+                                state.PutCell(v60, v5, false, v5);
                                 const double v61 = std::floor(v6);
                                 const std::int64_t v62 = static_cast<std::int64_t>(v61);
-                                state.PutCell(v62, v5, false, v5);
-                                const double v63 = std::floor(v6);
-                                const std::int64_t v64 = static_cast<std::int64_t>(v63);
-                                state.StoreSeed(v6, v64);
+                                state.StoreSeed(v6, v62);
                             }
                             else
                             {
-                                const double v65 = std::floor(v6);
-                                const std::int64_t v66 = static_cast<std::int64_t>(v65);
-                                [[maybe_unused]] const auto v67 = state.LoadFallback(v66);
-                                const bool v68 = (v67.m_present == true);
-                                if (v68)
+                                const double v63 = std::floor(v6);
+                                const std::int64_t v64 = static_cast<std::int64_t>(v63);
+                                [[maybe_unused]] const auto v65 = state.LoadFallback(v64);
+                                const bool v66 = (v65.m_present == true);
+                                if (v66)
                                 {
-                                    if (v41.m_present)
+                                    if (v39.m_present)
                                     {
-                                        const double v69 = std::floor(v6);
-                                        const std::int64_t v70 = static_cast<std::int64_t>(v69);
-                                        [[maybe_unused]] const auto v71 = state.LoadCut(v70);
-                                        [[maybe_unused]] const auto v72 = state.LoadFrontier();
-                                        bool v85;
-                                        if (v71.m_present)
+                                        const double v67 = std::floor(v6);
+                                        const std::int64_t v68 = static_cast<std::int64_t>(v67);
+                                        [[maybe_unused]] const auto v69 = state.LoadCut(v68);
+                                        [[maybe_unused]] const auto v70 = state.LoadFrontier();
+                                        bool v82;
+                                        if (v69.m_present)
                                         {
-                                            bool v84;
-                                            if (v72.m_present)
+                                            bool v81;
+                                            if (v70.m_present)
                                             {
-                                                const double v73 = std::floor(v6);
-                                                const std::int64_t v74 = static_cast<std::int64_t>(v73);
-                                                const std::int64_t v75 = CodegenInteger::FromIndex(1);
-                                                const std::int64_t v76 = (v74 + v75);
-                                                const double v77 = static_cast<double>(v76);
-                                                const bool v78 = (v72.m_value.m_phase <= v77);
-                                                bool v79;
-                                                if (v78)
+                                                const double v71 = std::floor(v6);
+                                                const std::int64_t v72 = static_cast<std::int64_t>(v71);
+                                                const std::int64_t v73 = (static_cast<std::int64_t>(v72) + static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                                const double v74 = static_cast<double>(v73);
+                                                const bool v75 = (v70.m_value.m_phase <= v74);
+                                                bool v76;
+                                                if (v75)
                                                 {
-                                                    v79 = true;
+                                                    v76 = true;
                                                 }
                                                 else
                                                 {
-                                                    v79 = false;
+                                                    v76 = false;
                                                 }
 
-                                                bool v83;
-                                                if (v79)
+                                                bool v80;
+                                                if (v76)
                                                 {
-                                                    const bool v80 = (v6 < v71.m_value);
-                                                    bool v81;
-                                                    if (v80)
+                                                    const bool v77 = (v6 < v69.m_value);
+                                                    bool v78;
+                                                    if (v77)
                                                     {
-                                                        v81 = true;
+                                                        v78 = true;
                                                     }
                                                     else
                                                     {
-                                                        v81 = false;
+                                                        v78 = false;
                                                     }
 
-                                                    const bool v82 = !v81;
-                                                    v83 = v82;
+                                                    const bool v79 = !v78;
+                                                    v80 = v79;
                                                 }
                                                 else
                                                 {
-                                                    v83 = false;
+                                                    v80 = false;
                                                 }
 
-                                                v84 = v83;
+                                                v81 = v80;
                                             }
                                             else
                                             {
-                                                v84 = false;
+                                                v81 = false;
                                             }
 
-                                            v85 = v84;
+                                            v82 = v81;
                                         }
                                         else
                                         {
-                                            v85 = false;
+                                            v82 = false;
                                         }
 
-                                        const bool v86 = (v85 == true);
-                                        if (v86)
+                                        const bool v83 = (v82 == true);
+                                        if (v83)
                                         {
-                                            const double v87 = std::floor(v6);
-                                            const std::int64_t v88 = static_cast<std::int64_t>(v87);
-                                            const double v89 = (v41.m_value - v41.m_value);
-                                            const float v90 = static_cast<float>(v89);
-                                            state.PutEndDelta(v88, false, v90);
+                                            const double v84 = std::floor(v6);
+                                            const std::int64_t v85 = static_cast<std::int64_t>(v84);
+                                            const double v86 = (v39.m_value - v39.m_value);
+                                            const float v87 = static_cast<float>(v86);
+                                            state.PutEndDelta(v85, false, v87);
                                         }
                                         else
                                         {
-                                            bool v93;
-                                            if (v71.m_present)
+                                            bool v90;
+                                            if (v69.m_present)
                                             {
-                                                const bool v91 = (v71.m_value < v6);
-                                                bool v92;
-                                                if (v91)
+                                                const bool v88 = (v69.m_value < v6);
+                                                bool v89;
+                                                if (v88)
                                                 {
-                                                    v92 = true;
+                                                    v89 = true;
                                                 }
                                                 else
                                                 {
-                                                    v92 = false;
+                                                    v89 = false;
                                                 }
 
-                                                v93 = v92;
+                                                v90 = v89;
                                             }
                                             else
                                             {
-                                                v93 = false;
+                                                v90 = false;
                                             }
 
-                                            const bool v94 = (v93 == true);
-                                            if (v94)
+                                            const bool v91 = (v90 == true);
+                                            if (v91)
                                             {
                                                 state.IncrementIslands();
-                                                const double v95 = std::floor(v6);
-                                                const std::int64_t v96 = static_cast<std::int64_t>(v95);
-                                                const double v97 = (v5 - v41.m_value);
-                                                const float v98 = static_cast<float>(v97);
-                                                state.PutReplacement(v96, v6, v98);
+                                                const double v92 = std::floor(v6);
+                                                const std::int64_t v93 = static_cast<std::int64_t>(v92);
+                                                const double v94 = (v5 - v39.m_value);
+                                                const float v95 = static_cast<float>(v94);
+                                                state.PutReplacement(v93, v6, v95);
                                             }
                                             else
                                             {
-                                                const double v99 = std::floor(v6);
-                                                const std::int64_t v100 = static_cast<std::int64_t>(v99);
-                                                const double v101 = (v5 - v41.m_value);
-                                                const float v102 = static_cast<float>(v101);
-                                                state.PutReplacement(v100, v6, v102);
+                                                const double v96 = std::floor(v6);
+                                                const std::int64_t v97 = static_cast<std::int64_t>(v96);
+                                                const double v98 = (v5 - v39.m_value);
+                                                const float v99 = static_cast<float>(v98);
+                                                state.PutReplacement(v97, v6, v99);
                                             }
 
                                         }
@@ -401,157 +398,155 @@ struct TimeWarpInverseWrite
                 }
                 else
                 {
-                    const bool v103 = (v2.m_present == true);
-                    bool v117;
-                    if (v103)
+                    const bool v100 = (v2.m_present == true);
+                    bool v112;
+                    if (v100)
                     {
-                        std::int64_t v105;
+                        std::int64_t v101;
                         if (v2.m_present)
                         {
-                            v105 = v2.m_value;
+                            v101 = v2.m_value;
                         }
                         else
                         {
-                            const std::int64_t v104 = CodegenInteger::FromIndex(0);
-                            v105 = v104;
+                            v101 = static_cast<std::int64_t>(0LL);
                         }
 
-                        const std::int64_t v106 = (v105 - v3);
-                        const double v107 = std::floor(v6);
-                        const std::int64_t v108 = static_cast<std::int64_t>(v107);
-                        const bool v109 = (v106 <= v108);
-                        bool v116;
-                        if (v109)
+                        const std::int64_t v102 = (static_cast<std::int64_t>(v101) - static_cast<std::int64_t>(v3));
+                        const double v103 = std::floor(v6);
+                        const std::int64_t v104 = static_cast<std::int64_t>(v103);
+                        const bool v105 = (v102 <= v104);
+                        bool v111;
+                        if (v105)
                         {
-                            const double v110 = std::floor(v6);
-                            const std::int64_t v111 = static_cast<std::int64_t>(v110);
-                            std::int64_t v113;
+                            const double v106 = std::floor(v6);
+                            const std::int64_t v107 = static_cast<std::int64_t>(v106);
+                            std::int64_t v108;
                             if (v2.m_present)
                             {
-                                v113 = v2.m_value;
+                                v108 = v2.m_value;
                             }
                             else
                             {
-                                const std::int64_t v112 = CodegenInteger::FromIndex(0);
-                                v113 = v112;
+                                v108 = static_cast<std::int64_t>(0LL);
                             }
 
-                            const bool v114 = (v111 <= v113);
-                            bool v115;
-                            if (v114)
+                            const bool v109 = (v107 <= v108);
+                            bool v110;
+                            if (v109)
                             {
-                                v115 = true;
+                                v110 = true;
                             }
                             else
                             {
-                                v115 = false;
+                                v110 = false;
                             }
 
-                            v116 = v115;
+                            v111 = v110;
                         }
                         else
                         {
-                            v116 = false;
+                            v111 = false;
                         }
 
-                        v117 = v116;
+                        v112 = v111;
                     }
                     else
                     {
-                        v117 = false;
+                        v112 = false;
                     }
 
-                    const double v118 = std::floor(v6);
-                    const std::int64_t v119 = static_cast<std::int64_t>(v118);
-                    const double v120 = static_cast<double>(v119);
-                    const bool v121 = (v6 == v120);
-                    const bool v122 = (v121 == true);
-                    if (v122)
+                    const double v113 = std::floor(v6);
+                    const std::int64_t v114 = static_cast<std::int64_t>(v113);
+                    const double v115 = static_cast<double>(v114);
+                    const bool v116 = (v6 == v115);
+                    const bool v117 = (v116 == true);
+                    if (v117)
                     {
                     }
                     else
                     {
                         state.BeginWrite();
-                        const double v123 = std::floor(v6);
-                        const std::int64_t v124 = static_cast<std::int64_t>(v123);
-                        [[maybe_unused]] const auto v125 = state.LoadBase(v124);
-                        [[maybe_unused]] const auto v126 = state.LoadSeed();
-                        bool v133;
-                        if (v126.m_present)
+                        const double v118 = std::floor(v6);
+                        const std::int64_t v119 = static_cast<std::int64_t>(v118);
+                        [[maybe_unused]] const auto v120 = state.LoadBase(v119);
+                        [[maybe_unused]] const auto v121 = state.LoadSeed();
+                        bool v128;
+                        if (v121.m_present)
                         {
-                            const double v127 = std::floor(v6);
-                            const std::int64_t v128 = static_cast<std::int64_t>(v127);
-                            const bool v129 = (v126.m_value.m_index == v128);
-                            bool v132;
-                            if (v129)
+                            const double v122 = std::floor(v6);
+                            const std::int64_t v123 = static_cast<std::int64_t>(v122);
+                            const bool v124 = (v121.m_value.m_index == v123);
+                            bool v127;
+                            if (v124)
                             {
-                                const bool v130 = (v6 < v126.m_value.m_phase);
-                                bool v131;
-                                if (v130)
+                                const bool v125 = (v6 < v121.m_value.m_phase);
+                                bool v126;
+                                if (v125)
                                 {
-                                    v131 = true;
+                                    v126 = true;
                                 }
                                 else
                                 {
-                                    v131 = false;
+                                    v126 = false;
                                 }
 
-                                v132 = v131;
+                                v127 = v126;
                             }
                             else
                             {
-                                v132 = false;
+                                v127 = false;
                             }
 
-                            v133 = v132;
+                            v128 = v127;
                         }
                         else
                         {
-                            v133 = false;
+                            v128 = false;
                         }
 
-                        const bool v134 = !v117;
-                        bool v136;
-                        if (v134)
+                        const bool v129 = !v112;
+                        bool v131;
+                        if (v129)
                         {
-                            v136 = true;
+                            v131 = true;
                         }
                         else
                         {
-                            const bool v135 = !v125.m_present;
-                            v136 = v135;
+                            const bool v130 = !v120.m_present;
+                            v131 = v130;
                         }
 
-                        bool v137;
-                        if (v136)
+                        bool v132;
+                        if (v131)
                         {
-                            v137 = true;
+                            v132 = true;
                         }
                         else
                         {
-                            v137 = v133;
+                            v132 = v128;
                         }
 
-                        const bool v138 = (v137 == true);
-                        if (v138)
+                        const bool v133 = (v132 == true);
+                        if (v133)
                         {
-                            [[maybe_unused]] const auto v139 = state.LoadSeed();
-                            if (v139.m_present)
+                            [[maybe_unused]] const auto v134 = state.LoadSeed();
+                            if (v134.m_present)
                             {
-                                state.ClearIndex(v139.m_value.m_index);
+                                state.ClearIndex(v134.m_value.m_index);
                             }
                             else
                             {
                             }
 
-                            [[maybe_unused]] const auto v140 = state.LoadSeed();
-                            if (v140.m_present)
+                            [[maybe_unused]] const auto v135 = state.LoadSeed();
+                            if (v135.m_present)
                             {
-                                const double v141 = std::floor(v6);
-                                const std::int64_t v142 = static_cast<std::int64_t>(v141);
-                                [[maybe_unused]] const auto v143 = state.SameSlot(v140.m_value.m_index, v142);
-                                const bool v144 = (v143 == true);
-                                if (v144)
+                                const double v136 = std::floor(v6);
+                                const std::int64_t v137 = static_cast<std::int64_t>(v136);
+                                [[maybe_unused]] const auto v138 = state.SameSlot(v135.m_value.m_index, v137);
+                                const bool v139 = (v138 == true);
+                                if (v139)
                                 {
                                     state.ClearSeed();
                                 }
@@ -564,134 +559,133 @@ struct TimeWarpInverseWrite
                             {
                             }
 
-                            const double v145 = std::floor(v6);
-                            const std::int64_t v146 = static_cast<std::int64_t>(v145);
-                            state.PutCell(v146, v5, false, v5);
-                            const double v147 = std::floor(v6);
-                            const std::int64_t v148 = static_cast<std::int64_t>(v147);
-                            state.StoreSeed(v6, v148);
+                            const double v140 = std::floor(v6);
+                            const std::int64_t v141 = static_cast<std::int64_t>(v140);
+                            state.PutCell(v141, v5, false, v5);
+                            const double v142 = std::floor(v6);
+                            const std::int64_t v143 = static_cast<std::int64_t>(v142);
+                            state.StoreSeed(v6, v143);
                         }
                         else
                         {
-                            const double v149 = std::floor(v6);
-                            const std::int64_t v150 = static_cast<std::int64_t>(v149);
-                            [[maybe_unused]] const auto v151 = state.LoadFallback(v150);
-                            const bool v152 = (v151.m_present == true);
-                            if (v152)
+                            const double v144 = std::floor(v6);
+                            const std::int64_t v145 = static_cast<std::int64_t>(v144);
+                            [[maybe_unused]] const auto v146 = state.LoadFallback(v145);
+                            const bool v147 = (v146.m_present == true);
+                            if (v147)
                             {
-                                if (v125.m_present)
+                                if (v120.m_present)
                                 {
-                                    const double v153 = std::floor(v6);
-                                    const std::int64_t v154 = static_cast<std::int64_t>(v153);
-                                    [[maybe_unused]] const auto v155 = state.LoadCut(v154);
-                                    [[maybe_unused]] const auto v156 = state.LoadFrontier();
-                                    bool v169;
-                                    if (v155.m_present)
+                                    const double v148 = std::floor(v6);
+                                    const std::int64_t v149 = static_cast<std::int64_t>(v148);
+                                    [[maybe_unused]] const auto v150 = state.LoadCut(v149);
+                                    [[maybe_unused]] const auto v151 = state.LoadFrontier();
+                                    bool v163;
+                                    if (v150.m_present)
                                     {
-                                        bool v168;
-                                        if (v156.m_present)
+                                        bool v162;
+                                        if (v151.m_present)
                                         {
-                                            const double v157 = std::floor(v6);
-                                            const std::int64_t v158 = static_cast<std::int64_t>(v157);
-                                            const std::int64_t v159 = CodegenInteger::FromIndex(1);
-                                            const std::int64_t v160 = (v158 + v159);
-                                            const double v161 = static_cast<double>(v160);
-                                            const bool v162 = (v156.m_value.m_phase <= v161);
-                                            bool v163;
-                                            if (v162)
+                                            const double v152 = std::floor(v6);
+                                            const std::int64_t v153 = static_cast<std::int64_t>(v152);
+                                            const std::int64_t v154 = (static_cast<std::int64_t>(v153) + static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                            const double v155 = static_cast<double>(v154);
+                                            const bool v156 = (v151.m_value.m_phase <= v155);
+                                            bool v157;
+                                            if (v156)
                                             {
-                                                v163 = true;
+                                                v157 = true;
                                             }
                                             else
                                             {
-                                                v163 = false;
+                                                v157 = false;
                                             }
 
-                                            bool v167;
-                                            if (v163)
+                                            bool v161;
+                                            if (v157)
                                             {
-                                                const bool v164 = (v6 < v155.m_value);
-                                                bool v165;
-                                                if (v164)
+                                                const bool v158 = (v6 < v150.m_value);
+                                                bool v159;
+                                                if (v158)
                                                 {
-                                                    v165 = true;
+                                                    v159 = true;
                                                 }
                                                 else
                                                 {
-                                                    v165 = false;
+                                                    v159 = false;
                                                 }
 
-                                                const bool v166 = !v165;
-                                                v167 = v166;
+                                                const bool v160 = !v159;
+                                                v161 = v160;
                                             }
                                             else
                                             {
-                                                v167 = false;
+                                                v161 = false;
                                             }
 
-                                            v168 = v167;
+                                            v162 = v161;
                                         }
                                         else
                                         {
-                                            v168 = false;
+                                            v162 = false;
                                         }
 
-                                        v169 = v168;
+                                        v163 = v162;
                                     }
                                     else
                                     {
-                                        v169 = false;
+                                        v163 = false;
                                     }
 
-                                    const bool v170 = (v169 == true);
-                                    if (v170)
+                                    const bool v164 = (v163 == true);
+                                    if (v164)
                                     {
-                                        const double v171 = std::floor(v6);
-                                        const std::int64_t v172 = static_cast<std::int64_t>(v171);
-                                        const double v173 = (v125.m_value - v125.m_value);
-                                        const float v174 = static_cast<float>(v173);
-                                        state.PutEndDelta(v172, false, v174);
+                                        const double v165 = std::floor(v6);
+                                        const std::int64_t v166 = static_cast<std::int64_t>(v165);
+                                        const double v167 = (v120.m_value - v120.m_value);
+                                        const float v168 = static_cast<float>(v167);
+                                        state.PutEndDelta(v166, false, v168);
                                     }
                                     else
                                     {
-                                        bool v177;
-                                        if (v155.m_present)
+                                        bool v171;
+                                        if (v150.m_present)
                                         {
-                                            const bool v175 = (v155.m_value < v6);
-                                            bool v176;
-                                            if (v175)
+                                            const bool v169 = (v150.m_value < v6);
+                                            bool v170;
+                                            if (v169)
                                             {
-                                                v176 = true;
+                                                v170 = true;
                                             }
                                             else
                                             {
-                                                v176 = false;
+                                                v170 = false;
                                             }
 
-                                            v177 = v176;
+                                            v171 = v170;
                                         }
                                         else
                                         {
-                                            v177 = false;
+                                            v171 = false;
                                         }
 
-                                        const bool v178 = (v177 == true);
-                                        if (v178)
+                                        const bool v172 = (v171 == true);
+                                        if (v172)
                                         {
                                             state.IncrementIslands();
-                                            const double v179 = std::floor(v6);
-                                            const std::int64_t v180 = static_cast<std::int64_t>(v179);
-                                            const double v181 = (v5 - v125.m_value);
-                                            const float v182 = static_cast<float>(v181);
-                                            state.PutReplacement(v180, v6, v182);
+                                            const double v173 = std::floor(v6);
+                                            const std::int64_t v174 = static_cast<std::int64_t>(v173);
+                                            const double v175 = (v5 - v120.m_value);
+                                            const float v176 = static_cast<float>(v175);
+                                            state.PutReplacement(v174, v6, v176);
                                         }
                                         else
                                         {
-                                            const double v183 = std::floor(v6);
-                                            const std::int64_t v184 = static_cast<std::int64_t>(v183);
-                                            const double v185 = (v5 - v125.m_value);
-                                            const float v186 = static_cast<float>(v185);
-                                            state.PutReplacement(v184, v6, v186);
+                                            const double v177 = std::floor(v6);
+                                            const std::int64_t v178 = static_cast<std::int64_t>(v177);
+                                            const double v179 = (v5 - v120.m_value);
+                                            const float v180 = static_cast<float>(v179);
+                                            state.PutReplacement(v178, v6, v180);
                                         }
 
                                     }
@@ -714,114 +708,104 @@ struct TimeWarpInverseWrite
 
                 }
 
-                const double v187 = std::ceil(v6);
-                const std::int64_t v188 = static_cast<std::int64_t>(v187);
-                const double v189 = std::floor(v7);
-                const std::int64_t v190 = static_cast<std::int64_t>(v189);
-                const bool v191 = (v188 <= v190);
-                if (v191)
+                const double v181 = std::ceil(v6);
+                const std::int64_t v182 = static_cast<std::int64_t>(v181);
+                const double v183 = std::floor(v7);
+                const std::int64_t v184 = static_cast<std::int64_t>(v183);
+                const bool v185 = (v182 <= v184);
+                if (v185)
                 {
-                    const std::int64_t v192 = (v190 - v188);
-                    const std::int64_t v193 = CodegenInteger::FromIndex(1);
-                    const std::int64_t v194 = (v192 + v193);
-                    const size_t v195 = static_cast<size_t>(v194);
-                    [[maybe_unused]] std::int64_t loop_v196;
-                    loop_v196 = v188;
-                    for (std::size_t v197 = 0; v197 < v195; ++v197)
+                    const std::int64_t v186 = (static_cast<std::int64_t>(v184) - static_cast<std::int64_t>(v182));
+                    const std::int64_t v187 = (static_cast<std::int64_t>(v186) + static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                    const size_t v188 = static_cast<size_t>(v187);
+                    [[maybe_unused]] std::int64_t loop_v189;
+                    loop_v189 = v182;
+                    for (std::size_t v190 = 0; v190 < v188; ++v190)
                     {
-                        const std::int64_t v198 = (v190 - loop_v196);
-                        const std::int64_t v199 = CodegenInteger::FromIndex(1);
-                        const std::int64_t v200 = (v198 + v199);
-                        const std::int64_t v201 = CodegenInteger::FromIndex(0);
-                        const bool v202 = (v201 < v200);
-                        bool v264;
-                        std::int64_t v265;
-                        if (v202)
+                        const std::int64_t v191 = (static_cast<std::int64_t>(v184) - static_cast<std::int64_t>(loop_v189));
+                        const std::int64_t v192 = (static_cast<std::int64_t>(v191) + static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                        const bool v193 = (static_cast<std::int64_t>(0LL) < v192);
+                        bool v248;
+                        std::int64_t v249;
+                        if (v193)
                         {
-                            const std::int64_t v203 = static_cast<std::int64_t>(8);
-                            const bool v204 = (v200 <= v203);
-                            std::int64_t v205;
-                            if (v204)
+                            const std::int64_t v194 = static_cast<std::int64_t>(8);
+                            const bool v195 = (v192 <= v194);
+                            std::int64_t v196;
+                            if (v195)
                             {
-                                v205 = v200;
+                                v196 = v192;
                             }
                             else
                             {
-                                v205 = v203;
+                                v196 = v194;
                             }
 
-                            const std::int64_t v206 = CodegenInteger::FromIndex(1);
-                            const std::int64_t v207 = (v205 - v206);
-                            const size_t v208 = static_cast<size_t>(v207);
-                            const size_t v209 = (v208 + 1);
-                            std::array<double, 8> v210;
-                            for (std::size_t v211 = 0; v211 < v209; ++v211)
+                            const std::int64_t v197 = (static_cast<std::int64_t>(v196) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                            const size_t v198 = static_cast<size_t>(v197);
+                            const size_t v199 = (static_cast<size_t>(v198) + static_cast<size_t>(1));
+                            std::array<double, 8> v200;
+                            for (std::size_t v201 = 0; v201 < v199; ++v201)
                             {
-                                const std::int64_t v212 = static_cast<std::int64_t>(v211);
-                                const std::int64_t v213 = (loop_v196 + v212);
-                                const double v214 = static_cast<double>(v213);
-                                const double v215 = (v214 - v6);
-                                const double v216 = (v7 - v6);
-                                const double v217 = (v215 / v216);
-                                const double v218 = (input_m_time - v5);
-                                const double v219 = (v217 * v218);
-                                const double v220 = (v5 + v219);
-                                v210[v211] = v220;
+                                const std::int64_t v202 = static_cast<std::int64_t>(v201);
+                                const std::int64_t v203 = (static_cast<std::int64_t>(loop_v189) + static_cast<std::int64_t>(v202));
+                                const double v204 = static_cast<double>(v203);
+                                const double v205 = (v204 - v6);
+                                const double v206 = (v7 - v6);
+                                const double v207 = (v205 / v206);
+                                const double v208 = (input_m_time - v5);
+                                const double v209 = (v207 * v208);
+                                const double v210 = (v5 + v209);
+                                v200[v201] = v210;
                             }
 
                             state.BeginWrite();
-                            const double v221 = static_cast<double>(loop_v196);
-                            const bool v222 = (v6 < v221);
-                            bool v223;
-                            if (v222)
+                            const double v211 = static_cast<double>(loop_v189);
+                            const bool v212 = (v6 < v211);
+                            bool v213;
+                            if (v212)
                             {
-                                v223 = true;
+                                v213 = true;
                             }
                             else
                             {
-                                v223 = false;
+                                v213 = false;
                             }
 
-                            const bool v224 = (v223 == true);
-                            if (v224)
+                            const bool v214 = (v213 == true);
+                            if (v214)
                             {
-                                const std::int64_t v225 = CodegenInteger::FromIndex(1);
-                                const std::int64_t v226 = (loop_v196 - v225);
-                                [[maybe_unused]] const auto v227 = state.LoadFallback(v226);
-                                const bool v228 = !v227.m_present;
-                                const bool v229 = (v228 == true);
-                                if (v229)
+                                const std::int64_t v215 = (static_cast<std::int64_t>(loop_v189) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                [[maybe_unused]] const auto v216 = state.LoadFallback(v215);
+                                const bool v217 = !v216.m_present;
+                                const bool v218 = (v217 == true);
+                                if (v218)
                                 {
-                                    const std::int64_t v230 = CodegenInteger::FromIndex(1);
-                                    const std::int64_t v231 = (loop_v196 - v230);
-                                    state.PutFallback(v231, v210[0]);
+                                    const std::int64_t v219 = (static_cast<std::int64_t>(loop_v189) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                    state.PutFallback(v219, v200[0]);
                                 }
                                 else
                                 {
-                                    const std::int64_t v232 = CodegenInteger::FromIndex(1);
-                                    const std::int64_t v233 = (loop_v196 - v232);
-                                    [[maybe_unused]] const auto v234 = state.LoadCut(v233);
-                                    const bool v235 = (v234.m_present == true);
-                                    if (v235)
+                                    const std::int64_t v220 = (static_cast<std::int64_t>(loop_v189) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                    [[maybe_unused]] const auto v221 = state.LoadCut(v220);
+                                    const bool v222 = (v221.m_present == true);
+                                    if (v222)
                                     {
-                                        const std::int64_t v236 = CodegenInteger::FromIndex(1);
-                                        const std::int64_t v237 = (loop_v196 - v236);
-                                        [[maybe_unused]] const auto v238 = state.LoadBase(v237);
-                                        if (v238.m_present)
+                                        const std::int64_t v223 = (static_cast<std::int64_t>(loop_v189) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                        [[maybe_unused]] const auto v224 = state.LoadBase(v223);
+                                        if (v224.m_present)
                                         {
-                                            const std::int64_t v239 = CodegenInteger::FromIndex(1);
-                                            const std::int64_t v240 = (loop_v196 - v239);
-                                            const double v241 = (v210[0] - v238.m_value);
-                                            const float v242 = static_cast<float>(v241);
-                                            state.PutEndDelta(v240, true, v242);
+                                            const std::int64_t v225 = (static_cast<std::int64_t>(loop_v189) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                            const double v226 = (v200[0] - v224.m_value);
+                                            const float v227 = static_cast<float>(v226);
+                                            state.PutEndDelta(v225, true, v227);
                                         }
                                         else
                                         {
-                                            const std::int64_t v243 = CodegenInteger::FromIndex(1);
-                                            const std::int64_t v244 = (loop_v196 - v243);
-                                            const double v245 = (v210[0] - v210[0]);
-                                            const float v246 = static_cast<float>(v245);
-                                            state.PutEndDelta(v244, false, v246);
+                                            const std::int64_t v228 = (static_cast<std::int64_t>(loop_v189) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                            const double v229 = (v200[0] - v200[0]);
+                                            const float v230 = static_cast<float>(v229);
+                                            state.PutEndDelta(v228, false, v230);
                                         }
 
                                     }
@@ -836,22 +820,22 @@ struct TimeWarpInverseWrite
                             {
                             }
 
-                            struct loop_v247_Type
+                            struct loop_v231_Type
                             {
                             };
 
-                            [[maybe_unused]] loop_v247_Type loop_v247;
-                            for (std::size_t v248 = 0; v248 < v208; ++v248)
+                            [[maybe_unused]] loop_v231_Type loop_v231;
+                            for (std::size_t v232 = 0; v232 < v198; ++v232)
                             {
-                                const size_t v249 = (v248 + 1);
-                                [[maybe_unused]] const auto v250 = state.LoadSeed();
-                                if (v250.m_present)
+                                const size_t v233 = (static_cast<size_t>(v232) + static_cast<size_t>(1));
+                                [[maybe_unused]] const auto v234 = state.LoadSeed();
+                                if (v234.m_present)
                                 {
-                                    const std::int64_t v251 = static_cast<std::int64_t>(v248);
-                                    const std::int64_t v252 = (loop_v196 + v251);
-                                    [[maybe_unused]] const auto v253 = state.SameSlot(v250.m_value.m_index, v252);
-                                    const bool v254 = (v253 == true);
-                                    if (v254)
+                                    const std::int64_t v235 = static_cast<std::int64_t>(v232);
+                                    const std::int64_t v236 = (static_cast<std::int64_t>(loop_v189) + static_cast<std::int64_t>(v235));
+                                    [[maybe_unused]] const auto v237 = state.SameSlot(v234.m_value.m_index, v236);
+                                    const bool v238 = (v237 == true);
+                                    if (v238)
                                     {
                                         state.ClearSeed();
                                     }
@@ -864,19 +848,19 @@ struct TimeWarpInverseWrite
                                 {
                                 }
 
-                                const std::int64_t v255 = static_cast<std::int64_t>(v248);
-                                const std::int64_t v256 = (loop_v196 + v255);
-                                state.PutCell(v256, v210[v248], true, v210[v249]);
+                                const std::int64_t v239 = static_cast<std::int64_t>(v232);
+                                const std::int64_t v240 = (static_cast<std::int64_t>(loop_v189) + static_cast<std::int64_t>(v239));
+                                state.PutCell(v240, v200[v232], true, v200[v233]);
                             }
 
-                            const std::int64_t v257 = static_cast<std::int64_t>(v208);
-                            const std::int64_t v258 = (loop_v196 + v257);
-                            [[maybe_unused]] const auto v259 = state.LoadSeed();
-                            if (v259.m_present)
+                            const std::int64_t v241 = static_cast<std::int64_t>(v198);
+                            const std::int64_t v242 = (static_cast<std::int64_t>(loop_v189) + static_cast<std::int64_t>(v241));
+                            [[maybe_unused]] const auto v243 = state.LoadSeed();
+                            if (v243.m_present)
                             {
-                                [[maybe_unused]] const auto v260 = state.SameSlot(v259.m_value.m_index, v258);
-                                const bool v261 = (v260 == true);
-                                if (v261)
+                                [[maybe_unused]] const auto v244 = state.SameSlot(v243.m_value.m_index, v242);
+                                const bool v245 = (v244 == true);
+                                if (v245)
                                 {
                                     state.ClearSeed();
                                 }
@@ -889,22 +873,22 @@ struct TimeWarpInverseWrite
                             {
                             }
 
-                            state.PutCell(v258, v210[v208], false, v210[v208]);
-                            const double v262 = static_cast<double>(v258);
-                            state.StoreFrontier(v262, v210[v208]);
+                            state.PutCell(v242, v200[v198], false, v200[v198]);
+                            const double v246 = static_cast<double>(v242);
+                            state.StoreFrontier(v246, v200[v198]);
                             state.EndWrite();
-                            const std::int64_t v263 = (loop_v196 + v205);
-                            v264 = false;
-                            v265 = v263;
+                            const std::int64_t v247 = (static_cast<std::int64_t>(loop_v189) + static_cast<std::int64_t>(v196));
+                            v248 = false;
+                            v249 = v247;
                         }
                         else
                         {
-                            v264 = true;
-                            v265 = loop_v196;
+                            v248 = true;
+                            v249 = loop_v189;
                         }
 
-                        loop_v196 = v265;
-                        if (v264)
+                        loop_v189 = v249;
+                        if (v248)
                         {
                             break;
                         }
@@ -915,55 +899,53 @@ struct TimeWarpInverseWrite
                 {
                 }
 
-                const bool v266 = (v2.m_present == true);
-                std::int64_t v273;
-                if (v266)
+                const bool v250 = (v2.m_present == true);
+                std::int64_t v255;
+                if (v250)
                 {
-                    std::int64_t v268;
+                    std::int64_t v251;
                     if (v2.m_present)
                     {
-                        v268 = v2.m_value;
+                        v251 = v2.m_value;
                     }
                     else
                     {
-                        const std::int64_t v267 = CodegenInteger::FromIndex(0);
-                        v268 = v267;
+                        v251 = static_cast<std::int64_t>(0LL);
                     }
 
-                    const bool v269 = (v268 <= v190);
-                    std::int64_t v272;
-                    if (v269)
+                    const bool v252 = (v251 <= v184);
+                    std::int64_t v254;
+                    if (v252)
                     {
-                        v272 = v190;
+                        v254 = v184;
                     }
                     else
                     {
-                        std::int64_t v271;
+                        std::int64_t v253;
                         if (v2.m_present)
                         {
-                            v271 = v2.m_value;
+                            v253 = v2.m_value;
                         }
                         else
                         {
-                            const std::int64_t v270 = CodegenInteger::FromIndex(0);
-                            v271 = v270;
+                            v253 = static_cast<std::int64_t>(0LL);
                         }
 
-                        v272 = v271;
+                        v254 = v253;
                     }
 
-                    v273 = v272;
+                    v255 = v254;
                 }
                 else
                 {
-                    v273 = v190;
+                    v255 = v184;
                 }
 
-                state.StoreHighest(v273);
-                const std::int64_t v274 = (v273 - v3);
-                const double v275 = static_cast<double>(v274);
-                const double v276 = (v275 / v1);
-                state.StoreOldest(v276);
+                state.StoreHighest(v255);
+                const std::int64_t v256 = (static_cast<std::int64_t>(v255) - static_cast<std::int64_t>(v3));
+                const double v257 = static_cast<double>(v256);
+                const double v258 = (v257 / v1);
+                state.StoreOldest(v258);
                 state.BeginWrite();
                 state.StoreFrontier(v7, input_m_time);
                 state.EndWrite();
@@ -971,19 +953,19 @@ struct TimeWarpInverseWrite
             }
             else
             {
-                const bool v277 = (input_m_phase < v4);
-                bool v278;
-                if (v277)
+                const bool v259 = (input_m_phase < v4);
+                bool v260;
+                if (v259)
                 {
-                    v278 = true;
+                    v260 = true;
                 }
                 else
                 {
-                    v278 = false;
+                    v260 = false;
                 }
 
-                const bool v279 = (v278 == true);
-                if (v279)
+                const bool v261 = (v260 == true);
+                if (v261)
                 {
                     state.MarkDescending();
                 }

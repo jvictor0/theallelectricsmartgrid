@@ -36,7 +36,7 @@ def voiceTriggerInput {R : Type} (config : NonagonConfig R) (voice : Voice)
   let readTick := (List.finRange 6).any fun loop => lens.getLsb loop && ticked loop
   let clockTick := (clockSelect config.arp voice).any ticked
   { pitchChanged := (readTick || clockTick) && (!previous.pitch.value.same current.pitch.value)
-    subTrigger := clockTick && (config.arp.settings voice).rhythm.gateAt current.time.clockPosition }
+    subTrigger := clockTick && (config.arp.settings voice).rhythm.gateAt current.time.clockPosition (by decide) }
 
 def triggerInputFromVoicePoints {R : Type} (config : NonagonConfig R)
     (running : Bool) (ticked : Loop → Bool) (previous current : Voice → VoicePoint R) : TriggerInput :=
@@ -114,7 +114,8 @@ def TriggerOutput.fires (output : TriggerOutput) (voice : Voice) : Bool :=
 
 /-- The two sides of one forward lattice crossing. -/
 def tickedAtBoundary (time : TimeConfig) (tick : ClockTick arpHistory) (loop : Loop) : Bool :=
-  tick.val % (time.period loop).toInt == 0
+  let period := time.period loop
+  DSP.Codegen.Index.floorMod tick.val period.toInt period.toInt_pos == 0
 
 def forwardTriggerInputAt {R : Type} [SelectorMath R]
     (config : NonagonConfig R) (previous tick : ClockTick arpHistory) : TriggerInput :=

@@ -1,3 +1,4 @@
+import DSP.Codegen.Index
 import DSP.Filters.OnePoleZOHLowPass
 import DSP.Filters.OnePoleZOHLowPass.Response
 import DSP.Filters.Coupled
@@ -157,8 +158,8 @@ def optionalStep (state : OptionalState) (input : OptionalInput) :
 
 structure ClockInput where
   tick : Int
-  divisor : Int
-  period : Nat
+  divisor : {value : Int // 0 < value}
+  period : {value : Nat // 0 < value ∧ value < 2 ^ 63}
   reset : Nat
 
 structure ClockOutput where
@@ -170,14 +171,41 @@ structure ClockOutput where
   grid : Nat
 
 def clockArithmetic (input : ClockInput) : ClockOutput :=
-  let cell := input.tick / input.divisor
-  ⟨cell, input.tick % input.divisor, (-1 : Int) / (input.period : Int),
-    input.reset / input.period, input.reset % input.period,
-    Nat.gcd input.reset input.period⟩
+  let period := Codegen.Index.ofNat input.period.val (by
+    have bound := input.period.property.2
+    change Codegen.Index.Fits (input.period.val : Int)
+    unfold Codegen.Index.Fits
+    omega)
+  have periodPositive : 0 < period := by
+    have positive := input.period.property.1
+    change 0 < (input.period.val : Int)
+    omega
+  ⟨Codegen.Index.floorDiv input.tick input.divisor.val input.divisor.property,
+    Codegen.Index.floorMod input.tick input.divisor.val input.divisor.property,
+    Codegen.Index.floorDiv (-1 : Int) period periodPositive,
+    Codegen.Index.divNat input.reset input.period.val input.period.property.1,
+    Codegen.Index.modNat input.reset input.period.val input.period.property.1,
+    Codegen.Index.gcdNat input.reset input.period.val (by
+      have h := Nat.gcd_le_right input.reset input.period.property.1
+      have upper := input.period.property.2
+      omega)⟩
 
-def rawSignedProduct (input : ClockInput) : Int := input.tick * input.divisor
+def rawSignedSum (input : ClockInput) : Int := input.tick + input.divisor.val
+def rawSignedDifference (input : ClockInput) : Int := input.tick - input.divisor.val
+def rawSignedProduct (input : ClockInput) : Int := input.tick * input.divisor.val
+def rawSignedQuotient (input : ClockInput) : Int := input.tick / input.divisor.val
+def rawSignedRemainder (input : ClockInput) : Int := input.tick % input.divisor.val
+def rawSignedNegation (input : ClockInput) : Int := -input.tick
+def rawSignedCast (input : ClockInput) : Int := Int.ofNat input.reset
 
-def rawNaturalProduct (input : ClockInput) : Nat := input.period * input.reset
+def rawNaturalSum (input : ClockInput) : Nat := input.reset + input.period.val
+def rawNaturalDifference (input : ClockInput) : Nat := input.reset - input.period.val
+def rawNaturalProduct (input : ClockInput) : Nat := input.reset * input.period.val
+def rawNaturalQuotient (input : ClockInput) : Nat := input.reset / input.period.val
+def rawNaturalRemainder (input : ClockInput) : Nat := input.reset % input.period.val
+def rawNaturalSuccessor (input : ClockInput) : Nat := input.reset.succ
+def rawNaturalGcd (input : ClockInput) : Nat := Nat.gcd input.reset input.period.val
+def rawNaturalCast (input : ClockInput) : Nat := input.tick.toNat
 
 structure BitInput where
   slice : BitVec 6

@@ -48,6 +48,9 @@ private def classSize (lens : Lens) : Nat :=
   (Fin.foldl 6 (fun (count : BitVec 7) slot => if lens.getLsb slot then count else count <<< (1 : Nat))
     (1 : BitVec 7)).toNat
 
+private theorem classSize_pos (lens : Lens) : 0 < classSize lens :=
+  (show ∀ i : Fin 64, 0 < classSize (BitVec.ofFin i) by decide +kernel) lens.toFin
+
 private def orderIndex (slot : TimeSlice) : TimeSlice :=
   BitVec.ofNat 6 (Index.addNat slot.toNat 1 (by have := slot.isLt; omega))
 
@@ -56,12 +59,12 @@ def rankedSection {R : Type} (sheaf : HarmonicSheaf R) (lens : Lens) (slice : Ti
     (rank : Nat → Nat) : SectionWithValue R :=
   let representative := canonicalize lens slice
   let count := classSize lens
-  let wanted := min (rank count) (count - 1)
+  let wanted := min (rank count) (Index.subNat count 1 (classSize_pos lens))
   let result := DSP.foldUntil 64 (fun (cursor : TimeSlice × Nat × Fin 64) =>
     let index := sheaf.pitchOrder.get cursor.1.toFin
     if (canonicalize lens ⟨index⟩).toNat == representative.toNat then
-      if cursor.2.1 == 0 then .done (cursor.1, 0, index)
-      else .yield (orderIndex cursor.1, cursor.2.1 - 1, cursor.2.2)
+      if zero : cursor.2.1 = 0 then .done (cursor.1, 0, index)
+      else .yield (orderIndex cursor.1, Index.subNat cursor.2.1 1 (by omega), cursor.2.2)
     else .yield (orderIndex cursor.1, cursor.2.1, cursor.2.2)) (0, wanted, representative.toFin)
   sheaf.entries.get result.2.2
 
@@ -192,7 +195,7 @@ def chooseStrategy (sheaf : HarmonicSheaf (PitchProduct R 6)) (lens : Lens) (sli
     chooseClosestModOne sheaf lens representative target
   | .percentile =>
     let selected := rankedSection sheaf lens slice (fun count =>
-      (SelectorMath.floorInt (SelectorMath.fract target * (count : R))).toNat)
+      Index.saturatingToNat (SelectorMath.floorInt (SelectorMath.fract target * (count : R))))
     let pitch := selected.value.toPitch
     ⟨selected.selectedSection, pitch.place (SelectorMath.octave target)
       ⟨pitch.octave, by

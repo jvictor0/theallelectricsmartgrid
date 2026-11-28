@@ -71,21 +71,20 @@ struct SelectNonagonPitch
         const size_t v3 = static_cast<size_t>(v0);
         const std::int64_t v4 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v3])));
         const size_t v5 = static_cast<size_t>(v0);
-        std::int64_t v548;
-        double v549;
+        std::int64_t v536;
+        double v537;
         if (input.m_sheaf.m_chooser[input.m_voice].m_baseStrategy == 0u)
         {
-            const std::int64_t v12 = CodegenInteger::FromIndex(0);
-            v548 = v12;
-            v549 = 0.0;
+            v536 = static_cast<std::int64_t>(0LL);
+            v537 = 0.0;
         }
         else
         {
-            std::int64_t v538;
-            double v539;
+            std::int64_t v526;
+            double v527;
             if (input.m_sheaf.m_chooser[input.m_voice].m_baseStrategy == 1u)
             {
-                struct loop_v13_Type
+                struct loop_v12_Type
                 {
                     unsigned char m_fst;
                     struct
@@ -112,162 +111,163 @@ struct SelectNonagonPitch
 
                 };
 
-                [[maybe_unused]] loop_v13_Type loop_v13;
-                loop_v13.m_fst = static_cast<unsigned char>(0ULL);
-                loop_v13.m_snd.m_selectedSection.m_high[0] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[0];
-                loop_v13.m_snd.m_selectedSection.m_high[1] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[1];
-                loop_v13.m_snd.m_selectedSection.m_high[2] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[2];
-                loop_v13.m_snd.m_selectedSection.m_total[0] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[0];
-                loop_v13.m_snd.m_selectedSection.m_total[1] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[1];
-                loop_v13.m_snd.m_selectedSection.m_total[2] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[2];
-                loop_v13.m_snd.m_value.m_fraction.m_numerator = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v2])));
-                loop_v13.m_snd.m_value.m_fraction.m_denominator = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v2])));
-                loop_v13.m_snd.m_value.m_octave = v4;
-                loop_v13.m_snd.m_value.m_fractionOctaves = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v5]));
-                for (std::size_t v14 = 0; v14 < 64; ++v14)
+                [[maybe_unused]] loop_v12_Type loop_v12;
+                loop_v12.m_fst = static_cast<unsigned char>(0ULL);
+                loop_v12.m_snd.m_selectedSection.m_high[0] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[0];
+                loop_v12.m_snd.m_selectedSection.m_high[1] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[1];
+                loop_v12.m_snd.m_selectedSection.m_high[2] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[2];
+                loop_v12.m_snd.m_selectedSection.m_total[0] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[0];
+                loop_v12.m_snd.m_selectedSection.m_total[1] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[1];
+                loop_v12.m_snd.m_selectedSection.m_total[2] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[2];
+                loop_v12.m_snd.m_value.m_fraction.m_numerator = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v2])));
+                loop_v12.m_snd.m_value.m_fraction.m_denominator = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v2])));
+                loop_v12.m_snd.m_value.m_octave = v4;
+                loop_v12.m_snd.m_value.m_fractionOctaves = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v5]));
+                for (std::size_t v13 = 0; v13 < 64; ++v13)
                 {
-                    const size_t v15 = static_cast<size_t>(loop_v13.m_fst);
-                    const size_t v16 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
-                    const size_t v17 = (v16 + 1);
-                    const size_t v18 = (v15 + v17);
-                    const unsigned char v19 = static_cast<unsigned char>((static_cast<unsigned long long>(v18)) & 63ULL);
-                    const unsigned char v20 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
-                    const unsigned char v21 = (v19 & v20);
-                    const size_t v22 = static_cast<size_t>(v21);
-                    const bool v23 = (v22 == 0);
-                    bool v24;
-                    if (v23)
+                    const size_t v14 = static_cast<size_t>(loop_v12.m_fst);
+                    const size_t v15 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
+                    const size_t v16 = (static_cast<size_t>(v15) + static_cast<size_t>(1));
+                    const size_t v17 = (static_cast<size_t>(v14) + static_cast<size_t>(v16));
+                    const unsigned char v18 = static_cast<unsigned char>((static_cast<unsigned long long>(v17)) & 63ULL);
+                    const unsigned char v19 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
+                    const unsigned char v20 = (v18 & v19);
+                    const size_t v21 = static_cast<size_t>(v20);
+                    const bool v22 = (v21 == 0);
+                    bool v23;
+                    if (v22)
                     {
-                        v24 = true;
+                        v23 = true;
                     }
                     else
                     {
-                        v24 = false;
+                        v23 = false;
                     }
 
-                    const bool v25 = (v24 == true);
-                    bool v54;
-                    unsigned char v55;
+                    const bool v24 = (v23 == true);
+                    bool v53;
+                    unsigned char v54;
+                    std::uint8_t v55;
                     std::uint8_t v56;
                     std::uint8_t v57;
                     std::uint8_t v58;
                     std::uint8_t v59;
                     std::uint8_t v60;
-                    std::uint8_t v61;
+                    size_t v61;
                     size_t v62;
-                    size_t v63;
-                    std::int64_t v64;
-                    double v65;
-                    if (v25)
+                    std::int64_t v63;
+                    double v64;
+                    if (v24)
                     {
-                        v54 = true;
-                        v55 = loop_v13.m_fst;
-                        v56 = loop_v13.m_snd.m_selectedSection.m_high[0];
-                        v57 = loop_v13.m_snd.m_selectedSection.m_high[1];
-                        v58 = loop_v13.m_snd.m_selectedSection.m_high[2];
-                        v59 = loop_v13.m_snd.m_selectedSection.m_total[0];
-                        v60 = loop_v13.m_snd.m_selectedSection.m_total[1];
-                        v61 = loop_v13.m_snd.m_selectedSection.m_total[2];
-                        v62 = loop_v13.m_snd.m_value.m_fraction.m_numerator;
-                        v63 = loop_v13.m_snd.m_value.m_fraction.m_denominator;
-                        v64 = loop_v13.m_snd.m_value.m_octave;
-                        v65 = loop_v13.m_snd.m_value.m_fractionOctaves;
+                        v53 = true;
+                        v54 = loop_v12.m_fst;
+                        v55 = loop_v12.m_snd.m_selectedSection.m_high[0];
+                        v56 = loop_v12.m_snd.m_selectedSection.m_high[1];
+                        v57 = loop_v12.m_snd.m_selectedSection.m_high[2];
+                        v58 = loop_v12.m_snd.m_selectedSection.m_total[0];
+                        v59 = loop_v12.m_snd.m_selectedSection.m_total[1];
+                        v60 = loop_v12.m_snd.m_selectedSection.m_total[2];
+                        v61 = loop_v12.m_snd.m_value.m_fraction.m_numerator;
+                        v62 = loop_v12.m_snd.m_value.m_fraction.m_denominator;
+                        v63 = loop_v12.m_snd.m_value.m_octave;
+                        v64 = loop_v12.m_snd.m_value.m_fractionOctaves;
                     }
                     else
                     {
-                        const unsigned char v26 = (v0 | v21);
-                        const size_t v27 = static_cast<size_t>(v26);
-                        const unsigned char v28 = (v0 | v21);
-                        const size_t v29 = static_cast<size_t>(v28);
-                        const unsigned char v30 = (v0 | v21);
-                        const size_t v31 = static_cast<size_t>(v30);
-                        const std::int64_t v32 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v31])));
-                        const unsigned char v33 = (v0 | v21);
-                        const size_t v34 = static_cast<size_t>(v33);
-                        const bool v35 = (v32 == loop_v13.m_snd.m_value.m_octave);
-                        bool v36;
+                        const unsigned char v25 = (v0 | v20);
+                        const size_t v26 = static_cast<size_t>(v25);
+                        const unsigned char v27 = (v0 | v20);
+                        const size_t v28 = static_cast<size_t>(v27);
+                        const unsigned char v29 = (v0 | v20);
+                        const size_t v30 = static_cast<size_t>(v29);
+                        const std::int64_t v31 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v30])));
+                        const unsigned char v32 = (v0 | v20);
+                        const size_t v33 = static_cast<size_t>(v32);
+                        const bool v34 = (v31 == loop_v12.m_snd.m_value.m_octave);
+                        bool v35;
+                        if (v34)
+                        {
+                            v35 = true;
+                        }
+                        else
+                        {
+                            v35 = false;
+                        }
+
+                        bool v42;
                         if (v35)
                         {
-                            v36 = true;
-                        }
-                        else
-                        {
-                            v36 = false;
-                        }
-
-                        bool v43;
-                        if (v36)
-                        {
-                            const size_t v37 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v29])))) * static_cast<size_t>(loop_v13.m_snd.m_value.m_fraction.m_denominator));
-                            const size_t v38 = (static_cast<size_t>(loop_v13.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v29])))));
-                            const bool v39 = (v37 < v38);
-                            bool v40;
-                            if (v39)
+                            const size_t v36 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v28])))) * static_cast<size_t>(loop_v12.m_snd.m_value.m_fraction.m_denominator));
+                            const size_t v37 = (static_cast<size_t>(loop_v12.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v28])))));
+                            const bool v38 = (v36 < v37);
+                            bool v39;
+                            if (v38)
                             {
-                                v40 = true;
+                                v39 = true;
                             }
                             else
                             {
-                                v40 = false;
+                                v39 = false;
                             }
 
-                            v43 = v40;
+                            v42 = v39;
                         }
                         else
                         {
-                            const bool v41 = (v32 < loop_v13.m_snd.m_value.m_octave);
-                            bool v42;
-                            if (v41)
+                            const bool v40 = (v31 < loop_v12.m_snd.m_value.m_octave);
+                            bool v41;
+                            if (v40)
                             {
-                                v42 = true;
+                                v41 = true;
                             }
                             else
                             {
-                                v42 = false;
+                                v41 = false;
                             }
 
-                            v43 = v42;
+                            v42 = v41;
                         }
 
+                        std::uint8_t v43;
                         std::uint8_t v44;
                         std::uint8_t v45;
                         std::uint8_t v46;
                         std::uint8_t v47;
                         std::uint8_t v48;
-                        std::uint8_t v49;
+                        size_t v49;
                         size_t v50;
-                        size_t v51;
-                        std::int64_t v52;
-                        double v53;
-                        if (v43)
+                        std::int64_t v51;
+                        double v52;
+                        if (v42)
                         {
-                            v44 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v27]))[0];
-                            v45 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v27]))[1];
-                            v46 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v27]))[2];
-                            v47 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v27]))[0];
-                            v48 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v27]))[1];
-                            v49 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v27]))[2];
-                            v50 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v29])));
-                            v51 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v29])));
-                            v52 = v32;
-                            v53 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v34]));
+                            v43 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v26]))[0];
+                            v44 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v26]))[1];
+                            v45 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v26]))[2];
+                            v46 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v26]))[0];
+                            v47 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v26]))[1];
+                            v48 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v26]))[2];
+                            v49 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v28])));
+                            v50 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v28])));
+                            v51 = v31;
+                            v52 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v33]));
                         }
                         else
                         {
-                            v44 = loop_v13.m_snd.m_selectedSection.m_high[0];
-                            v45 = loop_v13.m_snd.m_selectedSection.m_high[1];
-                            v46 = loop_v13.m_snd.m_selectedSection.m_high[2];
-                            v47 = loop_v13.m_snd.m_selectedSection.m_total[0];
-                            v48 = loop_v13.m_snd.m_selectedSection.m_total[1];
-                            v49 = loop_v13.m_snd.m_selectedSection.m_total[2];
-                            v50 = loop_v13.m_snd.m_value.m_fraction.m_numerator;
-                            v51 = loop_v13.m_snd.m_value.m_fraction.m_denominator;
-                            v52 = loop_v13.m_snd.m_value.m_octave;
-                            v53 = loop_v13.m_snd.m_value.m_fractionOctaves;
+                            v43 = loop_v12.m_snd.m_selectedSection.m_high[0];
+                            v44 = loop_v12.m_snd.m_selectedSection.m_high[1];
+                            v45 = loop_v12.m_snd.m_selectedSection.m_high[2];
+                            v46 = loop_v12.m_snd.m_selectedSection.m_total[0];
+                            v47 = loop_v12.m_snd.m_selectedSection.m_total[1];
+                            v48 = loop_v12.m_snd.m_selectedSection.m_total[2];
+                            v49 = loop_v12.m_snd.m_value.m_fraction.m_numerator;
+                            v50 = loop_v12.m_snd.m_value.m_fraction.m_denominator;
+                            v51 = loop_v12.m_snd.m_value.m_octave;
+                            v52 = loop_v12.m_snd.m_value.m_fractionOctaves;
                         }
 
-                        v54 = false;
-                        v55 = v21;
+                        v53 = false;
+                        v54 = v20;
+                        v55 = v43;
                         v56 = v44;
                         v57 = v45;
                         v58 = v46;
@@ -277,46 +277,44 @@ struct SelectNonagonPitch
                         v62 = v50;
                         v63 = v51;
                         v64 = v52;
-                        v65 = v53;
                     }
 
-                    loop_v13.m_fst = v55;
-                    loop_v13.m_snd.m_selectedSection.m_high[0] = v56;
-                    loop_v13.m_snd.m_selectedSection.m_high[1] = v57;
-                    loop_v13.m_snd.m_selectedSection.m_high[2] = v58;
-                    loop_v13.m_snd.m_selectedSection.m_total[0] = v59;
-                    loop_v13.m_snd.m_selectedSection.m_total[1] = v60;
-                    loop_v13.m_snd.m_selectedSection.m_total[2] = v61;
-                    loop_v13.m_snd.m_value.m_fraction.m_numerator = v62;
-                    loop_v13.m_snd.m_value.m_fraction.m_denominator = v63;
-                    loop_v13.m_snd.m_value.m_octave = v64;
-                    loop_v13.m_snd.m_value.m_fractionOctaves = v65;
-                    if (v54)
+                    loop_v12.m_fst = v54;
+                    loop_v12.m_snd.m_selectedSection.m_high[0] = v55;
+                    loop_v12.m_snd.m_selectedSection.m_high[1] = v56;
+                    loop_v12.m_snd.m_selectedSection.m_high[2] = v57;
+                    loop_v12.m_snd.m_selectedSection.m_total[0] = v58;
+                    loop_v12.m_snd.m_selectedSection.m_total[1] = v59;
+                    loop_v12.m_snd.m_selectedSection.m_total[2] = v60;
+                    loop_v12.m_snd.m_value.m_fraction.m_numerator = v61;
+                    loop_v12.m_snd.m_value.m_fraction.m_denominator = v62;
+                    loop_v12.m_snd.m_value.m_octave = v63;
+                    loop_v12.m_snd.m_value.m_fractionOctaves = v64;
+                    if (v53)
                     {
                         break;
                     }
                 }
 
-                v538 = loop_v13.m_snd.m_value.m_octave;
-                v539 = loop_v13.m_snd.m_value.m_fractionOctaves;
+                v526 = loop_v12.m_snd.m_value.m_octave;
+                v527 = loop_v12.m_snd.m_value.m_fractionOctaves;
             }
             else
             {
-                std::int64_t v528;
-                double v529;
+                std::int64_t v516;
+                double v517;
                 if (input.m_sheaf.m_chooser[input.m_voice].m_baseStrategy == 2u)
                 {
-                    const std::int64_t v72 = CodegenInteger::FromIndex(0);
-                    v528 = v72;
-                    v529 = 0.0;
+                    v516 = static_cast<std::int64_t>(0LL);
+                    v517 = 0.0;
                 }
                 else
                 {
-                    std::int64_t v518;
-                    double v519;
+                    std::int64_t v506;
+                    double v507;
                     if (input.m_sheaf.m_chooser[input.m_voice].m_baseStrategy == 3u)
                     {
-                        struct loop_v73_Type
+                        struct loop_v71_Type
                         {
                             unsigned char m_fst;
                             struct
@@ -343,240 +341,242 @@ struct SelectNonagonPitch
 
                         };
 
-                        [[maybe_unused]] loop_v73_Type loop_v73;
-                        loop_v73.m_fst = static_cast<unsigned char>(0ULL);
-                        loop_v73.m_snd.m_selectedSection.m_high[0] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[0];
-                        loop_v73.m_snd.m_selectedSection.m_high[1] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[1];
-                        loop_v73.m_snd.m_selectedSection.m_high[2] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[2];
-                        loop_v73.m_snd.m_selectedSection.m_total[0] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[0];
-                        loop_v73.m_snd.m_selectedSection.m_total[1] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[1];
-                        loop_v73.m_snd.m_selectedSection.m_total[2] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[2];
-                        loop_v73.m_snd.m_value.m_fraction.m_numerator = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v2])));
-                        loop_v73.m_snd.m_value.m_fraction.m_denominator = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v2])));
-                        loop_v73.m_snd.m_value.m_octave = v4;
-                        loop_v73.m_snd.m_value.m_fractionOctaves = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v5]));
-                        for (std::size_t v74 = 0; v74 < 64; ++v74)
+                        [[maybe_unused]] loop_v71_Type loop_v71;
+                        loop_v71.m_fst = static_cast<unsigned char>(0ULL);
+                        loop_v71.m_snd.m_selectedSection.m_high[0] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[0];
+                        loop_v71.m_snd.m_selectedSection.m_high[1] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[1];
+                        loop_v71.m_snd.m_selectedSection.m_high[2] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v1]))[2];
+                        loop_v71.m_snd.m_selectedSection.m_total[0] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[0];
+                        loop_v71.m_snd.m_selectedSection.m_total[1] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[1];
+                        loop_v71.m_snd.m_selectedSection.m_total[2] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v1]))[2];
+                        loop_v71.m_snd.m_value.m_fraction.m_numerator = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v2])));
+                        loop_v71.m_snd.m_value.m_fraction.m_denominator = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v2])));
+                        loop_v71.m_snd.m_value.m_octave = v4;
+                        loop_v71.m_snd.m_value.m_fractionOctaves = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v5]));
+                        for (std::size_t v72 = 0; v72 < 64; ++v72)
                         {
-                            const size_t v75 = static_cast<size_t>(loop_v73.m_fst);
-                            const size_t v76 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
-                            const size_t v77 = (v76 + 1);
-                            const size_t v78 = (v75 + v77);
-                            const unsigned char v79 = static_cast<unsigned char>((static_cast<unsigned long long>(v78)) & 63ULL);
-                            const unsigned char v80 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
-                            const unsigned char v81 = (v79 & v80);
-                            const size_t v82 = static_cast<size_t>(v81);
-                            const bool v83 = (v82 == 0);
-                            bool v84;
-                            if (v83)
+                            const size_t v73 = static_cast<size_t>(loop_v71.m_fst);
+                            const size_t v74 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
+                            const size_t v75 = (static_cast<size_t>(v74) + static_cast<size_t>(1));
+                            const size_t v76 = (static_cast<size_t>(v73) + static_cast<size_t>(v75));
+                            const unsigned char v77 = static_cast<unsigned char>((static_cast<unsigned long long>(v76)) & 63ULL);
+                            const unsigned char v78 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
+                            const unsigned char v79 = (v77 & v78);
+                            const size_t v80 = static_cast<size_t>(v79);
+                            const bool v81 = (v80 == 0);
+                            bool v82;
+                            if (v81)
                             {
-                                v84 = true;
+                                v82 = true;
                             }
                             else
                             {
-                                v84 = false;
+                                v82 = false;
                             }
 
-                            const bool v85 = (v84 == true);
-                            bool v218;
-                            unsigned char v219;
+                            const bool v83 = (v82 == true);
+                            bool v216;
+                            unsigned char v217;
+                            std::uint8_t v218;
+                            std::uint8_t v219;
                             std::uint8_t v220;
                             std::uint8_t v221;
                             std::uint8_t v222;
                             std::uint8_t v223;
-                            std::uint8_t v224;
-                            std::uint8_t v225;
-                            size_t v226;
-                            size_t v227;
-                            std::int64_t v228;
-                            double v229;
-                            if (v85)
+                            size_t v224;
+                            size_t v225;
+                            std::int64_t v226;
+                            double v227;
+                            if (v83)
                             {
-                                v218 = true;
-                                v219 = loop_v73.m_fst;
-                                v220 = loop_v73.m_snd.m_selectedSection.m_high[0];
-                                v221 = loop_v73.m_snd.m_selectedSection.m_high[1];
-                                v222 = loop_v73.m_snd.m_selectedSection.m_high[2];
-                                v223 = loop_v73.m_snd.m_selectedSection.m_total[0];
-                                v224 = loop_v73.m_snd.m_selectedSection.m_total[1];
-                                v225 = loop_v73.m_snd.m_selectedSection.m_total[2];
-                                v226 = loop_v73.m_snd.m_value.m_fraction.m_numerator;
-                                v227 = loop_v73.m_snd.m_value.m_fraction.m_denominator;
-                                v228 = loop_v73.m_snd.m_value.m_octave;
-                                v229 = loop_v73.m_snd.m_value.m_fractionOctaves;
+                                v216 = true;
+                                v217 = loop_v71.m_fst;
+                                v218 = loop_v71.m_snd.m_selectedSection.m_high[0];
+                                v219 = loop_v71.m_snd.m_selectedSection.m_high[1];
+                                v220 = loop_v71.m_snd.m_selectedSection.m_high[2];
+                                v221 = loop_v71.m_snd.m_selectedSection.m_total[0];
+                                v222 = loop_v71.m_snd.m_selectedSection.m_total[1];
+                                v223 = loop_v71.m_snd.m_selectedSection.m_total[2];
+                                v224 = loop_v71.m_snd.m_value.m_fraction.m_numerator;
+                                v225 = loop_v71.m_snd.m_value.m_fraction.m_denominator;
+                                v226 = loop_v71.m_snd.m_value.m_octave;
+                                v227 = loop_v71.m_snd.m_value.m_fractionOctaves;
                             }
                             else
                             {
-                                const unsigned char v86 = (v0 | v81);
-                                const size_t v87 = static_cast<size_t>(v86);
-                                const std::int64_t v88 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v87])));
-                                const double v89 = static_cast<double>(v88);
-                                const unsigned char v90 = (v0 | v81);
-                                const size_t v91 = static_cast<size_t>(v90);
-                                const double v92 = (v89 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v91])));
-                                const double v93 = (v92 - input.m_choice);
-                                const bool v94 = (v93 < 0.0);
-                                double v112;
-                                if (v94)
+                                const unsigned char v84 = (v0 | v79);
+                                const size_t v85 = static_cast<size_t>(v84);
+                                const std::int64_t v86 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v85])));
+                                const double v87 = static_cast<double>(v86);
+                                const unsigned char v88 = (v0 | v79);
+                                const size_t v89 = static_cast<size_t>(v88);
+                                const double v90 = (v87 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v89])));
+                                const double v91 = (v90 - input.m_choice);
+                                const bool v92 = (v91 < 0.0);
+                                double v110;
+                                if (v92)
                                 {
-                                    const unsigned char v95 = (v0 | v81);
-                                    const size_t v96 = static_cast<size_t>(v95);
-                                    const std::int64_t v97 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v96])));
-                                    const double v98 = static_cast<double>(v97);
-                                    const unsigned char v99 = (v0 | v81);
-                                    const size_t v100 = static_cast<size_t>(v99);
-                                    const double v101 = (v98 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v100])));
-                                    const double v102 = (v101 - input.m_choice);
-                                    const double v103 = (-v102);
-                                    v112 = v103;
+                                    const unsigned char v93 = (v0 | v79);
+                                    const size_t v94 = static_cast<size_t>(v93);
+                                    const std::int64_t v95 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v94])));
+                                    const double v96 = static_cast<double>(v95);
+                                    const unsigned char v97 = (v0 | v79);
+                                    const size_t v98 = static_cast<size_t>(v97);
+                                    const double v99 = (v96 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v98])));
+                                    const double v100 = (v99 - input.m_choice);
+                                    const double v101 = (-v100);
+                                    v110 = v101;
                                 }
                                 else
                                 {
-                                    const unsigned char v104 = (v0 | v81);
-                                    const size_t v105 = static_cast<size_t>(v104);
-                                    const std::int64_t v106 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v105])));
-                                    const double v107 = static_cast<double>(v106);
-                                    const unsigned char v108 = (v0 | v81);
-                                    const size_t v109 = static_cast<size_t>(v108);
-                                    const double v110 = (v107 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v109])));
-                                    const double v111 = (v110 - input.m_choice);
-                                    v112 = v111;
+                                    const unsigned char v102 = (v0 | v79);
+                                    const size_t v103 = static_cast<size_t>(v102);
+                                    const std::int64_t v104 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v103])));
+                                    const double v105 = static_cast<double>(v104);
+                                    const unsigned char v106 = (v0 | v79);
+                                    const size_t v107 = static_cast<size_t>(v106);
+                                    const double v108 = (v105 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v107])));
+                                    const double v109 = (v108 - input.m_choice);
+                                    v110 = v109;
                                 }
 
-                                const double v113 = static_cast<double>(loop_v73.m_snd.m_value.m_octave);
-                                const double v114 = (v113 + loop_v73.m_snd.m_value.m_fractionOctaves);
-                                const double v115 = (v114 - input.m_choice);
-                                const bool v116 = (v115 < 0.0);
-                                double v124;
-                                if (v116)
+                                const double v111 = static_cast<double>(loop_v71.m_snd.m_value.m_octave);
+                                const double v112 = (v111 + loop_v71.m_snd.m_value.m_fractionOctaves);
+                                const double v113 = (v112 - input.m_choice);
+                                const bool v114 = (v113 < 0.0);
+                                double v122;
+                                if (v114)
                                 {
-                                    const double v117 = static_cast<double>(loop_v73.m_snd.m_value.m_octave);
-                                    const double v118 = (v117 + loop_v73.m_snd.m_value.m_fractionOctaves);
-                                    const double v119 = (v118 - input.m_choice);
-                                    const double v120 = (-v119);
-                                    v124 = v120;
+                                    const double v115 = static_cast<double>(loop_v71.m_snd.m_value.m_octave);
+                                    const double v116 = (v115 + loop_v71.m_snd.m_value.m_fractionOctaves);
+                                    const double v117 = (v116 - input.m_choice);
+                                    const double v118 = (-v117);
+                                    v122 = v118;
                                 }
                                 else
                                 {
-                                    const double v121 = static_cast<double>(loop_v73.m_snd.m_value.m_octave);
-                                    const double v122 = (v121 + loop_v73.m_snd.m_value.m_fractionOctaves);
-                                    const double v123 = (v122 - input.m_choice);
-                                    v124 = v123;
+                                    const double v119 = static_cast<double>(loop_v71.m_snd.m_value.m_octave);
+                                    const double v120 = (v119 + loop_v71.m_snd.m_value.m_fractionOctaves);
+                                    const double v121 = (v120 - input.m_choice);
+                                    v122 = v121;
                                 }
 
-                                const unsigned char v125 = (v0 | v81);
-                                const size_t v126 = static_cast<size_t>(v125);
-                                const std::int64_t v127 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v126])));
-                                const bool v128 = (loop_v73.m_snd.m_value.m_octave == v127);
-                                bool v129;
-                                if (v128)
+                                const unsigned char v123 = (v0 | v79);
+                                const size_t v124 = static_cast<size_t>(v123);
+                                const std::int64_t v125 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v124])));
+                                const bool v126 = (loop_v71.m_snd.m_value.m_octave == v125);
+                                bool v127;
+                                if (v126)
                                 {
-                                    v129 = true;
+                                    v127 = true;
                                 }
                                 else
                                 {
-                                    v129 = false;
+                                    v127 = false;
                                 }
 
-                                bool v143;
-                                if (v129)
+                                bool v141;
+                                if (v127)
                                 {
-                                    const unsigned char v130 = (v0 | v81);
-                                    const size_t v131 = static_cast<size_t>(v130);
-                                    const size_t v132 = (static_cast<size_t>(loop_v73.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v131])))));
-                                    const unsigned char v133 = (v0 | v81);
-                                    const size_t v134 = static_cast<size_t>(v133);
-                                    const size_t v135 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v134])))) * static_cast<size_t>(loop_v73.m_snd.m_value.m_fraction.m_denominator));
-                                    const bool v136 = (v132 < v135);
-                                    bool v137;
-                                    if (v136)
+                                    const unsigned char v128 = (v0 | v79);
+                                    const size_t v129 = static_cast<size_t>(v128);
+                                    const size_t v130 = (static_cast<size_t>(loop_v71.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v129])))));
+                                    const unsigned char v131 = (v0 | v79);
+                                    const size_t v132 = static_cast<size_t>(v131);
+                                    const size_t v133 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v132])))) * static_cast<size_t>(loop_v71.m_snd.m_value.m_fraction.m_denominator));
+                                    const bool v134 = (v130 < v133);
+                                    bool v135;
+                                    if (v134)
                                     {
-                                        v137 = true;
+                                        v135 = true;
                                     }
                                     else
                                     {
-                                        v137 = false;
+                                        v135 = false;
                                     }
 
-                                    v143 = v137;
+                                    v141 = v135;
                                 }
                                 else
                                 {
-                                    const unsigned char v138 = (v0 | v81);
-                                    const size_t v139 = static_cast<size_t>(v138);
-                                    const std::int64_t v140 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v139])));
-                                    const bool v141 = (loop_v73.m_snd.m_value.m_octave < v140);
-                                    bool v142;
-                                    if (v141)
+                                    const unsigned char v136 = (v0 | v79);
+                                    const size_t v137 = static_cast<size_t>(v136);
+                                    const std::int64_t v138 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v137])));
+                                    const bool v139 = (loop_v71.m_snd.m_value.m_octave < v138);
+                                    bool v140;
+                                    if (v139)
                                     {
-                                        v142 = true;
+                                        v140 = true;
                                     }
                                     else
                                     {
-                                        v142 = false;
+                                        v140 = false;
                                     }
 
-                                    v143 = v142;
+                                    v141 = v140;
                                 }
 
+                                std::uint8_t v206;
+                                std::uint8_t v207;
                                 std::uint8_t v208;
                                 std::uint8_t v209;
                                 std::uint8_t v210;
                                 std::uint8_t v211;
-                                std::uint8_t v212;
-                                std::uint8_t v213;
-                                size_t v214;
-                                size_t v215;
-                                std::int64_t v216;
-                                double v217;
-                                if (v143)
+                                size_t v212;
+                                size_t v213;
+                                std::int64_t v214;
+                                double v215;
+                                if (v141)
                                 {
-                                    const bool v144 = (v112 <= v124);
+                                    const bool v142 = (v110 <= v122);
+                                    std::uint8_t v152;
+                                    std::uint8_t v153;
                                     std::uint8_t v154;
                                     std::uint8_t v155;
                                     std::uint8_t v156;
                                     std::uint8_t v157;
-                                    std::uint8_t v158;
-                                    std::uint8_t v159;
-                                    size_t v160;
-                                    size_t v161;
-                                    std::int64_t v162;
-                                    double v163;
-                                    if (v144)
+                                    size_t v158;
+                                    size_t v159;
+                                    std::int64_t v160;
+                                    double v161;
+                                    if (v142)
                                     {
-                                        const unsigned char v145 = (v0 | v81);
+                                        const unsigned char v143 = (v0 | v79);
+                                        const size_t v144 = static_cast<size_t>(v143);
+                                        const unsigned char v145 = (v0 | v79);
                                         const size_t v146 = static_cast<size_t>(v145);
-                                        const unsigned char v147 = (v0 | v81);
+                                        const unsigned char v147 = (v0 | v79);
                                         const size_t v148 = static_cast<size_t>(v147);
-                                        const unsigned char v149 = (v0 | v81);
-                                        const size_t v150 = static_cast<size_t>(v149);
-                                        const std::int64_t v151 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v150])));
-                                        const unsigned char v152 = (v0 | v81);
-                                        const size_t v153 = static_cast<size_t>(v152);
-                                        v154 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v146]))[0];
-                                        v155 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v146]))[1];
-                                        v156 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v146]))[2];
-                                        v157 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v146]))[0];
-                                        v158 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v146]))[1];
-                                        v159 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v146]))[2];
-                                        v160 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v148])));
-                                        v161 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v148])));
-                                        v162 = v151;
-                                        v163 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v153]));
+                                        const std::int64_t v149 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v148])));
+                                        const unsigned char v150 = (v0 | v79);
+                                        const size_t v151 = static_cast<size_t>(v150);
+                                        v152 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v144]))[0];
+                                        v153 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v144]))[1];
+                                        v154 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v144]))[2];
+                                        v155 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v144]))[0];
+                                        v156 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v144]))[1];
+                                        v157 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v144]))[2];
+                                        v158 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v146])));
+                                        v159 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v146])));
+                                        v160 = v149;
+                                        v161 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v151]));
                                     }
                                     else
                                     {
-                                        v154 = loop_v73.m_snd.m_selectedSection.m_high[0];
-                                        v155 = loop_v73.m_snd.m_selectedSection.m_high[1];
-                                        v156 = loop_v73.m_snd.m_selectedSection.m_high[2];
-                                        v157 = loop_v73.m_snd.m_selectedSection.m_total[0];
-                                        v158 = loop_v73.m_snd.m_selectedSection.m_total[1];
-                                        v159 = loop_v73.m_snd.m_selectedSection.m_total[2];
-                                        v160 = loop_v73.m_snd.m_value.m_fraction.m_numerator;
-                                        v161 = loop_v73.m_snd.m_value.m_fraction.m_denominator;
-                                        v162 = loop_v73.m_snd.m_value.m_octave;
-                                        v163 = loop_v73.m_snd.m_value.m_fractionOctaves;
+                                        v152 = loop_v71.m_snd.m_selectedSection.m_high[0];
+                                        v153 = loop_v71.m_snd.m_selectedSection.m_high[1];
+                                        v154 = loop_v71.m_snd.m_selectedSection.m_high[2];
+                                        v155 = loop_v71.m_snd.m_selectedSection.m_total[0];
+                                        v156 = loop_v71.m_snd.m_selectedSection.m_total[1];
+                                        v157 = loop_v71.m_snd.m_selectedSection.m_total[2];
+                                        v158 = loop_v71.m_snd.m_value.m_fraction.m_numerator;
+                                        v159 = loop_v71.m_snd.m_value.m_fraction.m_denominator;
+                                        v160 = loop_v71.m_snd.m_value.m_octave;
+                                        v161 = loop_v71.m_snd.m_value.m_fractionOctaves;
                                     }
 
+                                    v206 = v152;
+                                    v207 = v153;
                                     v208 = v154;
                                     v209 = v155;
                                     v210 = v156;
@@ -585,111 +585,111 @@ struct SelectNonagonPitch
                                     v213 = v159;
                                     v214 = v160;
                                     v215 = v161;
-                                    v216 = v162;
-                                    v217 = v163;
                                 }
                                 else
                                 {
-                                    const bool v164 = (v112 < v124);
+                                    const bool v162 = (v110 < v122);
+                                    std::uint8_t v196;
+                                    std::uint8_t v197;
                                     std::uint8_t v198;
                                     std::uint8_t v199;
                                     std::uint8_t v200;
                                     std::uint8_t v201;
-                                    std::uint8_t v202;
-                                    std::uint8_t v203;
-                                    size_t v204;
-                                    size_t v205;
-                                    std::int64_t v206;
-                                    double v207;
-                                    if (v164)
+                                    size_t v202;
+                                    size_t v203;
+                                    std::int64_t v204;
+                                    double v205;
+                                    if (v162)
                                     {
-                                        const unsigned char v165 = (v0 | v81);
-                                        const size_t v166 = static_cast<size_t>(v165);
-                                        const std::int64_t v167 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v166])));
-                                        const bool v168 = (loop_v73.m_snd.m_value.m_octave == v167);
-                                        bool v169;
-                                        if (v168)
+                                        const unsigned char v163 = (v0 | v79);
+                                        const size_t v164 = static_cast<size_t>(v163);
+                                        const std::int64_t v165 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v164])));
+                                        const bool v166 = (loop_v71.m_snd.m_value.m_octave == v165);
+                                        bool v167;
+                                        if (v166)
                                         {
-                                            v169 = true;
+                                            v167 = true;
                                         }
                                         else
                                         {
-                                            v169 = false;
+                                            v167 = false;
                                         }
 
-                                        bool v178;
-                                        if (v169)
+                                        bool v176;
+                                        if (v167)
                                         {
-                                            const unsigned char v170 = (v0 | v81);
-                                            const size_t v171 = static_cast<size_t>(v170);
-                                            const size_t v172 = (static_cast<size_t>(loop_v73.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v171])))));
-                                            const unsigned char v173 = (v0 | v81);
-                                            const size_t v174 = static_cast<size_t>(v173);
-                                            const size_t v175 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v174])))) * static_cast<size_t>(loop_v73.m_snd.m_value.m_fraction.m_denominator));
-                                            const bool v176 = (v172 == v175);
-                                            bool v177;
-                                            if (v176)
+                                            const unsigned char v168 = (v0 | v79);
+                                            const size_t v169 = static_cast<size_t>(v168);
+                                            const size_t v170 = (static_cast<size_t>(loop_v71.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v169])))));
+                                            const unsigned char v171 = (v0 | v79);
+                                            const size_t v172 = static_cast<size_t>(v171);
+                                            const size_t v173 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v172])))) * static_cast<size_t>(loop_v71.m_snd.m_value.m_fraction.m_denominator));
+                                            const bool v174 = (v170 == v173);
+                                            bool v175;
+                                            if (v174)
                                             {
-                                                v177 = true;
+                                                v175 = true;
                                             }
                                             else
                                             {
-                                                v177 = false;
+                                                v175 = false;
                                             }
 
-                                            v178 = v177;
+                                            v176 = v175;
                                         }
                                         else
                                         {
-                                            v178 = false;
+                                            v176 = false;
                                         }
 
+                                        std::uint8_t v186;
+                                        std::uint8_t v187;
                                         std::uint8_t v188;
                                         std::uint8_t v189;
                                         std::uint8_t v190;
                                         std::uint8_t v191;
-                                        std::uint8_t v192;
-                                        std::uint8_t v193;
-                                        size_t v194;
-                                        size_t v195;
-                                        std::int64_t v196;
-                                        double v197;
-                                        if (v178)
+                                        size_t v192;
+                                        size_t v193;
+                                        std::int64_t v194;
+                                        double v195;
+                                        if (v176)
                                         {
-                                            v188 = loop_v73.m_snd.m_selectedSection.m_high[0];
-                                            v189 = loop_v73.m_snd.m_selectedSection.m_high[1];
-                                            v190 = loop_v73.m_snd.m_selectedSection.m_high[2];
-                                            v191 = loop_v73.m_snd.m_selectedSection.m_total[0];
-                                            v192 = loop_v73.m_snd.m_selectedSection.m_total[1];
-                                            v193 = loop_v73.m_snd.m_selectedSection.m_total[2];
-                                            v194 = loop_v73.m_snd.m_value.m_fraction.m_numerator;
-                                            v195 = loop_v73.m_snd.m_value.m_fraction.m_denominator;
-                                            v196 = loop_v73.m_snd.m_value.m_octave;
-                                            v197 = loop_v73.m_snd.m_value.m_fractionOctaves;
+                                            v186 = loop_v71.m_snd.m_selectedSection.m_high[0];
+                                            v187 = loop_v71.m_snd.m_selectedSection.m_high[1];
+                                            v188 = loop_v71.m_snd.m_selectedSection.m_high[2];
+                                            v189 = loop_v71.m_snd.m_selectedSection.m_total[0];
+                                            v190 = loop_v71.m_snd.m_selectedSection.m_total[1];
+                                            v191 = loop_v71.m_snd.m_selectedSection.m_total[2];
+                                            v192 = loop_v71.m_snd.m_value.m_fraction.m_numerator;
+                                            v193 = loop_v71.m_snd.m_value.m_fraction.m_denominator;
+                                            v194 = loop_v71.m_snd.m_value.m_octave;
+                                            v195 = loop_v71.m_snd.m_value.m_fractionOctaves;
                                         }
                                         else
                                         {
-                                            const unsigned char v179 = (v0 | v81);
+                                            const unsigned char v177 = (v0 | v79);
+                                            const size_t v178 = static_cast<size_t>(v177);
+                                            const unsigned char v179 = (v0 | v79);
                                             const size_t v180 = static_cast<size_t>(v179);
-                                            const unsigned char v181 = (v0 | v81);
+                                            const unsigned char v181 = (v0 | v79);
                                             const size_t v182 = static_cast<size_t>(v181);
-                                            const unsigned char v183 = (v0 | v81);
-                                            const size_t v184 = static_cast<size_t>(v183);
-                                            const std::int64_t v185 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v184])));
-                                            const unsigned char v186 = (v0 | v81);
-                                            const size_t v187 = static_cast<size_t>(v186);
-                                            v188 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v180]))[0];
-                                            v189 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v180]))[1];
-                                            v190 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v180]))[2];
-                                            v191 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v180]))[0];
-                                            v192 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v180]))[1];
-                                            v193 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v180]))[2];
-                                            v194 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v182])));
-                                            v195 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v182])));
-                                            v196 = v185;
-                                            v197 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v187]));
+                                            const std::int64_t v183 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v182])));
+                                            const unsigned char v184 = (v0 | v79);
+                                            const size_t v185 = static_cast<size_t>(v184);
+                                            v186 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v178]))[0];
+                                            v187 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v178]))[1];
+                                            v188 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v178]))[2];
+                                            v189 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v178]))[0];
+                                            v190 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v178]))[1];
+                                            v191 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v178]))[2];
+                                            v192 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v180])));
+                                            v193 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v180])));
+                                            v194 = v183;
+                                            v195 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v185]));
                                         }
 
+                                        v196 = v186;
+                                        v197 = v187;
                                         v198 = v188;
                                         v199 = v189;
                                         v200 = v190;
@@ -698,23 +698,23 @@ struct SelectNonagonPitch
                                         v203 = v193;
                                         v204 = v194;
                                         v205 = v195;
-                                        v206 = v196;
-                                        v207 = v197;
                                     }
                                     else
                                     {
-                                        v198 = loop_v73.m_snd.m_selectedSection.m_high[0];
-                                        v199 = loop_v73.m_snd.m_selectedSection.m_high[1];
-                                        v200 = loop_v73.m_snd.m_selectedSection.m_high[2];
-                                        v201 = loop_v73.m_snd.m_selectedSection.m_total[0];
-                                        v202 = loop_v73.m_snd.m_selectedSection.m_total[1];
-                                        v203 = loop_v73.m_snd.m_selectedSection.m_total[2];
-                                        v204 = loop_v73.m_snd.m_value.m_fraction.m_numerator;
-                                        v205 = loop_v73.m_snd.m_value.m_fraction.m_denominator;
-                                        v206 = loop_v73.m_snd.m_value.m_octave;
-                                        v207 = loop_v73.m_snd.m_value.m_fractionOctaves;
+                                        v196 = loop_v71.m_snd.m_selectedSection.m_high[0];
+                                        v197 = loop_v71.m_snd.m_selectedSection.m_high[1];
+                                        v198 = loop_v71.m_snd.m_selectedSection.m_high[2];
+                                        v199 = loop_v71.m_snd.m_selectedSection.m_total[0];
+                                        v200 = loop_v71.m_snd.m_selectedSection.m_total[1];
+                                        v201 = loop_v71.m_snd.m_selectedSection.m_total[2];
+                                        v202 = loop_v71.m_snd.m_value.m_fraction.m_numerator;
+                                        v203 = loop_v71.m_snd.m_value.m_fraction.m_denominator;
+                                        v204 = loop_v71.m_snd.m_value.m_octave;
+                                        v205 = loop_v71.m_snd.m_value.m_fractionOctaves;
                                     }
 
+                                    v206 = v196;
+                                    v207 = v197;
                                     v208 = v198;
                                     v209 = v199;
                                     v210 = v200;
@@ -723,12 +723,12 @@ struct SelectNonagonPitch
                                     v213 = v203;
                                     v214 = v204;
                                     v215 = v205;
-                                    v216 = v206;
-                                    v217 = v207;
                                 }
 
-                                v218 = false;
-                                v219 = v81;
+                                v216 = false;
+                                v217 = v79;
+                                v218 = v206;
+                                v219 = v207;
                                 v220 = v208;
                                 v221 = v209;
                                 v222 = v210;
@@ -737,199 +737,185 @@ struct SelectNonagonPitch
                                 v225 = v213;
                                 v226 = v214;
                                 v227 = v215;
-                                v228 = v216;
-                                v229 = v217;
                             }
 
-                            loop_v73.m_fst = v219;
-                            loop_v73.m_snd.m_selectedSection.m_high[0] = v220;
-                            loop_v73.m_snd.m_selectedSection.m_high[1] = v221;
-                            loop_v73.m_snd.m_selectedSection.m_high[2] = v222;
-                            loop_v73.m_snd.m_selectedSection.m_total[0] = v223;
-                            loop_v73.m_snd.m_selectedSection.m_total[1] = v224;
-                            loop_v73.m_snd.m_selectedSection.m_total[2] = v225;
-                            loop_v73.m_snd.m_value.m_fraction.m_numerator = v226;
-                            loop_v73.m_snd.m_value.m_fraction.m_denominator = v227;
-                            loop_v73.m_snd.m_value.m_octave = v228;
-                            loop_v73.m_snd.m_value.m_fractionOctaves = v229;
-                            if (v218)
+                            loop_v71.m_fst = v217;
+                            loop_v71.m_snd.m_selectedSection.m_high[0] = v218;
+                            loop_v71.m_snd.m_selectedSection.m_high[1] = v219;
+                            loop_v71.m_snd.m_selectedSection.m_high[2] = v220;
+                            loop_v71.m_snd.m_selectedSection.m_total[0] = v221;
+                            loop_v71.m_snd.m_selectedSection.m_total[1] = v222;
+                            loop_v71.m_snd.m_selectedSection.m_total[2] = v223;
+                            loop_v71.m_snd.m_value.m_fraction.m_numerator = v224;
+                            loop_v71.m_snd.m_value.m_fraction.m_denominator = v225;
+                            loop_v71.m_snd.m_value.m_octave = v226;
+                            loop_v71.m_snd.m_value.m_fractionOctaves = v227;
+                            if (v216)
                             {
                                 break;
                             }
                         }
 
-                        v518 = loop_v73.m_snd.m_value.m_octave;
-                        v519 = loop_v73.m_snd.m_value.m_fractionOctaves;
+                        v506 = loop_v71.m_snd.m_value.m_octave;
+                        v507 = loop_v71.m_snd.m_value.m_fractionOctaves;
                     }
                     else
                     {
-                        std::int64_t v508;
-                        double v509;
+                        std::int64_t v496;
+                        double v497;
                         if (input.m_sheaf.m_chooser[input.m_voice].m_baseStrategy == 4u)
                         {
-                            const std::int64_t v230 = CodegenInteger::FromIndex(2147483648);
-                            const std::int64_t v231 = CodegenInteger::Negate(v230);
-                            const std::int64_t v232 = CodegenInteger::FromIndex(2147483647);
-                            const double v233 = std::floor(input.m_choice);
-                            const std::int64_t v234 = CodegenInteger::FromFloat(v233);
-                            const bool v235 = (v232 <= v234);
-                            std::int64_t v239;
-                            if (v235)
+                            const double v228 = std::floor(input.m_choice);
+                            const std::int64_t v229 = CodegenInteger::SaturatingFromFloat(v228);
+                            const bool v230 = (static_cast<std::int64_t>(2147483647LL) <= v229);
+                            std::int64_t v233;
+                            if (v230)
                             {
-                                const std::int64_t v236 = CodegenInteger::FromIndex(2147483647);
-                                v239 = v236;
+                                v233 = static_cast<std::int64_t>(2147483647LL);
                             }
                             else
                             {
-                                const double v237 = std::floor(input.m_choice);
-                                const std::int64_t v238 = CodegenInteger::FromFloat(v237);
-                                v239 = v238;
+                                const double v231 = std::floor(input.m_choice);
+                                const std::int64_t v232 = CodegenInteger::SaturatingFromFloat(v231);
+                                v233 = v232;
                             }
 
-                            const bool v240 = (v231 <= v239);
-                            std::int64_t v251;
-                            if (v240)
+                            const bool v234 = (static_cast<std::int64_t>(-2147483648LL) <= v233);
+                            std::int64_t v241;
+                            if (v234)
                             {
-                                const std::int64_t v241 = CodegenInteger::FromIndex(2147483647);
-                                const double v242 = std::floor(input.m_choice);
-                                const std::int64_t v243 = CodegenInteger::FromFloat(v242);
-                                const bool v244 = (v241 <= v243);
-                                std::int64_t v248;
-                                if (v244)
+                                const double v235 = std::floor(input.m_choice);
+                                const std::int64_t v236 = CodegenInteger::SaturatingFromFloat(v235);
+                                const bool v237 = (static_cast<std::int64_t>(2147483647LL) <= v236);
+                                std::int64_t v240;
+                                if (v237)
                                 {
-                                    const std::int64_t v245 = CodegenInteger::FromIndex(2147483647);
-                                    v248 = v245;
+                                    v240 = static_cast<std::int64_t>(2147483647LL);
                                 }
                                 else
                                 {
-                                    const double v246 = std::floor(input.m_choice);
-                                    const std::int64_t v247 = CodegenInteger::FromFloat(v246);
-                                    v248 = v247;
+                                    const double v238 = std::floor(input.m_choice);
+                                    const std::int64_t v239 = CodegenInteger::SaturatingFromFloat(v238);
+                                    v240 = v239;
                                 }
 
-                                v251 = v248;
+                                v241 = v240;
                             }
                             else
                             {
-                                const std::int64_t v249 = CodegenInteger::FromIndex(2147483648);
-                                const std::int64_t v250 = CodegenInteger::Negate(v249);
-                                v251 = v250;
+                                v241 = static_cast<std::int64_t>(-2147483648LL);
                             }
 
-                            const double v252 = static_cast<double>(v251);
-                            const size_t v253 = static_cast<size_t>(v0);
-                            const double v254 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
-                            const double v255 = (v254 - input.m_choice);
+                            const double v242 = static_cast<double>(v241);
+                            const size_t v243 = static_cast<size_t>(v0);
+                            const double v244 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
+                            const double v245 = (v244 - input.m_choice);
+                            const bool v246 = (v245 < 0.0);
+                            double v252;
+                            if (v246)
+                            {
+                                const double v247 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
+                                const double v248 = (v247 - input.m_choice);
+                                const double v249 = (-v248);
+                                v252 = v249;
+                            }
+                            else
+                            {
+                                const double v250 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
+                                const double v251 = (v250 - input.m_choice);
+                                v252 = v251;
+                            }
+
+                            const double v253 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
+                            const double v254 = (v253 - input.m_choice);
+                            const double v255 = (v254 + 1.0);
                             const bool v256 = (v255 < 0.0);
-                            double v262;
+                            double v264;
                             if (v256)
                             {
-                                const double v257 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
+                                const double v257 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
                                 const double v258 = (v257 - input.m_choice);
-                                const double v259 = (-v258);
-                                v262 = v259;
+                                const double v259 = (v258 + 1.0);
+                                const double v260 = (-v259);
+                                v264 = v260;
                             }
                             else
                             {
-                                const double v260 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
-                                const double v261 = (v260 - input.m_choice);
-                                v262 = v261;
+                                const double v261 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
+                                const double v262 = (v261 - input.m_choice);
+                                const double v263 = (v262 + 1.0);
+                                v264 = v263;
                             }
 
-                            const double v263 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
-                            const double v264 = (v263 - input.m_choice);
-                            const double v265 = (v264 + 1.0);
-                            const bool v266 = (v265 < 0.0);
-                            double v274;
-                            if (v266)
+                            const bool v265 = (v264 <= v252);
+                            std::int64_t v280;
+                            if (v265)
                             {
-                                const double v267 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
-                                const double v268 = (v267 - input.m_choice);
-                                const double v269 = (v268 + 1.0);
-                                const double v270 = (-v269);
-                                v274 = v270;
+                                v280 = static_cast<std::int64_t>(1LL);
                             }
                             else
                             {
-                                const double v271 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
-                                const double v272 = (v271 - input.m_choice);
-                                const double v273 = (v272 + 1.0);
-                                v274 = v273;
-                            }
-
-                            const bool v275 = (v274 <= v262);
-                            std::int64_t v294;
-                            if (v275)
-                            {
-                                const std::int64_t v276 = CodegenInteger::FromIndex(1);
-                                v294 = v276;
-                            }
-                            else
-                            {
-                                const double v277 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
-                                const double v278 = (v277 - input.m_choice);
-                                const double v279 = (v278 - 1.0);
-                                const bool v280 = (v279 < 0.0);
-                                double v288;
-                                if (v280)
+                                const double v266 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
+                                const double v267 = (v266 - input.m_choice);
+                                const double v268 = (v267 - 1.0);
+                                const bool v269 = (v268 < 0.0);
+                                double v277;
+                                if (v269)
                                 {
-                                    const double v281 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
-                                    const double v282 = (v281 - input.m_choice);
-                                    const double v283 = (v282 - 1.0);
-                                    const double v284 = (-v283);
-                                    v288 = v284;
+                                    const double v270 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
+                                    const double v271 = (v270 - input.m_choice);
+                                    const double v272 = (v271 - 1.0);
+                                    const double v273 = (-v272);
+                                    v277 = v273;
                                 }
                                 else
                                 {
-                                    const double v285 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
-                                    const double v286 = (v285 - input.m_choice);
-                                    const double v287 = (v286 - 1.0);
-                                    v288 = v287;
+                                    const double v274 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
+                                    const double v275 = (v274 - input.m_choice);
+                                    const double v276 = (v275 - 1.0);
+                                    v277 = v276;
                                 }
 
-                                const bool v289 = (v288 < v262);
-                                std::int64_t v293;
-                                if (v289)
+                                const bool v278 = (v277 < v252);
+                                std::int64_t v279;
+                                if (v278)
                                 {
-                                    const std::int64_t v290 = CodegenInteger::FromIndex(1);
-                                    const std::int64_t v291 = CodegenInteger::Negate(v290);
-                                    v293 = v291;
+                                    v279 = static_cast<std::int64_t>(-1LL);
                                 }
                                 else
                                 {
-                                    const std::int64_t v292 = CodegenInteger::FromIndex(0);
-                                    v293 = v292;
+                                    v279 = static_cast<std::int64_t>(0LL);
                                 }
 
-                                v294 = v293;
+                                v280 = v279;
                             }
 
-                            const double v295 = static_cast<double>(v294);
-                            const double v296 = (v252 + v295);
-                            const double v297 = (v296 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
-                            const double v298 = (v297 - input.m_choice);
-                            const bool v299 = (v298 < 0.0);
-                            double v309;
-                            if (v299)
+                            const double v281 = static_cast<double>(v280);
+                            const double v282 = (v242 + v281);
+                            const double v283 = (v282 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
+                            const double v284 = (v283 - input.m_choice);
+                            const bool v285 = (v284 < 0.0);
+                            double v295;
+                            if (v285)
                             {
-                                const double v300 = static_cast<double>(v294);
-                                const double v301 = (v252 + v300);
-                                const double v302 = (v301 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
-                                const double v303 = (v302 - input.m_choice);
-                                const double v304 = (-v303);
-                                v309 = v304;
+                                const double v286 = static_cast<double>(v280);
+                                const double v287 = (v242 + v286);
+                                const double v288 = (v287 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
+                                const double v289 = (v288 - input.m_choice);
+                                const double v290 = (-v289);
+                                v295 = v290;
                             }
                             else
                             {
-                                const double v305 = static_cast<double>(v294);
-                                const double v306 = (v252 + v305);
-                                const double v307 = (v306 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v253])));
-                                const double v308 = (v307 - input.m_choice);
-                                v309 = v308;
+                                const double v291 = static_cast<double>(v280);
+                                const double v292 = (v242 + v291);
+                                const double v293 = (v292 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v243])));
+                                const double v294 = (v293 - input.m_choice);
+                                v295 = v294;
                             }
 
-                            const size_t v310 = static_cast<size_t>(v0);
-                            struct loop_v311_Type
+                            const size_t v296 = static_cast<size_t>(v0);
+                            struct loop_v297_Type
                             {
                                 unsigned char m_fst;
                                 struct
@@ -941,381 +927,411 @@ struct SelectNonagonPitch
 
                             };
 
-                            [[maybe_unused]] loop_v311_Type loop_v311;
-                            loop_v311.m_fst = static_cast<unsigned char>(0ULL);
-                            loop_v311.m_snd.m_index = v310;
-                            loop_v311.m_snd.m_offset = v294;
-                            loop_v311.m_snd.m_distance = v309;
-                            for (std::size_t v312 = 0; v312 < 64; ++v312)
+                            [[maybe_unused]] loop_v297_Type loop_v297;
+                            loop_v297.m_fst = static_cast<unsigned char>(0ULL);
+                            loop_v297.m_snd.m_index = v296;
+                            loop_v297.m_snd.m_offset = v280;
+                            loop_v297.m_snd.m_distance = v295;
+                            for (std::size_t v298 = 0; v298 < 64; ++v298)
                             {
-                                const size_t v313 = static_cast<size_t>(loop_v311.m_fst);
-                                const size_t v314 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
-                                const size_t v315 = (v314 + 1);
-                                const size_t v316 = (v313 + v315);
-                                const unsigned char v317 = static_cast<unsigned char>((static_cast<unsigned long long>(v316)) & 63ULL);
-                                const unsigned char v318 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
-                                const unsigned char v319 = (v317 & v318);
-                                const size_t v320 = static_cast<size_t>(v319);
-                                const bool v321 = (v320 == 0);
-                                bool v322;
-                                if (v321)
+                                const size_t v299 = static_cast<size_t>(loop_v297.m_fst);
+                                const size_t v300 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
+                                const size_t v301 = (static_cast<size_t>(v300) + static_cast<size_t>(1));
+                                const size_t v302 = (static_cast<size_t>(v299) + static_cast<size_t>(v301));
+                                const unsigned char v303 = static_cast<unsigned char>((static_cast<unsigned long long>(v302)) & 63ULL);
+                                const unsigned char v304 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
+                                const unsigned char v305 = (v303 & v304);
+                                const size_t v306 = static_cast<size_t>(v305);
+                                const bool v307 = (v306 == 0);
+                                bool v308;
+                                if (v307)
                                 {
-                                    v322 = true;
+                                    v308 = true;
                                 }
                                 else
                                 {
-                                    v322 = false;
+                                    v308 = false;
                                 }
 
-                                const bool v323 = (v322 == true);
-                                bool v414;
-                                unsigned char v415;
-                                size_t v416;
-                                std::int64_t v417;
-                                double v418;
-                                if (v323)
+                                const bool v309 = (v308 == true);
+                                bool v396;
+                                unsigned char v397;
+                                size_t v398;
+                                std::int64_t v399;
+                                double v400;
+                                if (v309)
                                 {
-                                    v414 = true;
-                                    v415 = loop_v311.m_fst;
-                                    v416 = loop_v311.m_snd.m_index;
-                                    v417 = loop_v311.m_snd.m_offset;
-                                    v418 = loop_v311.m_snd.m_distance;
+                                    v396 = true;
+                                    v397 = loop_v297.m_fst;
+                                    v398 = loop_v297.m_snd.m_index;
+                                    v399 = loop_v297.m_snd.m_offset;
+                                    v400 = loop_v297.m_snd.m_distance;
                                 }
                                 else
                                 {
-                                    const unsigned char v324 = (v0 | v319);
-                                    const size_t v325 = static_cast<size_t>(v324);
-                                    const double v326 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
-                                    const double v327 = (v326 - input.m_choice);
-                                    const bool v328 = (v327 < 0.0);
-                                    double v334;
-                                    if (v328)
+                                    const unsigned char v310 = (v0 | v305);
+                                    const size_t v311 = static_cast<size_t>(v310);
+                                    const double v312 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
+                                    const double v313 = (v312 - input.m_choice);
+                                    const bool v314 = (v313 < 0.0);
+                                    double v320;
+                                    if (v314)
                                     {
-                                        const double v329 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
+                                        const double v315 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
+                                        const double v316 = (v315 - input.m_choice);
+                                        const double v317 = (-v316);
+                                        v320 = v317;
+                                    }
+                                    else
+                                    {
+                                        const double v318 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
+                                        const double v319 = (v318 - input.m_choice);
+                                        v320 = v319;
+                                    }
+
+                                    const double v321 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
+                                    const double v322 = (v321 - input.m_choice);
+                                    const double v323 = (v322 + 1.0);
+                                    const bool v324 = (v323 < 0.0);
+                                    double v332;
+                                    if (v324)
+                                    {
+                                        const double v325 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
+                                        const double v326 = (v325 - input.m_choice);
+                                        const double v327 = (v326 + 1.0);
+                                        const double v328 = (-v327);
+                                        v332 = v328;
+                                    }
+                                    else
+                                    {
+                                        const double v329 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
                                         const double v330 = (v329 - input.m_choice);
-                                        const double v331 = (-v330);
-                                        v334 = v331;
-                                    }
-                                    else
-                                    {
-                                        const double v332 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
-                                        const double v333 = (v332 - input.m_choice);
-                                        v334 = v333;
+                                        const double v331 = (v330 + 1.0);
+                                        v332 = v331;
                                     }
 
-                                    const double v335 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
-                                    const double v336 = (v335 - input.m_choice);
-                                    const double v337 = (v336 + 1.0);
-                                    const bool v338 = (v337 < 0.0);
-                                    double v346;
-                                    if (v338)
+                                    const bool v333 = (v332 <= v320);
+                                    std::int64_t v348;
+                                    if (v333)
                                     {
-                                        const double v339 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
-                                        const double v340 = (v339 - input.m_choice);
-                                        const double v341 = (v340 + 1.0);
-                                        const double v342 = (-v341);
-                                        v346 = v342;
+                                        v348 = static_cast<std::int64_t>(1LL);
                                     }
                                     else
                                     {
-                                        const double v343 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
-                                        const double v344 = (v343 - input.m_choice);
-                                        const double v345 = (v344 + 1.0);
-                                        v346 = v345;
-                                    }
-
-                                    const bool v347 = (v346 <= v334);
-                                    std::int64_t v366;
-                                    if (v347)
-                                    {
-                                        const std::int64_t v348 = CodegenInteger::FromIndex(1);
-                                        v366 = v348;
-                                    }
-                                    else
-                                    {
-                                        const double v349 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
-                                        const double v350 = (v349 - input.m_choice);
-                                        const double v351 = (v350 - 1.0);
-                                        const bool v352 = (v351 < 0.0);
-                                        double v360;
-                                        if (v352)
+                                        const double v334 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
+                                        const double v335 = (v334 - input.m_choice);
+                                        const double v336 = (v335 - 1.0);
+                                        const bool v337 = (v336 < 0.0);
+                                        double v345;
+                                        if (v337)
                                         {
-                                            const double v353 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
-                                            const double v354 = (v353 - input.m_choice);
-                                            const double v355 = (v354 - 1.0);
-                                            const double v356 = (-v355);
-                                            v360 = v356;
+                                            const double v338 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
+                                            const double v339 = (v338 - input.m_choice);
+                                            const double v340 = (v339 - 1.0);
+                                            const double v341 = (-v340);
+                                            v345 = v341;
                                         }
                                         else
                                         {
-                                            const double v357 = (v252 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
-                                            const double v358 = (v357 - input.m_choice);
-                                            const double v359 = (v358 - 1.0);
-                                            v360 = v359;
+                                            const double v342 = (v242 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
+                                            const double v343 = (v342 - input.m_choice);
+                                            const double v344 = (v343 - 1.0);
+                                            v345 = v344;
                                         }
 
-                                        const bool v361 = (v360 < v334);
-                                        std::int64_t v365;
-                                        if (v361)
+                                        const bool v346 = (v345 < v320);
+                                        std::int64_t v347;
+                                        if (v346)
                                         {
-                                            const std::int64_t v362 = CodegenInteger::FromIndex(1);
-                                            const std::int64_t v363 = CodegenInteger::Negate(v362);
-                                            v365 = v363;
+                                            v347 = static_cast<std::int64_t>(-1LL);
                                         }
                                         else
                                         {
-                                            const std::int64_t v364 = CodegenInteger::FromIndex(0);
-                                            v365 = v364;
+                                            v347 = static_cast<std::int64_t>(0LL);
                                         }
 
-                                        v366 = v365;
+                                        v348 = v347;
                                     }
 
-                                    const double v367 = static_cast<double>(v366);
-                                    const double v368 = (v252 + v367);
-                                    const double v369 = (v368 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
-                                    const double v370 = (v369 - input.m_choice);
-                                    const bool v371 = (v370 < 0.0);
-                                    double v381;
-                                    if (v371)
+                                    const double v349 = static_cast<double>(v348);
+                                    const double v350 = (v242 + v349);
+                                    const double v351 = (v350 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
+                                    const double v352 = (v351 - input.m_choice);
+                                    const bool v353 = (v352 < 0.0);
+                                    double v363;
+                                    if (v353)
                                     {
-                                        const double v372 = static_cast<double>(v366);
-                                        const double v373 = (v252 + v372);
-                                        const double v374 = (v373 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
-                                        const double v375 = (v374 - input.m_choice);
-                                        const double v376 = (-v375);
-                                        v381 = v376;
+                                        const double v354 = static_cast<double>(v348);
+                                        const double v355 = (v242 + v354);
+                                        const double v356 = (v355 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
+                                        const double v357 = (v356 - input.m_choice);
+                                        const double v358 = (-v357);
+                                        v363 = v358;
                                     }
                                     else
                                     {
-                                        const double v377 = static_cast<double>(v366);
-                                        const double v378 = (v252 + v377);
-                                        const double v379 = (v378 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v325])));
-                                        const double v380 = (v379 - input.m_choice);
-                                        v381 = v380;
+                                        const double v359 = static_cast<double>(v348);
+                                        const double v360 = (v242 + v359);
+                                        const double v361 = (v360 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v311])));
+                                        const double v362 = (v361 - input.m_choice);
+                                        v363 = v362;
                                     }
 
-                                    const unsigned char v382 = (v0 | v319);
-                                    const size_t v383 = static_cast<size_t>(v382);
-                                    const bool v384 = (v381 < loop_v311.m_snd.m_distance);
-                                    size_t v411;
-                                    std::int64_t v412;
-                                    double v413;
-                                    if (v384)
+                                    const unsigned char v364 = (v0 | v305);
+                                    const size_t v365 = static_cast<size_t>(v364);
+                                    const bool v366 = (v363 < loop_v297.m_snd.m_distance);
+                                    size_t v393;
+                                    std::int64_t v394;
+                                    double v395;
+                                    if (v366)
                                     {
-                                        const bool v385 = (loop_v311.m_snd.m_offset == v366);
-                                        bool v386;
-                                        if (v385)
+                                        const bool v367 = (loop_v297.m_snd.m_offset == v348);
+                                        bool v368;
+                                        if (v367)
                                         {
-                                            v386 = true;
+                                            v368 = true;
                                         }
                                         else
                                         {
-                                            v386 = false;
+                                            v368 = false;
                                         }
 
-                                        bool v391;
-                                        if (v386)
+                                        bool v373;
+                                        if (v368)
                                         {
-                                            const size_t v387 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v311.m_snd.m_index])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v383])))));
-                                            const size_t v388 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v383])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v311.m_snd.m_index])))));
-                                            const bool v389 = (v387 == v388);
-                                            bool v390;
-                                            if (v389)
+                                            const size_t v369 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v297.m_snd.m_index])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v365])))));
+                                            const size_t v370 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v365])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v297.m_snd.m_index])))));
+                                            const bool v371 = (v369 == v370);
+                                            bool v372;
+                                            if (v371)
                                             {
-                                                v390 = true;
+                                                v372 = true;
                                             }
                                             else
                                             {
-                                                v390 = false;
+                                                v372 = false;
                                             }
 
-                                            v391 = v390;
+                                            v373 = v372;
                                         }
                                         else
                                         {
-                                            v391 = false;
+                                            v373 = false;
                                         }
 
-                                        size_t v392;
-                                        std::int64_t v393;
-                                        double v394;
-                                        if (v391)
+                                        size_t v374;
+                                        std::int64_t v375;
+                                        double v376;
+                                        if (v373)
                                         {
-                                            v392 = loop_v311.m_snd.m_index;
-                                            v393 = loop_v311.m_snd.m_offset;
-                                            v394 = loop_v311.m_snd.m_distance;
+                                            v374 = loop_v297.m_snd.m_index;
+                                            v375 = loop_v297.m_snd.m_offset;
+                                            v376 = loop_v297.m_snd.m_distance;
                                         }
                                         else
                                         {
-                                            v392 = v383;
-                                            v393 = v366;
-                                            v394 = v381;
+                                            v374 = v365;
+                                            v375 = v348;
+                                            v376 = v363;
                                         }
 
-                                        v411 = v392;
-                                        v412 = v393;
-                                        v413 = v394;
+                                        v393 = v374;
+                                        v394 = v375;
+                                        v395 = v376;
                                     }
                                     else
                                     {
-                                        const bool v395 = (v381 <= loop_v311.m_snd.m_distance);
-                                        size_t v408;
-                                        std::int64_t v409;
-                                        double v410;
-                                        if (v395)
+                                        const bool v377 = (v363 <= loop_v297.m_snd.m_distance);
+                                        size_t v390;
+                                        std::int64_t v391;
+                                        double v392;
+                                        if (v377)
                                         {
-                                            const bool v396 = (loop_v311.m_snd.m_offset == v366);
-                                            bool v397;
-                                            if (v396)
+                                            const bool v378 = (loop_v297.m_snd.m_offset == v348);
+                                            bool v379;
+                                            if (v378)
                                             {
-                                                v397 = true;
+                                                v379 = true;
                                             }
                                             else
                                             {
-                                                v397 = false;
+                                                v379 = false;
                                             }
 
-                                            bool v404;
-                                            if (v397)
+                                            bool v386;
+                                            if (v379)
                                             {
-                                                const size_t v398 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v311.m_snd.m_index])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v383])))));
-                                                const size_t v399 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v383])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v311.m_snd.m_index])))));
-                                                const bool v400 = (v398 < v399);
-                                                bool v401;
-                                                if (v400)
+                                                const size_t v380 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v297.m_snd.m_index])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v365])))));
+                                                const size_t v381 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v365])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v297.m_snd.m_index])))));
+                                                const bool v382 = (v380 < v381);
+                                                bool v383;
+                                                if (v382)
                                                 {
-                                                    v401 = true;
+                                                    v383 = true;
                                                 }
                                                 else
                                                 {
-                                                    v401 = false;
+                                                    v383 = false;
                                                 }
 
-                                                v404 = v401;
+                                                v386 = v383;
                                             }
                                             else
                                             {
-                                                const bool v402 = (loop_v311.m_snd.m_offset < v366);
-                                                bool v403;
-                                                if (v402)
+                                                const bool v384 = (loop_v297.m_snd.m_offset < v348);
+                                                bool v385;
+                                                if (v384)
                                                 {
-                                                    v403 = true;
+                                                    v385 = true;
                                                 }
                                                 else
                                                 {
-                                                    v403 = false;
+                                                    v385 = false;
                                                 }
 
-                                                v404 = v403;
+                                                v386 = v385;
                                             }
 
-                                            size_t v405;
-                                            std::int64_t v406;
-                                            double v407;
-                                            if (v404)
+                                            size_t v387;
+                                            std::int64_t v388;
+                                            double v389;
+                                            if (v386)
                                             {
-                                                v405 = v383;
-                                                v406 = v366;
-                                                v407 = v381;
+                                                v387 = v365;
+                                                v388 = v348;
+                                                v389 = v363;
                                             }
                                             else
                                             {
-                                                v405 = loop_v311.m_snd.m_index;
-                                                v406 = loop_v311.m_snd.m_offset;
-                                                v407 = loop_v311.m_snd.m_distance;
+                                                v387 = loop_v297.m_snd.m_index;
+                                                v388 = loop_v297.m_snd.m_offset;
+                                                v389 = loop_v297.m_snd.m_distance;
                                             }
 
-                                            v408 = v405;
-                                            v409 = v406;
-                                            v410 = v407;
+                                            v390 = v387;
+                                            v391 = v388;
+                                            v392 = v389;
                                         }
                                         else
                                         {
-                                            v408 = loop_v311.m_snd.m_index;
-                                            v409 = loop_v311.m_snd.m_offset;
-                                            v410 = loop_v311.m_snd.m_distance;
+                                            v390 = loop_v297.m_snd.m_index;
+                                            v391 = loop_v297.m_snd.m_offset;
+                                            v392 = loop_v297.m_snd.m_distance;
                                         }
 
-                                        v411 = v408;
-                                        v412 = v409;
-                                        v413 = v410;
+                                        v393 = v390;
+                                        v394 = v391;
+                                        v395 = v392;
                                     }
 
-                                    v414 = false;
-                                    v415 = v319;
-                                    v416 = v411;
-                                    v417 = v412;
-                                    v418 = v413;
+                                    v396 = false;
+                                    v397 = v305;
+                                    v398 = v393;
+                                    v399 = v394;
+                                    v400 = v395;
                                 }
 
-                                loop_v311.m_fst = v415;
-                                loop_v311.m_snd.m_index = v416;
-                                loop_v311.m_snd.m_offset = v417;
-                                loop_v311.m_snd.m_distance = v418;
-                                if (v414)
+                                loop_v297.m_fst = v397;
+                                loop_v297.m_snd.m_index = v398;
+                                loop_v297.m_snd.m_offset = v399;
+                                loop_v297.m_snd.m_distance = v400;
+                                if (v396)
                                 {
                                     break;
                                 }
                             }
 
-                            const std::int64_t v420 = (v251 + loop_v311.m_snd.m_offset);
-                            v508 = v420;
-                            v509 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[loop_v311.m_snd.m_index]));
+                            const std::int64_t v402 = (static_cast<std::int64_t>(v241) + static_cast<std::int64_t>(loop_v297.m_snd.m_offset));
+                            v496 = v402;
+                            v497 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[loop_v297.m_snd.m_index]));
                         }
                         else
                         {
-                            const unsigned char v421 = (input.m_sheaf.m_chooser[input.m_voice].m_lens & input.m_slice);
-                            [[maybe_unused]] unsigned char loop_v422;
-                            loop_v422 = static_cast<unsigned char>(1ULL);
-                            for (std::size_t v423 = 0; v423 < 6; ++v423)
+                            const unsigned char v403 = (input.m_sheaf.m_chooser[input.m_voice].m_lens & input.m_slice);
+                            [[maybe_unused]] unsigned char loop_v404;
+                            loop_v404 = static_cast<unsigned char>(1ULL);
+                            for (std::size_t v405 = 0; v405 < 6; ++v405)
                             {
-                                const bool v424 = (((static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens) >> v423) & 1u) != 0);
-                                const bool v425 = (v424 == true);
-                                unsigned char v427;
-                                if (v425)
+                                const bool v406 = (((static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens) >> v405) & 1u) != 0);
+                                const bool v407 = (v406 == true);
+                                unsigned char v409;
+                                if (v407)
                                 {
-                                    v427 = loop_v422;
+                                    v409 = loop_v404;
                                 }
                                 else
                                 {
-                                    const unsigned char v426 = static_cast<unsigned char>((1 < 7 ? static_cast<unsigned long long>(loop_v422) << 1 : 0ULL) & 127ULL);
-                                    v427 = v426;
+                                    const unsigned char v408 = static_cast<unsigned char>((1 < 7 ? static_cast<unsigned long long>(loop_v404) << 1 : 0ULL) & 127ULL);
+                                    v409 = v408;
                                 }
 
-                                loop_v422 = v427;
+                                loop_v404 = v409;
                             }
 
-                            const size_t v428 = static_cast<size_t>(loop_v422);
-                            const double v429 = std::floor(input.m_choice);
-                            const double v430 = (input.m_choice - v429);
-                            const double v431 = static_cast<double>(v428);
-                            const double v432 = (v430 * v431);
-                            const double v433 = std::floor(v432);
-                            const std::int64_t v434 = CodegenInteger::FromFloat(v433);
-                            const size_t v435 = CodegenInteger::ToIndex(v434);
-                            const size_t v436 = (v428 < 1 ? 0 : v428 - 1);
-                            const bool v437 = (v435 <= v436);
-                            size_t v446;
-                            if (v437)
+                            const size_t v410 = static_cast<size_t>(loop_v404);
+                            const double v411 = std::floor(input.m_choice);
+                            const double v412 = (input.m_choice - v411);
+                            const double v413 = static_cast<double>(v410);
+                            const double v414 = (v412 * v413);
+                            const double v415 = std::floor(v414);
+                            const std::int64_t v416 = CodegenInteger::SaturatingFromFloat(v415);
+                            const bool v417 = (static_cast<std::int64_t>(0LL) <= v416);
+                            size_t v425;
+                            if (v417)
                             {
-                                const double v438 = std::floor(input.m_choice);
-                                const double v439 = (input.m_choice - v438);
-                                const double v440 = static_cast<double>(v428);
-                                const double v441 = (v439 * v440);
-                                const double v442 = std::floor(v441);
-                                const std::int64_t v443 = CodegenInteger::FromFloat(v442);
-                                const size_t v444 = CodegenInteger::ToIndex(v443);
-                                v446 = v444;
+                                const double v418 = std::floor(input.m_choice);
+                                const double v419 = (input.m_choice - v418);
+                                const double v420 = static_cast<double>(v410);
+                                const double v421 = (v419 * v420);
+                                const double v422 = std::floor(v421);
+                                const std::int64_t v423 = CodegenInteger::SaturatingFromFloat(v422);
+                                const size_t v424 = static_cast<size_t>(v423);
+                                v425 = v424;
                             }
                             else
                             {
-                                const size_t v445 = (v428 < 1 ? 0 : v428 - 1);
-                                v446 = v445;
+                                v425 = 0;
                             }
 
-                            const size_t v447 = static_cast<size_t>(v421);
-                            struct loop_v448_Type
+                            const size_t v426 = (static_cast<size_t>(v410) - static_cast<size_t>(1));
+                            const bool v427 = (v425 <= v426);
+                            size_t v444;
+                            if (v427)
+                            {
+                                const double v428 = std::floor(input.m_choice);
+                                const double v429 = (input.m_choice - v428);
+                                const double v430 = static_cast<double>(v410);
+                                const double v431 = (v429 * v430);
+                                const double v432 = std::floor(v431);
+                                const std::int64_t v433 = CodegenInteger::SaturatingFromFloat(v432);
+                                const bool v434 = (static_cast<std::int64_t>(0LL) <= v433);
+                                size_t v442;
+                                if (v434)
+                                {
+                                    const double v435 = std::floor(input.m_choice);
+                                    const double v436 = (input.m_choice - v435);
+                                    const double v437 = static_cast<double>(v410);
+                                    const double v438 = (v436 * v437);
+                                    const double v439 = std::floor(v438);
+                                    const std::int64_t v440 = CodegenInteger::SaturatingFromFloat(v439);
+                                    const size_t v441 = static_cast<size_t>(v440);
+                                    v442 = v441;
+                                }
+                                else
+                                {
+                                    v442 = 0;
+                                }
+
+                                v444 = v442;
+                            }
+                            else
+                            {
+                                const size_t v443 = (static_cast<size_t>(v410) - static_cast<size_t>(1));
+                                v444 = v443;
+                            }
+
+                            const size_t v445 = static_cast<size_t>(v403);
+                            struct loop_v446_Type
                             {
                                 unsigned char m_fst;
                                 struct
@@ -1326,217 +1342,197 @@ struct SelectNonagonPitch
 
                             };
 
-                            [[maybe_unused]] loop_v448_Type loop_v448;
-                            loop_v448.m_fst = static_cast<unsigned char>(0ULL);
-                            loop_v448.m_snd.m_fst = v446;
-                            loop_v448.m_snd.m_snd = v447;
-                            for (std::size_t v449 = 0; v449 < 64; ++v449)
+                            [[maybe_unused]] loop_v446_Type loop_v446;
+                            loop_v446.m_fst = static_cast<unsigned char>(0ULL);
+                            loop_v446.m_snd.m_fst = v444;
+                            loop_v446.m_snd.m_snd = v445;
+                            for (std::size_t v447 = 0; v447 < 64; ++v447)
                             {
-                                const size_t v450 = static_cast<size_t>(loop_v448.m_fst);
-                                const unsigned char v451 = static_cast<unsigned char>(input.m_sheaf.m_pitchOrder[v450]);
-                                const unsigned char v452 = (input.m_sheaf.m_chooser[input.m_voice].m_lens & v451);
-                                const size_t v453 = static_cast<size_t>(v452);
-                                const size_t v454 = static_cast<size_t>(v421);
-                                const bool v455 = (v453 == v454);
-                                bool v456;
+                                const size_t v448 = static_cast<size_t>(loop_v446.m_fst);
+                                const unsigned char v449 = static_cast<unsigned char>(input.m_sheaf.m_pitchOrder[v448]);
+                                const unsigned char v450 = (input.m_sheaf.m_chooser[input.m_voice].m_lens & v449);
+                                const size_t v451 = static_cast<size_t>(v450);
+                                const size_t v452 = static_cast<size_t>(v403);
+                                const bool v453 = (v451 == v452);
+                                bool v454;
+                                if (v453)
+                                {
+                                    v454 = true;
+                                }
+                                else
+                                {
+                                    v454 = false;
+                                }
+
+                                const bool v455 = (v454 == true);
+                                bool v468;
+                                unsigned char v469;
+                                size_t v470;
+                                size_t v471;
                                 if (v455)
                                 {
-                                    v456 = true;
-                                }
-                                else
-                                {
-                                    v456 = false;
-                                }
-
-                                const bool v457 = (v456 == true);
-                                bool v472;
-                                unsigned char v473;
-                                size_t v474;
-                                size_t v475;
-                                if (v457)
-                                {
-                                    const bool v458 = (loop_v448.m_snd.m_fst == 0);
-                                    bool v459;
-                                    if (v458)
+                                    const bool v456 = (loop_v446.m_snd.m_fst == 0);
+                                    bool v461;
+                                    unsigned char v462;
+                                    size_t v463;
+                                    size_t v464;
+                                    if (v456)
                                     {
-                                        v459 = true;
+                                        v461 = true;
+                                        v462 = loop_v446.m_fst;
+                                        v463 = 0;
+                                        v464 = input.m_sheaf.m_pitchOrder[v448];
                                     }
                                     else
                                     {
-                                        v459 = false;
+                                        const size_t v457 = static_cast<size_t>(loop_v446.m_fst);
+                                        const size_t v458 = (static_cast<size_t>(v457) + static_cast<size_t>(1));
+                                        const unsigned char v459 = static_cast<unsigned char>((static_cast<unsigned long long>(v458)) & 63ULL);
+                                        const size_t v460 = (static_cast<size_t>(loop_v446.m_snd.m_fst) - static_cast<size_t>(1));
+                                        v461 = false;
+                                        v462 = v459;
+                                        v463 = v460;
+                                        v464 = loop_v446.m_snd.m_snd;
                                     }
 
-                                    const bool v460 = (v459 == true);
-                                    bool v465;
-                                    unsigned char v466;
-                                    size_t v467;
-                                    size_t v468;
-                                    if (v460)
-                                    {
-                                        v465 = true;
-                                        v466 = loop_v448.m_fst;
-                                        v467 = 0;
-                                        v468 = input.m_sheaf.m_pitchOrder[v450];
-                                    }
-                                    else
-                                    {
-                                        const size_t v461 = static_cast<size_t>(loop_v448.m_fst);
-                                        const size_t v462 = (v461 + 1);
-                                        const unsigned char v463 = static_cast<unsigned char>((static_cast<unsigned long long>(v462)) & 63ULL);
-                                        const size_t v464 = (loop_v448.m_snd.m_fst < 1 ? 0 : loop_v448.m_snd.m_fst - 1);
-                                        v465 = false;
-                                        v466 = v463;
-                                        v467 = v464;
-                                        v468 = loop_v448.m_snd.m_snd;
-                                    }
-
-                                    v472 = v465;
-                                    v473 = v466;
-                                    v474 = v467;
-                                    v475 = v468;
+                                    v468 = v461;
+                                    v469 = v462;
+                                    v470 = v463;
+                                    v471 = v464;
                                 }
                                 else
                                 {
-                                    const size_t v469 = static_cast<size_t>(loop_v448.m_fst);
-                                    const size_t v470 = (v469 + 1);
-                                    const unsigned char v471 = static_cast<unsigned char>((static_cast<unsigned long long>(v470)) & 63ULL);
-                                    v472 = false;
-                                    v473 = v471;
-                                    v474 = loop_v448.m_snd.m_fst;
-                                    v475 = loop_v448.m_snd.m_snd;
+                                    const size_t v465 = static_cast<size_t>(loop_v446.m_fst);
+                                    const size_t v466 = (static_cast<size_t>(v465) + static_cast<size_t>(1));
+                                    const unsigned char v467 = static_cast<unsigned char>((static_cast<unsigned long long>(v466)) & 63ULL);
+                                    v468 = false;
+                                    v469 = v467;
+                                    v470 = loop_v446.m_snd.m_fst;
+                                    v471 = loop_v446.m_snd.m_snd;
                                 }
 
-                                loop_v448.m_fst = v473;
-                                loop_v448.m_snd.m_fst = v474;
-                                loop_v448.m_snd.m_snd = v475;
-                                if (v472)
+                                loop_v446.m_fst = v469;
+                                loop_v446.m_snd.m_fst = v470;
+                                loop_v446.m_snd.m_snd = v471;
+                                if (v468)
                                 {
                                     break;
                                 }
                             }
 
-                            const std::int64_t v476 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[loop_v448.m_snd.m_snd])));
-                            const std::int64_t v477 = CodegenInteger::FromIndex(2147483648);
-                            const std::int64_t v478 = CodegenInteger::Negate(v477);
-                            const std::int64_t v479 = CodegenInteger::FromIndex(2147483647);
-                            const double v480 = std::floor(input.m_choice);
-                            const std::int64_t v481 = CodegenInteger::FromFloat(v480);
-                            const bool v482 = (v479 <= v481);
-                            std::int64_t v486;
-                            if (v482)
+                            const std::int64_t v472 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[loop_v446.m_snd.m_snd])));
+                            const double v473 = std::floor(input.m_choice);
+                            const std::int64_t v474 = CodegenInteger::SaturatingFromFloat(v473);
+                            const bool v475 = (static_cast<std::int64_t>(2147483647LL) <= v474);
+                            std::int64_t v478;
+                            if (v475)
                             {
-                                const std::int64_t v483 = CodegenInteger::FromIndex(2147483647);
-                                v486 = v483;
+                                v478 = static_cast<std::int64_t>(2147483647LL);
                             }
                             else
                             {
-                                const double v484 = std::floor(input.m_choice);
-                                const std::int64_t v485 = CodegenInteger::FromFloat(v484);
-                                v486 = v485;
+                                const double v476 = std::floor(input.m_choice);
+                                const std::int64_t v477 = CodegenInteger::SaturatingFromFloat(v476);
+                                v478 = v477;
                             }
 
-                            const bool v487 = (v478 <= v486);
-                            std::int64_t v498;
-                            if (v487)
+                            const bool v479 = (static_cast<std::int64_t>(-2147483648LL) <= v478);
+                            std::int64_t v486;
+                            if (v479)
                             {
-                                const std::int64_t v488 = CodegenInteger::FromIndex(2147483647);
-                                const double v489 = std::floor(input.m_choice);
-                                const std::int64_t v490 = CodegenInteger::FromFloat(v489);
-                                const bool v491 = (v488 <= v490);
-                                std::int64_t v495;
-                                if (v491)
+                                const double v480 = std::floor(input.m_choice);
+                                const std::int64_t v481 = CodegenInteger::SaturatingFromFloat(v480);
+                                const bool v482 = (static_cast<std::int64_t>(2147483647LL) <= v481);
+                                std::int64_t v485;
+                                if (v482)
                                 {
-                                    const std::int64_t v492 = CodegenInteger::FromIndex(2147483647);
-                                    v495 = v492;
+                                    v485 = static_cast<std::int64_t>(2147483647LL);
                                 }
                                 else
                                 {
-                                    const double v493 = std::floor(input.m_choice);
-                                    const std::int64_t v494 = CodegenInteger::FromFloat(v493);
-                                    v495 = v494;
+                                    const double v483 = std::floor(input.m_choice);
+                                    const std::int64_t v484 = CodegenInteger::SaturatingFromFloat(v483);
+                                    v485 = v484;
                                 }
 
-                                v498 = v495;
+                                v486 = v485;
                             }
                             else
                             {
-                                const std::int64_t v496 = CodegenInteger::FromIndex(2147483648);
-                                const std::int64_t v497 = CodegenInteger::Negate(v496);
-                                v498 = v497;
+                                v486 = static_cast<std::int64_t>(-2147483648LL);
                             }
 
-                            const std::int64_t v499 = (v498 + v476);
-                            v508 = v499;
-                            v509 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[loop_v448.m_snd.m_snd]));
+                            const std::int64_t v487 = (static_cast<std::int64_t>(v486) + static_cast<std::int64_t>(v472));
+                            v496 = v487;
+                            v497 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[loop_v446.m_snd.m_snd]));
                         }
 
-                        v518 = v508;
-                        v519 = v509;
+                        v506 = v496;
+                        v507 = v497;
                     }
 
-                    v528 = v518;
-                    v529 = v519;
+                    v516 = v506;
+                    v517 = v507;
                 }
 
-                v538 = v528;
-                v539 = v529;
+                v526 = v516;
+                v527 = v517;
             }
 
-            v548 = v538;
-            v549 = v539;
+            v536 = v526;
+            v537 = v527;
         }
 
-        const unsigned char v550 = (input.m_sheaf.m_chooser[input.m_voice].m_lens & input.m_slice);
-        const size_t v551 = static_cast<size_t>(v550);
-        const size_t v552 = static_cast<size_t>(v550);
-        const size_t v553 = static_cast<size_t>(v550);
-        const std::int64_t v554 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v553])));
-        const size_t v555 = static_cast<size_t>(v550);
-        std::uint8_t v1216;
-        std::uint8_t v1217;
-        std::uint8_t v1218;
-        std::uint8_t v1219;
-        std::uint8_t v1220;
-        std::uint8_t v1221;
-        size_t v1222;
-        size_t v1223;
-        std::int64_t v1224;
-        double v1225;
+        const unsigned char v538 = (input.m_sheaf.m_chooser[input.m_voice].m_lens & input.m_slice);
+        const size_t v539 = static_cast<size_t>(v538);
+        const size_t v540 = static_cast<size_t>(v538);
+        const size_t v541 = static_cast<size_t>(v538);
+        const std::int64_t v542 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v541])));
+        const size_t v543 = static_cast<size_t>(v538);
+        std::uint8_t v1204;
+        std::uint8_t v1205;
+        std::uint8_t v1206;
+        std::uint8_t v1207;
+        std::uint8_t v1208;
+        std::uint8_t v1209;
+        size_t v1210;
+        size_t v1211;
+        std::int64_t v1212;
+        double v1213;
         if (input.m_sheaf.m_chooser[input.m_voice].m_strategy == 0u)
         {
-            const std::uint8_t v556 = static_cast<std::uint8_t>(0);
-            const std::uint8_t v557 = static_cast<std::uint8_t>(0);
-            const std::uint8_t v558 = static_cast<std::uint8_t>(0);
-            const std::uint8_t v559 = static_cast<std::uint8_t>(0);
-            const std::uint8_t v560 = static_cast<std::uint8_t>(0);
-            const std::uint8_t v561 = static_cast<std::uint8_t>(0);
-            const std::int64_t v562 = CodegenInteger::FromIndex(0);
-            v1216 = v556;
-            v1217 = v557;
-            v1218 = v558;
-            v1219 = v559;
-            v1220 = v560;
-            v1221 = v561;
-            v1222 = 1;
-            v1223 = 1;
-            v1224 = v562;
-            v1225 = 0.0;
+            const std::uint8_t v544 = static_cast<std::uint8_t>(0);
+            const std::uint8_t v545 = static_cast<std::uint8_t>(0);
+            const std::uint8_t v546 = static_cast<std::uint8_t>(0);
+            const std::uint8_t v547 = static_cast<std::uint8_t>(0);
+            const std::uint8_t v548 = static_cast<std::uint8_t>(0);
+            const std::uint8_t v549 = static_cast<std::uint8_t>(0);
+            v1204 = v544;
+            v1205 = v545;
+            v1206 = v546;
+            v1207 = v547;
+            v1208 = v548;
+            v1209 = v549;
+            v1210 = 1;
+            v1211 = 1;
+            v1212 = static_cast<std::int64_t>(0LL);
+            v1213 = 0.0;
         }
         else
         {
-            std::uint8_t v1206;
-            std::uint8_t v1207;
-            std::uint8_t v1208;
-            std::uint8_t v1209;
-            std::uint8_t v1210;
-            std::uint8_t v1211;
-            size_t v1212;
-            size_t v1213;
-            std::int64_t v1214;
-            double v1215;
+            std::uint8_t v1194;
+            std::uint8_t v1195;
+            std::uint8_t v1196;
+            std::uint8_t v1197;
+            std::uint8_t v1198;
+            std::uint8_t v1199;
+            size_t v1200;
+            size_t v1201;
+            std::int64_t v1202;
+            double v1203;
             if (input.m_sheaf.m_chooser[input.m_voice].m_strategy == 1u)
             {
-                struct loop_v563_Type
+                struct loop_v550_Type
                 {
                     unsigned char m_fst;
                     struct
@@ -1563,249 +1559,248 @@ struct SelectNonagonPitch
 
                 };
 
-                [[maybe_unused]] loop_v563_Type loop_v563;
-                loop_v563.m_fst = static_cast<unsigned char>(0ULL);
-                loop_v563.m_snd.m_selectedSection.m_high[0] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v551]))[0];
-                loop_v563.m_snd.m_selectedSection.m_high[1] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v551]))[1];
-                loop_v563.m_snd.m_selectedSection.m_high[2] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v551]))[2];
-                loop_v563.m_snd.m_selectedSection.m_total[0] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v551]))[0];
-                loop_v563.m_snd.m_selectedSection.m_total[1] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v551]))[1];
-                loop_v563.m_snd.m_selectedSection.m_total[2] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v551]))[2];
-                loop_v563.m_snd.m_value.m_fraction.m_numerator = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v552])));
-                loop_v563.m_snd.m_value.m_fraction.m_denominator = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v552])));
-                loop_v563.m_snd.m_value.m_octave = v554;
-                loop_v563.m_snd.m_value.m_fractionOctaves = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v555]));
-                for (std::size_t v564 = 0; v564 < 64; ++v564)
+                [[maybe_unused]] loop_v550_Type loop_v550;
+                loop_v550.m_fst = static_cast<unsigned char>(0ULL);
+                loop_v550.m_snd.m_selectedSection.m_high[0] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v539]))[0];
+                loop_v550.m_snd.m_selectedSection.m_high[1] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v539]))[1];
+                loop_v550.m_snd.m_selectedSection.m_high[2] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v539]))[2];
+                loop_v550.m_snd.m_selectedSection.m_total[0] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v539]))[0];
+                loop_v550.m_snd.m_selectedSection.m_total[1] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v539]))[1];
+                loop_v550.m_snd.m_selectedSection.m_total[2] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v539]))[2];
+                loop_v550.m_snd.m_value.m_fraction.m_numerator = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v540])));
+                loop_v550.m_snd.m_value.m_fraction.m_denominator = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v540])));
+                loop_v550.m_snd.m_value.m_octave = v542;
+                loop_v550.m_snd.m_value.m_fractionOctaves = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v543]));
+                for (std::size_t v551 = 0; v551 < 64; ++v551)
                 {
-                    const size_t v565 = static_cast<size_t>(loop_v563.m_fst);
-                    const size_t v566 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
-                    const size_t v567 = (v566 + 1);
-                    const size_t v568 = (v565 + v567);
-                    const unsigned char v569 = static_cast<unsigned char>((static_cast<unsigned long long>(v568)) & 63ULL);
-                    const unsigned char v570 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
-                    const unsigned char v571 = (v569 & v570);
-                    const size_t v572 = static_cast<size_t>(v571);
-                    const bool v573 = (v572 == 0);
-                    bool v574;
-                    if (v573)
+                    const size_t v552 = static_cast<size_t>(loop_v550.m_fst);
+                    const size_t v553 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
+                    const size_t v554 = (static_cast<size_t>(v553) + static_cast<size_t>(1));
+                    const size_t v555 = (static_cast<size_t>(v552) + static_cast<size_t>(v554));
+                    const unsigned char v556 = static_cast<unsigned char>((static_cast<unsigned long long>(v555)) & 63ULL);
+                    const unsigned char v557 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
+                    const unsigned char v558 = (v556 & v557);
+                    const size_t v559 = static_cast<size_t>(v558);
+                    const bool v560 = (v559 == 0);
+                    bool v561;
+                    if (v560)
                     {
-                        v574 = true;
+                        v561 = true;
                     }
                     else
                     {
-                        v574 = false;
+                        v561 = false;
                     }
 
-                    const bool v575 = (v574 == true);
-                    bool v604;
-                    unsigned char v605;
-                    std::uint8_t v606;
-                    std::uint8_t v607;
-                    std::uint8_t v608;
-                    std::uint8_t v609;
-                    std::uint8_t v610;
-                    std::uint8_t v611;
-                    size_t v612;
-                    size_t v613;
-                    std::int64_t v614;
-                    double v615;
-                    if (v575)
+                    const bool v562 = (v561 == true);
+                    bool v591;
+                    unsigned char v592;
+                    std::uint8_t v593;
+                    std::uint8_t v594;
+                    std::uint8_t v595;
+                    std::uint8_t v596;
+                    std::uint8_t v597;
+                    std::uint8_t v598;
+                    size_t v599;
+                    size_t v600;
+                    std::int64_t v601;
+                    double v602;
+                    if (v562)
                     {
-                        v604 = true;
-                        v605 = loop_v563.m_fst;
-                        v606 = loop_v563.m_snd.m_selectedSection.m_high[0];
-                        v607 = loop_v563.m_snd.m_selectedSection.m_high[1];
-                        v608 = loop_v563.m_snd.m_selectedSection.m_high[2];
-                        v609 = loop_v563.m_snd.m_selectedSection.m_total[0];
-                        v610 = loop_v563.m_snd.m_selectedSection.m_total[1];
-                        v611 = loop_v563.m_snd.m_selectedSection.m_total[2];
-                        v612 = loop_v563.m_snd.m_value.m_fraction.m_numerator;
-                        v613 = loop_v563.m_snd.m_value.m_fraction.m_denominator;
-                        v614 = loop_v563.m_snd.m_value.m_octave;
-                        v615 = loop_v563.m_snd.m_value.m_fractionOctaves;
+                        v591 = true;
+                        v592 = loop_v550.m_fst;
+                        v593 = loop_v550.m_snd.m_selectedSection.m_high[0];
+                        v594 = loop_v550.m_snd.m_selectedSection.m_high[1];
+                        v595 = loop_v550.m_snd.m_selectedSection.m_high[2];
+                        v596 = loop_v550.m_snd.m_selectedSection.m_total[0];
+                        v597 = loop_v550.m_snd.m_selectedSection.m_total[1];
+                        v598 = loop_v550.m_snd.m_selectedSection.m_total[2];
+                        v599 = loop_v550.m_snd.m_value.m_fraction.m_numerator;
+                        v600 = loop_v550.m_snd.m_value.m_fraction.m_denominator;
+                        v601 = loop_v550.m_snd.m_value.m_octave;
+                        v602 = loop_v550.m_snd.m_value.m_fractionOctaves;
                     }
                     else
                     {
-                        const unsigned char v576 = (v550 | v571);
-                        const size_t v577 = static_cast<size_t>(v576);
-                        const unsigned char v578 = (v550 | v571);
-                        const size_t v579 = static_cast<size_t>(v578);
-                        const unsigned char v580 = (v550 | v571);
-                        const size_t v581 = static_cast<size_t>(v580);
-                        const std::int64_t v582 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v581])));
-                        const unsigned char v583 = (v550 | v571);
-                        const size_t v584 = static_cast<size_t>(v583);
-                        const bool v585 = (v582 == loop_v563.m_snd.m_value.m_octave);
-                        bool v586;
-                        if (v585)
+                        const unsigned char v563 = (v538 | v558);
+                        const size_t v564 = static_cast<size_t>(v563);
+                        const unsigned char v565 = (v538 | v558);
+                        const size_t v566 = static_cast<size_t>(v565);
+                        const unsigned char v567 = (v538 | v558);
+                        const size_t v568 = static_cast<size_t>(v567);
+                        const std::int64_t v569 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v568])));
+                        const unsigned char v570 = (v538 | v558);
+                        const size_t v571 = static_cast<size_t>(v570);
+                        const bool v572 = (v569 == loop_v550.m_snd.m_value.m_octave);
+                        bool v573;
+                        if (v572)
                         {
-                            v586 = true;
+                            v573 = true;
                         }
                         else
                         {
-                            v586 = false;
+                            v573 = false;
                         }
 
-                        bool v593;
-                        if (v586)
+                        bool v580;
+                        if (v573)
                         {
-                            const size_t v587 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v579])))) * static_cast<size_t>(loop_v563.m_snd.m_value.m_fraction.m_denominator));
-                            const size_t v588 = (static_cast<size_t>(loop_v563.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v579])))));
-                            const bool v589 = (v587 < v588);
-                            bool v590;
-                            if (v589)
+                            const size_t v574 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v566])))) * static_cast<size_t>(loop_v550.m_snd.m_value.m_fraction.m_denominator));
+                            const size_t v575 = (static_cast<size_t>(loop_v550.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v566])))));
+                            const bool v576 = (v574 < v575);
+                            bool v577;
+                            if (v576)
                             {
-                                v590 = true;
+                                v577 = true;
                             }
                             else
                             {
-                                v590 = false;
+                                v577 = false;
                             }
 
-                            v593 = v590;
+                            v580 = v577;
                         }
                         else
                         {
-                            const bool v591 = (v582 < loop_v563.m_snd.m_value.m_octave);
-                            bool v592;
-                            if (v591)
+                            const bool v578 = (v569 < loop_v550.m_snd.m_value.m_octave);
+                            bool v579;
+                            if (v578)
                             {
-                                v592 = true;
+                                v579 = true;
                             }
                             else
                             {
-                                v592 = false;
+                                v579 = false;
                             }
 
-                            v593 = v592;
+                            v580 = v579;
                         }
 
-                        std::uint8_t v594;
-                        std::uint8_t v595;
-                        std::uint8_t v596;
-                        std::uint8_t v597;
-                        std::uint8_t v598;
-                        std::uint8_t v599;
-                        size_t v600;
-                        size_t v601;
-                        std::int64_t v602;
-                        double v603;
-                        if (v593)
+                        std::uint8_t v581;
+                        std::uint8_t v582;
+                        std::uint8_t v583;
+                        std::uint8_t v584;
+                        std::uint8_t v585;
+                        std::uint8_t v586;
+                        size_t v587;
+                        size_t v588;
+                        std::int64_t v589;
+                        double v590;
+                        if (v580)
                         {
-                            v594 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v577]))[0];
-                            v595 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v577]))[1];
-                            v596 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v577]))[2];
-                            v597 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v577]))[0];
-                            v598 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v577]))[1];
-                            v599 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v577]))[2];
-                            v600 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v579])));
-                            v601 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v579])));
-                            v602 = v582;
-                            v603 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v584]));
+                            v581 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v564]))[0];
+                            v582 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v564]))[1];
+                            v583 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v564]))[2];
+                            v584 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v564]))[0];
+                            v585 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v564]))[1];
+                            v586 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v564]))[2];
+                            v587 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v566])));
+                            v588 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v566])));
+                            v589 = v569;
+                            v590 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v571]));
                         }
                         else
                         {
-                            v594 = loop_v563.m_snd.m_selectedSection.m_high[0];
-                            v595 = loop_v563.m_snd.m_selectedSection.m_high[1];
-                            v596 = loop_v563.m_snd.m_selectedSection.m_high[2];
-                            v597 = loop_v563.m_snd.m_selectedSection.m_total[0];
-                            v598 = loop_v563.m_snd.m_selectedSection.m_total[1];
-                            v599 = loop_v563.m_snd.m_selectedSection.m_total[2];
-                            v600 = loop_v563.m_snd.m_value.m_fraction.m_numerator;
-                            v601 = loop_v563.m_snd.m_value.m_fraction.m_denominator;
-                            v602 = loop_v563.m_snd.m_value.m_octave;
-                            v603 = loop_v563.m_snd.m_value.m_fractionOctaves;
+                            v581 = loop_v550.m_snd.m_selectedSection.m_high[0];
+                            v582 = loop_v550.m_snd.m_selectedSection.m_high[1];
+                            v583 = loop_v550.m_snd.m_selectedSection.m_high[2];
+                            v584 = loop_v550.m_snd.m_selectedSection.m_total[0];
+                            v585 = loop_v550.m_snd.m_selectedSection.m_total[1];
+                            v586 = loop_v550.m_snd.m_selectedSection.m_total[2];
+                            v587 = loop_v550.m_snd.m_value.m_fraction.m_numerator;
+                            v588 = loop_v550.m_snd.m_value.m_fraction.m_denominator;
+                            v589 = loop_v550.m_snd.m_value.m_octave;
+                            v590 = loop_v550.m_snd.m_value.m_fractionOctaves;
                         }
 
-                        v604 = false;
-                        v605 = v571;
-                        v606 = v594;
-                        v607 = v595;
-                        v608 = v596;
-                        v609 = v597;
-                        v610 = v598;
-                        v611 = v599;
-                        v612 = v600;
-                        v613 = v601;
-                        v614 = v602;
-                        v615 = v603;
+                        v591 = false;
+                        v592 = v558;
+                        v593 = v581;
+                        v594 = v582;
+                        v595 = v583;
+                        v596 = v584;
+                        v597 = v585;
+                        v598 = v586;
+                        v599 = v587;
+                        v600 = v588;
+                        v601 = v589;
+                        v602 = v590;
                     }
 
-                    loop_v563.m_fst = v605;
-                    loop_v563.m_snd.m_selectedSection.m_high[0] = v606;
-                    loop_v563.m_snd.m_selectedSection.m_high[1] = v607;
-                    loop_v563.m_snd.m_selectedSection.m_high[2] = v608;
-                    loop_v563.m_snd.m_selectedSection.m_total[0] = v609;
-                    loop_v563.m_snd.m_selectedSection.m_total[1] = v610;
-                    loop_v563.m_snd.m_selectedSection.m_total[2] = v611;
-                    loop_v563.m_snd.m_value.m_fraction.m_numerator = v612;
-                    loop_v563.m_snd.m_value.m_fraction.m_denominator = v613;
-                    loop_v563.m_snd.m_value.m_octave = v614;
-                    loop_v563.m_snd.m_value.m_fractionOctaves = v615;
-                    if (v604)
+                    loop_v550.m_fst = v592;
+                    loop_v550.m_snd.m_selectedSection.m_high[0] = v593;
+                    loop_v550.m_snd.m_selectedSection.m_high[1] = v594;
+                    loop_v550.m_snd.m_selectedSection.m_high[2] = v595;
+                    loop_v550.m_snd.m_selectedSection.m_total[0] = v596;
+                    loop_v550.m_snd.m_selectedSection.m_total[1] = v597;
+                    loop_v550.m_snd.m_selectedSection.m_total[2] = v598;
+                    loop_v550.m_snd.m_value.m_fraction.m_numerator = v599;
+                    loop_v550.m_snd.m_value.m_fraction.m_denominator = v600;
+                    loop_v550.m_snd.m_value.m_octave = v601;
+                    loop_v550.m_snd.m_value.m_fractionOctaves = v602;
+                    if (v591)
                     {
                         break;
                     }
                 }
 
-                v1206 = loop_v563.m_snd.m_selectedSection.m_high[0];
-                v1207 = loop_v563.m_snd.m_selectedSection.m_high[1];
-                v1208 = loop_v563.m_snd.m_selectedSection.m_high[2];
-                v1209 = loop_v563.m_snd.m_selectedSection.m_total[0];
-                v1210 = loop_v563.m_snd.m_selectedSection.m_total[1];
-                v1211 = loop_v563.m_snd.m_selectedSection.m_total[2];
-                v1212 = loop_v563.m_snd.m_value.m_fraction.m_numerator;
-                v1213 = loop_v563.m_snd.m_value.m_fraction.m_denominator;
-                v1214 = loop_v563.m_snd.m_value.m_octave;
-                v1215 = loop_v563.m_snd.m_value.m_fractionOctaves;
+                v1194 = loop_v550.m_snd.m_selectedSection.m_high[0];
+                v1195 = loop_v550.m_snd.m_selectedSection.m_high[1];
+                v1196 = loop_v550.m_snd.m_selectedSection.m_high[2];
+                v1197 = loop_v550.m_snd.m_selectedSection.m_total[0];
+                v1198 = loop_v550.m_snd.m_selectedSection.m_total[1];
+                v1199 = loop_v550.m_snd.m_selectedSection.m_total[2];
+                v1200 = loop_v550.m_snd.m_value.m_fraction.m_numerator;
+                v1201 = loop_v550.m_snd.m_value.m_fraction.m_denominator;
+                v1202 = loop_v550.m_snd.m_value.m_octave;
+                v1203 = loop_v550.m_snd.m_value.m_fractionOctaves;
             }
             else
             {
-                std::uint8_t v1196;
-                std::uint8_t v1197;
-                std::uint8_t v1198;
-                std::uint8_t v1199;
-                std::uint8_t v1200;
-                std::uint8_t v1201;
-                size_t v1202;
-                size_t v1203;
-                std::int64_t v1204;
-                double v1205;
+                std::uint8_t v1184;
+                std::uint8_t v1185;
+                std::uint8_t v1186;
+                std::uint8_t v1187;
+                std::uint8_t v1188;
+                std::uint8_t v1189;
+                size_t v1190;
+                size_t v1191;
+                std::int64_t v1192;
+                double v1193;
                 if (input.m_sheaf.m_chooser[input.m_voice].m_strategy == 2u)
                 {
-                    const std::uint8_t v616 = static_cast<std::uint8_t>(0);
-                    const std::uint8_t v617 = static_cast<std::uint8_t>(0);
-                    const std::uint8_t v618 = static_cast<std::uint8_t>(0);
-                    const std::uint8_t v619 = static_cast<std::uint8_t>(0);
-                    const std::uint8_t v620 = static_cast<std::uint8_t>(0);
-                    const std::uint8_t v621 = static_cast<std::uint8_t>(0);
-                    const std::int64_t v622 = CodegenInteger::FromIndex(0);
-                    v1196 = v616;
-                    v1197 = v617;
-                    v1198 = v618;
-                    v1199 = v619;
-                    v1200 = v620;
-                    v1201 = v621;
-                    v1202 = 1;
-                    v1203 = 1;
-                    v1204 = v622;
-                    v1205 = 0.0;
+                    const std::uint8_t v603 = static_cast<std::uint8_t>(0);
+                    const std::uint8_t v604 = static_cast<std::uint8_t>(0);
+                    const std::uint8_t v605 = static_cast<std::uint8_t>(0);
+                    const std::uint8_t v606 = static_cast<std::uint8_t>(0);
+                    const std::uint8_t v607 = static_cast<std::uint8_t>(0);
+                    const std::uint8_t v608 = static_cast<std::uint8_t>(0);
+                    v1184 = v603;
+                    v1185 = v604;
+                    v1186 = v605;
+                    v1187 = v606;
+                    v1188 = v607;
+                    v1189 = v608;
+                    v1190 = 1;
+                    v1191 = 1;
+                    v1192 = static_cast<std::int64_t>(0LL);
+                    v1193 = 0.0;
                 }
                 else
                 {
-                    std::uint8_t v1186;
-                    std::uint8_t v1187;
-                    std::uint8_t v1188;
-                    std::uint8_t v1189;
-                    std::uint8_t v1190;
-                    std::uint8_t v1191;
-                    size_t v1192;
-                    size_t v1193;
-                    std::int64_t v1194;
-                    double v1195;
+                    std::uint8_t v1174;
+                    std::uint8_t v1175;
+                    std::uint8_t v1176;
+                    std::uint8_t v1177;
+                    std::uint8_t v1178;
+                    std::uint8_t v1179;
+                    size_t v1180;
+                    size_t v1181;
+                    std::int64_t v1182;
+                    double v1183;
                     if (input.m_sheaf.m_chooser[input.m_voice].m_strategy == 3u)
                     {
-                        struct loop_v623_Type
+                        struct loop_v609_Type
                         {
                             unsigned char m_fst;
                             struct
@@ -1832,675 +1827,663 @@ struct SelectNonagonPitch
 
                         };
 
-                        [[maybe_unused]] loop_v623_Type loop_v623;
-                        loop_v623.m_fst = static_cast<unsigned char>(0ULL);
-                        loop_v623.m_snd.m_selectedSection.m_high[0] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v551]))[0];
-                        loop_v623.m_snd.m_selectedSection.m_high[1] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v551]))[1];
-                        loop_v623.m_snd.m_selectedSection.m_high[2] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v551]))[2];
-                        loop_v623.m_snd.m_selectedSection.m_total[0] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v551]))[0];
-                        loop_v623.m_snd.m_selectedSection.m_total[1] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v551]))[1];
-                        loop_v623.m_snd.m_selectedSection.m_total[2] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v551]))[2];
-                        loop_v623.m_snd.m_value.m_fraction.m_numerator = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v552])));
-                        loop_v623.m_snd.m_value.m_fraction.m_denominator = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v552])));
-                        loop_v623.m_snd.m_value.m_octave = v554;
-                        loop_v623.m_snd.m_value.m_fractionOctaves = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v555]));
-                        for (std::size_t v624 = 0; v624 < 64; ++v624)
+                        [[maybe_unused]] loop_v609_Type loop_v609;
+                        loop_v609.m_fst = static_cast<unsigned char>(0ULL);
+                        loop_v609.m_snd.m_selectedSection.m_high[0] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v539]))[0];
+                        loop_v609.m_snd.m_selectedSection.m_high[1] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v539]))[1];
+                        loop_v609.m_snd.m_selectedSection.m_high[2] = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v539]))[2];
+                        loop_v609.m_snd.m_selectedSection.m_total[0] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v539]))[0];
+                        loop_v609.m_snd.m_selectedSection.m_total[1] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v539]))[1];
+                        loop_v609.m_snd.m_selectedSection.m_total[2] = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v539]))[2];
+                        loop_v609.m_snd.m_value.m_fraction.m_numerator = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v540])));
+                        loop_v609.m_snd.m_value.m_fraction.m_denominator = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v540])));
+                        loop_v609.m_snd.m_value.m_octave = v542;
+                        loop_v609.m_snd.m_value.m_fractionOctaves = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v543]));
+                        for (std::size_t v610 = 0; v610 < 64; ++v610)
                         {
-                            const size_t v625 = static_cast<size_t>(loop_v623.m_fst);
-                            const size_t v626 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
-                            const size_t v627 = (v626 + 1);
-                            const size_t v628 = (v625 + v627);
-                            const unsigned char v629 = static_cast<unsigned char>((static_cast<unsigned long long>(v628)) & 63ULL);
-                            const unsigned char v630 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
-                            const unsigned char v631 = (v629 & v630);
-                            const size_t v632 = static_cast<size_t>(v631);
-                            const bool v633 = (v632 == 0);
-                            bool v634;
-                            if (v633)
+                            const size_t v611 = static_cast<size_t>(loop_v609.m_fst);
+                            const size_t v612 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
+                            const size_t v613 = (static_cast<size_t>(v612) + static_cast<size_t>(1));
+                            const size_t v614 = (static_cast<size_t>(v611) + static_cast<size_t>(v613));
+                            const unsigned char v615 = static_cast<unsigned char>((static_cast<unsigned long long>(v614)) & 63ULL);
+                            const unsigned char v616 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
+                            const unsigned char v617 = (v615 & v616);
+                            const size_t v618 = static_cast<size_t>(v617);
+                            const bool v619 = (v618 == 0);
+                            bool v620;
+                            if (v619)
                             {
-                                v634 = true;
+                                v620 = true;
                             }
                             else
                             {
-                                v634 = false;
+                                v620 = false;
                             }
 
-                            const bool v635 = (v634 == true);
-                            bool v786;
-                            unsigned char v787;
-                            std::uint8_t v788;
-                            std::uint8_t v789;
-                            std::uint8_t v790;
-                            std::uint8_t v791;
-                            std::uint8_t v792;
-                            std::uint8_t v793;
-                            size_t v794;
-                            size_t v795;
-                            std::int64_t v796;
-                            double v797;
-                            if (v635)
+                            const bool v621 = (v620 == true);
+                            bool v772;
+                            unsigned char v773;
+                            std::uint8_t v774;
+                            std::uint8_t v775;
+                            std::uint8_t v776;
+                            std::uint8_t v777;
+                            std::uint8_t v778;
+                            std::uint8_t v779;
+                            size_t v780;
+                            size_t v781;
+                            std::int64_t v782;
+                            double v783;
+                            if (v621)
                             {
-                                v786 = true;
-                                v787 = loop_v623.m_fst;
-                                v788 = loop_v623.m_snd.m_selectedSection.m_high[0];
-                                v789 = loop_v623.m_snd.m_selectedSection.m_high[1];
-                                v790 = loop_v623.m_snd.m_selectedSection.m_high[2];
-                                v791 = loop_v623.m_snd.m_selectedSection.m_total[0];
-                                v792 = loop_v623.m_snd.m_selectedSection.m_total[1];
-                                v793 = loop_v623.m_snd.m_selectedSection.m_total[2];
-                                v794 = loop_v623.m_snd.m_value.m_fraction.m_numerator;
-                                v795 = loop_v623.m_snd.m_value.m_fraction.m_denominator;
-                                v796 = loop_v623.m_snd.m_value.m_octave;
-                                v797 = loop_v623.m_snd.m_value.m_fractionOctaves;
+                                v772 = true;
+                                v773 = loop_v609.m_fst;
+                                v774 = loop_v609.m_snd.m_selectedSection.m_high[0];
+                                v775 = loop_v609.m_snd.m_selectedSection.m_high[1];
+                                v776 = loop_v609.m_snd.m_selectedSection.m_high[2];
+                                v777 = loop_v609.m_snd.m_selectedSection.m_total[0];
+                                v778 = loop_v609.m_snd.m_selectedSection.m_total[1];
+                                v779 = loop_v609.m_snd.m_selectedSection.m_total[2];
+                                v780 = loop_v609.m_snd.m_value.m_fraction.m_numerator;
+                                v781 = loop_v609.m_snd.m_value.m_fraction.m_denominator;
+                                v782 = loop_v609.m_snd.m_value.m_octave;
+                                v783 = loop_v609.m_snd.m_value.m_fractionOctaves;
                             }
                             else
                             {
-                                const unsigned char v636 = (v550 | v631);
-                                const size_t v637 = static_cast<size_t>(v636);
-                                const std::int64_t v638 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v637])));
-                                const double v639 = static_cast<double>(v638);
-                                const unsigned char v640 = (v550 | v631);
-                                const size_t v641 = static_cast<size_t>(v640);
-                                const double v642 = (v639 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v641])));
-                                const double v643 = static_cast<double>(v548);
-                                const double v644 = (v643 + v549);
-                                const double v645 = (input.m_choice + v644);
-                                const double v646 = (v642 - v645);
-                                const bool v647 = (v646 < 0.0);
-                                double v671;
-                                if (v647)
+                                const unsigned char v622 = (v538 | v617);
+                                const size_t v623 = static_cast<size_t>(v622);
+                                const std::int64_t v624 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v623])));
+                                const double v625 = static_cast<double>(v624);
+                                const unsigned char v626 = (v538 | v617);
+                                const size_t v627 = static_cast<size_t>(v626);
+                                const double v628 = (v625 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v627])));
+                                const double v629 = static_cast<double>(v536);
+                                const double v630 = (v629 + v537);
+                                const double v631 = (input.m_choice + v630);
+                                const double v632 = (v628 - v631);
+                                const bool v633 = (v632 < 0.0);
+                                double v657;
+                                if (v633)
                                 {
-                                    const unsigned char v648 = (v550 | v631);
-                                    const size_t v649 = static_cast<size_t>(v648);
-                                    const std::int64_t v650 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v649])));
-                                    const double v651 = static_cast<double>(v650);
-                                    const unsigned char v652 = (v550 | v631);
-                                    const size_t v653 = static_cast<size_t>(v652);
-                                    const double v654 = (v651 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v653])));
-                                    const double v655 = static_cast<double>(v548);
-                                    const double v656 = (v655 + v549);
-                                    const double v657 = (input.m_choice + v656);
-                                    const double v658 = (v654 - v657);
-                                    const double v659 = (-v658);
-                                    v671 = v659;
+                                    const unsigned char v634 = (v538 | v617);
+                                    const size_t v635 = static_cast<size_t>(v634);
+                                    const std::int64_t v636 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v635])));
+                                    const double v637 = static_cast<double>(v636);
+                                    const unsigned char v638 = (v538 | v617);
+                                    const size_t v639 = static_cast<size_t>(v638);
+                                    const double v640 = (v637 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v639])));
+                                    const double v641 = static_cast<double>(v536);
+                                    const double v642 = (v641 + v537);
+                                    const double v643 = (input.m_choice + v642);
+                                    const double v644 = (v640 - v643);
+                                    const double v645 = (-v644);
+                                    v657 = v645;
                                 }
                                 else
                                 {
-                                    const unsigned char v660 = (v550 | v631);
-                                    const size_t v661 = static_cast<size_t>(v660);
-                                    const std::int64_t v662 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v661])));
-                                    const double v663 = static_cast<double>(v662);
-                                    const unsigned char v664 = (v550 | v631);
-                                    const size_t v665 = static_cast<size_t>(v664);
-                                    const double v666 = (v663 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v665])));
-                                    const double v667 = static_cast<double>(v548);
-                                    const double v668 = (v667 + v549);
+                                    const unsigned char v646 = (v538 | v617);
+                                    const size_t v647 = static_cast<size_t>(v646);
+                                    const std::int64_t v648 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v647])));
+                                    const double v649 = static_cast<double>(v648);
+                                    const unsigned char v650 = (v538 | v617);
+                                    const size_t v651 = static_cast<size_t>(v650);
+                                    const double v652 = (v649 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v651])));
+                                    const double v653 = static_cast<double>(v536);
+                                    const double v654 = (v653 + v537);
+                                    const double v655 = (input.m_choice + v654);
+                                    const double v656 = (v652 - v655);
+                                    v657 = v656;
+                                }
+
+                                const double v658 = static_cast<double>(loop_v609.m_snd.m_value.m_octave);
+                                const double v659 = (v658 + loop_v609.m_snd.m_value.m_fractionOctaves);
+                                const double v660 = static_cast<double>(v536);
+                                const double v661 = (v660 + v537);
+                                const double v662 = (input.m_choice + v661);
+                                const double v663 = (v659 - v662);
+                                const bool v664 = (v663 < 0.0);
+                                double v678;
+                                if (v664)
+                                {
+                                    const double v665 = static_cast<double>(loop_v609.m_snd.m_value.m_octave);
+                                    const double v666 = (v665 + loop_v609.m_snd.m_value.m_fractionOctaves);
+                                    const double v667 = static_cast<double>(v536);
+                                    const double v668 = (v667 + v537);
                                     const double v669 = (input.m_choice + v668);
                                     const double v670 = (v666 - v669);
-                                    v671 = v670;
-                                }
-
-                                const double v672 = static_cast<double>(loop_v623.m_snd.m_value.m_octave);
-                                const double v673 = (v672 + loop_v623.m_snd.m_value.m_fractionOctaves);
-                                const double v674 = static_cast<double>(v548);
-                                const double v675 = (v674 + v549);
-                                const double v676 = (input.m_choice + v675);
-                                const double v677 = (v673 - v676);
-                                const bool v678 = (v677 < 0.0);
-                                double v692;
-                                if (v678)
-                                {
-                                    const double v679 = static_cast<double>(loop_v623.m_snd.m_value.m_octave);
-                                    const double v680 = (v679 + loop_v623.m_snd.m_value.m_fractionOctaves);
-                                    const double v681 = static_cast<double>(v548);
-                                    const double v682 = (v681 + v549);
-                                    const double v683 = (input.m_choice + v682);
-                                    const double v684 = (v680 - v683);
-                                    const double v685 = (-v684);
-                                    v692 = v685;
+                                    const double v671 = (-v670);
+                                    v678 = v671;
                                 }
                                 else
                                 {
-                                    const double v686 = static_cast<double>(loop_v623.m_snd.m_value.m_octave);
-                                    const double v687 = (v686 + loop_v623.m_snd.m_value.m_fractionOctaves);
-                                    const double v688 = static_cast<double>(v548);
-                                    const double v689 = (v688 + v549);
-                                    const double v690 = (input.m_choice + v689);
-                                    const double v691 = (v687 - v690);
-                                    v692 = v691;
+                                    const double v672 = static_cast<double>(loop_v609.m_snd.m_value.m_octave);
+                                    const double v673 = (v672 + loop_v609.m_snd.m_value.m_fractionOctaves);
+                                    const double v674 = static_cast<double>(v536);
+                                    const double v675 = (v674 + v537);
+                                    const double v676 = (input.m_choice + v675);
+                                    const double v677 = (v673 - v676);
+                                    v678 = v677;
                                 }
 
-                                const unsigned char v693 = (v550 | v631);
-                                const size_t v694 = static_cast<size_t>(v693);
-                                const std::int64_t v695 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v694])));
-                                const bool v696 = (loop_v623.m_snd.m_value.m_octave == v695);
+                                const unsigned char v679 = (v538 | v617);
+                                const size_t v680 = static_cast<size_t>(v679);
+                                const std::int64_t v681 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v680])));
+                                const bool v682 = (loop_v609.m_snd.m_value.m_octave == v681);
+                                bool v683;
+                                if (v682)
+                                {
+                                    v683 = true;
+                                }
+                                else
+                                {
+                                    v683 = false;
+                                }
+
                                 bool v697;
-                                if (v696)
+                                if (v683)
                                 {
-                                    v697 = true;
+                                    const unsigned char v684 = (v538 | v617);
+                                    const size_t v685 = static_cast<size_t>(v684);
+                                    const size_t v686 = (static_cast<size_t>(loop_v609.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v685])))));
+                                    const unsigned char v687 = (v538 | v617);
+                                    const size_t v688 = static_cast<size_t>(v687);
+                                    const size_t v689 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v688])))) * static_cast<size_t>(loop_v609.m_snd.m_value.m_fraction.m_denominator));
+                                    const bool v690 = (v686 < v689);
+                                    bool v691;
+                                    if (v690)
+                                    {
+                                        v691 = true;
+                                    }
+                                    else
+                                    {
+                                        v691 = false;
+                                    }
+
+                                    v697 = v691;
                                 }
                                 else
                                 {
-                                    v697 = false;
+                                    const unsigned char v692 = (v538 | v617);
+                                    const size_t v693 = static_cast<size_t>(v692);
+                                    const std::int64_t v694 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v693])));
+                                    const bool v695 = (loop_v609.m_snd.m_value.m_octave < v694);
+                                    bool v696;
+                                    if (v695)
+                                    {
+                                        v696 = true;
+                                    }
+                                    else
+                                    {
+                                        v696 = false;
+                                    }
+
+                                    v697 = v696;
                                 }
 
-                                bool v711;
+                                std::uint8_t v762;
+                                std::uint8_t v763;
+                                std::uint8_t v764;
+                                std::uint8_t v765;
+                                std::uint8_t v766;
+                                std::uint8_t v767;
+                                size_t v768;
+                                size_t v769;
+                                std::int64_t v770;
+                                double v771;
                                 if (v697)
                                 {
-                                    const unsigned char v698 = (v550 | v631);
-                                    const size_t v699 = static_cast<size_t>(v698);
-                                    const size_t v700 = (static_cast<size_t>(loop_v623.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v699])))));
-                                    const unsigned char v701 = (v550 | v631);
-                                    const size_t v702 = static_cast<size_t>(v701);
-                                    const size_t v703 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v702])))) * static_cast<size_t>(loop_v623.m_snd.m_value.m_fraction.m_denominator));
-                                    const bool v704 = (v700 < v703);
-                                    bool v705;
-                                    if (v704)
+                                    const bool v698 = (v657 <= v678);
+                                    std::uint8_t v708;
+                                    std::uint8_t v709;
+                                    std::uint8_t v710;
+                                    std::uint8_t v711;
+                                    std::uint8_t v712;
+                                    std::uint8_t v713;
+                                    size_t v714;
+                                    size_t v715;
+                                    std::int64_t v716;
+                                    double v717;
+                                    if (v698)
                                     {
-                                        v705 = true;
+                                        const unsigned char v699 = (v538 | v617);
+                                        const size_t v700 = static_cast<size_t>(v699);
+                                        const unsigned char v701 = (v538 | v617);
+                                        const size_t v702 = static_cast<size_t>(v701);
+                                        const unsigned char v703 = (v538 | v617);
+                                        const size_t v704 = static_cast<size_t>(v703);
+                                        const std::int64_t v705 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v704])));
+                                        const unsigned char v706 = (v538 | v617);
+                                        const size_t v707 = static_cast<size_t>(v706);
+                                        v708 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v700]))[0];
+                                        v709 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v700]))[1];
+                                        v710 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v700]))[2];
+                                        v711 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v700]))[0];
+                                        v712 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v700]))[1];
+                                        v713 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v700]))[2];
+                                        v714 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v702])));
+                                        v715 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v702])));
+                                        v716 = v705;
+                                        v717 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v707]));
                                     }
                                     else
                                     {
-                                        v705 = false;
+                                        v708 = loop_v609.m_snd.m_selectedSection.m_high[0];
+                                        v709 = loop_v609.m_snd.m_selectedSection.m_high[1];
+                                        v710 = loop_v609.m_snd.m_selectedSection.m_high[2];
+                                        v711 = loop_v609.m_snd.m_selectedSection.m_total[0];
+                                        v712 = loop_v609.m_snd.m_selectedSection.m_total[1];
+                                        v713 = loop_v609.m_snd.m_selectedSection.m_total[2];
+                                        v714 = loop_v609.m_snd.m_value.m_fraction.m_numerator;
+                                        v715 = loop_v609.m_snd.m_value.m_fraction.m_denominator;
+                                        v716 = loop_v609.m_snd.m_value.m_octave;
+                                        v717 = loop_v609.m_snd.m_value.m_fractionOctaves;
                                     }
 
-                                    v711 = v705;
+                                    v762 = v708;
+                                    v763 = v709;
+                                    v764 = v710;
+                                    v765 = v711;
+                                    v766 = v712;
+                                    v767 = v713;
+                                    v768 = v714;
+                                    v769 = v715;
+                                    v770 = v716;
+                                    v771 = v717;
                                 }
                                 else
                                 {
-                                    const unsigned char v706 = (v550 | v631);
-                                    const size_t v707 = static_cast<size_t>(v706);
-                                    const std::int64_t v708 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v707])));
-                                    const bool v709 = (loop_v623.m_snd.m_value.m_octave < v708);
-                                    bool v710;
-                                    if (v709)
+                                    const bool v718 = (v657 < v678);
+                                    std::uint8_t v752;
+                                    std::uint8_t v753;
+                                    std::uint8_t v754;
+                                    std::uint8_t v755;
+                                    std::uint8_t v756;
+                                    std::uint8_t v757;
+                                    size_t v758;
+                                    size_t v759;
+                                    std::int64_t v760;
+                                    double v761;
+                                    if (v718)
                                     {
-                                        v710 = true;
-                                    }
-                                    else
-                                    {
-                                        v710 = false;
-                                    }
-
-                                    v711 = v710;
-                                }
-
-                                std::uint8_t v776;
-                                std::uint8_t v777;
-                                std::uint8_t v778;
-                                std::uint8_t v779;
-                                std::uint8_t v780;
-                                std::uint8_t v781;
-                                size_t v782;
-                                size_t v783;
-                                std::int64_t v784;
-                                double v785;
-                                if (v711)
-                                {
-                                    const bool v712 = (v671 <= v692);
-                                    std::uint8_t v722;
-                                    std::uint8_t v723;
-                                    std::uint8_t v724;
-                                    std::uint8_t v725;
-                                    std::uint8_t v726;
-                                    std::uint8_t v727;
-                                    size_t v728;
-                                    size_t v729;
-                                    std::int64_t v730;
-                                    double v731;
-                                    if (v712)
-                                    {
-                                        const unsigned char v713 = (v550 | v631);
-                                        const size_t v714 = static_cast<size_t>(v713);
-                                        const unsigned char v715 = (v550 | v631);
-                                        const size_t v716 = static_cast<size_t>(v715);
-                                        const unsigned char v717 = (v550 | v631);
-                                        const size_t v718 = static_cast<size_t>(v717);
-                                        const std::int64_t v719 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v718])));
-                                        const unsigned char v720 = (v550 | v631);
-                                        const size_t v721 = static_cast<size_t>(v720);
-                                        v722 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v714]))[0];
-                                        v723 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v714]))[1];
-                                        v724 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v714]))[2];
-                                        v725 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v714]))[0];
-                                        v726 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v714]))[1];
-                                        v727 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v714]))[2];
-                                        v728 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v716])));
-                                        v729 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v716])));
-                                        v730 = v719;
-                                        v731 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v721]));
-                                    }
-                                    else
-                                    {
-                                        v722 = loop_v623.m_snd.m_selectedSection.m_high[0];
-                                        v723 = loop_v623.m_snd.m_selectedSection.m_high[1];
-                                        v724 = loop_v623.m_snd.m_selectedSection.m_high[2];
-                                        v725 = loop_v623.m_snd.m_selectedSection.m_total[0];
-                                        v726 = loop_v623.m_snd.m_selectedSection.m_total[1];
-                                        v727 = loop_v623.m_snd.m_selectedSection.m_total[2];
-                                        v728 = loop_v623.m_snd.m_value.m_fraction.m_numerator;
-                                        v729 = loop_v623.m_snd.m_value.m_fraction.m_denominator;
-                                        v730 = loop_v623.m_snd.m_value.m_octave;
-                                        v731 = loop_v623.m_snd.m_value.m_fractionOctaves;
-                                    }
-
-                                    v776 = v722;
-                                    v777 = v723;
-                                    v778 = v724;
-                                    v779 = v725;
-                                    v780 = v726;
-                                    v781 = v727;
-                                    v782 = v728;
-                                    v783 = v729;
-                                    v784 = v730;
-                                    v785 = v731;
-                                }
-                                else
-                                {
-                                    const bool v732 = (v671 < v692);
-                                    std::uint8_t v766;
-                                    std::uint8_t v767;
-                                    std::uint8_t v768;
-                                    std::uint8_t v769;
-                                    std::uint8_t v770;
-                                    std::uint8_t v771;
-                                    size_t v772;
-                                    size_t v773;
-                                    std::int64_t v774;
-                                    double v775;
-                                    if (v732)
-                                    {
-                                        const unsigned char v733 = (v550 | v631);
-                                        const size_t v734 = static_cast<size_t>(v733);
-                                        const std::int64_t v735 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v734])));
-                                        const bool v736 = (loop_v623.m_snd.m_value.m_octave == v735);
-                                        bool v737;
-                                        if (v736)
+                                        const unsigned char v719 = (v538 | v617);
+                                        const size_t v720 = static_cast<size_t>(v719);
+                                        const std::int64_t v721 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v720])));
+                                        const bool v722 = (loop_v609.m_snd.m_value.m_octave == v721);
+                                        bool v723;
+                                        if (v722)
                                         {
-                                            v737 = true;
+                                            v723 = true;
                                         }
                                         else
                                         {
-                                            v737 = false;
+                                            v723 = false;
                                         }
 
-                                        bool v746;
-                                        if (v737)
+                                        bool v732;
+                                        if (v723)
                                         {
-                                            const unsigned char v738 = (v550 | v631);
-                                            const size_t v739 = static_cast<size_t>(v738);
-                                            const size_t v740 = (static_cast<size_t>(loop_v623.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v739])))));
-                                            const unsigned char v741 = (v550 | v631);
-                                            const size_t v742 = static_cast<size_t>(v741);
-                                            const size_t v743 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v742])))) * static_cast<size_t>(loop_v623.m_snd.m_value.m_fraction.m_denominator));
-                                            const bool v744 = (v740 == v743);
-                                            bool v745;
-                                            if (v744)
+                                            const unsigned char v724 = (v538 | v617);
+                                            const size_t v725 = static_cast<size_t>(v724);
+                                            const size_t v726 = (static_cast<size_t>(loop_v609.m_snd.m_value.m_fraction.m_numerator) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v725])))));
+                                            const unsigned char v727 = (v538 | v617);
+                                            const size_t v728 = static_cast<size_t>(v727);
+                                            const size_t v729 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v728])))) * static_cast<size_t>(loop_v609.m_snd.m_value.m_fraction.m_denominator));
+                                            const bool v730 = (v726 == v729);
+                                            bool v731;
+                                            if (v730)
                                             {
-                                                v745 = true;
+                                                v731 = true;
                                             }
                                             else
                                             {
-                                                v745 = false;
+                                                v731 = false;
                                             }
 
-                                            v746 = v745;
+                                            v732 = v731;
                                         }
                                         else
                                         {
-                                            v746 = false;
+                                            v732 = false;
                                         }
 
-                                        std::uint8_t v756;
-                                        std::uint8_t v757;
-                                        std::uint8_t v758;
-                                        std::uint8_t v759;
-                                        std::uint8_t v760;
-                                        std::uint8_t v761;
-                                        size_t v762;
-                                        size_t v763;
-                                        std::int64_t v764;
-                                        double v765;
-                                        if (v746)
+                                        std::uint8_t v742;
+                                        std::uint8_t v743;
+                                        std::uint8_t v744;
+                                        std::uint8_t v745;
+                                        std::uint8_t v746;
+                                        std::uint8_t v747;
+                                        size_t v748;
+                                        size_t v749;
+                                        std::int64_t v750;
+                                        double v751;
+                                        if (v732)
                                         {
-                                            v756 = loop_v623.m_snd.m_selectedSection.m_high[0];
-                                            v757 = loop_v623.m_snd.m_selectedSection.m_high[1];
-                                            v758 = loop_v623.m_snd.m_selectedSection.m_high[2];
-                                            v759 = loop_v623.m_snd.m_selectedSection.m_total[0];
-                                            v760 = loop_v623.m_snd.m_selectedSection.m_total[1];
-                                            v761 = loop_v623.m_snd.m_selectedSection.m_total[2];
-                                            v762 = loop_v623.m_snd.m_value.m_fraction.m_numerator;
-                                            v763 = loop_v623.m_snd.m_value.m_fraction.m_denominator;
-                                            v764 = loop_v623.m_snd.m_value.m_octave;
-                                            v765 = loop_v623.m_snd.m_value.m_fractionOctaves;
+                                            v742 = loop_v609.m_snd.m_selectedSection.m_high[0];
+                                            v743 = loop_v609.m_snd.m_selectedSection.m_high[1];
+                                            v744 = loop_v609.m_snd.m_selectedSection.m_high[2];
+                                            v745 = loop_v609.m_snd.m_selectedSection.m_total[0];
+                                            v746 = loop_v609.m_snd.m_selectedSection.m_total[1];
+                                            v747 = loop_v609.m_snd.m_selectedSection.m_total[2];
+                                            v748 = loop_v609.m_snd.m_value.m_fraction.m_numerator;
+                                            v749 = loop_v609.m_snd.m_value.m_fraction.m_denominator;
+                                            v750 = loop_v609.m_snd.m_value.m_octave;
+                                            v751 = loop_v609.m_snd.m_value.m_fractionOctaves;
                                         }
                                         else
                                         {
-                                            const unsigned char v747 = (v550 | v631);
-                                            const size_t v748 = static_cast<size_t>(v747);
-                                            const unsigned char v749 = (v550 | v631);
-                                            const size_t v750 = static_cast<size_t>(v749);
-                                            const unsigned char v751 = (v550 | v631);
-                                            const size_t v752 = static_cast<size_t>(v751);
-                                            const std::int64_t v753 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v752])));
-                                            const unsigned char v754 = (v550 | v631);
-                                            const size_t v755 = static_cast<size_t>(v754);
-                                            v756 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v748]))[0];
-                                            v757 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v748]))[1];
-                                            v758 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v748]))[2];
-                                            v759 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v748]))[0];
-                                            v760 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v748]))[1];
-                                            v761 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v748]))[2];
-                                            v762 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v750])));
-                                            v763 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v750])));
-                                            v764 = v753;
-                                            v765 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v755]));
+                                            const unsigned char v733 = (v538 | v617);
+                                            const size_t v734 = static_cast<size_t>(v733);
+                                            const unsigned char v735 = (v538 | v617);
+                                            const size_t v736 = static_cast<size_t>(v735);
+                                            const unsigned char v737 = (v538 | v617);
+                                            const size_t v738 = static_cast<size_t>(v737);
+                                            const std::int64_t v739 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[v738])));
+                                            const unsigned char v740 = (v538 | v617);
+                                            const size_t v741 = static_cast<size_t>(v740);
+                                            v742 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v734]))[0];
+                                            v743 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v734]))[1];
+                                            v744 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[v734]))[2];
+                                            v745 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v734]))[0];
+                                            v746 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v734]))[1];
+                                            v747 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[v734]))[2];
+                                            v748 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v736])));
+                                            v749 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v736])));
+                                            v750 = v739;
+                                            v751 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[v741]));
                                         }
 
-                                        v766 = v756;
-                                        v767 = v757;
-                                        v768 = v758;
-                                        v769 = v759;
-                                        v770 = v760;
-                                        v771 = v761;
-                                        v772 = v762;
-                                        v773 = v763;
-                                        v774 = v764;
-                                        v775 = v765;
+                                        v752 = v742;
+                                        v753 = v743;
+                                        v754 = v744;
+                                        v755 = v745;
+                                        v756 = v746;
+                                        v757 = v747;
+                                        v758 = v748;
+                                        v759 = v749;
+                                        v760 = v750;
+                                        v761 = v751;
                                     }
                                     else
                                     {
-                                        v766 = loop_v623.m_snd.m_selectedSection.m_high[0];
-                                        v767 = loop_v623.m_snd.m_selectedSection.m_high[1];
-                                        v768 = loop_v623.m_snd.m_selectedSection.m_high[2];
-                                        v769 = loop_v623.m_snd.m_selectedSection.m_total[0];
-                                        v770 = loop_v623.m_snd.m_selectedSection.m_total[1];
-                                        v771 = loop_v623.m_snd.m_selectedSection.m_total[2];
-                                        v772 = loop_v623.m_snd.m_value.m_fraction.m_numerator;
-                                        v773 = loop_v623.m_snd.m_value.m_fraction.m_denominator;
-                                        v774 = loop_v623.m_snd.m_value.m_octave;
-                                        v775 = loop_v623.m_snd.m_value.m_fractionOctaves;
+                                        v752 = loop_v609.m_snd.m_selectedSection.m_high[0];
+                                        v753 = loop_v609.m_snd.m_selectedSection.m_high[1];
+                                        v754 = loop_v609.m_snd.m_selectedSection.m_high[2];
+                                        v755 = loop_v609.m_snd.m_selectedSection.m_total[0];
+                                        v756 = loop_v609.m_snd.m_selectedSection.m_total[1];
+                                        v757 = loop_v609.m_snd.m_selectedSection.m_total[2];
+                                        v758 = loop_v609.m_snd.m_value.m_fraction.m_numerator;
+                                        v759 = loop_v609.m_snd.m_value.m_fraction.m_denominator;
+                                        v760 = loop_v609.m_snd.m_value.m_octave;
+                                        v761 = loop_v609.m_snd.m_value.m_fractionOctaves;
                                     }
 
-                                    v776 = v766;
-                                    v777 = v767;
-                                    v778 = v768;
-                                    v779 = v769;
-                                    v780 = v770;
-                                    v781 = v771;
-                                    v782 = v772;
-                                    v783 = v773;
-                                    v784 = v774;
-                                    v785 = v775;
+                                    v762 = v752;
+                                    v763 = v753;
+                                    v764 = v754;
+                                    v765 = v755;
+                                    v766 = v756;
+                                    v767 = v757;
+                                    v768 = v758;
+                                    v769 = v759;
+                                    v770 = v760;
+                                    v771 = v761;
                                 }
 
-                                v786 = false;
-                                v787 = v631;
-                                v788 = v776;
-                                v789 = v777;
-                                v790 = v778;
-                                v791 = v779;
-                                v792 = v780;
-                                v793 = v781;
-                                v794 = v782;
-                                v795 = v783;
-                                v796 = v784;
-                                v797 = v785;
+                                v772 = false;
+                                v773 = v617;
+                                v774 = v762;
+                                v775 = v763;
+                                v776 = v764;
+                                v777 = v765;
+                                v778 = v766;
+                                v779 = v767;
+                                v780 = v768;
+                                v781 = v769;
+                                v782 = v770;
+                                v783 = v771;
                             }
 
-                            loop_v623.m_fst = v787;
-                            loop_v623.m_snd.m_selectedSection.m_high[0] = v788;
-                            loop_v623.m_snd.m_selectedSection.m_high[1] = v789;
-                            loop_v623.m_snd.m_selectedSection.m_high[2] = v790;
-                            loop_v623.m_snd.m_selectedSection.m_total[0] = v791;
-                            loop_v623.m_snd.m_selectedSection.m_total[1] = v792;
-                            loop_v623.m_snd.m_selectedSection.m_total[2] = v793;
-                            loop_v623.m_snd.m_value.m_fraction.m_numerator = v794;
-                            loop_v623.m_snd.m_value.m_fraction.m_denominator = v795;
-                            loop_v623.m_snd.m_value.m_octave = v796;
-                            loop_v623.m_snd.m_value.m_fractionOctaves = v797;
-                            if (v786)
+                            loop_v609.m_fst = v773;
+                            loop_v609.m_snd.m_selectedSection.m_high[0] = v774;
+                            loop_v609.m_snd.m_selectedSection.m_high[1] = v775;
+                            loop_v609.m_snd.m_selectedSection.m_high[2] = v776;
+                            loop_v609.m_snd.m_selectedSection.m_total[0] = v777;
+                            loop_v609.m_snd.m_selectedSection.m_total[1] = v778;
+                            loop_v609.m_snd.m_selectedSection.m_total[2] = v779;
+                            loop_v609.m_snd.m_value.m_fraction.m_numerator = v780;
+                            loop_v609.m_snd.m_value.m_fraction.m_denominator = v781;
+                            loop_v609.m_snd.m_value.m_octave = v782;
+                            loop_v609.m_snd.m_value.m_fractionOctaves = v783;
+                            if (v772)
                             {
                                 break;
                             }
                         }
 
-                        v1186 = loop_v623.m_snd.m_selectedSection.m_high[0];
-                        v1187 = loop_v623.m_snd.m_selectedSection.m_high[1];
-                        v1188 = loop_v623.m_snd.m_selectedSection.m_high[2];
-                        v1189 = loop_v623.m_snd.m_selectedSection.m_total[0];
-                        v1190 = loop_v623.m_snd.m_selectedSection.m_total[1];
-                        v1191 = loop_v623.m_snd.m_selectedSection.m_total[2];
-                        v1192 = loop_v623.m_snd.m_value.m_fraction.m_numerator;
-                        v1193 = loop_v623.m_snd.m_value.m_fraction.m_denominator;
-                        v1194 = loop_v623.m_snd.m_value.m_octave;
-                        v1195 = loop_v623.m_snd.m_value.m_fractionOctaves;
+                        v1174 = loop_v609.m_snd.m_selectedSection.m_high[0];
+                        v1175 = loop_v609.m_snd.m_selectedSection.m_high[1];
+                        v1176 = loop_v609.m_snd.m_selectedSection.m_high[2];
+                        v1177 = loop_v609.m_snd.m_selectedSection.m_total[0];
+                        v1178 = loop_v609.m_snd.m_selectedSection.m_total[1];
+                        v1179 = loop_v609.m_snd.m_selectedSection.m_total[2];
+                        v1180 = loop_v609.m_snd.m_value.m_fraction.m_numerator;
+                        v1181 = loop_v609.m_snd.m_value.m_fraction.m_denominator;
+                        v1182 = loop_v609.m_snd.m_value.m_octave;
+                        v1183 = loop_v609.m_snd.m_value.m_fractionOctaves;
                     }
                     else
                     {
-                        std::uint8_t v1176;
-                        std::uint8_t v1177;
-                        std::uint8_t v1178;
-                        std::uint8_t v1179;
-                        std::uint8_t v1180;
-                        std::uint8_t v1181;
-                        size_t v1182;
-                        size_t v1183;
-                        std::int64_t v1184;
-                        double v1185;
+                        std::uint8_t v1164;
+                        std::uint8_t v1165;
+                        std::uint8_t v1166;
+                        std::uint8_t v1167;
+                        std::uint8_t v1168;
+                        std::uint8_t v1169;
+                        size_t v1170;
+                        size_t v1171;
+                        std::int64_t v1172;
+                        double v1173;
                         if (input.m_sheaf.m_chooser[input.m_voice].m_strategy == 4u)
                         {
-                            const std::int64_t v798 = CodegenInteger::FromIndex(2147483648);
-                            const std::int64_t v799 = CodegenInteger::Negate(v798);
-                            const std::int64_t v800 = CodegenInteger::FromIndex(2147483647);
-                            const double v801 = static_cast<double>(v548);
-                            const double v802 = (v801 + v549);
-                            const double v803 = (input.m_choice + v802);
-                            const double v804 = std::floor(v803);
-                            const std::int64_t v805 = CodegenInteger::FromFloat(v804);
-                            const bool v806 = (v800 <= v805);
-                            std::int64_t v813;
-                            if (v806)
+                            const double v784 = static_cast<double>(v536);
+                            const double v785 = (v784 + v537);
+                            const double v786 = (input.m_choice + v785);
+                            const double v787 = std::floor(v786);
+                            const std::int64_t v788 = CodegenInteger::SaturatingFromFloat(v787);
+                            const bool v789 = (static_cast<std::int64_t>(2147483647LL) <= v788);
+                            std::int64_t v795;
+                            if (v789)
                             {
-                                const std::int64_t v807 = CodegenInteger::FromIndex(2147483647);
-                                v813 = v807;
+                                v795 = static_cast<std::int64_t>(2147483647LL);
                             }
                             else
                             {
-                                const double v808 = static_cast<double>(v548);
-                                const double v809 = (v808 + v549);
-                                const double v810 = (input.m_choice + v809);
-                                const double v811 = std::floor(v810);
-                                const std::int64_t v812 = CodegenInteger::FromFloat(v811);
-                                v813 = v812;
+                                const double v790 = static_cast<double>(v536);
+                                const double v791 = (v790 + v537);
+                                const double v792 = (input.m_choice + v791);
+                                const double v793 = std::floor(v792);
+                                const std::int64_t v794 = CodegenInteger::SaturatingFromFloat(v793);
+                                v795 = v794;
                             }
 
-                            const bool v814 = (v799 <= v813);
-                            std::int64_t v831;
-                            if (v814)
+                            const bool v796 = (static_cast<std::int64_t>(-2147483648LL) <= v795);
+                            std::int64_t v809;
+                            if (v796)
                             {
-                                const std::int64_t v815 = CodegenInteger::FromIndex(2147483647);
-                                const double v816 = static_cast<double>(v548);
-                                const double v817 = (v816 + v549);
-                                const double v818 = (input.m_choice + v817);
-                                const double v819 = std::floor(v818);
-                                const std::int64_t v820 = CodegenInteger::FromFloat(v819);
-                                const bool v821 = (v815 <= v820);
-                                std::int64_t v828;
-                                if (v821)
+                                const double v797 = static_cast<double>(v536);
+                                const double v798 = (v797 + v537);
+                                const double v799 = (input.m_choice + v798);
+                                const double v800 = std::floor(v799);
+                                const std::int64_t v801 = CodegenInteger::SaturatingFromFloat(v800);
+                                const bool v802 = (static_cast<std::int64_t>(2147483647LL) <= v801);
+                                std::int64_t v808;
+                                if (v802)
                                 {
-                                    const std::int64_t v822 = CodegenInteger::FromIndex(2147483647);
-                                    v828 = v822;
+                                    v808 = static_cast<std::int64_t>(2147483647LL);
                                 }
                                 else
                                 {
-                                    const double v823 = static_cast<double>(v548);
-                                    const double v824 = (v823 + v549);
-                                    const double v825 = (input.m_choice + v824);
-                                    const double v826 = std::floor(v825);
-                                    const std::int64_t v827 = CodegenInteger::FromFloat(v826);
-                                    v828 = v827;
+                                    const double v803 = static_cast<double>(v536);
+                                    const double v804 = (v803 + v537);
+                                    const double v805 = (input.m_choice + v804);
+                                    const double v806 = std::floor(v805);
+                                    const std::int64_t v807 = CodegenInteger::SaturatingFromFloat(v806);
+                                    v808 = v807;
                                 }
 
-                                v831 = v828;
+                                v809 = v808;
                             }
                             else
                             {
-                                const std::int64_t v829 = CodegenInteger::FromIndex(2147483648);
-                                const std::int64_t v830 = CodegenInteger::Negate(v829);
-                                v831 = v830;
+                                v809 = static_cast<std::int64_t>(-2147483648LL);
                             }
 
-                            const double v832 = static_cast<double>(v831);
-                            const size_t v833 = static_cast<size_t>(v550);
-                            const double v834 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                            const double v835 = static_cast<double>(v548);
-                            const double v836 = (v835 + v549);
-                            const double v837 = (input.m_choice + v836);
-                            const double v838 = (v834 - v837);
-                            const bool v839 = (v838 < 0.0);
-                            double v851;
-                            if (v839)
+                            const double v810 = static_cast<double>(v809);
+                            const size_t v811 = static_cast<size_t>(v538);
+                            const double v812 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                            const double v813 = static_cast<double>(v536);
+                            const double v814 = (v813 + v537);
+                            const double v815 = (input.m_choice + v814);
+                            const double v816 = (v812 - v815);
+                            const bool v817 = (v816 < 0.0);
+                            double v829;
+                            if (v817)
                             {
-                                const double v840 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                                const double v841 = static_cast<double>(v548);
-                                const double v842 = (v841 + v549);
-                                const double v843 = (input.m_choice + v842);
-                                const double v844 = (v840 - v843);
-                                const double v845 = (-v844);
-                                v851 = v845;
+                                const double v818 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                                const double v819 = static_cast<double>(v536);
+                                const double v820 = (v819 + v537);
+                                const double v821 = (input.m_choice + v820);
+                                const double v822 = (v818 - v821);
+                                const double v823 = (-v822);
+                                v829 = v823;
                             }
                             else
                             {
-                                const double v846 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                                const double v847 = static_cast<double>(v548);
-                                const double v848 = (v847 + v549);
-                                const double v849 = (input.m_choice + v848);
-                                const double v850 = (v846 - v849);
-                                v851 = v850;
+                                const double v824 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                                const double v825 = static_cast<double>(v536);
+                                const double v826 = (v825 + v537);
+                                const double v827 = (input.m_choice + v826);
+                                const double v828 = (v824 - v827);
+                                v829 = v828;
                             }
 
-                            const double v852 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                            const double v853 = static_cast<double>(v548);
-                            const double v854 = (v853 + v549);
-                            const double v855 = (input.m_choice + v854);
-                            const double v856 = (v852 - v855);
-                            const double v857 = (v856 + 1.0);
-                            const bool v858 = (v857 < 0.0);
-                            double v872;
-                            if (v858)
+                            const double v830 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                            const double v831 = static_cast<double>(v536);
+                            const double v832 = (v831 + v537);
+                            const double v833 = (input.m_choice + v832);
+                            const double v834 = (v830 - v833);
+                            const double v835 = (v834 + 1.0);
+                            const bool v836 = (v835 < 0.0);
+                            double v850;
+                            if (v836)
                             {
-                                const double v859 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                                const double v860 = static_cast<double>(v548);
-                                const double v861 = (v860 + v549);
-                                const double v862 = (input.m_choice + v861);
-                                const double v863 = (v859 - v862);
-                                const double v864 = (v863 + 1.0);
-                                const double v865 = (-v864);
-                                v872 = v865;
+                                const double v837 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                                const double v838 = static_cast<double>(v536);
+                                const double v839 = (v838 + v537);
+                                const double v840 = (input.m_choice + v839);
+                                const double v841 = (v837 - v840);
+                                const double v842 = (v841 + 1.0);
+                                const double v843 = (-v842);
+                                v850 = v843;
                             }
                             else
                             {
-                                const double v866 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                                const double v867 = static_cast<double>(v548);
-                                const double v868 = (v867 + v549);
-                                const double v869 = (input.m_choice + v868);
-                                const double v870 = (v866 - v869);
-                                const double v871 = (v870 + 1.0);
-                                v872 = v871;
+                                const double v844 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                                const double v845 = static_cast<double>(v536);
+                                const double v846 = (v845 + v537);
+                                const double v847 = (input.m_choice + v846);
+                                const double v848 = (v844 - v847);
+                                const double v849 = (v848 + 1.0);
+                                v850 = v849;
                             }
 
-                            const bool v873 = (v872 <= v851);
-                            std::int64_t v901;
-                            if (v873)
+                            const bool v851 = (v850 <= v829);
+                            std::int64_t v875;
+                            if (v851)
                             {
-                                const std::int64_t v874 = CodegenInteger::FromIndex(1);
-                                v901 = v874;
+                                v875 = static_cast<std::int64_t>(1LL);
                             }
                             else
                             {
-                                const double v875 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                                const double v876 = static_cast<double>(v548);
-                                const double v877 = (v876 + v549);
-                                const double v878 = (input.m_choice + v877);
-                                const double v879 = (v875 - v878);
-                                const double v880 = (v879 - 1.0);
-                                const bool v881 = (v880 < 0.0);
-                                double v895;
-                                if (v881)
+                                const double v852 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                                const double v853 = static_cast<double>(v536);
+                                const double v854 = (v853 + v537);
+                                const double v855 = (input.m_choice + v854);
+                                const double v856 = (v852 - v855);
+                                const double v857 = (v856 - 1.0);
+                                const bool v858 = (v857 < 0.0);
+                                double v872;
+                                if (v858)
                                 {
-                                    const double v882 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                                    const double v883 = static_cast<double>(v548);
-                                    const double v884 = (v883 + v549);
-                                    const double v885 = (input.m_choice + v884);
-                                    const double v886 = (v882 - v885);
-                                    const double v887 = (v886 - 1.0);
-                                    const double v888 = (-v887);
-                                    v895 = v888;
+                                    const double v859 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                                    const double v860 = static_cast<double>(v536);
+                                    const double v861 = (v860 + v537);
+                                    const double v862 = (input.m_choice + v861);
+                                    const double v863 = (v859 - v862);
+                                    const double v864 = (v863 - 1.0);
+                                    const double v865 = (-v864);
+                                    v872 = v865;
                                 }
                                 else
                                 {
-                                    const double v889 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                                    const double v890 = static_cast<double>(v548);
-                                    const double v891 = (v890 + v549);
-                                    const double v892 = (input.m_choice + v891);
-                                    const double v893 = (v889 - v892);
-                                    const double v894 = (v893 - 1.0);
-                                    v895 = v894;
+                                    const double v866 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                                    const double v867 = static_cast<double>(v536);
+                                    const double v868 = (v867 + v537);
+                                    const double v869 = (input.m_choice + v868);
+                                    const double v870 = (v866 - v869);
+                                    const double v871 = (v870 - 1.0);
+                                    v872 = v871;
                                 }
 
-                                const bool v896 = (v895 < v851);
-                                std::int64_t v900;
-                                if (v896)
+                                const bool v873 = (v872 < v829);
+                                std::int64_t v874;
+                                if (v873)
                                 {
-                                    const std::int64_t v897 = CodegenInteger::FromIndex(1);
-                                    const std::int64_t v898 = CodegenInteger::Negate(v897);
-                                    v900 = v898;
+                                    v874 = static_cast<std::int64_t>(-1LL);
                                 }
                                 else
                                 {
-                                    const std::int64_t v899 = CodegenInteger::FromIndex(0);
-                                    v900 = v899;
+                                    v874 = static_cast<std::int64_t>(0LL);
                                 }
 
-                                v901 = v900;
+                                v875 = v874;
                             }
 
-                            const double v902 = static_cast<double>(v901);
-                            const double v903 = (v832 + v902);
-                            const double v904 = (v903 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                            const double v905 = static_cast<double>(v548);
-                            const double v906 = (v905 + v549);
-                            const double v907 = (input.m_choice + v906);
-                            const double v908 = (v904 - v907);
-                            const bool v909 = (v908 < 0.0);
-                            double v925;
-                            if (v909)
+                            const double v876 = static_cast<double>(v875);
+                            const double v877 = (v810 + v876);
+                            const double v878 = (v877 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                            const double v879 = static_cast<double>(v536);
+                            const double v880 = (v879 + v537);
+                            const double v881 = (input.m_choice + v880);
+                            const double v882 = (v878 - v881);
+                            const bool v883 = (v882 < 0.0);
+                            double v899;
+                            if (v883)
                             {
-                                const double v910 = static_cast<double>(v901);
-                                const double v911 = (v832 + v910);
-                                const double v912 = (v911 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                                const double v913 = static_cast<double>(v548);
-                                const double v914 = (v913 + v549);
-                                const double v915 = (input.m_choice + v914);
-                                const double v916 = (v912 - v915);
-                                const double v917 = (-v916);
-                                v925 = v917;
+                                const double v884 = static_cast<double>(v875);
+                                const double v885 = (v810 + v884);
+                                const double v886 = (v885 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                                const double v887 = static_cast<double>(v536);
+                                const double v888 = (v887 + v537);
+                                const double v889 = (input.m_choice + v888);
+                                const double v890 = (v886 - v889);
+                                const double v891 = (-v890);
+                                v899 = v891;
                             }
                             else
                             {
-                                const double v918 = static_cast<double>(v901);
-                                const double v919 = (v832 + v918);
-                                const double v920 = (v919 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v833])));
-                                const double v921 = static_cast<double>(v548);
-                                const double v922 = (v921 + v549);
-                                const double v923 = (input.m_choice + v922);
-                                const double v924 = (v920 - v923);
-                                v925 = v924;
+                                const double v892 = static_cast<double>(v875);
+                                const double v893 = (v810 + v892);
+                                const double v894 = (v893 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v811])));
+                                const double v895 = static_cast<double>(v536);
+                                const double v896 = (v895 + v537);
+                                const double v897 = (input.m_choice + v896);
+                                const double v898 = (v894 - v897);
+                                v899 = v898;
                             }
 
-                            const size_t v926 = static_cast<size_t>(v550);
-                            struct loop_v927_Type
+                            const size_t v900 = static_cast<size_t>(v538);
+                            struct loop_v901_Type
                             {
                                 unsigned char m_fst;
                                 struct
@@ -2512,437 +2495,479 @@ struct SelectNonagonPitch
 
                             };
 
-                            [[maybe_unused]] loop_v927_Type loop_v927;
-                            loop_v927.m_fst = static_cast<unsigned char>(0ULL);
-                            loop_v927.m_snd.m_index = v926;
-                            loop_v927.m_snd.m_offset = v901;
-                            loop_v927.m_snd.m_distance = v925;
-                            for (std::size_t v928 = 0; v928 < 64; ++v928)
+                            [[maybe_unused]] loop_v901_Type loop_v901;
+                            loop_v901.m_fst = static_cast<unsigned char>(0ULL);
+                            loop_v901.m_snd.m_index = v900;
+                            loop_v901.m_snd.m_offset = v875;
+                            loop_v901.m_snd.m_distance = v899;
+                            for (std::size_t v902 = 0; v902 < 64; ++v902)
                             {
-                                const size_t v929 = static_cast<size_t>(loop_v927.m_fst);
-                                const size_t v930 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
-                                const size_t v931 = (v930 + 1);
-                                const size_t v932 = (v929 + v931);
-                                const unsigned char v933 = static_cast<unsigned char>((static_cast<unsigned long long>(v932)) & 63ULL);
-                                const unsigned char v934 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
-                                const unsigned char v935 = (v933 & v934);
-                                const size_t v936 = static_cast<size_t>(v935);
-                                const bool v937 = (v936 == 0);
-                                bool v938;
-                                if (v937)
+                                const size_t v903 = static_cast<size_t>(loop_v901.m_fst);
+                                const size_t v904 = static_cast<size_t>(input.m_sheaf.m_chooser[input.m_voice].m_lens);
+                                const size_t v905 = (static_cast<size_t>(v904) + static_cast<size_t>(1));
+                                const size_t v906 = (static_cast<size_t>(v903) + static_cast<size_t>(v905));
+                                const unsigned char v907 = static_cast<unsigned char>((static_cast<unsigned long long>(v906)) & 63ULL);
+                                const unsigned char v908 = static_cast<unsigned char>((~static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens)) & 63ULL);
+                                const unsigned char v909 = (v907 & v908);
+                                const size_t v910 = static_cast<size_t>(v909);
+                                const bool v911 = (v910 == 0);
+                                bool v912;
+                                if (v911)
                                 {
-                                    v938 = true;
+                                    v912 = true;
                                 }
                                 else
                                 {
-                                    v938 = false;
+                                    v912 = false;
                                 }
 
-                                const bool v939 = (v938 == true);
-                                bool v1066;
-                                unsigned char v1067;
-                                size_t v1068;
-                                std::int64_t v1069;
-                                double v1070;
-                                if (v939)
+                                const bool v913 = (v912 == true);
+                                bool v1036;
+                                unsigned char v1037;
+                                size_t v1038;
+                                std::int64_t v1039;
+                                double v1040;
+                                if (v913)
                                 {
-                                    v1066 = true;
-                                    v1067 = loop_v927.m_fst;
-                                    v1068 = loop_v927.m_snd.m_index;
-                                    v1069 = loop_v927.m_snd.m_offset;
-                                    v1070 = loop_v927.m_snd.m_distance;
+                                    v1036 = true;
+                                    v1037 = loop_v901.m_fst;
+                                    v1038 = loop_v901.m_snd.m_index;
+                                    v1039 = loop_v901.m_snd.m_offset;
+                                    v1040 = loop_v901.m_snd.m_distance;
                                 }
                                 else
                                 {
-                                    const unsigned char v940 = (v550 | v935);
-                                    const size_t v941 = static_cast<size_t>(v940);
-                                    const double v942 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                    const double v943 = static_cast<double>(v548);
-                                    const double v944 = (v943 + v549);
-                                    const double v945 = (input.m_choice + v944);
-                                    const double v946 = (v942 - v945);
-                                    const bool v947 = (v946 < 0.0);
-                                    double v959;
-                                    if (v947)
+                                    const unsigned char v914 = (v538 | v909);
+                                    const size_t v915 = static_cast<size_t>(v914);
+                                    const double v916 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                    const double v917 = static_cast<double>(v536);
+                                    const double v918 = (v917 + v537);
+                                    const double v919 = (input.m_choice + v918);
+                                    const double v920 = (v916 - v919);
+                                    const bool v921 = (v920 < 0.0);
+                                    double v933;
+                                    if (v921)
                                     {
-                                        const double v948 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                        const double v949 = static_cast<double>(v548);
-                                        const double v950 = (v949 + v549);
+                                        const double v922 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                        const double v923 = static_cast<double>(v536);
+                                        const double v924 = (v923 + v537);
+                                        const double v925 = (input.m_choice + v924);
+                                        const double v926 = (v922 - v925);
+                                        const double v927 = (-v926);
+                                        v933 = v927;
+                                    }
+                                    else
+                                    {
+                                        const double v928 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                        const double v929 = static_cast<double>(v536);
+                                        const double v930 = (v929 + v537);
+                                        const double v931 = (input.m_choice + v930);
+                                        const double v932 = (v928 - v931);
+                                        v933 = v932;
+                                    }
+
+                                    const double v934 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                    const double v935 = static_cast<double>(v536);
+                                    const double v936 = (v935 + v537);
+                                    const double v937 = (input.m_choice + v936);
+                                    const double v938 = (v934 - v937);
+                                    const double v939 = (v938 + 1.0);
+                                    const bool v940 = (v939 < 0.0);
+                                    double v954;
+                                    if (v940)
+                                    {
+                                        const double v941 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                        const double v942 = static_cast<double>(v536);
+                                        const double v943 = (v942 + v537);
+                                        const double v944 = (input.m_choice + v943);
+                                        const double v945 = (v941 - v944);
+                                        const double v946 = (v945 + 1.0);
+                                        const double v947 = (-v946);
+                                        v954 = v947;
+                                    }
+                                    else
+                                    {
+                                        const double v948 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                        const double v949 = static_cast<double>(v536);
+                                        const double v950 = (v949 + v537);
                                         const double v951 = (input.m_choice + v950);
                                         const double v952 = (v948 - v951);
-                                        const double v953 = (-v952);
-                                        v959 = v953;
-                                    }
-                                    else
-                                    {
-                                        const double v954 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                        const double v955 = static_cast<double>(v548);
-                                        const double v956 = (v955 + v549);
-                                        const double v957 = (input.m_choice + v956);
-                                        const double v958 = (v954 - v957);
-                                        v959 = v958;
+                                        const double v953 = (v952 + 1.0);
+                                        v954 = v953;
                                     }
 
-                                    const double v960 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                    const double v961 = static_cast<double>(v548);
-                                    const double v962 = (v961 + v549);
-                                    const double v963 = (input.m_choice + v962);
-                                    const double v964 = (v960 - v963);
-                                    const double v965 = (v964 + 1.0);
-                                    const bool v966 = (v965 < 0.0);
-                                    double v980;
-                                    if (v966)
+                                    const bool v955 = (v954 <= v933);
+                                    std::int64_t v979;
+                                    if (v955)
                                     {
-                                        const double v967 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                        const double v968 = static_cast<double>(v548);
-                                        const double v969 = (v968 + v549);
-                                        const double v970 = (input.m_choice + v969);
-                                        const double v971 = (v967 - v970);
-                                        const double v972 = (v971 + 1.0);
-                                        const double v973 = (-v972);
-                                        v980 = v973;
+                                        v979 = static_cast<std::int64_t>(1LL);
                                     }
                                     else
                                     {
-                                        const double v974 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                        const double v975 = static_cast<double>(v548);
-                                        const double v976 = (v975 + v549);
-                                        const double v977 = (input.m_choice + v976);
-                                        const double v978 = (v974 - v977);
-                                        const double v979 = (v978 + 1.0);
-                                        v980 = v979;
-                                    }
-
-                                    const bool v981 = (v980 <= v959);
-                                    std::int64_t v1009;
-                                    if (v981)
-                                    {
-                                        const std::int64_t v982 = CodegenInteger::FromIndex(1);
-                                        v1009 = v982;
-                                    }
-                                    else
-                                    {
-                                        const double v983 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                        const double v984 = static_cast<double>(v548);
-                                        const double v985 = (v984 + v549);
-                                        const double v986 = (input.m_choice + v985);
-                                        const double v987 = (v983 - v986);
-                                        const double v988 = (v987 - 1.0);
-                                        const bool v989 = (v988 < 0.0);
-                                        double v1003;
-                                        if (v989)
+                                        const double v956 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                        const double v957 = static_cast<double>(v536);
+                                        const double v958 = (v957 + v537);
+                                        const double v959 = (input.m_choice + v958);
+                                        const double v960 = (v956 - v959);
+                                        const double v961 = (v960 - 1.0);
+                                        const bool v962 = (v961 < 0.0);
+                                        double v976;
+                                        if (v962)
                                         {
-                                            const double v990 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                            const double v991 = static_cast<double>(v548);
-                                            const double v992 = (v991 + v549);
-                                            const double v993 = (input.m_choice + v992);
-                                            const double v994 = (v990 - v993);
-                                            const double v995 = (v994 - 1.0);
-                                            const double v996 = (-v995);
-                                            v1003 = v996;
+                                            const double v963 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                            const double v964 = static_cast<double>(v536);
+                                            const double v965 = (v964 + v537);
+                                            const double v966 = (input.m_choice + v965);
+                                            const double v967 = (v963 - v966);
+                                            const double v968 = (v967 - 1.0);
+                                            const double v969 = (-v968);
+                                            v976 = v969;
                                         }
                                         else
                                         {
-                                            const double v997 = (v832 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                            const double v998 = static_cast<double>(v548);
-                                            const double v999 = (v998 + v549);
-                                            const double v1000 = (input.m_choice + v999);
-                                            const double v1001 = (v997 - v1000);
-                                            const double v1002 = (v1001 - 1.0);
-                                            v1003 = v1002;
+                                            const double v970 = (v810 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                            const double v971 = static_cast<double>(v536);
+                                            const double v972 = (v971 + v537);
+                                            const double v973 = (input.m_choice + v972);
+                                            const double v974 = (v970 - v973);
+                                            const double v975 = (v974 - 1.0);
+                                            v976 = v975;
                                         }
 
-                                        const bool v1004 = (v1003 < v959);
-                                        std::int64_t v1008;
-                                        if (v1004)
+                                        const bool v977 = (v976 < v933);
+                                        std::int64_t v978;
+                                        if (v977)
                                         {
-                                            const std::int64_t v1005 = CodegenInteger::FromIndex(1);
-                                            const std::int64_t v1006 = CodegenInteger::Negate(v1005);
-                                            v1008 = v1006;
+                                            v978 = static_cast<std::int64_t>(-1LL);
                                         }
                                         else
                                         {
-                                            const std::int64_t v1007 = CodegenInteger::FromIndex(0);
-                                            v1008 = v1007;
+                                            v978 = static_cast<std::int64_t>(0LL);
                                         }
 
-                                        v1009 = v1008;
+                                        v979 = v978;
                                     }
 
-                                    const double v1010 = static_cast<double>(v1009);
-                                    const double v1011 = (v832 + v1010);
-                                    const double v1012 = (v1011 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                    const double v1013 = static_cast<double>(v548);
-                                    const double v1014 = (v1013 + v549);
-                                    const double v1015 = (input.m_choice + v1014);
-                                    const double v1016 = (v1012 - v1015);
-                                    const bool v1017 = (v1016 < 0.0);
-                                    double v1033;
-                                    if (v1017)
+                                    const double v980 = static_cast<double>(v979);
+                                    const double v981 = (v810 + v980);
+                                    const double v982 = (v981 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                    const double v983 = static_cast<double>(v536);
+                                    const double v984 = (v983 + v537);
+                                    const double v985 = (input.m_choice + v984);
+                                    const double v986 = (v982 - v985);
+                                    const bool v987 = (v986 < 0.0);
+                                    double v1003;
+                                    if (v987)
                                     {
-                                        const double v1018 = static_cast<double>(v1009);
-                                        const double v1019 = (v832 + v1018);
-                                        const double v1020 = (v1019 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                        const double v1021 = static_cast<double>(v548);
-                                        const double v1022 = (v1021 + v549);
-                                        const double v1023 = (input.m_choice + v1022);
-                                        const double v1024 = (v1020 - v1023);
-                                        const double v1025 = (-v1024);
-                                        v1033 = v1025;
+                                        const double v988 = static_cast<double>(v979);
+                                        const double v989 = (v810 + v988);
+                                        const double v990 = (v989 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                        const double v991 = static_cast<double>(v536);
+                                        const double v992 = (v991 + v537);
+                                        const double v993 = (input.m_choice + v992);
+                                        const double v994 = (v990 - v993);
+                                        const double v995 = (-v994);
+                                        v1003 = v995;
                                     }
                                     else
                                     {
-                                        const double v1026 = static_cast<double>(v1009);
-                                        const double v1027 = (v832 + v1026);
-                                        const double v1028 = (v1027 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v941])));
-                                        const double v1029 = static_cast<double>(v548);
-                                        const double v1030 = (v1029 + v549);
-                                        const double v1031 = (input.m_choice + v1030);
-                                        const double v1032 = (v1028 - v1031);
-                                        v1033 = v1032;
+                                        const double v996 = static_cast<double>(v979);
+                                        const double v997 = (v810 + v996);
+                                        const double v998 = (v997 + std::get<2>(std::get<1>(input.m_sheaf.m_entries[v915])));
+                                        const double v999 = static_cast<double>(v536);
+                                        const double v1000 = (v999 + v537);
+                                        const double v1001 = (input.m_choice + v1000);
+                                        const double v1002 = (v998 - v1001);
+                                        v1003 = v1002;
                                     }
 
-                                    const unsigned char v1034 = (v550 | v935);
-                                    const size_t v1035 = static_cast<size_t>(v1034);
-                                    const bool v1036 = (v1033 < loop_v927.m_snd.m_distance);
-                                    size_t v1063;
-                                    std::int64_t v1064;
-                                    double v1065;
-                                    if (v1036)
+                                    const unsigned char v1004 = (v538 | v909);
+                                    const size_t v1005 = static_cast<size_t>(v1004);
+                                    const bool v1006 = (v1003 < loop_v901.m_snd.m_distance);
+                                    size_t v1033;
+                                    std::int64_t v1034;
+                                    double v1035;
+                                    if (v1006)
                                     {
-                                        const bool v1037 = (loop_v927.m_snd.m_offset == v1009);
-                                        bool v1038;
-                                        if (v1037)
+                                        const bool v1007 = (loop_v901.m_snd.m_offset == v979);
+                                        bool v1008;
+                                        if (v1007)
                                         {
-                                            v1038 = true;
+                                            v1008 = true;
                                         }
                                         else
                                         {
-                                            v1038 = false;
+                                            v1008 = false;
                                         }
 
-                                        bool v1043;
-                                        if (v1038)
+                                        bool v1013;
+                                        if (v1008)
                                         {
-                                            const size_t v1039 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v1035])))));
-                                            const size_t v1040 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v1035])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index])))));
-                                            const bool v1041 = (v1039 == v1040);
-                                            bool v1042;
-                                            if (v1041)
+                                            const size_t v1009 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v1005])))));
+                                            const size_t v1010 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v1005])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index])))));
+                                            const bool v1011 = (v1009 == v1010);
+                                            bool v1012;
+                                            if (v1011)
                                             {
-                                                v1042 = true;
+                                                v1012 = true;
                                             }
                                             else
                                             {
-                                                v1042 = false;
+                                                v1012 = false;
                                             }
 
-                                            v1043 = v1042;
+                                            v1013 = v1012;
                                         }
                                         else
                                         {
-                                            v1043 = false;
+                                            v1013 = false;
                                         }
 
-                                        size_t v1044;
-                                        std::int64_t v1045;
-                                        double v1046;
-                                        if (v1043)
+                                        size_t v1014;
+                                        std::int64_t v1015;
+                                        double v1016;
+                                        if (v1013)
                                         {
-                                            v1044 = loop_v927.m_snd.m_index;
-                                            v1045 = loop_v927.m_snd.m_offset;
-                                            v1046 = loop_v927.m_snd.m_distance;
+                                            v1014 = loop_v901.m_snd.m_index;
+                                            v1015 = loop_v901.m_snd.m_offset;
+                                            v1016 = loop_v901.m_snd.m_distance;
                                         }
                                         else
                                         {
-                                            v1044 = v1035;
-                                            v1045 = v1009;
-                                            v1046 = v1033;
+                                            v1014 = v1005;
+                                            v1015 = v979;
+                                            v1016 = v1003;
                                         }
 
-                                        v1063 = v1044;
-                                        v1064 = v1045;
-                                        v1065 = v1046;
+                                        v1033 = v1014;
+                                        v1034 = v1015;
+                                        v1035 = v1016;
                                     }
                                     else
                                     {
-                                        const bool v1047 = (v1033 <= loop_v927.m_snd.m_distance);
-                                        size_t v1060;
-                                        std::int64_t v1061;
-                                        double v1062;
-                                        if (v1047)
+                                        const bool v1017 = (v1003 <= loop_v901.m_snd.m_distance);
+                                        size_t v1030;
+                                        std::int64_t v1031;
+                                        double v1032;
+                                        if (v1017)
                                         {
-                                            const bool v1048 = (loop_v927.m_snd.m_offset == v1009);
-                                            bool v1049;
-                                            if (v1048)
+                                            const bool v1018 = (loop_v901.m_snd.m_offset == v979);
+                                            bool v1019;
+                                            if (v1018)
                                             {
-                                                v1049 = true;
+                                                v1019 = true;
                                             }
                                             else
                                             {
-                                                v1049 = false;
+                                                v1019 = false;
                                             }
 
-                                            bool v1056;
-                                            if (v1049)
+                                            bool v1026;
+                                            if (v1019)
                                             {
-                                                const size_t v1050 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v1035])))));
-                                                const size_t v1051 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v1035])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index])))));
-                                                const bool v1052 = (v1050 < v1051);
-                                                bool v1053;
-                                                if (v1052)
+                                                const size_t v1020 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v1005])))));
+                                                const size_t v1021 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[v1005])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index])))));
+                                                const bool v1022 = (v1020 < v1021);
+                                                bool v1023;
+                                                if (v1022)
                                                 {
-                                                    v1053 = true;
+                                                    v1023 = true;
                                                 }
                                                 else
                                                 {
-                                                    v1053 = false;
+                                                    v1023 = false;
                                                 }
 
-                                                v1056 = v1053;
+                                                v1026 = v1023;
                                             }
                                             else
                                             {
-                                                const bool v1054 = (loop_v927.m_snd.m_offset < v1009);
-                                                bool v1055;
-                                                if (v1054)
+                                                const bool v1024 = (loop_v901.m_snd.m_offset < v979);
+                                                bool v1025;
+                                                if (v1024)
                                                 {
-                                                    v1055 = true;
+                                                    v1025 = true;
                                                 }
                                                 else
                                                 {
-                                                    v1055 = false;
+                                                    v1025 = false;
                                                 }
 
-                                                v1056 = v1055;
+                                                v1026 = v1025;
                                             }
 
-                                            size_t v1057;
-                                            std::int64_t v1058;
-                                            double v1059;
-                                            if (v1056)
+                                            size_t v1027;
+                                            std::int64_t v1028;
+                                            double v1029;
+                                            if (v1026)
                                             {
-                                                v1057 = v1035;
-                                                v1058 = v1009;
-                                                v1059 = v1033;
+                                                v1027 = v1005;
+                                                v1028 = v979;
+                                                v1029 = v1003;
                                             }
                                             else
                                             {
-                                                v1057 = loop_v927.m_snd.m_index;
-                                                v1058 = loop_v927.m_snd.m_offset;
-                                                v1059 = loop_v927.m_snd.m_distance;
+                                                v1027 = loop_v901.m_snd.m_index;
+                                                v1028 = loop_v901.m_snd.m_offset;
+                                                v1029 = loop_v901.m_snd.m_distance;
                                             }
 
-                                            v1060 = v1057;
-                                            v1061 = v1058;
-                                            v1062 = v1059;
+                                            v1030 = v1027;
+                                            v1031 = v1028;
+                                            v1032 = v1029;
                                         }
                                         else
                                         {
-                                            v1060 = loop_v927.m_snd.m_index;
-                                            v1061 = loop_v927.m_snd.m_offset;
-                                            v1062 = loop_v927.m_snd.m_distance;
+                                            v1030 = loop_v901.m_snd.m_index;
+                                            v1031 = loop_v901.m_snd.m_offset;
+                                            v1032 = loop_v901.m_snd.m_distance;
                                         }
 
-                                        v1063 = v1060;
-                                        v1064 = v1061;
-                                        v1065 = v1062;
+                                        v1033 = v1030;
+                                        v1034 = v1031;
+                                        v1035 = v1032;
                                     }
 
-                                    v1066 = false;
-                                    v1067 = v935;
-                                    v1068 = v1063;
-                                    v1069 = v1064;
-                                    v1070 = v1065;
+                                    v1036 = false;
+                                    v1037 = v909;
+                                    v1038 = v1033;
+                                    v1039 = v1034;
+                                    v1040 = v1035;
                                 }
 
-                                loop_v927.m_fst = v1067;
-                                loop_v927.m_snd.m_index = v1068;
-                                loop_v927.m_snd.m_offset = v1069;
-                                loop_v927.m_snd.m_distance = v1070;
-                                if (v1066)
+                                loop_v901.m_fst = v1037;
+                                loop_v901.m_snd.m_index = v1038;
+                                loop_v901.m_snd.m_offset = v1039;
+                                loop_v901.m_snd.m_distance = v1040;
+                                if (v1036)
                                 {
                                     break;
                                 }
                             }
 
-                            const std::int64_t v1072 = (v831 + loop_v927.m_snd.m_offset);
-                            v1176 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index]))[0];
-                            v1177 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index]))[1];
-                            v1178 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index]))[2];
-                            v1179 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index]))[0];
-                            v1180 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index]))[1];
-                            v1181 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index]))[2];
-                            v1182 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index])));
-                            v1183 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index])));
-                            v1184 = v1072;
-                            v1185 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[loop_v927.m_snd.m_index]));
+                            const std::int64_t v1042 = (static_cast<std::int64_t>(v809) + static_cast<std::int64_t>(loop_v901.m_snd.m_offset));
+                            v1164 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index]))[0];
+                            v1165 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index]))[1];
+                            v1166 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index]))[2];
+                            v1167 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index]))[0];
+                            v1168 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index]))[1];
+                            v1169 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index]))[2];
+                            v1170 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index])));
+                            v1171 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index])));
+                            v1172 = v1042;
+                            v1173 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[loop_v901.m_snd.m_index]));
                         }
                         else
                         {
-                            const unsigned char v1073 = (input.m_sheaf.m_chooser[input.m_voice].m_lens & input.m_slice);
-                            [[maybe_unused]] unsigned char loop_v1074;
-                            loop_v1074 = static_cast<unsigned char>(1ULL);
-                            for (std::size_t v1075 = 0; v1075 < 6; ++v1075)
+                            const unsigned char v1043 = (input.m_sheaf.m_chooser[input.m_voice].m_lens & input.m_slice);
+                            [[maybe_unused]] unsigned char loop_v1044;
+                            loop_v1044 = static_cast<unsigned char>(1ULL);
+                            for (std::size_t v1045 = 0; v1045 < 6; ++v1045)
                             {
-                                const bool v1076 = (((static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens) >> v1075) & 1u) != 0);
-                                const bool v1077 = (v1076 == true);
-                                unsigned char v1079;
-                                if (v1077)
+                                const bool v1046 = (((static_cast<unsigned long long>(input.m_sheaf.m_chooser[input.m_voice].m_lens) >> v1045) & 1u) != 0);
+                                const bool v1047 = (v1046 == true);
+                                unsigned char v1049;
+                                if (v1047)
                                 {
-                                    v1079 = loop_v1074;
+                                    v1049 = loop_v1044;
                                 }
                                 else
                                 {
-                                    const unsigned char v1078 = static_cast<unsigned char>((1 < 7 ? static_cast<unsigned long long>(loop_v1074) << 1 : 0ULL) & 127ULL);
-                                    v1079 = v1078;
+                                    const unsigned char v1048 = static_cast<unsigned char>((1 < 7 ? static_cast<unsigned long long>(loop_v1044) << 1 : 0ULL) & 127ULL);
+                                    v1049 = v1048;
                                 }
 
-                                loop_v1074 = v1079;
+                                loop_v1044 = v1049;
                             }
 
-                            const size_t v1080 = static_cast<size_t>(loop_v1074);
-                            const double v1081 = static_cast<double>(v548);
-                            const double v1082 = (v1081 + v549);
-                            const double v1083 = (input.m_choice + v1082);
-                            const double v1084 = static_cast<double>(v548);
-                            const double v1085 = (v1084 + v549);
-                            const double v1086 = (input.m_choice + v1085);
-                            const double v1087 = std::floor(v1086);
-                            const double v1088 = (v1083 - v1087);
-                            const double v1089 = static_cast<double>(v1080);
-                            const double v1090 = (v1088 * v1089);
-                            const double v1091 = std::floor(v1090);
-                            const std::int64_t v1092 = CodegenInteger::FromFloat(v1091);
-                            const size_t v1093 = CodegenInteger::ToIndex(v1092);
-                            const size_t v1094 = (v1080 < 1 ? 0 : v1080 - 1);
-                            const bool v1095 = (v1093 <= v1094);
-                            size_t v1110;
-                            if (v1095)
+                            const size_t v1050 = static_cast<size_t>(loop_v1044);
+                            const double v1051 = static_cast<double>(v536);
+                            const double v1052 = (v1051 + v537);
+                            const double v1053 = (input.m_choice + v1052);
+                            const double v1054 = static_cast<double>(v536);
+                            const double v1055 = (v1054 + v537);
+                            const double v1056 = (input.m_choice + v1055);
+                            const double v1057 = std::floor(v1056);
+                            const double v1058 = (v1053 - v1057);
+                            const double v1059 = static_cast<double>(v1050);
+                            const double v1060 = (v1058 * v1059);
+                            const double v1061 = std::floor(v1060);
+                            const std::int64_t v1062 = CodegenInteger::SaturatingFromFloat(v1061);
+                            const bool v1063 = (static_cast<std::int64_t>(0LL) <= v1062);
+                            size_t v1077;
+                            if (v1063)
                             {
-                                const double v1096 = static_cast<double>(v548);
-                                const double v1097 = (v1096 + v549);
-                                const double v1098 = (input.m_choice + v1097);
-                                const double v1099 = static_cast<double>(v548);
-                                const double v1100 = (v1099 + v549);
-                                const double v1101 = (input.m_choice + v1100);
-                                const double v1102 = std::floor(v1101);
-                                const double v1103 = (v1098 - v1102);
-                                const double v1104 = static_cast<double>(v1080);
-                                const double v1105 = (v1103 * v1104);
-                                const double v1106 = std::floor(v1105);
-                                const std::int64_t v1107 = CodegenInteger::FromFloat(v1106);
-                                const size_t v1108 = CodegenInteger::ToIndex(v1107);
-                                v1110 = v1108;
+                                const double v1064 = static_cast<double>(v536);
+                                const double v1065 = (v1064 + v537);
+                                const double v1066 = (input.m_choice + v1065);
+                                const double v1067 = static_cast<double>(v536);
+                                const double v1068 = (v1067 + v537);
+                                const double v1069 = (input.m_choice + v1068);
+                                const double v1070 = std::floor(v1069);
+                                const double v1071 = (v1066 - v1070);
+                                const double v1072 = static_cast<double>(v1050);
+                                const double v1073 = (v1071 * v1072);
+                                const double v1074 = std::floor(v1073);
+                                const std::int64_t v1075 = CodegenInteger::SaturatingFromFloat(v1074);
+                                const size_t v1076 = static_cast<size_t>(v1075);
+                                v1077 = v1076;
                             }
                             else
                             {
-                                const size_t v1109 = (v1080 < 1 ? 0 : v1080 - 1);
-                                v1110 = v1109;
+                                v1077 = 0;
                             }
 
-                            const size_t v1111 = static_cast<size_t>(v1073);
-                            struct loop_v1112_Type
+                            const size_t v1078 = (static_cast<size_t>(v1050) - static_cast<size_t>(1));
+                            const bool v1079 = (v1077 <= v1078);
+                            size_t v1108;
+                            if (v1079)
+                            {
+                                const double v1080 = static_cast<double>(v536);
+                                const double v1081 = (v1080 + v537);
+                                const double v1082 = (input.m_choice + v1081);
+                                const double v1083 = static_cast<double>(v536);
+                                const double v1084 = (v1083 + v537);
+                                const double v1085 = (input.m_choice + v1084);
+                                const double v1086 = std::floor(v1085);
+                                const double v1087 = (v1082 - v1086);
+                                const double v1088 = static_cast<double>(v1050);
+                                const double v1089 = (v1087 * v1088);
+                                const double v1090 = std::floor(v1089);
+                                const std::int64_t v1091 = CodegenInteger::SaturatingFromFloat(v1090);
+                                const bool v1092 = (static_cast<std::int64_t>(0LL) <= v1091);
+                                size_t v1106;
+                                if (v1092)
+                                {
+                                    const double v1093 = static_cast<double>(v536);
+                                    const double v1094 = (v1093 + v537);
+                                    const double v1095 = (input.m_choice + v1094);
+                                    const double v1096 = static_cast<double>(v536);
+                                    const double v1097 = (v1096 + v537);
+                                    const double v1098 = (input.m_choice + v1097);
+                                    const double v1099 = std::floor(v1098);
+                                    const double v1100 = (v1095 - v1099);
+                                    const double v1101 = static_cast<double>(v1050);
+                                    const double v1102 = (v1100 * v1101);
+                                    const double v1103 = std::floor(v1102);
+                                    const std::int64_t v1104 = CodegenInteger::SaturatingFromFloat(v1103);
+                                    const size_t v1105 = static_cast<size_t>(v1104);
+                                    v1106 = v1105;
+                                }
+                                else
+                                {
+                                    v1106 = 0;
+                                }
+
+                                v1108 = v1106;
+                            }
+                            else
+                            {
+                                const size_t v1107 = (static_cast<size_t>(v1050) - static_cast<size_t>(1));
+                                v1108 = v1107;
+                            }
+
+                            const size_t v1109 = static_cast<size_t>(v1043);
+                            struct loop_v1110_Type
                             {
                                 unsigned char m_fst;
                                 struct
@@ -2953,229 +2978,210 @@ struct SelectNonagonPitch
 
                             };
 
-                            [[maybe_unused]] loop_v1112_Type loop_v1112;
-                            loop_v1112.m_fst = static_cast<unsigned char>(0ULL);
-                            loop_v1112.m_snd.m_fst = v1110;
-                            loop_v1112.m_snd.m_snd = v1111;
-                            for (std::size_t v1113 = 0; v1113 < 64; ++v1113)
+                            [[maybe_unused]] loop_v1110_Type loop_v1110;
+                            loop_v1110.m_fst = static_cast<unsigned char>(0ULL);
+                            loop_v1110.m_snd.m_fst = v1108;
+                            loop_v1110.m_snd.m_snd = v1109;
+                            for (std::size_t v1111 = 0; v1111 < 64; ++v1111)
                             {
-                                const size_t v1114 = static_cast<size_t>(loop_v1112.m_fst);
-                                const unsigned char v1115 = static_cast<unsigned char>(input.m_sheaf.m_pitchOrder[v1114]);
-                                const unsigned char v1116 = (input.m_sheaf.m_chooser[input.m_voice].m_lens & v1115);
-                                const size_t v1117 = static_cast<size_t>(v1116);
-                                const size_t v1118 = static_cast<size_t>(v1073);
-                                const bool v1119 = (v1117 == v1118);
-                                bool v1120;
+                                const size_t v1112 = static_cast<size_t>(loop_v1110.m_fst);
+                                const unsigned char v1113 = static_cast<unsigned char>(input.m_sheaf.m_pitchOrder[v1112]);
+                                const unsigned char v1114 = (input.m_sheaf.m_chooser[input.m_voice].m_lens & v1113);
+                                const size_t v1115 = static_cast<size_t>(v1114);
+                                const size_t v1116 = static_cast<size_t>(v1043);
+                                const bool v1117 = (v1115 == v1116);
+                                bool v1118;
+                                if (v1117)
+                                {
+                                    v1118 = true;
+                                }
+                                else
+                                {
+                                    v1118 = false;
+                                }
+
+                                const bool v1119 = (v1118 == true);
+                                bool v1132;
+                                unsigned char v1133;
+                                size_t v1134;
+                                size_t v1135;
                                 if (v1119)
                                 {
-                                    v1120 = true;
-                                }
-                                else
-                                {
-                                    v1120 = false;
-                                }
-
-                                const bool v1121 = (v1120 == true);
-                                bool v1136;
-                                unsigned char v1137;
-                                size_t v1138;
-                                size_t v1139;
-                                if (v1121)
-                                {
-                                    const bool v1122 = (loop_v1112.m_snd.m_fst == 0);
-                                    bool v1123;
-                                    if (v1122)
+                                    const bool v1120 = (loop_v1110.m_snd.m_fst == 0);
+                                    bool v1125;
+                                    unsigned char v1126;
+                                    size_t v1127;
+                                    size_t v1128;
+                                    if (v1120)
                                     {
-                                        v1123 = true;
+                                        v1125 = true;
+                                        v1126 = loop_v1110.m_fst;
+                                        v1127 = 0;
+                                        v1128 = input.m_sheaf.m_pitchOrder[v1112];
                                     }
                                     else
                                     {
-                                        v1123 = false;
+                                        const size_t v1121 = static_cast<size_t>(loop_v1110.m_fst);
+                                        const size_t v1122 = (static_cast<size_t>(v1121) + static_cast<size_t>(1));
+                                        const unsigned char v1123 = static_cast<unsigned char>((static_cast<unsigned long long>(v1122)) & 63ULL);
+                                        const size_t v1124 = (static_cast<size_t>(loop_v1110.m_snd.m_fst) - static_cast<size_t>(1));
+                                        v1125 = false;
+                                        v1126 = v1123;
+                                        v1127 = v1124;
+                                        v1128 = loop_v1110.m_snd.m_snd;
                                     }
 
-                                    const bool v1124 = (v1123 == true);
-                                    bool v1129;
-                                    unsigned char v1130;
-                                    size_t v1131;
-                                    size_t v1132;
-                                    if (v1124)
-                                    {
-                                        v1129 = true;
-                                        v1130 = loop_v1112.m_fst;
-                                        v1131 = 0;
-                                        v1132 = input.m_sheaf.m_pitchOrder[v1114];
-                                    }
-                                    else
-                                    {
-                                        const size_t v1125 = static_cast<size_t>(loop_v1112.m_fst);
-                                        const size_t v1126 = (v1125 + 1);
-                                        const unsigned char v1127 = static_cast<unsigned char>((static_cast<unsigned long long>(v1126)) & 63ULL);
-                                        const size_t v1128 = (loop_v1112.m_snd.m_fst < 1 ? 0 : loop_v1112.m_snd.m_fst - 1);
-                                        v1129 = false;
-                                        v1130 = v1127;
-                                        v1131 = v1128;
-                                        v1132 = loop_v1112.m_snd.m_snd;
-                                    }
-
-                                    v1136 = v1129;
-                                    v1137 = v1130;
-                                    v1138 = v1131;
-                                    v1139 = v1132;
+                                    v1132 = v1125;
+                                    v1133 = v1126;
+                                    v1134 = v1127;
+                                    v1135 = v1128;
                                 }
                                 else
                                 {
-                                    const size_t v1133 = static_cast<size_t>(loop_v1112.m_fst);
-                                    const size_t v1134 = (v1133 + 1);
-                                    const unsigned char v1135 = static_cast<unsigned char>((static_cast<unsigned long long>(v1134)) & 63ULL);
-                                    v1136 = false;
-                                    v1137 = v1135;
-                                    v1138 = loop_v1112.m_snd.m_fst;
-                                    v1139 = loop_v1112.m_snd.m_snd;
+                                    const size_t v1129 = static_cast<size_t>(loop_v1110.m_fst);
+                                    const size_t v1130 = (static_cast<size_t>(v1129) + static_cast<size_t>(1));
+                                    const unsigned char v1131 = static_cast<unsigned char>((static_cast<unsigned long long>(v1130)) & 63ULL);
+                                    v1132 = false;
+                                    v1133 = v1131;
+                                    v1134 = loop_v1110.m_snd.m_fst;
+                                    v1135 = loop_v1110.m_snd.m_snd;
                                 }
 
-                                loop_v1112.m_fst = v1137;
-                                loop_v1112.m_snd.m_fst = v1138;
-                                loop_v1112.m_snd.m_snd = v1139;
-                                if (v1136)
+                                loop_v1110.m_fst = v1133;
+                                loop_v1110.m_snd.m_fst = v1134;
+                                loop_v1110.m_snd.m_snd = v1135;
+                                if (v1132)
                                 {
                                     break;
                                 }
                             }
 
-                            const std::int64_t v1140 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[loop_v1112.m_snd.m_snd])));
-                            const std::int64_t v1141 = CodegenInteger::FromIndex(2147483648);
-                            const std::int64_t v1142 = CodegenInteger::Negate(v1141);
-                            const std::int64_t v1143 = CodegenInteger::FromIndex(2147483647);
-                            const double v1144 = static_cast<double>(v548);
-                            const double v1145 = (v1144 + v549);
-                            const double v1146 = (input.m_choice + v1145);
-                            const double v1147 = std::floor(v1146);
-                            const std::int64_t v1148 = CodegenInteger::FromFloat(v1147);
-                            const bool v1149 = (v1143 <= v1148);
-                            std::int64_t v1156;
-                            if (v1149)
+                            const std::int64_t v1136 = static_cast<std::int64_t>(std::get<1>(std::get<1>(input.m_sheaf.m_entries[loop_v1110.m_snd.m_snd])));
+                            const double v1137 = static_cast<double>(v536);
+                            const double v1138 = (v1137 + v537);
+                            const double v1139 = (input.m_choice + v1138);
+                            const double v1140 = std::floor(v1139);
+                            const std::int64_t v1141 = CodegenInteger::SaturatingFromFloat(v1140);
+                            const bool v1142 = (static_cast<std::int64_t>(2147483647LL) <= v1141);
+                            std::int64_t v1148;
+                            if (v1142)
                             {
-                                const std::int64_t v1150 = CodegenInteger::FromIndex(2147483647);
-                                v1156 = v1150;
+                                v1148 = static_cast<std::int64_t>(2147483647LL);
                             }
                             else
                             {
-                                const double v1151 = static_cast<double>(v548);
-                                const double v1152 = (v1151 + v549);
-                                const double v1153 = (input.m_choice + v1152);
-                                const double v1154 = std::floor(v1153);
-                                const std::int64_t v1155 = CodegenInteger::FromFloat(v1154);
-                                v1156 = v1155;
+                                const double v1143 = static_cast<double>(v536);
+                                const double v1144 = (v1143 + v537);
+                                const double v1145 = (input.m_choice + v1144);
+                                const double v1146 = std::floor(v1145);
+                                const std::int64_t v1147 = CodegenInteger::SaturatingFromFloat(v1146);
+                                v1148 = v1147;
                             }
 
-                            const bool v1157 = (v1142 <= v1156);
-                            std::int64_t v1174;
-                            if (v1157)
+                            const bool v1149 = (static_cast<std::int64_t>(-2147483648LL) <= v1148);
+                            std::int64_t v1162;
+                            if (v1149)
                             {
-                                const std::int64_t v1158 = CodegenInteger::FromIndex(2147483647);
-                                const double v1159 = static_cast<double>(v548);
-                                const double v1160 = (v1159 + v549);
-                                const double v1161 = (input.m_choice + v1160);
-                                const double v1162 = std::floor(v1161);
-                                const std::int64_t v1163 = CodegenInteger::FromFloat(v1162);
-                                const bool v1164 = (v1158 <= v1163);
-                                std::int64_t v1171;
-                                if (v1164)
+                                const double v1150 = static_cast<double>(v536);
+                                const double v1151 = (v1150 + v537);
+                                const double v1152 = (input.m_choice + v1151);
+                                const double v1153 = std::floor(v1152);
+                                const std::int64_t v1154 = CodegenInteger::SaturatingFromFloat(v1153);
+                                const bool v1155 = (static_cast<std::int64_t>(2147483647LL) <= v1154);
+                                std::int64_t v1161;
+                                if (v1155)
                                 {
-                                    const std::int64_t v1165 = CodegenInteger::FromIndex(2147483647);
-                                    v1171 = v1165;
+                                    v1161 = static_cast<std::int64_t>(2147483647LL);
                                 }
                                 else
                                 {
-                                    const double v1166 = static_cast<double>(v548);
-                                    const double v1167 = (v1166 + v549);
-                                    const double v1168 = (input.m_choice + v1167);
-                                    const double v1169 = std::floor(v1168);
-                                    const std::int64_t v1170 = CodegenInteger::FromFloat(v1169);
-                                    v1171 = v1170;
+                                    const double v1156 = static_cast<double>(v536);
+                                    const double v1157 = (v1156 + v537);
+                                    const double v1158 = (input.m_choice + v1157);
+                                    const double v1159 = std::floor(v1158);
+                                    const std::int64_t v1160 = CodegenInteger::SaturatingFromFloat(v1159);
+                                    v1161 = v1160;
                                 }
 
-                                v1174 = v1171;
+                                v1162 = v1161;
                             }
                             else
                             {
-                                const std::int64_t v1172 = CodegenInteger::FromIndex(2147483648);
-                                const std::int64_t v1173 = CodegenInteger::Negate(v1172);
-                                v1174 = v1173;
+                                v1162 = static_cast<std::int64_t>(-2147483648LL);
                             }
 
-                            const std::int64_t v1175 = (v1174 + v1140);
-                            v1176 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v1112.m_snd.m_snd]))[0];
-                            v1177 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v1112.m_snd.m_snd]))[1];
-                            v1178 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v1112.m_snd.m_snd]))[2];
-                            v1179 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v1112.m_snd.m_snd]))[0];
-                            v1180 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v1112.m_snd.m_snd]))[1];
-                            v1181 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v1112.m_snd.m_snd]))[2];
-                            v1182 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v1112.m_snd.m_snd])));
-                            v1183 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v1112.m_snd.m_snd])));
-                            v1184 = v1175;
-                            v1185 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[loop_v1112.m_snd.m_snd]));
+                            const std::int64_t v1163 = (static_cast<std::int64_t>(v1162) + static_cast<std::int64_t>(v1136));
+                            v1164 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v1110.m_snd.m_snd]))[0];
+                            v1165 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v1110.m_snd.m_snd]))[1];
+                            v1166 = std::get<0>(std::get<0>(input.m_sheaf.m_entries[loop_v1110.m_snd.m_snd]))[2];
+                            v1167 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v1110.m_snd.m_snd]))[0];
+                            v1168 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v1110.m_snd.m_snd]))[1];
+                            v1169 = std::get<1>(std::get<0>(input.m_sheaf.m_entries[loop_v1110.m_snd.m_snd]))[2];
+                            v1170 = std::get<0>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v1110.m_snd.m_snd])));
+                            v1171 = std::get<1>(std::get<0>(std::get<1>(input.m_sheaf.m_entries[loop_v1110.m_snd.m_snd])));
+                            v1172 = v1163;
+                            v1173 = std::get<2>(std::get<1>(input.m_sheaf.m_entries[loop_v1110.m_snd.m_snd]));
                         }
 
-                        v1186 = v1176;
-                        v1187 = v1177;
-                        v1188 = v1178;
-                        v1189 = v1179;
-                        v1190 = v1180;
-                        v1191 = v1181;
-                        v1192 = v1182;
-                        v1193 = v1183;
-                        v1194 = v1184;
-                        v1195 = v1185;
+                        v1174 = v1164;
+                        v1175 = v1165;
+                        v1176 = v1166;
+                        v1177 = v1167;
+                        v1178 = v1168;
+                        v1179 = v1169;
+                        v1180 = v1170;
+                        v1181 = v1171;
+                        v1182 = v1172;
+                        v1183 = v1173;
                     }
 
-                    v1196 = v1186;
-                    v1197 = v1187;
-                    v1198 = v1188;
-                    v1199 = v1189;
-                    v1200 = v1190;
-                    v1201 = v1191;
-                    v1202 = v1192;
-                    v1203 = v1193;
-                    v1204 = v1194;
-                    v1205 = v1195;
+                    v1184 = v1174;
+                    v1185 = v1175;
+                    v1186 = v1176;
+                    v1187 = v1177;
+                    v1188 = v1178;
+                    v1189 = v1179;
+                    v1190 = v1180;
+                    v1191 = v1181;
+                    v1192 = v1182;
+                    v1193 = v1183;
                 }
 
-                v1206 = v1196;
-                v1207 = v1197;
-                v1208 = v1198;
-                v1209 = v1199;
-                v1210 = v1200;
-                v1211 = v1201;
-                v1212 = v1202;
-                v1213 = v1203;
-                v1214 = v1204;
-                v1215 = v1205;
+                v1194 = v1184;
+                v1195 = v1185;
+                v1196 = v1186;
+                v1197 = v1187;
+                v1198 = v1188;
+                v1199 = v1189;
+                v1200 = v1190;
+                v1201 = v1191;
+                v1202 = v1192;
+                v1203 = v1193;
             }
 
-            v1216 = v1206;
-            v1217 = v1207;
-            v1218 = v1208;
-            v1219 = v1209;
-            v1220 = v1210;
-            v1221 = v1211;
-            v1222 = v1212;
-            v1223 = v1213;
-            v1224 = v1214;
-            v1225 = v1215;
+            v1204 = v1194;
+            v1205 = v1195;
+            v1206 = v1196;
+            v1207 = v1197;
+            v1208 = v1198;
+            v1209 = v1199;
+            v1210 = v1200;
+            v1211 = v1201;
+            v1212 = v1202;
+            v1213 = v1203;
         }
 
         Output output;
-        output.m_selectedSection.m_high[0] = v1216;
-        output.m_selectedSection.m_high[1] = v1217;
-        output.m_selectedSection.m_high[2] = v1218;
-        output.m_selectedSection.m_total[0] = v1219;
-        output.m_selectedSection.m_total[1] = v1220;
-        output.m_selectedSection.m_total[2] = v1221;
-        output.m_value.m_fraction.m_numerator = v1222;
-        output.m_value.m_fraction.m_denominator = v1223;
-        output.m_value.m_octave = v1224;
-        output.m_value.m_fractionOctaves = v1225;
+        output.m_selectedSection.m_high[0] = v1204;
+        output.m_selectedSection.m_high[1] = v1205;
+        output.m_selectedSection.m_high[2] = v1206;
+        output.m_selectedSection.m_total[0] = v1207;
+        output.m_selectedSection.m_total[1] = v1208;
+        output.m_selectedSection.m_total[2] = v1209;
+        output.m_value.m_fraction.m_numerator = v1210;
+        output.m_value.m_fraction.m_denominator = v1211;
+        output.m_value.m_octave = v1212;
+        output.m_value.m_fractionOctaves = v1213;
         return output;
     }
 

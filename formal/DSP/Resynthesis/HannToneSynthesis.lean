@@ -98,7 +98,7 @@ theorem acceptedBin_exact_neighbor {n target : ℕ} (bin : ActiveBin n)
       simp [ActiveBin.coefficient, bin.isLt]⟩ : ActiveBin n) = bin := by
     apply Fin.ext
     simp [ActiveBin.coefficient]
-  dsimp only
+  dsimp only [Codegen.Index.subNat, Codegen.Index.toNat]
   rw [heq]
   change (if (0.5 : ℝ) / (n / 4 : ℕ) < (target : ℝ) / n - bin.coefficient.val / n ∨
       (0.5 : ℝ) / (n / 4 : ℕ) < -((target : ℝ) / n - bin.coefficient.val / n)
@@ -330,7 +330,7 @@ theorem synthesizeSpectrum_shifted_hann {n : ℕ} (controls : Controls ℝ)
   · rw [dif_pos positive]
     let key : ActiveBin n := ⟨k.val - 1, by have := k.isLt; omega⟩
     have keyVal : key.coefficient.val = k.val := by
-      simp only [key, ActiveBin.coefficient, Codegen.Index.addFin_val, Fin.val_mk]
+      simp only [key, ActiveBin.coefficient, Codegen.Index.addFin_val]
       omega
     have mapped (i : Fin 3) :
         let link := graph.link.get (src i)
@@ -506,7 +506,7 @@ theorem synthesizeSpectrum_unity_hann {n : ℕ} (controls : Controls ℝ)
   · rw [dif_pos positive]
     let key : ActiveBin n := ⟨k.val - 1, by have := k.isLt; omega⟩
     have keyVal : key.coefficient.val = k.val := by
-      simp only [key, ActiveBin.coefficient, Codegen.Index.addFin_val, Fin.val_mk]
+      simp only [key, ActiveBin.coefficient, Codegen.Index.addFin_val]
       omega
     change (accumulateDry exactMath 1 magnitude (phase 0) start).get key = _
     rw [accumulateDry_exact_get]

@@ -168,7 +168,7 @@ def playback {R S : Type} [SelectorMath R] [SelectorMath S] [OfNat R 0] [OfNat R
     (input : PlaybackInput R S) (memory : DSP.AHD.Playback.Memory R) :
     DSP.AHD.Playback.Memory R × DSP.AHD.Playback.Output R :=
   let trio := trioOf input.voice
-  let lane : Fin 3 := ⟨input.voice.val % 3, Nat.mod_lt _ (by decide)⟩
+  let lane := voiceLane input.voice
   let control := input.controls.ahd trio
   let crossing := input.change.bind fun change => change.crossings trio
   let forward := crossing.any fun edge => edge.direction == .forward

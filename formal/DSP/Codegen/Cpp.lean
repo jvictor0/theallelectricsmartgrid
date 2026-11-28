@@ -60,7 +60,6 @@ structure Emission where
   constants : Std.HashMap String (Float32 × Float) := {}
   /-- Only the fixed-capacity storage backend binds bounded indices to size_t. -/
   boundedIndices : Bool := false
-  checkedIndices : Bool := false
   usesWideIndices : Bool := false
   usesTuples : Bool := false
   usesViewCalls : Bool := false
@@ -510,18 +509,20 @@ partial def zeroValue : Shape → Value
   | .storage type _ => .storage type (type ++ "{}")
 
 private def compilerPrimitive (name : Name) : Bool :=
-  #[``Subtype.mk, ``BitVec.ofFin, ``Index.add, ``Index.sub, ``Index.mul, ``Index.ofNat, ``Index.toNat,
-    ``Index.addNat, ``Index.mulNat, ``Index.fromFloat,
+  #[``Subtype.mk, ``BitVec.ofFin, ``Index.add, ``Index.sub, ``Index.mul, ``Index.neg, ``Index.ofNat, ``Index.toNat,
+    ``Index.addNat, ``Index.addFin, ``Index.subNat, ``Index.mulNat, ``Index.divNat, ``Index.modNat,
+    ``Index.fromFloat,
     ``Scratch.ofFn, ``Scratch.get,
     ``Vector.ofFn, ``Vector.get, ``Vector.set, ``Fin.foldl, ``Fin.foldlM, ``DSP.foldUntil, ``DSP.foldUntilM,
     ``Float.add, ``Float.sub, ``Float.mul, ``Float.div, ``Float.neg,
     ``Float32.add, ``Float32.sub, ``Float32.mul, ``Float32.div, ``Float32.neg,
     ``Float32.toFloat, ``Float.toFloat32,
     ``UInt64.ofNat, ``UInt64.add, ``UInt64.sub, ``UInt64.mul, ``UInt64.xor, ``UInt64.shiftRight, ``UInt64.toFloat,
-    ``UInt64.decEq, ``Int.ofNat, ``Int.toNat,
+    ``UInt64.decEq, ``Int.ofNat, ``Int.negSucc, ``Int.toNat, ``Nat.succ,
     ``Float.toInt64, ``Int64.toInt, ``Int64.ofInt, ``Int64.toFloat,
     ``Rat.add, ``Rat.sub, ``Rat.mul, ``Rat.div, ``Rat.neg,
-    ``Int.add, ``Int.sub, ``Int.mul, ``Int.lt, ``Int.le, ``Int.decLt, ``Int.decLe, ``Int.decEq,
+    ``Int.add, ``Int.sub, ``Int.mul, ``Int.neg, ``Int.ediv, ``Int.emod,
+    ``Int.lt, ``Int.le, ``Int.decLt, ``Int.decLe, ``Int.decEq,
     ``Float.ofNat, ``Float32.ofNat, ``Float.ofScientific, ``Float32.ofScientific,
     ``Float.lt, ``Float.le, ``Float32.lt, ``Float32.le,
     ``Bool.not, ``Bool.and, ``Bool.or, ``Option.isSome, ``Option.isNone,
@@ -529,6 +530,16 @@ private def compilerPrimitive (name : Name) : Bool :=
     ``Bool.decEq, ``Float.decLt, ``Float.decLe, ``Float32.decLt, ``Float32.decLe,
     ``dite, ``cond, ``instDecidableOr, ``instDecidableAnd,
     ``Fin.mk, ``Fin.val, ``Nat.lt, ``Nat.le, ``Nat.decLt, ``Nat.decLe].contains name
+
+private def literalInt (e : Expr) : Option Int := do
+  let .lit (.natVal magnitude) ← e.getAppArgs[0]? | none
+  if e.isAppOfArity ``Int.ofNat 1 then return Int.ofNat magnitude
+  if e.isAppOfArity ``Int.negSucc 1 then return Int.negSucc magnitude
+  none
+
+private def intExpr : Int → Expr
+  | .ofNat n => mkApp (mkConst ``Int.ofNat) (.lit (.natVal n))
+  | .negSucc n => mkApp (mkConst ``Int.negSucc) (.lit (.natVal n))
 
 /-- Unfold one pure definition at a time, so unknown external implementations
 cannot silently be replaced with their logical bodies. Value bindings stay
@@ -570,9 +581,23 @@ partial def expose (expression : Expr) (opaqueCalls : Array Name := #[]) : MetaM
           if let (.lit (.natVal a), .lit (.natVal b)) := (a, b) then
             return .lit (.natVal (op a b))
         return e
-      -- Topology selection is compile-time natural arithmetic. Reduce only
-      -- these known predicates; runtime arithmetic still uses the checked
-      -- primitive paths below, including their external-operation boundary.
+      if (name == ``Int.ofNat || name == ``Int.negSucc) && e.getAppArgs.size == 1 then
+        let argument ← expose e.getAppArgs[0]! opaqueCalls
+        if argument.isLit then return mkApp e.getAppFn argument
+        return e
+      if name == ``Int.neg && e.getAppArgs.size == 1 then
+        if let some value := literalInt (← expose e.getAppArgs[0]! opaqueCalls) then
+          return intExpr (-value)
+        return e
+      if let some (_, op) := (#[ (``Int.add, Int.add), (``Int.sub, Int.sub), (``Int.mul, Int.mul),
+          (``Int.ediv, Int.ediv), (``Int.emod, Int.emod)]).find? (fun entry => entry.1 == name) then
+        let args := e.getAppArgs
+        if args.size == 2 then
+          let left ← expose args[0]! opaqueCalls
+          let right ← expose args[1]! opaqueCalls
+          if let (some a, some b) := (literalInt left, literalInt right) then return intExpr (op a b)
+        return e
+      -- Topology selection uses compile-time natural predicates.
       if name == ``ite && e.getAppArgs.size == 5 then
         let args := e.getAppArgs
         let proposition := args[1]!
@@ -1343,8 +1368,8 @@ partial def evaluate (expression : Expr) (locals : Locals)
     unless (← get).boundedIndices do
       throwError "C++ codegen: runtime natural values require the bounded buffer backend"
     unless n < 2 ^ 64 do throwError "C++ codegen: natural literal exceeds native storage"
+    if n ≥ 2 ^ 32 then modify fun s => {s with usesWideIndices := true}
     if n ≥ 2 ^ 63 then
-      emit "static_assert(std::numeric_limits<std::size_t>::digits >= 64);"
       return .scalar "size_t" s!"{n}ULL"
     return .scalar "size_t" s!"{n}"
   | .fvar id =>
@@ -1451,7 +1476,9 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let offset := if monadic then 3 else 1
       let countExpr := args[offset]!
       let count ← if let .lit (.natVal count) ← expose countExpr then
-        pure (toString count)
+        unless count < 2 ^ 64 do throwError "C++ codegen: finite fold count exceeds native storage"
+        if count ≥ 2 ^ 32 then modify fun s => {s with usesWideIndices := true}
+        pure (if count ≥ 2 ^ 63 then s!"{count}ULL" else toString count)
       else do
         let (type, count) ← scalar (← evaluate countExpr locals)
         unless type == "size_t" do throwError "C++ codegen: finite fold requires a bounded count"
@@ -1891,26 +1918,46 @@ partial def evaluate (expression : Expr) (locals : Locals)
       return ← temporary type s!"static_cast<{type}>({value})"
     if #[``Rat.add, ``Rat.sub, ``Rat.mul, ``Rat.div, ``Rat.neg].contains name then
       throwError "C++ codegen: rational arithmetic requires a range proof via Codegen.Rational"
-    if #[``Int.mul, ``Nat.mul].contains name then
-      throwError "C++ codegen: runtime integer multiplication requires a range proof via Index.mul or Index.mulNat"
-    if #[``Index.add, ``Index.sub, ``Index.mul, ``Index.ofNat, ``Index.toNat, ``Index.addNat,
-        ``Index.mulNat, ``Index.fromFloat].contains name then
+    if let some literal := literalInt e then
+      unless (← get).boundedIndices do
+        throwError "C++ codegen: signed literals require bounded storage"
+      unless -(2 ^ 63 : Int) ≤ literal && literal < 2 ^ 63 do
+        throwError "C++ codegen: signed literal exceeds native storage"
+      if literal == -(2 ^ 63 : Int) then
+        return .scalar "std::int64_t" "std::numeric_limits<std::int64_t>::min()"
+      return .scalar "std::int64_t" s!"static_cast<std::int64_t>({literal}LL)"
+    if #[``Int.add, ``Int.sub, ``Int.mul, ``Int.ediv, ``Int.emod, ``Int.neg,
+        ``Int.ofNat, ``Int.negSucc, ``Int.toNat, ``Nat.succ, ``Nat.add, ``Nat.sub, ``Nat.mul,
+        ``Nat.div, ``Nat.mod, ``Nat.gcd].contains name then
+      throwError "C++ codegen: runtime integer operation {name} requires a range proof via Codegen.Index"
+    if #[``Index.add, ``Index.sub, ``Index.mul, ``Index.neg, ``Index.ofNat, ``Index.toNat,
+        ``Index.addNat, ``Index.addFin, ``Index.subNat, ``Index.mulNat, ``Index.divNat, ``Index.modNat,
+        ``Index.fromFloat].contains name then
       unless (← get).boundedIndices do
         throwError "C++ codegen: proved index operations require bounded storage"
-      let natural := name == ``Index.addNat || name == ``Index.mulNat
+      if name == ``Index.addFin then
+        let some bound := natLiteral (← expose args[2]! opaqueCalls)
+          | throwError "C++ codegen: proved Fin addition needs a static index bound"
+        unless bound ≤ 2 ^ 64 do
+          throwError "C++ codegen: proved Fin addition bound exceeds native storage"
+      let natural := #[``Index.addNat, ``Index.addFin, ``Index.subNat, ``Index.mulNat,
+        ``Index.divNat, ``Index.modNat].contains name
       if natural || name == ``Index.toNat then
         modify fun s => {s with usesWideIndices := true}
       let (_, left) ← scalar (← evaluate args[0]! locals)
       if name == ``Index.fromFloat || name == ``Index.ofNat then
         return ← temporary "std::int64_t" s!"static_cast<std::int64_t>({left})"
       if name == ``Index.toNat then return ← temporary "size_t" s!"static_cast<size_t>({left})"
+      if name == ``Index.neg then return ← temporary "std::int64_t" s!"(-static_cast<std::int64_t>({left}))"
       let (_, right) ← scalar (← evaluate args[1]! locals)
-      let type := if natural then "size_t" else "std::int64_t"
-      if name == ``Index.mulNat then
-        return ← temporary type s!"(static_cast<size_t>({left}) * static_cast<size_t>({right}))"
-      let op := if name == ``Index.mul then "*"
-        else if name == ``Index.sub then "-" else "+"
-      return ← temporary type s!"({left} {op} {right})"
+      if natural then
+        let op := if name == ``Index.addNat || name == ``Index.addFin then "+"
+          else if name == ``Index.subNat then "-"
+          else if name == ``Index.mulNat then "*" else if name == ``Index.divNat then "/" else "%"
+        return ← temporary "size_t" s!"(static_cast<size_t>({left}) {op} static_cast<size_t>({right}))"
+      let op := if name == ``Index.mul then "*" else if name == ``Index.sub then "-" else "+"
+      return ← temporary "std::int64_t"
+        s!"(static_cast<std::int64_t>({left}) {op} static_cast<std::int64_t>({right}))"
     if name == ``Fin.mk || name == ``Fin.val then
       let value ← evaluate args[1]! locals
       let (type, _) ← scalar value
@@ -1926,7 +1973,7 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let value ← evaluate args[0]! locals
       let (_, a) ← scalar value
       if name == ``Float.toInt64 then
-        return ← temporary "std::int64_t" s!"CodegenInteger::FromFloat({a})"
+        return ← temporary "std::int64_t" s!"CodegenInteger::SaturatingFromFloat({a})"
       if name == ``Int64.toFloat then return ← temporary "double" s!"static_cast<double>({a})"
       return value
     if name == ``Bool.not && args.size == 1 then
@@ -1987,13 +2034,13 @@ partial def evaluate (expression : Expr) (locals : Locals)
       return ← emitBitVec operation width values
     | some (.packedStorage (.sampleWord fromWord)) =>
       let (type, value) ← scalar (← evaluate args.back! locals)
-      unless (← get).numberType == some args[0]! && (← get).checkedIndices do
+      unless (← get).numberType == some args[0]! && (← get).boundedIndices do
         throwError "C++ codegen: packed sample index requires the vector number type"
       if fromWord then
         unless type == "std::uint64_t" do throwError "C++ codegen: expected an unsigned sample word"
         return ← temporary "Vector" s!"Vector::Splat(static_cast<Number>({value}))"
       unless type == "Vector" do throwError "C++ codegen: expected a packed sample index"
-      return ← temporary "std::uint64_t" s!"CodegenInteger::ToWord({value}[0])"
+      return ← temporary "std::uint64_t" s!"CodegenInteger::SaturatingToWord({value}[0])"
     | some (.packedStorage .sampleAges) =>
       let (type, value) ← scalar (← evaluate args.back! locals)
       unless type == "Vector" && (← get).numberType == some args[0]! do
@@ -2030,28 +2077,12 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let (_, right) ← scalar (← evaluate args[1]! locals)
       let right := if operation == ">>" then s!"({right} & 63ULL)" else right
       return ← temporary "std::uint64_t" s!"({left} {operation} {right})"
-    if #[``Nat.add, ``Nat.sub, ``Nat.lt, ``Nat.le, ``Nat.beq].contains name then
+    if let some (_, op) := #[ (``Nat.lt, "<"), (``Nat.le, "<="), (``Nat.beq, "=="),
+        (``Int.lt, "<"), (``Int.le, "<=")].find? (fun entry => entry.1 == name) then
       unless (← get).boundedIndices do
-        throwError "C++ codegen: runtime natural arithmetic requires the bounded buffer backend"
+        throwError "C++ codegen: integer comparisons require bounded storage"
       let (_, a) ← scalar (← evaluate args[0]! locals)
       let (_, b) ← scalar (← evaluate args[1]! locals)
-      if name == ``Nat.lt then return ← temporary "bool" s!"({a} < {b})"
-      if name == ``Nat.le then return ← temporary "bool" s!"({a} <= {b})"
-      if name == ``Nat.beq then return ← temporary "bool" s!"({a} == {b})"
-      if name == ``Nat.sub then return ← temporary "size_t" s!"({a} < {b} ? 0 : {a} - {b})"
-      if (← get).checkedIndices then return ← temporary "size_t" s!"CodegenInteger::Add<size_t>({a}, {b})"
-      return ← temporary "size_t" s!"({a} + {b})"
-    if (name == ``Int.ofNat || name == ``Int.toNat) && (← get).boundedIndices then
-      let (_, a) ← scalar (← evaluate args[0]! locals)
-      if name == ``Int.ofNat then return ← temporary "std::int64_t" s!"CodegenInteger::FromIndex({a})"
-      return ← temporary "size_t" s!"CodegenInteger::ToIndex({a})"
-    if let some (_, op) := #[(``Int.add, "+"), (``Int.sub, "-"), (``Int.lt, "<"),
-        (``Int.le, "<=")].find? (fun entry => entry.1 == name) then
-      unless (← get).boundedIndices do throwError "C++ codegen: signed arithmetic requires bounded storage"
-      let (_, a) ← scalar (← evaluate args[0]! locals)
-      let (_, b) ← scalar (← evaluate args[1]! locals)
-      if op == "+" then return ← temporary "std::int64_t" s!"CodegenInteger::Add<std::int64_t>({a}, {b})"
-      if op == "-" then return ← temporary "std::int64_t" s!"CodegenInteger::Subtract({a}, {b})"
       return ← temporary "bool" s!"({a} {op} {b})"
     if (name == ``Float.ofNat || name == ``Float32.ofNat) && args.size == 1 && (← get).boundedIndices then
       let arg ← expose args[0]! opaqueCalls
@@ -2415,7 +2446,7 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
           let assignments ← changedAssignments stateFields (← selectField result 0) "m_state"
           for line in assignments do emit line
           commitValue outputFields output "m_output").run {
-            numberType, arithmetic, boundedIndices, checkedIndices := boundedIndices}
+            numberType, arithmetic, boundedIndices}
     let body := if emission.lines.any (fun line => (line.splitOn (inputVariable ++ ".")).length > 1)
       then emission.lines else #[s!"static_cast<void>({inputVariable});"] ++ emission.lines
     if tuningState.isSome then
@@ -2505,7 +2536,7 @@ def generateView (function : Name) (cppName : String) (into : Bool := false) (ca
         unless into do emit s!"{result} output;"
         let value ← if into then snapshot value else pure value
         commitValue outputShape value "output"
-        unless into do emit "return output;").run {boundedIndices := true, checkedIndices := true, viewCalls}
+        unless into do emit "return output;").run {boundedIndices := true, viewCalls}
     let body := (pruneTemporaries emission.lines true).map fun line =>
       if line.isEmpty then "" else "        " ++ line
     let signature := if into then
@@ -2613,7 +2644,7 @@ def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := fal
           emit s!"{returnType} output;"
           commitValue outputShape value "output"
           emit "return output;").run {
-          stateDialect := true, boundedIndices := true, checkedIndices := true, recordState, stateCalls, viewCalls,
+          stateDialect := true, boundedIndices := true, recordState, stateCalls, viewCalls,
           numberType, arithmetic, foldVectorConstants := generic && ownRecord}
     let body := (pruneTemporaries emission.lines emission.usesViewCalls).map fun line =>
       if line.isEmpty then "" else "        " ++ line

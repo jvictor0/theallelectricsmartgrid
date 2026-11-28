@@ -18,6 +18,8 @@ struct NonagonPlayback
     static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
     static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
 
+    static_assert(std::numeric_limits<std::size_t>::digits >= 64);
+
     struct State
     {
         struct
@@ -249,8 +251,8 @@ struct NonagonPlayback
         const double v10 = state.m_lastCurve.m_value.m_attackEnd;
         const double v11 = state.m_lastCurve.m_value.m_holdEnd;
         const double v12 = state.m_lastCurve.m_value.m_decayEnd;
-        const size_t v13 = CodegenInteger::NatDiv(input.m_voice, 3);
-        const size_t v14 = CodegenInteger::NatMod(input.m_voice, 3);
+        const size_t v13 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+        const size_t v14 = (static_cast<size_t>(input.m_voice) % static_cast<size_t>(3));
         bool v15;
         std::int64_t v16;
         unsigned v17;

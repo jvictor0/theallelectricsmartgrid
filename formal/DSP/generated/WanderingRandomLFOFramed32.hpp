@@ -18,6 +18,8 @@ struct WanderingRandomLFOFramed32
     static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
     static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
 
+    static_assert(std::numeric_limits<std::size_t>::digits >= 64);
+
     template<typename State>
     static float Process(State& state)
     {
@@ -29,7 +31,7 @@ struct WanderingRandomLFOFramed32
             const double v24 = static_cast<double>(v22);
             const float v25 = static_cast<float>(v24);
             const float v26 = std::fma(state.m_slope, v25, state.m_left);
-            const size_t v27 = CodegenInteger::Add<size_t>(v22, 1);
+            const size_t v27 = (static_cast<size_t>(v22) + static_cast<size_t>(1));
             state.m_position = v27;
             v32 = v26;
         }
@@ -39,7 +41,7 @@ struct WanderingRandomLFOFramed32
             const double v28 = static_cast<double>(0);
             const float v29 = static_cast<float>(v28);
             const float v30 = std::fma(state.m_slope, v29, state.m_left);
-            const size_t v31 = CodegenInteger::Add<size_t>(0, 1);
+            const size_t v31 = (static_cast<size_t>(0) + static_cast<size_t>(1));
             state.m_position = v31;
             v32 = v30;
         }

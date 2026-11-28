@@ -702,7 +702,7 @@ private def backwardChange {R : Type} [SelectorMath R]
     Vector (Option (VoiceNote R)) 9 × Vector (Option (GlobalTick × TriggerOutput)) 3 :=
   -- The crossed boundary controls the held note. The entered cell's start controls its gate.
   let boundaries : Vector (Option (ClockTick (arpHistory + 1))) 6 := Vector.ofFn fun slot => do
-    let trio : Trio := ⟨slot.val % 3, Nat.mod_lt _ (by decide)⟩
+    let trio : Trio := ⟨Index.modNat slot.val 3 (by decide), Nat.mod_lt _ (by decide)⟩
     let crossing ← crossings.get trio
     if slot.val < 3 then
       some (crossing.tick.weaken (Nat.add_le_add_right (Nat.le_add_left ..) 1))
@@ -710,9 +710,9 @@ private def backwardChange {R : Type} [SelectorMath R]
       some (crossing.previousCellTick (widths.get trio) (Nat.add_le_add_right (widthBound trio) _))
     else none
   let endpoints : Vector (Option (ClockTick arpHistory)) 12 := Vector.ofFn fun slot =>
-    let boundary : Fin 6 := ⟨slot.val / 2, by have := slot.isLt; omega⟩
+    let boundary : Fin 6 := ⟨Index.divNat slot.val 2 (by decide), by unfold Index.divNat; have := slot.isLt; omega⟩
     (boundaries.get boundary).map fun tick =>
-      if slot.val % 2 == 0 then tick.predecessor else tick.weaken (Nat.le_succ _)
+      if Index.modNat slot.val 2 (by decide) == 0 then tick.predecessor else tick.weaken (Nat.le_succ _)
   let (pointSlots, points) := evaluateTicksOnce endpoints fun _ tick => some (voicePointsAt config tick)
   let pointsAt := fun slot current => points.get (pointSlots.get (boundaryEndpointSlot slot current))
   let (triggerSlots, triggers) := evaluateTicksOnce boundaries fun slot tick => do
@@ -763,7 +763,7 @@ private theorem backwardChange_spec {R : Type} [SelectorMath R]
   let entered := edge.previousCellTick (widths.get (trioOf voice))
     (Nat.add_le_add_right (widthBound (trioOf voice)) _)
   let boundaries : Vector (Option (ClockTick (arpHistory + 1))) 6 := Vector.ofFn fun slot => do
-    let trio : Trio := ⟨slot.val % 3, Nat.mod_lt _ (by decide)⟩
+    let trio : Trio := ⟨Index.modNat slot.val 3 (by decide), Nat.mod_lt _ (by decide)⟩
     let crossing ← crossings.get trio
     if slot.val < 3 then
       some (crossing.tick.weaken (Nat.add_le_add_right (Nat.le_add_left ..) 1))
@@ -771,9 +771,9 @@ private theorem backwardChange_spec {R : Type} [SelectorMath R]
       some (crossing.previousCellTick (widths.get trio) (Nat.add_le_add_right (widthBound trio) _))
     else none
   let endpoints : Vector (Option (ClockTick arpHistory)) 12 := Vector.ofFn fun slot =>
-    let boundary : Fin 6 := ⟨slot.val / 2, by have := slot.isLt; omega⟩
+    let boundary : Fin 6 := ⟨Index.divNat slot.val 2 (by decide), by unfold Index.divNat; have := slot.isLt; omega⟩
     (boundaries.get boundary).map fun tick =>
-      if slot.val % 2 == 0 then tick.predecessor else tick.weaken (Nat.le_succ _)
+      if Index.modNat slot.val 2 (by decide) == 0 then tick.predecessor else tick.weaken (Nat.le_succ _)
   let evaluatePoint := fun (_ : Fin 12) tick => some (voicePointsAt config tick)
   let pts := evaluateTicksOnce endpoints evaluatePoint
   let pointsAt := fun slot current => pts.2.get (pts.1.get (boundaryEndpointSlot slot current))
@@ -799,7 +799,7 @@ private theorem backwardChange_spec {R : Type} [SelectorMath R]
     let output ← routed slot
     some (tick.val, output)
   have boundaryAt (slot : Fin 6) : boundaries.get slot = (do
-      let trio : Trio := ⟨slot.val % 3, Nat.mod_lt _ (by decide)⟩
+      let trio : Trio := ⟨Index.modNat slot.val 3 (by decide), Nat.mod_lt _ (by decide)⟩
       let crossing ← crossings.get trio
       if slot.val < 3 then
         some (crossing.tick.weaken (Nat.add_le_add_right (Nat.le_add_left ..) 1))
@@ -811,7 +811,7 @@ private theorem backwardChange_spec {R : Type} [SelectorMath R]
         some (if current then entered else tick) := by
     rw [boundaryAt]
     cases current <;>
-      simp [reverseBoundarySlot, Index.addNat, Nat.mod_eq_of_lt (trioOf voice).isLt,
+      simp [reverseBoundarySlot, Index.addNat, Index.modNat, Nat.mod_eq_of_lt (trioOf voice).isLt,
         Bind.bind, Option.bind, crossed, direction, tick, entered]
   have endpointAt (slot : Fin 6) (current : Bool) (edge : ClockTick (arpHistory + 1))
       (present : boundaries.get slot = some edge) :
@@ -882,7 +882,7 @@ private def halfCellGate {R : Type} [IntCast R] [NatCast R] [Add R] [Div R] [OfN
     (time : TimeConfig) (width : PeriodTicks) (tick : GlobalTick) :
     HalfCellGate R :=
   let start := phaseAtTick time tick
-  ⟨start, start + phaseAtTick time (width.val : Int) / 2⟩
+  ⟨start, start + phaseAtTick time width.toInt / 2⟩
 
 /-- Accept settings and publish the events belonging to this sample. -/
 private def processChange {R S : Type} [SelectorMath S] [IntervalLog S]
@@ -930,7 +930,7 @@ private def processChange {R S : Type} [SelectorMath S] [IntervalLog S]
       { trigger
         release := fun _ => false
         holdFactor := if (List.finRange 3).any trigger then
-          phaseAtTick change.time ((widths.get trio).val : Int) else 1
+          phaseAtTick change.time (widths.get trio).toInt else 1
         voiceCellCrossed := (crossings.get trio).isSome
         subsampleTrigger := ((crossings.get trio).map fun edge =>
           sample.modulatedPhase - phaseAtTick change.time edge.tick.val).getD 0 }
@@ -1178,13 +1178,20 @@ theorem clockStopped_spec {R S : Type} [Field R] [LinearOrder R]
     (h : sample.clockRunning = false) (voice : Voice) :
     let result := (process settings true change sample).run state
     result.1.controls.gate voice = false ∧ result.2.gateBounds voice = none := by
+  let result := (processChange settings change sample).run state
+  change (processSample result.2.gateBounds sample settings.routing.muted
+    (some result.1.events)).gate voice = false ∧ result.2.gateBounds voice = none
   constructor
-  · cases result : (processChange settings change sample).run state
-    simp [process, processSample, h, result, Vector.get]
-    rfl
-  · simp [process, processChange, h, DSP.focus, StateT.run_bind]
-    change (Vector.ofFn fun _ : Voice => (none : Option (HalfCellGate R))).get voice = none
-    simp [Vector.get]
+  · let gate := fun v : Voice =>
+      sample.clockRunning && (result.2.gateBounds v).any (·.contains sample.modulatedPhase)
+    change (Vector.ofFn gate).get voice = false
+    rw [show (Vector.ofFn gate).get voice = gate voice from Vector.getElem_ofFn voice.isLt]
+    simp only [gate, h, Bool.false_and]
+  · change (Vector.ofFn fun v : Voice =>
+      if !sample.clockRunning then (none : Option (HalfCellGate R)) else _).get voice = none
+    have closed : (Vector.ofFn fun _ : Voice => (none : Option (HalfCellGate R))).get voice = none :=
+      Vector.getElem_ofFn voice.isLt
+    simpa only [h, Bool.not_false, if_true] using closed
 
 /-- The sequencer retains the same sheaf that fresh evaluation of its accepted
 matrix would produce. -/

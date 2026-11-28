@@ -151,98 +151,98 @@ struct NonagonVoicePoint
     template<typename Input>
     static Output Evaluate([[maybe_unused]] const Input& input)
     {
-        const size_t v0 = CodegenInteger::NatDiv(input.m_voice, 3);
+        const size_t v0 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
         const bool v1 = !input.m_config.m_arp.m_clock[v0].m_present;
         const bool v2 = (v1 == true);
-        double v474;
+        double v475;
         if (v2)
         {
             const bool v3 = (input.m_config.m_arp.m_settings[input.m_voice].m_cycle == true);
             double v85;
             if (v3)
             {
-                [[maybe_unused]] size_t loop_v4;
-                loop_v4 = 0;
+                [[maybe_unused]] unsigned char loop_v4;
+                loop_v4 = static_cast<unsigned char>(0ULL);
                 for (std::size_t v5 = 0; v5 < 8; ++v5)
                 {
                     const bool v6 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v5) & 1u) != 0) == true);
-                    size_t v8;
+                    unsigned char v10;
                     if (v6)
                     {
-                        const size_t v7 = CodegenInteger::Add<size_t>(loop_v4, 1);
-                        v8 = v7;
+                        const size_t v7 = static_cast<size_t>(loop_v4);
+                        const size_t v8 = (static_cast<size_t>(v7) + static_cast<size_t>(1));
+                        const unsigned char v9 = static_cast<unsigned char>((static_cast<unsigned long long>(v8)) & 127ULL);
+                        v10 = v9;
                     }
                     else
                     {
-                        v8 = loop_v4;
+                        v10 = loop_v4;
                     }
 
-                    loop_v4 = v8;
+                    loop_v4 = v10;
                 }
 
-                const bool v9 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
-                std::int64_t v14;
-                if (v9)
+                const size_t v11 = static_cast<size_t>(loop_v4);
+                const bool v12 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
+                std::int64_t v15;
+                if (v12)
                 {
-                    const std::int64_t v10 = CodegenInteger::FromIndex(loop_v4);
-                    const std::int64_t v11 = CodegenInteger::FromIndex(0);
-                    const std::int64_t v12 = CodegenInteger::Subtract(v10, v11);
-                    v14 = v12;
+                    const std::int64_t v13 = static_cast<std::int64_t>(v11);
+                    const std::int64_t v14 = (static_cast<std::int64_t>(v13) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                    v15 = v14;
                 }
                 else
                 {
-                    const std::int64_t v13 = CodegenInteger::FromIndex(0);
-                    v14 = v13;
+                    v15 = static_cast<std::int64_t>(0LL);
                 }
 
-                const double v15 = static_cast<double>(v14);
-                const double v16 = (v15 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
-                const double v17 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v16);
-                const std::int64_t v18 = CodegenInteger::FromIndex(0);
-                const double v19 = static_cast<double>(v18);
+                const double v16 = static_cast<double>(v15);
+                const double v17 = (v16 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
+                const double v18 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v17);
+                const double v19 = static_cast<double>(static_cast<std::int64_t>(0LL));
                 const double v20 = (v19 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
-                const double v21 = (v17 + v20);
-                [[maybe_unused]] size_t loop_v22;
-                loop_v22 = 0;
+                const double v21 = (v18 + v20);
+                [[maybe_unused]] unsigned char loop_v22;
+                loop_v22 = static_cast<unsigned char>(0ULL);
                 for (std::size_t v23 = 0; v23 < 8; ++v23)
                 {
                     const bool v24 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v23) & 1u) != 0) == true);
-                    size_t v26;
+                    unsigned char v28;
                     if (v24)
                     {
-                        const size_t v25 = CodegenInteger::Add<size_t>(loop_v22, 1);
-                        v26 = v25;
+                        const size_t v25 = static_cast<size_t>(loop_v22);
+                        const size_t v26 = (static_cast<size_t>(v25) + static_cast<size_t>(1));
+                        const unsigned char v27 = static_cast<unsigned char>((static_cast<unsigned long long>(v26)) & 127ULL);
+                        v28 = v27;
                     }
                     else
                     {
-                        v26 = loop_v22;
+                        v28 = loop_v22;
                     }
 
-                    loop_v22 = v26;
+                    loop_v22 = v28;
                 }
 
-                const bool v27 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
-                std::int64_t v32;
-                if (v27)
+                const size_t v29 = static_cast<size_t>(loop_v22);
+                const bool v30 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
+                std::int64_t v33;
+                if (v30)
                 {
-                    const std::int64_t v28 = CodegenInteger::FromIndex(loop_v22);
-                    const std::int64_t v29 = CodegenInteger::FromIndex(0);
-                    const std::int64_t v30 = CodegenInteger::Subtract(v28, v29);
-                    v32 = v30;
+                    const std::int64_t v31 = static_cast<std::int64_t>(v29);
+                    const std::int64_t v32 = (static_cast<std::int64_t>(v31) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                    v33 = v32;
                 }
                 else
                 {
-                    const std::int64_t v31 = CodegenInteger::FromIndex(0);
-                    v32 = v31;
+                    v33 = static_cast<std::int64_t>(0LL);
                 }
 
-                const double v33 = static_cast<double>(v32);
-                const double v34 = (v33 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
-                const double v35 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v34);
-                const std::int64_t v36 = CodegenInteger::FromIndex(0);
-                const double v37 = static_cast<double>(v36);
+                const double v34 = static_cast<double>(v33);
+                const double v35 = (v34 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
+                const double v36 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v35);
+                const double v37 = static_cast<double>(static_cast<std::int64_t>(0LL));
                 const double v38 = (v37 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
-                const double v39 = (v35 + v38);
+                const double v39 = (v36 + v38);
                 const double v40 = (v39 / 0x10000000000000p-51);
                 const double v41 = std::floor(v40);
                 const double v42 = (0x10000000000000p-51 * v41);
@@ -263,88 +263,88 @@ struct NonagonVoicePoint
             }
             else
             {
-                [[maybe_unused]] size_t loop_v47;
-                loop_v47 = 0;
+                [[maybe_unused]] unsigned char loop_v47;
+                loop_v47 = static_cast<unsigned char>(0ULL);
                 for (std::size_t v48 = 0; v48 < 8; ++v48)
                 {
                     const bool v49 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v48) & 1u) != 0) == true);
-                    size_t v51;
+                    unsigned char v53;
                     if (v49)
                     {
-                        const size_t v50 = CodegenInteger::Add<size_t>(loop_v47, 1);
-                        v51 = v50;
+                        const size_t v50 = static_cast<size_t>(loop_v47);
+                        const size_t v51 = (static_cast<size_t>(v50) + static_cast<size_t>(1));
+                        const unsigned char v52 = static_cast<unsigned char>((static_cast<unsigned long long>(v51)) & 127ULL);
+                        v53 = v52;
                     }
                     else
                     {
-                        v51 = loop_v47;
+                        v53 = loop_v47;
                     }
 
-                    loop_v47 = v51;
+                    loop_v47 = v53;
                 }
 
-                const bool v52 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
-                std::int64_t v57;
-                if (v52)
+                const size_t v54 = static_cast<size_t>(loop_v47);
+                const bool v55 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
+                std::int64_t v58;
+                if (v55)
                 {
-                    const std::int64_t v53 = CodegenInteger::FromIndex(loop_v47);
-                    const std::int64_t v54 = CodegenInteger::FromIndex(0);
-                    const std::int64_t v55 = CodegenInteger::Subtract(v53, v54);
-                    v57 = v55;
+                    const std::int64_t v56 = static_cast<std::int64_t>(v54);
+                    const std::int64_t v57 = (static_cast<std::int64_t>(v56) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                    v58 = v57;
                 }
                 else
                 {
-                    const std::int64_t v56 = CodegenInteger::FromIndex(0);
-                    v57 = v56;
+                    v58 = static_cast<std::int64_t>(0LL);
                 }
 
-                const double v58 = static_cast<double>(v57);
-                const double v59 = (v58 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
-                const double v60 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v59);
-                const std::int64_t v61 = CodegenInteger::FromIndex(0);
-                const double v62 = static_cast<double>(v61);
+                const double v59 = static_cast<double>(v58);
+                const double v60 = (v59 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
+                const double v61 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v60);
+                const double v62 = static_cast<double>(static_cast<std::int64_t>(0LL));
                 const double v63 = (v62 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
-                const double v64 = (v60 + v63);
-                [[maybe_unused]] size_t loop_v65;
-                loop_v65 = 0;
+                const double v64 = (v61 + v63);
+                [[maybe_unused]] unsigned char loop_v65;
+                loop_v65 = static_cast<unsigned char>(0ULL);
                 for (std::size_t v66 = 0; v66 < 8; ++v66)
                 {
                     const bool v67 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v66) & 1u) != 0) == true);
-                    size_t v69;
+                    unsigned char v71;
                     if (v67)
                     {
-                        const size_t v68 = CodegenInteger::Add<size_t>(loop_v65, 1);
-                        v69 = v68;
+                        const size_t v68 = static_cast<size_t>(loop_v65);
+                        const size_t v69 = (static_cast<size_t>(v68) + static_cast<size_t>(1));
+                        const unsigned char v70 = static_cast<unsigned char>((static_cast<unsigned long long>(v69)) & 127ULL);
+                        v71 = v70;
                     }
                     else
                     {
-                        v69 = loop_v65;
+                        v71 = loop_v65;
                     }
 
-                    loop_v65 = v69;
+                    loop_v65 = v71;
                 }
 
-                const bool v70 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
-                std::int64_t v75;
-                if (v70)
+                const size_t v72 = static_cast<size_t>(loop_v65);
+                const bool v73 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
+                std::int64_t v76;
+                if (v73)
                 {
-                    const std::int64_t v71 = CodegenInteger::FromIndex(loop_v65);
-                    const std::int64_t v72 = CodegenInteger::FromIndex(0);
-                    const std::int64_t v73 = CodegenInteger::Subtract(v71, v72);
-                    v75 = v73;
+                    const std::int64_t v74 = static_cast<std::int64_t>(v72);
+                    const std::int64_t v75 = (static_cast<std::int64_t>(v74) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                    v76 = v75;
                 }
                 else
                 {
-                    const std::int64_t v74 = CodegenInteger::FromIndex(0);
-                    v75 = v74;
+                    v76 = static_cast<std::int64_t>(0LL);
                 }
 
-                const double v76 = static_cast<double>(v75);
-                const double v77 = (v76 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
-                const double v78 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v77);
-                const std::int64_t v79 = CodegenInteger::FromIndex(0);
-                const double v80 = static_cast<double>(v79);
+                const double v77 = static_cast<double>(v76);
+                const double v78 = (v77 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
+                const double v79 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v78);
+                const double v80 = static_cast<double>(static_cast<std::int64_t>(0LL));
                 const double v81 = (v80 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
-                const double v82 = (v78 + v81);
+                const double v82 = (v79 + v81);
                 const double v83 = std::floor(v82);
                 const double v84 = (v64 - v83);
                 v85 = v84;
@@ -365,95 +365,95 @@ struct NonagonVoicePoint
             const double v89 = (input.m_config.m_arp.m_settings[input.m_voice].m_max - input.m_config.m_arp.m_settings[input.m_voice].m_min);
             const double v90 = (v88 * v89);
             const double v91 = (input.m_config.m_arp.m_settings[input.m_voice].m_min + v90);
-            v474 = v91;
+            v475 = v91;
         }
         else
         {
-            const size_t v92 = CodegenInteger::NatDiv(input.m_voice, 3);
+            const std::int64_t v92 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
+            const size_t v93 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
             std::int64_t v112;
-            if (input.m_config.m_arp.m_clock[v92].m_present)
+            if (input.m_config.m_arp.m_clock[v93].m_present)
             {
-                const std::int64_t v93 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v92].m_value]);
-                const std::int64_t v94 = CodegenInteger::FloorDiv(input.m_tick, v93);
-                const size_t v95 = CodegenInteger::NatDiv(input.m_voice, 3);
-                bool v96;
-                size_t v97;
-                if (input.m_config.m_arp.m_reset[v95].m_present)
+                const std::int64_t v94 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v93].m_value]);
+                const std::int64_t v95 = CodegenInteger::FloorDiv(input.m_tick, v94);
+                const size_t v96 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                bool v97;
+                size_t v98;
+                if (input.m_config.m_arp.m_reset[v96].m_present)
                 {
-                    v96 = true;
-                    v97 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v95].m_value];
+                    v97 = true;
+                    v98 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v96].m_value];
                 }
                 else
                 {
-                    v96 = false;
-                    v97 = size_t{};
+                    v97 = false;
+                    v98 = size_t{};
                 }
 
-                size_t v104;
-                if (v96)
+                size_t v105;
+                if (v97)
                 {
-                    const size_t v98 = CodegenInteger::NatMod(v97, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v92].m_value]);
-                    const bool v99 = (v98 == 0);
-                    bool v100;
-                    if (v99)
+                    const size_t v99 = (static_cast<size_t>(v98) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v93].m_value]));
+                    const bool v100 = (v99 == 0);
+                    bool v101;
+                    if (v100)
                     {
-                        v100 = true;
+                        v101 = true;
                     }
                     else
                     {
-                        v100 = false;
+                        v101 = false;
                     }
 
-                    const bool v101 = (v100 == true);
-                    size_t v103;
-                    if (v101)
+                    const bool v102 = (v101 == true);
+                    size_t v104;
+                    if (v102)
                     {
-                        const size_t v102 = CodegenInteger::NatDiv(v97, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v92].m_value]);
-                        v103 = v102;
+                        const size_t v103 = (static_cast<size_t>(v98) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v93].m_value]));
+                        v104 = v103;
                     }
                     else
                     {
-                        v103 = 0;
+                        v104 = 0;
                     }
 
-                    v104 = v103;
+                    v105 = v104;
                 }
                 else
                 {
-                    v104 = 0;
+                    v105 = 0;
                 }
 
-                const bool v105 = (0 < v104);
-                std::int64_t v109;
-                if (v105)
+                const bool v106 = (0 < v105);
+                std::int64_t v110;
+                if (v106)
                 {
-                    const std::int64_t v106 = static_cast<std::int64_t>(v104);
-                    const std::int64_t v107 = CodegenInteger::EuclideanMod(v94, v106);
-                    v109 = v107;
+                    const std::int64_t v107 = static_cast<std::int64_t>(v105);
+                    const std::int64_t v108 = CodegenInteger::FloorMod(v95, v107);
+                    v110 = v108;
                 }
                 else
                 {
-                    v109 = v94;
+                    v110 = v95;
                 }
 
-                v112 = v109;
+                v112 = v110;
             }
             else
             {
-                const std::int64_t v110 = CodegenInteger::FromIndex(0);
-                v112 = v110;
+                v112 = static_cast<std::int64_t>(0LL);
             }
 
-            const std::int64_t v113 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
-            const std::int64_t v114 = CodegenInteger::EuclideanMod(v112, v113);
-            const size_t v115 = static_cast<size_t>(v114);
-            const size_t v116 = CodegenInteger::NatDiv(input.m_voice, 3);
-            std::int64_t v136;
+            const std::int64_t v113 = CodegenInteger::FloorMod(v112, v92);
+            const size_t v114 = static_cast<size_t>(v113);
+            const std::int64_t v115 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
+            const size_t v116 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+            std::int64_t v135;
             if (input.m_config.m_arp.m_clock[v116].m_present)
             {
                 const std::int64_t v117 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v116].m_value]);
                 const std::int64_t v118 = CodegenInteger::FloorDiv(input.m_tick, v117);
-                const size_t v119 = CodegenInteger::NatDiv(input.m_voice, 3);
+                const size_t v119 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
                 bool v120;
                 size_t v121;
                 if (input.m_config.m_arp.m_reset[v119].m_present)
@@ -470,7 +470,7 @@ struct NonagonVoicePoint
                 size_t v128;
                 if (v120)
                 {
-                    const size_t v122 = CodegenInteger::NatMod(v121, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v116].m_value]);
+                    const size_t v122 = (static_cast<size_t>(v121) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v116].m_value]));
                     const bool v123 = (v122 == 0);
                     bool v124;
                     if (v123)
@@ -486,7 +486,7 @@ struct NonagonVoicePoint
                     size_t v127;
                     if (v125)
                     {
-                        const size_t v126 = CodegenInteger::NatDiv(v121, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v116].m_value]);
+                        const size_t v126 = (static_cast<size_t>(v121) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v116].m_value]));
                         v127 = v126;
                     }
                     else
@@ -506,7 +506,7 @@ struct NonagonVoicePoint
                 if (v129)
                 {
                     const std::int64_t v130 = static_cast<std::int64_t>(v128);
-                    const std::int64_t v131 = CodegenInteger::EuclideanMod(v118, v130);
+                    const std::int64_t v131 = CodegenInteger::FloorMod(v118, v130);
                     v133 = v131;
                 }
                 else
@@ -514,75 +514,75 @@ struct NonagonVoicePoint
                     v133 = v118;
                 }
 
-                v136 = v133;
+                v135 = v133;
             }
             else
             {
-                const std::int64_t v134 = CodegenInteger::FromIndex(0);
-                v136 = v134;
+                v135 = static_cast<std::int64_t>(0LL);
             }
 
-            const std::int64_t v137 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
-            const std::int64_t v138 = CodegenInteger::EuclideanDiv(v136, v137);
-            [[maybe_unused]] size_t loop_v139;
-            loop_v139 = 0;
-            for (std::size_t v140 = 0; v140 < 8; ++v140)
+            const std::int64_t v136 = CodegenInteger::FloorDiv(v135, v115);
+            [[maybe_unused]] unsigned char loop_v137;
+            loop_v137 = static_cast<unsigned char>(0ULL);
+            for (std::size_t v138 = 0; v138 < 8; ++v138)
             {
-                const bool v141 = (v140 <= v115);
-                bool v142;
-                if (v141)
+                const bool v139 = (v138 <= v114);
+                bool v140;
+                if (v139)
                 {
-                    v142 = true;
+                    v140 = true;
                 }
                 else
                 {
-                    v142 = false;
+                    v140 = false;
                 }
 
-                bool v143;
+                bool v141;
+                if (v140)
+                {
+                    v141 = ((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v138) & 1u) != 0);
+                }
+                else
+                {
+                    v141 = false;
+                }
+
+                const bool v142 = (v141 == true);
+                unsigned char v146;
                 if (v142)
                 {
-                    v143 = ((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v140) & 1u) != 0);
-                }
-                else
-                {
-                    v143 = false;
-                }
-
-                const bool v144 = (v143 == true);
-                size_t v146;
-                if (v144)
-                {
-                    const size_t v145 = CodegenInteger::Add<size_t>(loop_v139, 1);
+                    const size_t v143 = static_cast<size_t>(loop_v137);
+                    const size_t v144 = (static_cast<size_t>(v143) + static_cast<size_t>(1));
+                    const unsigned char v145 = static_cast<unsigned char>((static_cast<unsigned long long>(v144)) & 127ULL);
                     v146 = v145;
                 }
                 else
                 {
-                    v146 = loop_v139;
+                    v146 = loop_v137;
                 }
 
-                loop_v139 = v146;
+                loop_v137 = v146;
             }
 
-            const std::int64_t v147 = CodegenInteger::FromIndex(loop_v139);
-            const std::int64_t v148 = CodegenInteger::FromIndex(1);
-            const std::int64_t v149 = CodegenInteger::Subtract(v147, v148);
-            const bool v150 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v115) & 1u) != 0) == true);
-            std::int64_t v395;
-            std::int64_t v396;
+            const size_t v147 = static_cast<size_t>(loop_v137);
+            const std::int64_t v148 = static_cast<std::int64_t>(v147);
+            const std::int64_t v149 = (static_cast<std::int64_t>(v148) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+            const bool v150 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v114) & 1u) != 0) == true);
+            std::int64_t v384;
+            std::int64_t v385;
             if (v150)
             {
-                v395 = v138;
-                v396 = v149;
+                v384 = v136;
+                v385 = v149;
             }
             else
             {
                 const size_t v151 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size));
-                const size_t v152 = CodegenInteger::NatDiv(input.m_voice, 3);
-                size_t v171;
+                const size_t v152 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                size_t v170;
                 if (input.m_config.m_arp.m_clock[v152].m_present)
                 {
-                    const size_t v155 = CodegenInteger::NatDiv(input.m_voice, 3);
+                    const size_t v155 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
                     bool v156;
                     size_t v157;
                     if (input.m_config.m_arp.m_reset[v155].m_present)
@@ -599,7 +599,7 @@ struct NonagonVoicePoint
                     size_t v164;
                     if (v156)
                     {
-                        const size_t v158 = CodegenInteger::NatMod(v157, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v152].m_value]);
+                        const size_t v158 = (static_cast<size_t>(v157) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v152].m_value]));
                         const bool v159 = (v158 == 0);
                         bool v160;
                         if (v159)
@@ -615,7 +615,7 @@ struct NonagonVoicePoint
                         size_t v163;
                         if (v161)
                         {
-                            const size_t v162 = CodegenInteger::NatDiv(v157, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v152].m_value]);
+                            const size_t v162 = (static_cast<size_t>(v157) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v152].m_value]));
                             v163 = v162;
                         }
                         else
@@ -641,1140 +641,1147 @@ struct NonagonVoicePoint
                         v168 = v164;
                     }
 
-                    v171 = v168;
+                    v170 = v168;
                 }
                 else
                 {
-                    v171 = 0;
+                    v170 = 0;
                 }
 
-                const bool v173 = (v171 == 0);
-                bool v174;
-                if (v173)
+                const bool v172 = (v170 == 0);
+                bool v173;
+                if (v172)
                 {
-                    v174 = true;
+                    v173 = true;
                 }
                 else
                 {
-                    v174 = false;
+                    v173 = false;
                 }
 
-                const bool v175 = (v174 == true);
-                size_t v220;
-                if (v175)
+                const bool v174 = (v173 == true);
+                size_t v217;
+                if (v174)
                 {
-                    v220 = input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size;
+                    v217 = input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size;
                 }
                 else
                 {
-                    const size_t v176 = CodegenInteger::NatDiv(input.m_voice, 3);
-                    size_t v195;
-                    if (input.m_config.m_arp.m_clock[v176].m_present)
+                    const size_t v175 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                    size_t v193;
+                    if (input.m_config.m_arp.m_clock[v175].m_present)
                     {
-                        const size_t v179 = CodegenInteger::NatDiv(input.m_voice, 3);
-                        bool v180;
-                        size_t v181;
-                        if (input.m_config.m_arp.m_reset[v179].m_present)
+                        const size_t v178 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                        bool v179;
+                        size_t v180;
+                        if (input.m_config.m_arp.m_reset[v178].m_present)
                         {
-                            v180 = true;
-                            v181 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v179].m_value];
+                            v179 = true;
+                            v180 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v178].m_value];
                         }
                         else
                         {
-                            v180 = false;
-                            v181 = size_t{};
+                            v179 = false;
+                            v180 = size_t{};
                         }
 
-                        size_t v188;
-                        if (v180)
+                        size_t v187;
+                        if (v179)
                         {
-                            const size_t v182 = CodegenInteger::NatMod(v181, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v176].m_value]);
-                            const bool v183 = (v182 == 0);
-                            bool v184;
-                            if (v183)
+                            const size_t v181 = (static_cast<size_t>(v180) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v175].m_value]));
+                            const bool v182 = (v181 == 0);
+                            bool v183;
+                            if (v182)
                             {
-                                v184 = true;
+                                v183 = true;
                             }
                             else
                             {
-                                v184 = false;
+                                v183 = false;
                             }
 
-                            const bool v185 = (v184 == true);
-                            size_t v187;
-                            if (v185)
+                            const bool v184 = (v183 == true);
+                            size_t v186;
+                            if (v184)
                             {
-                                const size_t v186 = CodegenInteger::NatDiv(v181, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v176].m_value]);
-                                v187 = v186;
+                                const size_t v185 = (static_cast<size_t>(v180) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v175].m_value]));
+                                v186 = v185;
                             }
                             else
                             {
-                                v187 = 0;
+                                v186 = 0;
                             }
 
-                            v188 = v187;
+                            v187 = v186;
                         }
                         else
                         {
-                            v188 = 0;
+                            v187 = 0;
                         }
 
-                        const bool v189 = (0 < v188);
-                        size_t v192;
-                        if (v189)
+                        const bool v188 = (0 < v187);
+                        size_t v191;
+                        if (v188)
                         {
-                            v192 = v188;
+                            v191 = v187;
                         }
                         else
                         {
-                            v192 = v188;
+                            v191 = v187;
                         }
 
-                        v195 = v192;
+                        v193 = v191;
                     }
                     else
                     {
-                        v195 = 0;
+                        v193 = 0;
                     }
 
-                    const bool v197 = (v151 <= v195);
-                    size_t v219;
-                    if (v197)
+                    const bool v195 = (v151 <= v193);
+                    size_t v216;
+                    if (v195)
                     {
-                        v219 = v151;
+                        v216 = v151;
                     }
                     else
                     {
-                        const size_t v198 = CodegenInteger::NatDiv(input.m_voice, 3);
-                        size_t v217;
-                        if (input.m_config.m_arp.m_clock[v198].m_present)
+                        const size_t v196 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                        size_t v214;
+                        if (input.m_config.m_arp.m_clock[v196].m_present)
                         {
-                            const size_t v201 = CodegenInteger::NatDiv(input.m_voice, 3);
-                            bool v202;
-                            size_t v203;
-                            if (input.m_config.m_arp.m_reset[v201].m_present)
+                            const size_t v199 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                            bool v200;
+                            size_t v201;
+                            if (input.m_config.m_arp.m_reset[v199].m_present)
                             {
-                                v202 = true;
-                                v203 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v201].m_value];
+                                v200 = true;
+                                v201 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v199].m_value];
                             }
                             else
                             {
-                                v202 = false;
-                                v203 = size_t{};
+                                v200 = false;
+                                v201 = size_t{};
                             }
 
-                            size_t v210;
-                            if (v202)
+                            size_t v208;
+                            if (v200)
                             {
-                                const size_t v204 = CodegenInteger::NatMod(v203, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v198].m_value]);
-                                const bool v205 = (v204 == 0);
-                                bool v206;
+                                const size_t v202 = (static_cast<size_t>(v201) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v196].m_value]));
+                                const bool v203 = (v202 == 0);
+                                bool v204;
+                                if (v203)
+                                {
+                                    v204 = true;
+                                }
+                                else
+                                {
+                                    v204 = false;
+                                }
+
+                                const bool v205 = (v204 == true);
+                                size_t v207;
                                 if (v205)
                                 {
-                                    v206 = true;
+                                    const size_t v206 = (static_cast<size_t>(v201) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v196].m_value]));
+                                    v207 = v206;
                                 }
                                 else
                                 {
-                                    v206 = false;
+                                    v207 = 0;
                                 }
 
-                                const bool v207 = (v206 == true);
-                                size_t v209;
-                                if (v207)
-                                {
-                                    const size_t v208 = CodegenInteger::NatDiv(v203, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v198].m_value]);
-                                    v209 = v208;
-                                }
-                                else
-                                {
-                                    v209 = 0;
-                                }
-
-                                v210 = v209;
+                                v208 = v207;
                             }
                             else
                             {
-                                v210 = 0;
+                                v208 = 0;
                             }
 
-                            const bool v211 = (0 < v210);
-                            size_t v214;
-                            if (v211)
+                            const bool v209 = (0 < v208);
+                            size_t v212;
+                            if (v209)
                             {
-                                v214 = v210;
+                                v212 = v208;
                             }
                             else
                             {
-                                v214 = v210;
+                                v212 = v208;
                             }
 
-                            v217 = v214;
+                            v214 = v212;
                         }
                         else
                         {
-                            v217 = 0;
+                            v214 = 0;
                         }
 
-                        v219 = v217;
+                        v216 = v214;
                     }
 
-                    v220 = v219;
+                    v217 = v216;
                 }
 
-                const std::int64_t v221 = CodegenInteger::FromIndex(0);
-                const std::int64_t v222 = CodegenInteger::FromIndex(0);
-                struct loop_v223_Type
+                struct loop_v218_Type
                 {
                     size_t m_rhythmSlot;
                     std::int64_t m_motivePosition;
                     std::int64_t m_noteIndex;
                 };
 
-                [[maybe_unused]] loop_v223_Type loop_v223;
-                loop_v223.m_rhythmSlot = v115;
-                loop_v223.m_motivePosition = v221;
-                loop_v223.m_noteIndex = v222;
-                for (std::size_t v224 = 0; v224 < 15; ++v224)
+                [[maybe_unused]] loop_v218_Type loop_v218;
+                loop_v218.m_rhythmSlot = v114;
+                loop_v218.m_motivePosition = static_cast<std::int64_t>(0LL);
+                loop_v218.m_noteIndex = static_cast<std::int64_t>(0LL);
+                for (std::size_t v219 = 0; v219 < 15; ++v219)
                 {
-                    const size_t v225 = (15 < v224 ? 0 : 15 - v224);
-                    const bool v226 = (v225 < v220);
-                    size_t v391;
-                    std::int64_t v392;
-                    std::int64_t v393;
-                    if (v226)
+                    const size_t v220 = (static_cast<size_t>(15) - static_cast<size_t>(v219));
+                    const bool v221 = (v220 < v217);
+                    size_t v380;
+                    std::int64_t v381;
+                    std::int64_t v382;
+                    if (v221)
                     {
-                        const std::int64_t v227 = static_cast<std::int64_t>(v225);
-                        const size_t v228 = CodegenInteger::NatDiv(input.m_voice, 3);
-                        std::int64_t v248;
-                        if (input.m_config.m_arp.m_clock[v228].m_present)
+                        const std::int64_t v222 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
+                        const std::int64_t v223 = static_cast<std::int64_t>(v220);
+                        const size_t v224 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                        std::int64_t v243;
+                        if (input.m_config.m_arp.m_clock[v224].m_present)
                         {
-                            const std::int64_t v229 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v228].m_value]);
-                            const std::int64_t v230 = CodegenInteger::FloorDiv(input.m_tick, v229);
-                            const size_t v231 = CodegenInteger::NatDiv(input.m_voice, 3);
-                            bool v232;
-                            size_t v233;
-                            if (input.m_config.m_arp.m_reset[v231].m_present)
+                            const std::int64_t v225 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v224].m_value]);
+                            const std::int64_t v226 = CodegenInteger::FloorDiv(input.m_tick, v225);
+                            const size_t v227 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                            bool v228;
+                            size_t v229;
+                            if (input.m_config.m_arp.m_reset[v227].m_present)
                             {
-                                v232 = true;
-                                v233 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v231].m_value];
+                                v228 = true;
+                                v229 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v227].m_value];
                             }
                             else
                             {
-                                v232 = false;
-                                v233 = size_t{};
+                                v228 = false;
+                                v229 = size_t{};
                             }
 
-                            size_t v240;
-                            if (v232)
+                            size_t v236;
+                            if (v228)
                             {
-                                const size_t v234 = CodegenInteger::NatMod(v233, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v228].m_value]);
-                                const bool v235 = (v234 == 0);
-                                bool v236;
-                                if (v235)
+                                const size_t v230 = (static_cast<size_t>(v229) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v224].m_value]));
+                                const bool v231 = (v230 == 0);
+                                bool v232;
+                                if (v231)
                                 {
-                                    v236 = true;
+                                    v232 = true;
                                 }
                                 else
                                 {
-                                    v236 = false;
+                                    v232 = false;
                                 }
 
-                                const bool v237 = (v236 == true);
-                                size_t v239;
-                                if (v237)
+                                const bool v233 = (v232 == true);
+                                size_t v235;
+                                if (v233)
                                 {
-                                    const size_t v238 = CodegenInteger::NatDiv(v233, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v228].m_value]);
-                                    v239 = v238;
+                                    const size_t v234 = (static_cast<size_t>(v229) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v224].m_value]));
+                                    v235 = v234;
                                 }
                                 else
                                 {
-                                    v239 = 0;
+                                    v235 = 0;
                                 }
 
-                                v240 = v239;
+                                v236 = v235;
                             }
                             else
                             {
-                                v240 = 0;
+                                v236 = 0;
                             }
 
-                            const bool v241 = (0 < v240);
-                            std::int64_t v245;
-                            if (v241)
+                            const bool v237 = (0 < v236);
+                            std::int64_t v241;
+                            if (v237)
                             {
-                                const std::int64_t v242 = static_cast<std::int64_t>(v240);
-                                const std::int64_t v243 = CodegenInteger::EuclideanMod(v230, v242);
-                                v245 = v243;
+                                const std::int64_t v238 = static_cast<std::int64_t>(v236);
+                                const std::int64_t v239 = CodegenInteger::FloorMod(v226, v238);
+                                v241 = v239;
                             }
                             else
                             {
-                                v245 = v230;
+                                v241 = v226;
                             }
 
-                            v248 = v245;
+                            v243 = v241;
                         }
                         else
                         {
-                            const std::int64_t v246 = CodegenInteger::FromIndex(0);
-                            v248 = v246;
+                            v243 = static_cast<std::int64_t>(0LL);
                         }
 
-                        const std::int64_t v249 = (v248 - v227);
-                        const size_t v250 = CodegenInteger::NatDiv(input.m_voice, 3);
-                        size_t v269;
-                        if (input.m_config.m_arp.m_clock[v250].m_present)
+                        const std::int64_t v244 = (static_cast<std::int64_t>(v243) - static_cast<std::int64_t>(v223));
+                        const size_t v245 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                        size_t v263;
+                        if (input.m_config.m_arp.m_clock[v245].m_present)
                         {
-                            const size_t v253 = CodegenInteger::NatDiv(input.m_voice, 3);
-                            bool v254;
-                            size_t v255;
-                            if (input.m_config.m_arp.m_reset[v253].m_present)
+                            const size_t v248 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                            bool v249;
+                            size_t v250;
+                            if (input.m_config.m_arp.m_reset[v248].m_present)
                             {
-                                v254 = true;
-                                v255 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v253].m_value];
+                                v249 = true;
+                                v250 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v248].m_value];
                             }
                             else
                             {
-                                v254 = false;
-                                v255 = size_t{};
+                                v249 = false;
+                                v250 = size_t{};
                             }
 
-                            size_t v262;
-                            if (v254)
+                            size_t v257;
+                            if (v249)
                             {
-                                const size_t v256 = CodegenInteger::NatMod(v255, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v250].m_value]);
-                                const bool v257 = (v256 == 0);
-                                bool v258;
-                                if (v257)
+                                const size_t v251 = (static_cast<size_t>(v250) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v245].m_value]));
+                                const bool v252 = (v251 == 0);
+                                bool v253;
+                                if (v252)
                                 {
-                                    v258 = true;
+                                    v253 = true;
                                 }
                                 else
                                 {
-                                    v258 = false;
+                                    v253 = false;
                                 }
 
-                                const bool v259 = (v258 == true);
-                                size_t v261;
-                                if (v259)
+                                const bool v254 = (v253 == true);
+                                size_t v256;
+                                if (v254)
                                 {
-                                    const size_t v260 = CodegenInteger::NatDiv(v255, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v250].m_value]);
-                                    v261 = v260;
+                                    const size_t v255 = (static_cast<size_t>(v250) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v245].m_value]));
+                                    v256 = v255;
                                 }
                                 else
                                 {
-                                    v261 = 0;
+                                    v256 = 0;
                                 }
 
-                                v262 = v261;
+                                v257 = v256;
                             }
                             else
                             {
-                                v262 = 0;
+                                v257 = 0;
                             }
 
-                            const bool v263 = (0 < v262);
-                            size_t v266;
-                            if (v263)
+                            const bool v258 = (0 < v257);
+                            size_t v261;
+                            if (v258)
                             {
-                                v266 = v262;
+                                v261 = v257;
                             }
                             else
                             {
-                                v266 = v262;
+                                v261 = v257;
                             }
 
-                            v269 = v266;
+                            v263 = v261;
                         }
                         else
                         {
-                            v269 = 0;
+                            v263 = 0;
                         }
 
-                        const bool v271 = (0 < v269);
-                        std::int64_t v298;
-                        if (v271)
+                        const bool v265 = (0 < v263);
+                        std::int64_t v290;
+                        if (v265)
                         {
-                            const std::int64_t v272 = CodegenInteger::FromIndex(0);
-                            const bool v273 = (v249 < v272);
-                            std::int64_t v297;
-                            if (v273)
+                            const bool v266 = (v244 < static_cast<std::int64_t>(0LL));
+                            std::int64_t v289;
+                            if (v266)
                             {
-                                const size_t v274 = CodegenInteger::NatDiv(input.m_voice, 3);
-                                size_t v293;
-                                if (input.m_config.m_arp.m_clock[v274].m_present)
+                                const size_t v267 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                                size_t v285;
+                                if (input.m_config.m_arp.m_clock[v267].m_present)
                                 {
-                                    const size_t v277 = CodegenInteger::NatDiv(input.m_voice, 3);
-                                    bool v278;
+                                    const size_t v270 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                                    bool v271;
+                                    size_t v272;
+                                    if (input.m_config.m_arp.m_reset[v270].m_present)
+                                    {
+                                        v271 = true;
+                                        v272 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v270].m_value];
+                                    }
+                                    else
+                                    {
+                                        v271 = false;
+                                        v272 = size_t{};
+                                    }
+
                                     size_t v279;
-                                    if (input.m_config.m_arp.m_reset[v277].m_present)
+                                    if (v271)
                                     {
-                                        v278 = true;
-                                        v279 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v277].m_value];
-                                    }
-                                    else
-                                    {
-                                        v278 = false;
-                                        v279 = size_t{};
-                                    }
-
-                                    size_t v286;
-                                    if (v278)
-                                    {
-                                        const size_t v280 = CodegenInteger::NatMod(v279, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v274].m_value]);
-                                        const bool v281 = (v280 == 0);
-                                        bool v282;
-                                        if (v281)
+                                        const size_t v273 = (static_cast<size_t>(v272) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v267].m_value]));
+                                        const bool v274 = (v273 == 0);
+                                        bool v275;
+                                        if (v274)
                                         {
-                                            v282 = true;
+                                            v275 = true;
                                         }
                                         else
                                         {
-                                            v282 = false;
+                                            v275 = false;
                                         }
 
-                                        const bool v283 = (v282 == true);
-                                        size_t v285;
-                                        if (v283)
+                                        const bool v276 = (v275 == true);
+                                        size_t v278;
+                                        if (v276)
                                         {
-                                            const size_t v284 = CodegenInteger::NatDiv(v279, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v274].m_value]);
-                                            v285 = v284;
+                                            const size_t v277 = (static_cast<size_t>(v272) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v267].m_value]));
+                                            v278 = v277;
                                         }
                                         else
                                         {
-                                            v285 = 0;
+                                            v278 = 0;
                                         }
 
-                                        v286 = v285;
+                                        v279 = v278;
                                     }
                                     else
                                     {
-                                        v286 = 0;
+                                        v279 = 0;
                                     }
 
-                                    const bool v287 = (0 < v286);
-                                    size_t v290;
-                                    if (v287)
+                                    const bool v280 = (0 < v279);
+                                    size_t v283;
+                                    if (v280)
                                     {
-                                        v290 = v286;
+                                        v283 = v279;
                                     }
                                     else
                                     {
-                                        v290 = v286;
+                                        v283 = v279;
                                     }
 
-                                    v293 = v290;
+                                    v285 = v283;
                                 }
                                 else
                                 {
-                                    v293 = 0;
+                                    v285 = 0;
                                 }
 
-                                const std::int64_t v295 = static_cast<std::int64_t>(v293);
-                                const std::int64_t v296 = (v249 + v295);
-                                v297 = v296;
+                                const std::int64_t v287 = static_cast<std::int64_t>(v285);
+                                const std::int64_t v288 = (static_cast<std::int64_t>(v244) + static_cast<std::int64_t>(v287));
+                                v289 = v288;
                             }
                             else
                             {
-                                v297 = v249;
+                                v289 = v244;
                             }
 
-                            v298 = v297;
+                            v290 = v289;
                         }
                         else
                         {
-                            v298 = v249;
+                            v290 = v244;
                         }
 
-                        const std::int64_t v299 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
-                        const std::int64_t v300 = CodegenInteger::EuclideanMod(v298, v299);
-                        const size_t v301 = static_cast<size_t>(v300);
-                        const std::int64_t v302 = static_cast<std::int64_t>(v225);
-                        const size_t v303 = CodegenInteger::NatDiv(input.m_voice, 3);
-                        std::int64_t v323;
-                        if (input.m_config.m_arp.m_clock[v303].m_present)
+                        const std::int64_t v291 = CodegenInteger::FloorMod(v290, v222);
+                        const size_t v292 = static_cast<size_t>(v291);
+                        const std::int64_t v293 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
+                        const std::int64_t v294 = static_cast<std::int64_t>(v220);
+                        const size_t v295 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                        std::int64_t v314;
+                        if (input.m_config.m_arp.m_clock[v295].m_present)
                         {
-                            const std::int64_t v304 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v303].m_value]);
-                            const std::int64_t v305 = CodegenInteger::FloorDiv(input.m_tick, v304);
-                            const size_t v306 = CodegenInteger::NatDiv(input.m_voice, 3);
-                            bool v307;
-                            size_t v308;
-                            if (input.m_config.m_arp.m_reset[v306].m_present)
+                            const std::int64_t v296 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v295].m_value]);
+                            const std::int64_t v297 = CodegenInteger::FloorDiv(input.m_tick, v296);
+                            const size_t v298 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                            bool v299;
+                            size_t v300;
+                            if (input.m_config.m_arp.m_reset[v298].m_present)
                             {
-                                v307 = true;
-                                v308 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v306].m_value];
+                                v299 = true;
+                                v300 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v298].m_value];
                             }
                             else
                             {
-                                v307 = false;
-                                v308 = size_t{};
+                                v299 = false;
+                                v300 = size_t{};
                             }
 
-                            size_t v315;
-                            if (v307)
+                            size_t v307;
+                            if (v299)
                             {
-                                const size_t v309 = CodegenInteger::NatMod(v308, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v303].m_value]);
-                                const bool v310 = (v309 == 0);
-                                bool v311;
-                                if (v310)
+                                const size_t v301 = (static_cast<size_t>(v300) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v295].m_value]));
+                                const bool v302 = (v301 == 0);
+                                bool v303;
+                                if (v302)
                                 {
-                                    v311 = true;
+                                    v303 = true;
                                 }
                                 else
                                 {
-                                    v311 = false;
+                                    v303 = false;
                                 }
 
-                                const bool v312 = (v311 == true);
-                                size_t v314;
-                                if (v312)
+                                const bool v304 = (v303 == true);
+                                size_t v306;
+                                if (v304)
                                 {
-                                    const size_t v313 = CodegenInteger::NatDiv(v308, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v303].m_value]);
-                                    v314 = v313;
+                                    const size_t v305 = (static_cast<size_t>(v300) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v295].m_value]));
+                                    v306 = v305;
                                 }
                                 else
                                 {
-                                    v314 = 0;
+                                    v306 = 0;
                                 }
 
-                                v315 = v314;
+                                v307 = v306;
                             }
                             else
                             {
-                                v315 = 0;
+                                v307 = 0;
                             }
 
-                            const bool v316 = (0 < v315);
-                            std::int64_t v320;
-                            if (v316)
+                            const bool v308 = (0 < v307);
+                            std::int64_t v312;
+                            if (v308)
                             {
-                                const std::int64_t v317 = static_cast<std::int64_t>(v315);
-                                const std::int64_t v318 = CodegenInteger::EuclideanMod(v305, v317);
-                                v320 = v318;
+                                const std::int64_t v309 = static_cast<std::int64_t>(v307);
+                                const std::int64_t v310 = CodegenInteger::FloorMod(v297, v309);
+                                v312 = v310;
                             }
                             else
                             {
-                                v320 = v305;
+                                v312 = v297;
                             }
 
-                            v323 = v320;
+                            v314 = v312;
                         }
                         else
                         {
-                            const std::int64_t v321 = CodegenInteger::FromIndex(0);
-                            v323 = v321;
+                            v314 = static_cast<std::int64_t>(0LL);
                         }
 
-                        const std::int64_t v324 = (v323 - v302);
-                        const size_t v325 = CodegenInteger::NatDiv(input.m_voice, 3);
-                        size_t v344;
-                        if (input.m_config.m_arp.m_clock[v325].m_present)
+                        const std::int64_t v315 = (static_cast<std::int64_t>(v314) - static_cast<std::int64_t>(v294));
+                        const size_t v316 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                        size_t v334;
+                        if (input.m_config.m_arp.m_clock[v316].m_present)
                         {
-                            const size_t v328 = CodegenInteger::NatDiv(input.m_voice, 3);
-                            bool v329;
-                            size_t v330;
-                            if (input.m_config.m_arp.m_reset[v328].m_present)
+                            const size_t v319 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                            bool v320;
+                            size_t v321;
+                            if (input.m_config.m_arp.m_reset[v319].m_present)
                             {
-                                v329 = true;
-                                v330 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v328].m_value];
+                                v320 = true;
+                                v321 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v319].m_value];
                             }
                             else
                             {
-                                v329 = false;
-                                v330 = size_t{};
+                                v320 = false;
+                                v321 = size_t{};
                             }
 
-                            size_t v337;
+                            size_t v328;
+                            if (v320)
+                            {
+                                const size_t v322 = (static_cast<size_t>(v321) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v316].m_value]));
+                                const bool v323 = (v322 == 0);
+                                bool v324;
+                                if (v323)
+                                {
+                                    v324 = true;
+                                }
+                                else
+                                {
+                                    v324 = false;
+                                }
+
+                                const bool v325 = (v324 == true);
+                                size_t v327;
+                                if (v325)
+                                {
+                                    const size_t v326 = (static_cast<size_t>(v321) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v316].m_value]));
+                                    v327 = v326;
+                                }
+                                else
+                                {
+                                    v327 = 0;
+                                }
+
+                                v328 = v327;
+                            }
+                            else
+                            {
+                                v328 = 0;
+                            }
+
+                            const bool v329 = (0 < v328);
+                            size_t v332;
                             if (v329)
                             {
-                                const size_t v331 = CodegenInteger::NatMod(v330, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v325].m_value]);
-                                const bool v332 = (v331 == 0);
-                                bool v333;
-                                if (v332)
-                                {
-                                    v333 = true;
-                                }
-                                else
-                                {
-                                    v333 = false;
-                                }
-
-                                const bool v334 = (v333 == true);
-                                size_t v336;
-                                if (v334)
-                                {
-                                    const size_t v335 = CodegenInteger::NatDiv(v330, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v325].m_value]);
-                                    v336 = v335;
-                                }
-                                else
-                                {
-                                    v336 = 0;
-                                }
-
-                                v337 = v336;
+                                v332 = v328;
                             }
                             else
                             {
-                                v337 = 0;
+                                v332 = v328;
                             }
 
-                            const bool v338 = (0 < v337);
-                            size_t v341;
-                            if (v338)
-                            {
-                                v341 = v337;
-                            }
-                            else
-                            {
-                                v341 = v337;
-                            }
-
-                            v344 = v341;
+                            v334 = v332;
                         }
                         else
                         {
-                            v344 = 0;
+                            v334 = 0;
                         }
 
-                        const bool v346 = (0 < v344);
-                        std::int64_t v373;
-                        if (v346)
+                        const bool v336 = (0 < v334);
+                        std::int64_t v361;
+                        if (v336)
                         {
-                            const std::int64_t v347 = CodegenInteger::FromIndex(0);
-                            const bool v348 = (v324 < v347);
-                            std::int64_t v372;
-                            if (v348)
+                            const bool v337 = (v315 < static_cast<std::int64_t>(0LL));
+                            std::int64_t v360;
+                            if (v337)
                             {
-                                const size_t v349 = CodegenInteger::NatDiv(input.m_voice, 3);
-                                size_t v368;
-                                if (input.m_config.m_arp.m_clock[v349].m_present)
+                                const size_t v338 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                                size_t v356;
+                                if (input.m_config.m_arp.m_clock[v338].m_present)
                                 {
-                                    const size_t v352 = CodegenInteger::NatDiv(input.m_voice, 3);
-                                    bool v353;
+                                    const size_t v341 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+                                    bool v342;
+                                    size_t v343;
+                                    if (input.m_config.m_arp.m_reset[v341].m_present)
+                                    {
+                                        v342 = true;
+                                        v343 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v341].m_value];
+                                    }
+                                    else
+                                    {
+                                        v342 = false;
+                                        v343 = size_t{};
+                                    }
+
+                                    size_t v350;
+                                    if (v342)
+                                    {
+                                        const size_t v344 = (static_cast<size_t>(v343) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v338].m_value]));
+                                        const bool v345 = (v344 == 0);
+                                        bool v346;
+                                        if (v345)
+                                        {
+                                            v346 = true;
+                                        }
+                                        else
+                                        {
+                                            v346 = false;
+                                        }
+
+                                        const bool v347 = (v346 == true);
+                                        size_t v349;
+                                        if (v347)
+                                        {
+                                            const size_t v348 = (static_cast<size_t>(v343) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v338].m_value]));
+                                            v349 = v348;
+                                        }
+                                        else
+                                        {
+                                            v349 = 0;
+                                        }
+
+                                        v350 = v349;
+                                    }
+                                    else
+                                    {
+                                        v350 = 0;
+                                    }
+
+                                    const bool v351 = (0 < v350);
                                     size_t v354;
-                                    if (input.m_config.m_arp.m_reset[v352].m_present)
+                                    if (v351)
                                     {
-                                        v353 = true;
-                                        v354 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v352].m_value];
+                                        v354 = v350;
                                     }
                                     else
                                     {
-                                        v353 = false;
-                                        v354 = size_t{};
+                                        v354 = v350;
                                     }
 
-                                    size_t v361;
-                                    if (v353)
-                                    {
-                                        const size_t v355 = CodegenInteger::NatMod(v354, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v349].m_value]);
-                                        const bool v356 = (v355 == 0);
-                                        bool v357;
-                                        if (v356)
-                                        {
-                                            v357 = true;
-                                        }
-                                        else
-                                        {
-                                            v357 = false;
-                                        }
-
-                                        const bool v358 = (v357 == true);
-                                        size_t v360;
-                                        if (v358)
-                                        {
-                                            const size_t v359 = CodegenInteger::NatDiv(v354, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v349].m_value]);
-                                            v360 = v359;
-                                        }
-                                        else
-                                        {
-                                            v360 = 0;
-                                        }
-
-                                        v361 = v360;
-                                    }
-                                    else
-                                    {
-                                        v361 = 0;
-                                    }
-
-                                    const bool v362 = (0 < v361);
-                                    size_t v365;
-                                    if (v362)
-                                    {
-                                        v365 = v361;
-                                    }
-                                    else
-                                    {
-                                        v365 = v361;
-                                    }
-
-                                    v368 = v365;
+                                    v356 = v354;
                                 }
                                 else
                                 {
-                                    v368 = 0;
+                                    v356 = 0;
                                 }
 
-                                const std::int64_t v370 = static_cast<std::int64_t>(v368);
-                                const std::int64_t v371 = (v324 + v370);
+                                const std::int64_t v358 = static_cast<std::int64_t>(v356);
+                                const std::int64_t v359 = (static_cast<std::int64_t>(v315) + static_cast<std::int64_t>(v358));
+                                v360 = v359;
+                            }
+                            else
+                            {
+                                v360 = v315;
+                            }
+
+                            v361 = v360;
+                        }
+                        else
+                        {
+                            v361 = v315;
+                        }
+
+                        const std::int64_t v362 = CodegenInteger::FloorDiv(v361, v293);
+                        [[maybe_unused]] unsigned char loop_v363;
+                        loop_v363 = static_cast<unsigned char>(0ULL);
+                        for (std::size_t v364 = 0; v364 < 8; ++v364)
+                        {
+                            const bool v365 = (v364 <= v292);
+                            bool v366;
+                            if (v365)
+                            {
+                                v366 = true;
+                            }
+                            else
+                            {
+                                v366 = false;
+                            }
+
+                            bool v367;
+                            if (v366)
+                            {
+                                v367 = ((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v364) & 1u) != 0);
+                            }
+                            else
+                            {
+                                v367 = false;
+                            }
+
+                            const bool v368 = (v367 == true);
+                            unsigned char v372;
+                            if (v368)
+                            {
+                                const size_t v369 = static_cast<size_t>(loop_v363);
+                                const size_t v370 = (static_cast<size_t>(v369) + static_cast<size_t>(1));
+                                const unsigned char v371 = static_cast<unsigned char>((static_cast<unsigned long long>(v370)) & 127ULL);
                                 v372 = v371;
                             }
                             else
                             {
-                                v372 = v324;
+                                v372 = loop_v363;
                             }
 
-                            v373 = v372;
+                            loop_v363 = v372;
+                        }
+
+                        const size_t v373 = static_cast<size_t>(loop_v363);
+                        const std::int64_t v374 = static_cast<std::int64_t>(v373);
+                        const std::int64_t v375 = (static_cast<std::int64_t>(v374) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                        const bool v376 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v292) & 1u) != 0) == true);
+                        size_t v377;
+                        std::int64_t v378;
+                        std::int64_t v379;
+                        if (v376)
+                        {
+                            v377 = v292;
+                            v378 = v362;
+                            v379 = v375;
                         }
                         else
                         {
-                            v373 = v324;
+                            v377 = loop_v218.m_rhythmSlot;
+                            v378 = loop_v218.m_motivePosition;
+                            v379 = loop_v218.m_noteIndex;
                         }
 
-                        const std::int64_t v374 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
-                        const std::int64_t v375 = CodegenInteger::EuclideanDiv(v373, v374);
-                        [[maybe_unused]] size_t loop_v376;
-                        loop_v376 = 0;
-                        for (std::size_t v377 = 0; v377 < 8; ++v377)
-                        {
-                            const bool v378 = (v377 <= v301);
-                            bool v379;
-                            if (v378)
-                            {
-                                v379 = true;
-                            }
-                            else
-                            {
-                                v379 = false;
-                            }
-
-                            bool v380;
-                            if (v379)
-                            {
-                                v380 = ((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v377) & 1u) != 0);
-                            }
-                            else
-                            {
-                                v380 = false;
-                            }
-
-                            const bool v381 = (v380 == true);
-                            size_t v383;
-                            if (v381)
-                            {
-                                const size_t v382 = CodegenInteger::Add<size_t>(loop_v376, 1);
-                                v383 = v382;
-                            }
-                            else
-                            {
-                                v383 = loop_v376;
-                            }
-
-                            loop_v376 = v383;
-                        }
-
-                        const std::int64_t v384 = CodegenInteger::FromIndex(loop_v376);
-                        const std::int64_t v385 = CodegenInteger::FromIndex(1);
-                        const std::int64_t v386 = CodegenInteger::Subtract(v384, v385);
-                        const bool v387 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v301) & 1u) != 0) == true);
-                        size_t v388;
-                        std::int64_t v389;
-                        std::int64_t v390;
-                        if (v387)
-                        {
-                            v388 = v301;
-                            v389 = v375;
-                            v390 = v386;
-                        }
-                        else
-                        {
-                            v388 = loop_v223.m_rhythmSlot;
-                            v389 = loop_v223.m_motivePosition;
-                            v390 = loop_v223.m_noteIndex;
-                        }
-
-                        v391 = v388;
-                        v392 = v389;
-                        v393 = v390;
+                        v380 = v377;
+                        v381 = v378;
+                        v382 = v379;
                     }
                     else
                     {
-                        v391 = loop_v223.m_rhythmSlot;
-                        v392 = loop_v223.m_motivePosition;
-                        v393 = loop_v223.m_noteIndex;
+                        v380 = loop_v218.m_rhythmSlot;
+                        v381 = loop_v218.m_motivePosition;
+                        v382 = loop_v218.m_noteIndex;
                     }
 
-                    loop_v223.m_rhythmSlot = v391;
-                    loop_v223.m_motivePosition = v392;
-                    loop_v223.m_noteIndex = v393;
+                    loop_v218.m_rhythmSlot = v380;
+                    loop_v218.m_motivePosition = v381;
+                    loop_v218.m_noteIndex = v382;
                 }
 
-                v395 = loop_v223.m_motivePosition;
-                v396 = loop_v223.m_noteIndex;
+                v384 = loop_v218.m_motivePosition;
+                v385 = loop_v218.m_noteIndex;
             }
 
-            const bool v397 = (input.m_config.m_arp.m_settings[input.m_voice].m_cycle == true);
-            double v467;
-            if (v397)
+            const bool v386 = (input.m_config.m_arp.m_settings[input.m_voice].m_cycle == true);
+            double v468;
+            if (v386)
             {
-                [[maybe_unused]] size_t loop_v398;
-                loop_v398 = 0;
-                for (std::size_t v399 = 0; v399 < 8; ++v399)
+                [[maybe_unused]] unsigned char loop_v387;
+                loop_v387 = static_cast<unsigned char>(0ULL);
+                for (std::size_t v388 = 0; v388 < 8; ++v388)
                 {
-                    const bool v400 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v399) & 1u) != 0) == true);
-                    size_t v402;
-                    if (v400)
+                    const bool v389 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v388) & 1u) != 0) == true);
+                    unsigned char v393;
+                    if (v389)
                     {
-                        const size_t v401 = CodegenInteger::Add<size_t>(loop_v398, 1);
-                        v402 = v401;
+                        const size_t v390 = static_cast<size_t>(loop_v387);
+                        const size_t v391 = (static_cast<size_t>(v390) + static_cast<size_t>(1));
+                        const unsigned char v392 = static_cast<unsigned char>((static_cast<unsigned long long>(v391)) & 127ULL);
+                        v393 = v392;
                     }
                     else
                     {
-                        v402 = loop_v398;
+                        v393 = loop_v387;
                     }
 
-                    loop_v398 = v402;
+                    loop_v387 = v393;
                 }
 
-                const bool v403 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
-                std::int64_t v406;
-                if (v403)
+                const size_t v394 = static_cast<size_t>(loop_v387);
+                const bool v395 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
+                std::int64_t v398;
+                if (v395)
                 {
-                    const std::int64_t v404 = CodegenInteger::FromIndex(loop_v398);
-                    const std::int64_t v405 = CodegenInteger::Subtract(v404, v396);
-                    v406 = v405;
+                    const std::int64_t v396 = static_cast<std::int64_t>(v394);
+                    const std::int64_t v397 = (static_cast<std::int64_t>(v396) - static_cast<std::int64_t>(v385));
+                    v398 = v397;
                 }
                 else
                 {
-                    v406 = v396;
+                    v398 = v385;
                 }
 
-                const double v407 = static_cast<double>(v406);
-                const double v408 = (v407 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
-                const double v409 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v408);
-                const double v410 = static_cast<double>(v395);
-                const double v411 = (v410 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
-                const double v412 = (v409 + v411);
-                [[maybe_unused]] size_t loop_v413;
-                loop_v413 = 0;
-                for (std::size_t v414 = 0; v414 < 8; ++v414)
+                const double v399 = static_cast<double>(v398);
+                const double v400 = (v399 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
+                const double v401 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v400);
+                const double v402 = static_cast<double>(v384);
+                const double v403 = (v402 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
+                const double v404 = (v401 + v403);
+                [[maybe_unused]] unsigned char loop_v405;
+                loop_v405 = static_cast<unsigned char>(0ULL);
+                for (std::size_t v406 = 0; v406 < 8; ++v406)
                 {
-                    const bool v415 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v414) & 1u) != 0) == true);
-                    size_t v417;
-                    if (v415)
+                    const bool v407 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v406) & 1u) != 0) == true);
+                    unsigned char v411;
+                    if (v407)
                     {
-                        const size_t v416 = CodegenInteger::Add<size_t>(loop_v413, 1);
-                        v417 = v416;
+                        const size_t v408 = static_cast<size_t>(loop_v405);
+                        const size_t v409 = (static_cast<size_t>(v408) + static_cast<size_t>(1));
+                        const unsigned char v410 = static_cast<unsigned char>((static_cast<unsigned long long>(v409)) & 127ULL);
+                        v411 = v410;
                     }
                     else
                     {
-                        v417 = loop_v413;
+                        v411 = loop_v405;
                     }
 
-                    loop_v413 = v417;
+                    loop_v405 = v411;
                 }
 
-                const bool v418 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
-                std::int64_t v421;
-                if (v418)
+                const size_t v412 = static_cast<size_t>(loop_v405);
+                const bool v413 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
+                std::int64_t v416;
+                if (v413)
                 {
-                    const std::int64_t v419 = CodegenInteger::FromIndex(loop_v413);
-                    const std::int64_t v420 = CodegenInteger::Subtract(v419, v396);
-                    v421 = v420;
+                    const std::int64_t v414 = static_cast<std::int64_t>(v412);
+                    const std::int64_t v415 = (static_cast<std::int64_t>(v414) - static_cast<std::int64_t>(v385));
+                    v416 = v415;
                 }
                 else
                 {
-                    v421 = v396;
+                    v416 = v385;
                 }
 
-                const double v422 = static_cast<double>(v421);
-                const double v423 = (v422 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
-                const double v424 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v423);
-                const double v425 = static_cast<double>(v395);
-                const double v426 = (v425 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
-                const double v427 = (v424 + v426);
-                const double v428 = (v427 / 0x10000000000000p-51);
-                const double v429 = std::floor(v428);
-                const double v430 = (0x10000000000000p-51 * v429);
-                const double v431 = (v412 - v430);
-                const bool v432 = (1.0 < v431);
-                double v434;
-                if (v432)
+                const double v417 = static_cast<double>(v416);
+                const double v418 = (v417 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
+                const double v419 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v418);
+                const double v420 = static_cast<double>(v384);
+                const double v421 = (v420 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
+                const double v422 = (v419 + v421);
+                const double v423 = (v422 / 0x10000000000000p-51);
+                const double v424 = std::floor(v423);
+                const double v425 = (0x10000000000000p-51 * v424);
+                const double v426 = (v404 - v425);
+                const bool v427 = (1.0 < v426);
+                double v429;
+                if (v427)
                 {
-                    const double v433 = (0x10000000000000p-51 - v431);
-                    v434 = v433;
+                    const double v428 = (0x10000000000000p-51 - v426);
+                    v429 = v428;
                 }
                 else
                 {
-                    v434 = v431;
+                    v429 = v426;
                 }
 
-                v467 = v434;
+                v468 = v429;
             }
             else
             {
-                [[maybe_unused]] size_t loop_v435;
-                loop_v435 = 0;
-                for (std::size_t v436 = 0; v436 < 8; ++v436)
+                [[maybe_unused]] unsigned char loop_v430;
+                loop_v430 = static_cast<unsigned char>(0ULL);
+                for (std::size_t v431 = 0; v431 < 8; ++v431)
                 {
-                    const bool v437 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v436) & 1u) != 0) == true);
-                    size_t v439;
-                    if (v437)
+                    const bool v432 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v431) & 1u) != 0) == true);
+                    unsigned char v436;
+                    if (v432)
                     {
-                        const size_t v438 = CodegenInteger::Add<size_t>(loop_v435, 1);
-                        v439 = v438;
+                        const size_t v433 = static_cast<size_t>(loop_v430);
+                        const size_t v434 = (static_cast<size_t>(v433) + static_cast<size_t>(1));
+                        const unsigned char v435 = static_cast<unsigned char>((static_cast<unsigned long long>(v434)) & 127ULL);
+                        v436 = v435;
                     }
                     else
                     {
-                        v439 = loop_v435;
+                        v436 = loop_v430;
                     }
 
-                    loop_v435 = v439;
+                    loop_v430 = v436;
                 }
 
-                const bool v440 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
-                std::int64_t v443;
-                if (v440)
+                const size_t v437 = static_cast<size_t>(loop_v430);
+                const bool v438 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
+                std::int64_t v441;
+                if (v438)
                 {
-                    const std::int64_t v441 = CodegenInteger::FromIndex(loop_v435);
-                    const std::int64_t v442 = CodegenInteger::Subtract(v441, v396);
-                    v443 = v442;
+                    const std::int64_t v439 = static_cast<std::int64_t>(v437);
+                    const std::int64_t v440 = (static_cast<std::int64_t>(v439) - static_cast<std::int64_t>(v385));
+                    v441 = v440;
                 }
                 else
                 {
-                    v443 = v396;
+                    v441 = v385;
                 }
 
-                const double v444 = static_cast<double>(v443);
-                const double v445 = (v444 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
-                const double v446 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v445);
-                const double v447 = static_cast<double>(v395);
-                const double v448 = (v447 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
-                const double v449 = (v446 + v448);
-                [[maybe_unused]] size_t loop_v450;
-                loop_v450 = 0;
-                for (std::size_t v451 = 0; v451 < 8; ++v451)
+                const double v442 = static_cast<double>(v441);
+                const double v443 = (v442 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
+                const double v444 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v443);
+                const double v445 = static_cast<double>(v384);
+                const double v446 = (v445 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
+                const double v447 = (v444 + v446);
+                [[maybe_unused]] unsigned char loop_v448;
+                loop_v448 = static_cast<unsigned char>(0ULL);
+                for (std::size_t v449 = 0; v449 < 8; ++v449)
                 {
-                    const bool v452 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v451) & 1u) != 0) == true);
-                    size_t v454;
-                    if (v452)
+                    const bool v450 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v449) & 1u) != 0) == true);
+                    unsigned char v454;
+                    if (v450)
                     {
-                        const size_t v453 = CodegenInteger::Add<size_t>(loop_v450, 1);
+                        const size_t v451 = static_cast<size_t>(loop_v448);
+                        const size_t v452 = (static_cast<size_t>(v451) + static_cast<size_t>(1));
+                        const unsigned char v453 = static_cast<unsigned char>((static_cast<unsigned long long>(v452)) & 127ULL);
                         v454 = v453;
                     }
                     else
                     {
-                        v454 = loop_v450;
+                        v454 = loop_v448;
                     }
 
-                    loop_v450 = v454;
+                    loop_v448 = v454;
                 }
 
-                const bool v455 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
-                std::int64_t v458;
-                if (v455)
+                const size_t v455 = static_cast<size_t>(loop_v448);
+                const bool v456 = (input.m_config.m_arp.m_settings[input.m_voice].m_retro == true);
+                std::int64_t v459;
+                if (v456)
                 {
-                    const std::int64_t v456 = CodegenInteger::FromIndex(loop_v450);
-                    const std::int64_t v457 = CodegenInteger::Subtract(v456, v396);
-                    v458 = v457;
+                    const std::int64_t v457 = static_cast<std::int64_t>(v455);
+                    const std::int64_t v458 = (static_cast<std::int64_t>(v457) - static_cast<std::int64_t>(v385));
+                    v459 = v458;
                 }
                 else
                 {
-                    v458 = v396;
+                    v459 = v385;
                 }
 
-                const double v459 = static_cast<double>(v458);
-                const double v460 = (v459 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
-                const double v461 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v460);
-                const double v462 = static_cast<double>(v395);
-                const double v463 = (v462 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
-                const double v464 = (v461 + v463);
-                const double v465 = std::floor(v464);
-                const double v466 = (v449 - v465);
-                v467 = v466;
+                const double v460 = static_cast<double>(v459);
+                const double v461 = (v460 * input.m_config.m_arp.m_settings[input.m_voice].m_interval);
+                const double v462 = (input.m_config.m_arp.m_settings[input.m_voice].m_offset + v461);
+                const double v463 = static_cast<double>(v384);
+                const double v464 = (v463 * input.m_config.m_arp.m_settings[input.m_voice].m_pageInterval);
+                const double v465 = (v462 + v464);
+                const double v466 = std::floor(v465);
+                const double v467 = (v447 - v466);
+                v468 = v467;
             }
 
-            const bool v468 = (input.m_config.m_arp.m_settings[input.m_voice].m_invert == true);
-            double v470;
-            if (v468)
+            const bool v469 = (input.m_config.m_arp.m_settings[input.m_voice].m_invert == true);
+            double v471;
+            if (v469)
             {
-                const double v469 = (1.0 - v467);
-                v470 = v469;
+                const double v470 = (1.0 - v468);
+                v471 = v470;
             }
             else
             {
-                v470 = v467;
+                v471 = v468;
             }
 
-            const double v471 = (input.m_config.m_arp.m_settings[input.m_voice].m_max - input.m_config.m_arp.m_settings[input.m_voice].m_min);
-            const double v472 = (v470 * v471);
-            const double v473 = (input.m_config.m_arp.m_settings[input.m_voice].m_min + v472);
-            v474 = v473;
+            const double v472 = (input.m_config.m_arp.m_settings[input.m_voice].m_max - input.m_config.m_arp.m_settings[input.m_voice].m_min);
+            const double v473 = (v471 * v472);
+            const double v474 = (input.m_config.m_arp.m_settings[input.m_voice].m_min + v473);
+            v475 = v474;
         }
 
-        [[maybe_unused]] unsigned char loop_v475;
-        loop_v475 = static_cast<unsigned char>(0ULL);
-        for (std::size_t v476 = 0; v476 < 6; ++v476)
+        [[maybe_unused]] unsigned char loop_v476;
+        loop_v476 = static_cast<unsigned char>(0ULL);
+        for (std::size_t v477 = 0; v477 < 6; ++v477)
         {
-            const std::int64_t v477 = static_cast<std::int64_t>(input.m_config.m_time.m_period[v476]);
-            const std::int64_t v478 = CodegenInteger::FloorDiv(input.m_tick, v477);
-            bool v479;
-            size_t v480;
-            if (input.m_config.m_time.m_rhythm[v476].m_reset.m_present)
+            const std::int64_t v478 = static_cast<std::int64_t>(input.m_config.m_time.m_period[v477]);
+            const std::int64_t v479 = CodegenInteger::FloorDiv(input.m_tick, v478);
+            bool v480;
+            size_t v481;
+            if (input.m_config.m_time.m_rhythm[v477].m_reset.m_present)
             {
-                v479 = true;
-                v480 = input.m_config.m_time.m_period[input.m_config.m_time.m_rhythm[v476].m_reset.m_value];
+                v480 = true;
+                v481 = input.m_config.m_time.m_period[input.m_config.m_time.m_rhythm[v477].m_reset.m_value];
             }
             else
             {
-                v479 = false;
-                v480 = size_t{};
+                v480 = false;
+                v481 = size_t{};
             }
 
-            size_t v487;
-            if (v479)
+            size_t v488;
+            if (v480)
             {
-                const size_t v481 = CodegenInteger::NatMod(v480, input.m_config.m_time.m_period[v476]);
-                const bool v482 = (v481 == 0);
-                bool v483;
-                if (v482)
+                const size_t v482 = (static_cast<size_t>(v481) % static_cast<size_t>(input.m_config.m_time.m_period[v477]));
+                const bool v483 = (v482 == 0);
+                bool v484;
+                if (v483)
                 {
-                    v483 = true;
+                    v484 = true;
                 }
                 else
                 {
-                    v483 = false;
+                    v484 = false;
                 }
 
-                const bool v484 = (v483 == true);
-                size_t v486;
-                if (v484)
+                const bool v485 = (v484 == true);
+                size_t v487;
+                if (v485)
                 {
-                    const size_t v485 = CodegenInteger::NatDiv(v480, input.m_config.m_time.m_period[v476]);
-                    v486 = v485;
+                    const size_t v486 = (static_cast<size_t>(v481) / static_cast<size_t>(input.m_config.m_time.m_period[v477]));
+                    v487 = v486;
                 }
                 else
                 {
-                    v486 = 0;
+                    v487 = 0;
                 }
 
-                v487 = v486;
+                v488 = v487;
             }
             else
             {
-                v487 = 0;
+                v488 = 0;
             }
 
-            const bool v488 = (0 < v487);
-            std::int64_t v492;
-            if (v488)
+            const bool v489 = (0 < v488);
+            std::int64_t v493;
+            if (v489)
             {
-                const std::int64_t v489 = static_cast<std::int64_t>(v487);
-                const std::int64_t v490 = CodegenInteger::EuclideanMod(v478, v489);
-                v492 = v490;
+                const std::int64_t v490 = static_cast<std::int64_t>(v488);
+                const std::int64_t v491 = CodegenInteger::FloorMod(v479, v490);
+                v493 = v491;
             }
             else
             {
-                v492 = v478;
+                v493 = v479;
             }
 
-            const std::int64_t v493 = CodegenInteger::FromIndex(input.m_config.m_time.m_rhythm[v476].m_gates.m_size);
-            const std::int64_t v494 = CodegenInteger::EuclideanMod(v492, v493);
-            const size_t v495 = static_cast<size_t>(v494);
-            const bool v496 = (((((input.m_config.m_time.m_rhythm[v476].m_gates.m_gate) >> v495) & 1u) != 0) == true);
-            unsigned char v499;
-            if (v496)
+            const std::int64_t v494 = static_cast<std::int64_t>(input.m_config.m_time.m_rhythm[v477].m_gates.m_size);
+            const std::int64_t v495 = CodegenInteger::FloorMod(v493, v494);
+            const size_t v496 = static_cast<size_t>(v495);
+            const bool v497 = (((((input.m_config.m_time.m_rhythm[v477].m_gates.m_gate) >> v496) & 1u) != 0) == true);
+            unsigned char v500;
+            if (v497)
             {
-                const unsigned char v497 = static_cast<unsigned char>((v476 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v476 : 0ULL) & 63ULL);
-                const unsigned char v498 = (loop_v475 | v497);
-                v499 = v498;
+                const unsigned char v498 = static_cast<unsigned char>((v477 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v477 : 0ULL) & 63ULL);
+                const unsigned char v499 = (loop_v476 | v498);
+                v500 = v499;
             }
             else
             {
-                v499 = loop_v475;
+                v500 = loop_v476;
             }
 
-            loop_v475 = v499;
+            loop_v476 = v500;
         }
 
-        const size_t v500 = CodegenInteger::NatDiv(input.m_voice, 3);
+        const size_t v501 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
         size_t v519;
         std::int64_t v520;
-        if (input.m_config.m_arp.m_clock[v500].m_present)
+        if (input.m_config.m_arp.m_clock[v501].m_present)
         {
-            const std::int64_t v501 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v500].m_value]);
-            const std::int64_t v502 = CodegenInteger::FloorDiv(input.m_tick, v501);
-            const size_t v503 = CodegenInteger::NatDiv(input.m_voice, 3);
-            bool v504;
-            size_t v505;
-            if (input.m_config.m_arp.m_reset[v503].m_present)
+            const std::int64_t v502 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v501].m_value]);
+            const std::int64_t v503 = CodegenInteger::FloorDiv(input.m_tick, v502);
+            const size_t v504 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+            bool v505;
+            size_t v506;
+            if (input.m_config.m_arp.m_reset[v504].m_present)
             {
-                v504 = true;
-                v505 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v503].m_value];
+                v505 = true;
+                v506 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v504].m_value];
             }
             else
             {
-                v504 = false;
-                v505 = size_t{};
+                v505 = false;
+                v506 = size_t{};
             }
 
-            size_t v512;
-            if (v504)
+            size_t v513;
+            if (v505)
             {
-                const size_t v506 = CodegenInteger::NatMod(v505, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v500].m_value]);
-                const bool v507 = (v506 == 0);
-                bool v508;
-                if (v507)
+                const size_t v507 = (static_cast<size_t>(v506) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v501].m_value]));
+                const bool v508 = (v507 == 0);
+                bool v509;
+                if (v508)
                 {
-                    v508 = true;
+                    v509 = true;
                 }
                 else
                 {
-                    v508 = false;
+                    v509 = false;
                 }
 
-                const bool v509 = (v508 == true);
-                size_t v511;
-                if (v509)
+                const bool v510 = (v509 == true);
+                size_t v512;
+                if (v510)
                 {
-                    const size_t v510 = CodegenInteger::NatDiv(v505, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v500].m_value]);
-                    v511 = v510;
+                    const size_t v511 = (static_cast<size_t>(v506) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v501].m_value]));
+                    v512 = v511;
                 }
                 else
                 {
-                    v511 = 0;
+                    v512 = 0;
                 }
 
-                v512 = v511;
+                v513 = v512;
             }
             else
             {
-                v512 = 0;
+                v513 = 0;
             }
 
-            const bool v513 = (0 < v512);
-            size_t v516;
-            std::int64_t v517;
-            if (v513)
+            const bool v514 = (0 < v513);
+            size_t v517;
+            std::int64_t v518;
+            if (v514)
             {
-                const std::int64_t v514 = static_cast<std::int64_t>(v512);
-                const std::int64_t v515 = CodegenInteger::EuclideanMod(v502, v514);
-                v516 = v512;
-                v517 = v515;
+                const std::int64_t v515 = static_cast<std::int64_t>(v513);
+                const std::int64_t v516 = CodegenInteger::FloorMod(v503, v515);
+                v517 = v513;
+                v518 = v516;
             }
             else
             {
-                v516 = v512;
-                v517 = v502;
+                v517 = v513;
+                v518 = v503;
             }
 
-            v519 = v516;
-            v520 = v517;
+            v519 = v517;
+            v520 = v518;
         }
         else
         {
-            const std::int64_t v518 = CodegenInteger::FromIndex(0);
             v519 = 0;
-            v520 = v518;
+            v520 = static_cast<std::int64_t>(0LL);
         }
 
         [[maybe_unused]] unsigned char loop_v521;
@@ -1799,7 +1806,7 @@ struct NonagonVoicePoint
             size_t v533;
             if (v525)
             {
-                const size_t v527 = CodegenInteger::NatMod(v526, input.m_config.m_time.m_period[v522]);
+                const size_t v527 = (static_cast<size_t>(v526) % static_cast<size_t>(input.m_config.m_time.m_period[v522]));
                 const bool v528 = (v527 == 0);
                 bool v529;
                 if (v528)
@@ -1815,7 +1822,7 @@ struct NonagonVoicePoint
                 size_t v532;
                 if (v530)
                 {
-                    const size_t v531 = CodegenInteger::NatDiv(v526, input.m_config.m_time.m_period[v522]);
+                    const size_t v531 = (static_cast<size_t>(v526) / static_cast<size_t>(input.m_config.m_time.m_period[v522]));
                     v532 = v531;
                 }
                 else
@@ -1835,7 +1842,7 @@ struct NonagonVoicePoint
             if (v534)
             {
                 const std::int64_t v535 = static_cast<std::int64_t>(v533);
-                const std::int64_t v536 = CodegenInteger::EuclideanMod(v524, v535);
+                const std::int64_t v536 = CodegenInteger::FloorMod(v524, v535);
                 v538 = v536;
             }
             else
@@ -1843,8 +1850,8 @@ struct NonagonVoicePoint
                 v538 = v524;
             }
 
-            const std::int64_t v539 = CodegenInteger::FromIndex(input.m_config.m_time.m_rhythm[v522].m_gates.m_size);
-            const std::int64_t v540 = CodegenInteger::EuclideanMod(v538, v539);
+            const std::int64_t v539 = static_cast<std::int64_t>(input.m_config.m_time.m_rhythm[v522].m_gates.m_size);
+            const std::int64_t v540 = CodegenInteger::FloorMod(v538, v539);
             const size_t v541 = static_cast<size_t>(v540);
             const bool v542 = (((((input.m_config.m_time.m_rhythm[v522].m_gates.m_gate) >> v541) & 1u) != 0) == true);
             unsigned char v545;
@@ -1862,73 +1869,73 @@ struct NonagonVoicePoint
             loop_v521 = v545;
         }
 
-        [[maybe_unused]] const auto v546 = SelectNonagonPitch::EvaluateFields(input.m_config.m_harmonic, input.m_voice, loop_v521, v474);
-        const size_t v547 = CodegenInteger::NatDiv(input.m_voice, 3);
+        [[maybe_unused]] const auto v546 = SelectNonagonPitch::EvaluateFields(input.m_config.m_harmonic, input.m_voice, loop_v521, v475);
+        const size_t v547 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
         const bool v548 = !input.m_config.m_arp.m_clock[v547].m_present;
         const bool v549 = (v548 == true);
-        std::int64_t v662;
-        std::int64_t v663;
+        std::int64_t v659;
+        std::int64_t v660;
         if (v549)
         {
-            const std::int64_t v550 = CodegenInteger::FromIndex(0);
-            const std::int64_t v551 = CodegenInteger::FromIndex(0);
-            v662 = v550;
-            v663 = v551;
+            v659 = static_cast<std::int64_t>(0LL);
+            v660 = static_cast<std::int64_t>(0LL);
         }
         else
         {
-            const std::int64_t v552 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
-            const std::int64_t v553 = CodegenInteger::EuclideanMod(v520, v552);
-            const size_t v554 = static_cast<size_t>(v553);
-            const std::int64_t v555 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
-            const std::int64_t v556 = CodegenInteger::EuclideanDiv(v520, v555);
-            [[maybe_unused]] size_t loop_v557;
-            loop_v557 = 0;
-            for (std::size_t v558 = 0; v558 < 8; ++v558)
+            const std::int64_t v550 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
+            const std::int64_t v551 = CodegenInteger::FloorMod(v520, v550);
+            const size_t v552 = static_cast<size_t>(v551);
+            const std::int64_t v553 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
+            const std::int64_t v554 = CodegenInteger::FloorDiv(v520, v553);
+            [[maybe_unused]] unsigned char loop_v555;
+            loop_v555 = static_cast<unsigned char>(0ULL);
+            for (std::size_t v556 = 0; v556 < 8; ++v556)
             {
-                const bool v559 = (v558 <= v554);
-                bool v560;
-                if (v559)
+                const bool v557 = (v556 <= v552);
+                bool v558;
+                if (v557)
                 {
-                    v560 = true;
+                    v558 = true;
                 }
                 else
                 {
-                    v560 = false;
+                    v558 = false;
                 }
 
-                bool v561;
+                bool v559;
+                if (v558)
+                {
+                    v559 = ((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v556) & 1u) != 0);
+                }
+                else
+                {
+                    v559 = false;
+                }
+
+                const bool v560 = (v559 == true);
+                unsigned char v564;
                 if (v560)
                 {
-                    v561 = ((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v558) & 1u) != 0);
-                }
-                else
-                {
-                    v561 = false;
-                }
-
-                const bool v562 = (v561 == true);
-                size_t v564;
-                if (v562)
-                {
-                    const size_t v563 = CodegenInteger::Add<size_t>(loop_v557, 1);
+                    const size_t v561 = static_cast<size_t>(loop_v555);
+                    const size_t v562 = (static_cast<size_t>(v561) + static_cast<size_t>(1));
+                    const unsigned char v563 = static_cast<unsigned char>((static_cast<unsigned long long>(v562)) & 127ULL);
                     v564 = v563;
                 }
                 else
                 {
-                    v564 = loop_v557;
+                    v564 = loop_v555;
                 }
 
-                loop_v557 = v564;
+                loop_v555 = v564;
             }
 
-            const bool v568 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v554) & 1u) != 0) == true);
-            size_t v623;
-            std::int64_t v624;
+            const bool v568 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v552) & 1u) != 0) == true);
+            size_t v621;
+            std::int64_t v622;
             if (v568)
             {
-                v623 = v554;
-                v624 = v556;
+                v621 = v552;
+                v622 = v554;
             }
             else
             {
@@ -1966,223 +1973,223 @@ struct NonagonVoicePoint
                     v575 = v574;
                 }
 
-                const std::int64_t v576 = CodegenInteger::FromIndex(0);
-                const std::int64_t v577 = CodegenInteger::FromIndex(0);
-                struct loop_v578_Type
+                struct loop_v576_Type
                 {
                     size_t m_rhythmSlot;
                     std::int64_t m_motivePosition;
                     std::int64_t m_noteIndex;
                 };
 
-                [[maybe_unused]] loop_v578_Type loop_v578;
-                loop_v578.m_rhythmSlot = v554;
-                loop_v578.m_motivePosition = v576;
-                loop_v578.m_noteIndex = v577;
-                for (std::size_t v579 = 0; v579 < 15; ++v579)
+                [[maybe_unused]] loop_v576_Type loop_v576;
+                loop_v576.m_rhythmSlot = v552;
+                loop_v576.m_motivePosition = static_cast<std::int64_t>(0LL);
+                loop_v576.m_noteIndex = static_cast<std::int64_t>(0LL);
+                for (std::size_t v577 = 0; v577 < 15; ++v577)
                 {
-                    const size_t v580 = (15 < v579 ? 0 : 15 - v579);
-                    const bool v581 = (v580 < v575);
-                    size_t v620;
-                    std::int64_t v621;
-                    std::int64_t v622;
-                    if (v581)
+                    const size_t v578 = (static_cast<size_t>(15) - static_cast<size_t>(v577));
+                    const bool v579 = (v578 < v575);
+                    size_t v618;
+                    std::int64_t v619;
+                    std::int64_t v620;
+                    if (v579)
                     {
-                        const std::int64_t v582 = static_cast<std::int64_t>(v580);
-                        const std::int64_t v583 = (v520 - v582);
-                        const bool v584 = (0 < v519);
-                        std::int64_t v590;
-                        if (v584)
+                        const std::int64_t v580 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
+                        const std::int64_t v581 = static_cast<std::int64_t>(v578);
+                        const std::int64_t v582 = (static_cast<std::int64_t>(v520) - static_cast<std::int64_t>(v581));
+                        const bool v583 = (0 < v519);
+                        std::int64_t v588;
+                        if (v583)
                         {
-                            const std::int64_t v585 = CodegenInteger::FromIndex(0);
-                            const bool v586 = (v583 < v585);
-                            std::int64_t v589;
-                            if (v586)
+                            const bool v584 = (v582 < static_cast<std::int64_t>(0LL));
+                            std::int64_t v587;
+                            if (v584)
                             {
-                                const std::int64_t v587 = static_cast<std::int64_t>(v519);
-                                const std::int64_t v588 = (v583 + v587);
-                                v589 = v588;
+                                const std::int64_t v585 = static_cast<std::int64_t>(v519);
+                                const std::int64_t v586 = (static_cast<std::int64_t>(v582) + static_cast<std::int64_t>(v585));
+                                v587 = v586;
                             }
                             else
                             {
-                                v589 = v583;
+                                v587 = v582;
                             }
 
-                            v590 = v589;
+                            v588 = v587;
                         }
                         else
                         {
-                            v590 = v583;
+                            v588 = v582;
                         }
 
-                        const std::int64_t v591 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
-                        const std::int64_t v592 = CodegenInteger::EuclideanMod(v590, v591);
-                        const size_t v593 = static_cast<size_t>(v592);
-                        const std::int64_t v594 = static_cast<std::int64_t>(v580);
-                        const std::int64_t v595 = (v520 - v594);
-                        const bool v596 = (0 < v519);
-                        std::int64_t v602;
-                        if (v596)
+                        const std::int64_t v589 = CodegenInteger::FloorMod(v588, v580);
+                        const size_t v590 = static_cast<size_t>(v589);
+                        const std::int64_t v591 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
+                        const std::int64_t v592 = static_cast<std::int64_t>(v578);
+                        const std::int64_t v593 = (static_cast<std::int64_t>(v520) - static_cast<std::int64_t>(v592));
+                        const bool v594 = (0 < v519);
+                        std::int64_t v599;
+                        if (v594)
                         {
-                            const std::int64_t v597 = CodegenInteger::FromIndex(0);
-                            const bool v598 = (v595 < v597);
-                            std::int64_t v601;
-                            if (v598)
+                            const bool v595 = (v593 < static_cast<std::int64_t>(0LL));
+                            std::int64_t v598;
+                            if (v595)
                             {
-                                const std::int64_t v599 = static_cast<std::int64_t>(v519);
-                                const std::int64_t v600 = (v595 + v599);
-                                v601 = v600;
+                                const std::int64_t v596 = static_cast<std::int64_t>(v519);
+                                const std::int64_t v597 = (static_cast<std::int64_t>(v593) + static_cast<std::int64_t>(v596));
+                                v598 = v597;
                             }
                             else
                             {
-                                v601 = v595;
+                                v598 = v593;
                             }
 
-                            v602 = v601;
+                            v599 = v598;
                         }
                         else
                         {
-                            v602 = v595;
+                            v599 = v593;
                         }
 
-                        const std::int64_t v603 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
-                        const std::int64_t v604 = CodegenInteger::EuclideanDiv(v602, v603);
-                        [[maybe_unused]] size_t loop_v605;
-                        loop_v605 = 0;
-                        for (std::size_t v606 = 0; v606 < 8; ++v606)
+                        const std::int64_t v600 = CodegenInteger::FloorDiv(v599, v591);
+                        [[maybe_unused]] unsigned char loop_v601;
+                        loop_v601 = static_cast<unsigned char>(0ULL);
+                        for (std::size_t v602 = 0; v602 < 8; ++v602)
                         {
-                            const bool v607 = (v606 <= v593);
-                            bool v608;
-                            if (v607)
+                            const bool v603 = (v602 <= v590);
+                            bool v604;
+                            if (v603)
                             {
-                                v608 = true;
+                                v604 = true;
                             }
                             else
                             {
-                                v608 = false;
+                                v604 = false;
                             }
 
-                            bool v609;
-                            if (v608)
+                            bool v605;
+                            if (v604)
                             {
-                                v609 = ((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v606) & 1u) != 0);
+                                v605 = ((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v602) & 1u) != 0);
                             }
                             else
                             {
-                                v609 = false;
+                                v605 = false;
                             }
 
-                            const bool v610 = (v609 == true);
-                            size_t v612;
-                            if (v610)
+                            const bool v606 = (v605 == true);
+                            unsigned char v610;
+                            if (v606)
                             {
-                                const size_t v611 = CodegenInteger::Add<size_t>(loop_v605, 1);
-                                v612 = v611;
+                                const size_t v607 = static_cast<size_t>(loop_v601);
+                                const size_t v608 = (static_cast<size_t>(v607) + static_cast<size_t>(1));
+                                const unsigned char v609 = static_cast<unsigned char>((static_cast<unsigned long long>(v608)) & 127ULL);
+                                v610 = v609;
                             }
                             else
                             {
-                                v612 = loop_v605;
+                                v610 = loop_v601;
                             }
 
-                            loop_v605 = v612;
+                            loop_v601 = v610;
                         }
 
-                        const std::int64_t v613 = CodegenInteger::FromIndex(loop_v605);
-                        const std::int64_t v614 = CodegenInteger::FromIndex(1);
-                        const std::int64_t v615 = CodegenInteger::Subtract(v613, v614);
-                        const bool v616 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v593) & 1u) != 0) == true);
-                        size_t v617;
-                        std::int64_t v618;
-                        std::int64_t v619;
-                        if (v616)
+                        const size_t v611 = static_cast<size_t>(loop_v601);
+                        const std::int64_t v612 = static_cast<std::int64_t>(v611);
+                        const std::int64_t v613 = (static_cast<std::int64_t>(v612) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                        const bool v614 = (((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v590) & 1u) != 0) == true);
+                        size_t v615;
+                        std::int64_t v616;
+                        std::int64_t v617;
+                        if (v614)
                         {
-                            v617 = v593;
-                            v618 = v604;
-                            v619 = v615;
+                            v615 = v590;
+                            v616 = v600;
+                            v617 = v613;
                         }
                         else
                         {
-                            v617 = loop_v578.m_rhythmSlot;
-                            v618 = loop_v578.m_motivePosition;
-                            v619 = loop_v578.m_noteIndex;
+                            v615 = loop_v576.m_rhythmSlot;
+                            v616 = loop_v576.m_motivePosition;
+                            v617 = loop_v576.m_noteIndex;
                         }
 
+                        v618 = v615;
+                        v619 = v616;
                         v620 = v617;
-                        v621 = v618;
-                        v622 = v619;
                     }
                     else
                     {
-                        v620 = loop_v578.m_rhythmSlot;
-                        v621 = loop_v578.m_motivePosition;
-                        v622 = loop_v578.m_noteIndex;
+                        v618 = loop_v576.m_rhythmSlot;
+                        v619 = loop_v576.m_motivePosition;
+                        v620 = loop_v576.m_noteIndex;
                     }
 
-                    loop_v578.m_rhythmSlot = v620;
-                    loop_v578.m_motivePosition = v621;
-                    loop_v578.m_noteIndex = v622;
+                    loop_v576.m_rhythmSlot = v618;
+                    loop_v576.m_motivePosition = v619;
+                    loop_v576.m_noteIndex = v620;
                 }
 
-                v623 = loop_v578.m_rhythmSlot;
-                v624 = loop_v578.m_motivePosition;
+                v621 = loop_v576.m_rhythmSlot;
+                v622 = loop_v576.m_motivePosition;
             }
 
-            const size_t v626 = CodegenInteger::NatDiv(input.m_voice, 3);
-            std::int64_t v661;
-            if (input.m_config.m_arp.m_reset[v626].m_present)
+            const size_t v624 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
+            std::int64_t v658;
+            if (input.m_config.m_arp.m_reset[v624].m_present)
             {
-                const bool v627 = (0 < v519);
-                std::int64_t v659;
-                if (v627)
+                const bool v625 = (0 < v519);
+                std::int64_t v657;
+                if (v625)
                 {
-                    const std::int64_t v628 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v626].m_value]);
-                    const std::int64_t v629 = CodegenInteger::FloorDiv(input.m_tick, v628);
-                    const std::int64_t v630 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
-                    const std::int64_t v631 = CodegenInteger::EuclideanMod(v520, v630);
-                    const size_t v632 = static_cast<size_t>(v631);
-                    const std::int64_t v633 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
-                    const std::int64_t v634 = CodegenInteger::EuclideanDiv(v520, v633);
-                    [[maybe_unused]] size_t loop_v635;
-                    loop_v635 = 0;
-                    for (std::size_t v636 = 0; v636 < 8; ++v636)
+                    const std::int64_t v626 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v624].m_value]);
+                    const std::int64_t v627 = CodegenInteger::FloorDiv(input.m_tick, v626);
+                    const std::int64_t v628 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
+                    const std::int64_t v629 = CodegenInteger::FloorMod(v520, v628);
+                    const size_t v630 = static_cast<size_t>(v629);
+                    const std::int64_t v631 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_size);
+                    const std::int64_t v632 = CodegenInteger::FloorDiv(v520, v631);
+                    [[maybe_unused]] unsigned char loop_v633;
+                    loop_v633 = static_cast<unsigned char>(0ULL);
+                    for (std::size_t v634 = 0; v634 < 8; ++v634)
                     {
-                        const bool v637 = (v636 <= v632);
-                        bool v638;
-                        if (v637)
+                        const bool v635 = (v634 <= v630);
+                        bool v636;
+                        if (v635)
                         {
-                            v638 = true;
+                            v636 = true;
                         }
                         else
                         {
-                            v638 = false;
+                            v636 = false;
                         }
 
-                        bool v639;
+                        bool v637;
+                        if (v636)
+                        {
+                            v637 = ((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v634) & 1u) != 0);
+                        }
+                        else
+                        {
+                            v637 = false;
+                        }
+
+                        const bool v638 = (v637 == true);
+                        unsigned char v642;
                         if (v638)
                         {
-                            v639 = ((((input.m_config.m_arp.m_settings[input.m_voice].m_rhythm.m_gate) >> v636) & 1u) != 0);
-                        }
-                        else
-                        {
-                            v639 = false;
-                        }
-
-                        const bool v640 = (v639 == true);
-                        size_t v642;
-                        if (v640)
-                        {
-                            const size_t v641 = CodegenInteger::Add<size_t>(loop_v635, 1);
+                            const size_t v639 = static_cast<size_t>(loop_v633);
+                            const size_t v640 = (static_cast<size_t>(v639) + static_cast<size_t>(1));
+                            const unsigned char v641 = static_cast<unsigned char>((static_cast<unsigned long long>(v640)) & 127ULL);
                             v642 = v641;
                         }
                         else
                         {
-                            v642 = loop_v635;
+                            v642 = loop_v633;
                         }
 
-                        loop_v635 = v642;
+                        loop_v633 = v642;
                     }
 
-                    const bool v646 = (v634 < v624);
+                    const bool v646 = (v632 < v622);
                     bool v647;
                     if (v646)
                     {
@@ -2200,7 +2207,7 @@ struct NonagonVoicePoint
                     }
                     else
                     {
-                        const bool v648 = (v624 == v634);
+                        const bool v648 = (v622 == v632);
                         bool v649;
                         if (v648)
                         {
@@ -2214,7 +2221,7 @@ struct NonagonVoicePoint
                         bool v652;
                         if (v649)
                         {
-                            const bool v650 = (v632 < v623);
+                            const bool v650 = (v630 < v621);
                             bool v651;
                             if (v650)
                             {
@@ -2236,44 +2243,41 @@ struct NonagonVoicePoint
                     }
 
                     const bool v654 = (v653 == true);
-                    std::int64_t v657;
+                    std::int64_t v656;
                     if (v654)
                     {
-                        const std::int64_t v655 = CodegenInteger::FromIndex(1);
-                        const std::int64_t v656 = (v629 - v655);
-                        v657 = v656;
+                        const std::int64_t v655 = (static_cast<std::int64_t>(v627) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                        v656 = v655;
                     }
                     else
                     {
-                        v657 = v629;
+                        v656 = v627;
                     }
 
-                    v659 = v657;
+                    v657 = v656;
                 }
                 else
                 {
-                    const std::int64_t v658 = CodegenInteger::FromIndex(0);
-                    v659 = v658;
+                    v657 = static_cast<std::int64_t>(0LL);
                 }
 
-                v661 = v659;
+                v658 = v657;
             }
             else
             {
-                const std::int64_t v660 = CodegenInteger::FromIndex(0);
-                v661 = v660;
+                v658 = static_cast<std::int64_t>(0LL);
             }
 
-            v662 = v661;
-            v663 = v624;
+            v659 = v658;
+            v660 = v622;
         }
 
         Output output;
         output.m_time.m_tick = input.m_tick;
-        output.m_time.m_timeSlice = loop_v475;
+        output.m_time.m_timeSlice = loop_v476;
         output.m_time.m_clock.m_reset = v519;
         output.m_time.m_clock.m_position = v520;
-        output.m_choice = v474;
+        output.m_choice = v475;
         output.m_pitch.m_selectedSection.m_high[0] = v546.m_selectedSection.m_high[0];
         output.m_pitch.m_selectedSection.m_high[1] = v546.m_selectedSection.m_high[1];
         output.m_pitch.m_selectedSection.m_high[2] = v546.m_selectedSection.m_high[2];
@@ -2284,8 +2288,8 @@ struct NonagonVoicePoint
         output.m_pitch.m_value.m_fraction.m_denominator = v546.m_value.m_fraction.m_denominator;
         output.m_pitch.m_value.m_octave = v546.m_value.m_octave;
         output.m_pitch.m_value.m_fractionOctaves = v546.m_value.m_fractionOctaves;
-        output.m_motive.m_fst = v662;
-        output.m_motive.m_snd = v663;
+        output.m_motive.m_fst = v659;
+        output.m_motive.m_snd = v660;
         return output;
     }
 

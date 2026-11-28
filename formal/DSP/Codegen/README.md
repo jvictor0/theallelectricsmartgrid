@@ -190,20 +190,21 @@ can take a const storage view. Mark a borrowed-storage effect export
 borrowed-storage exports. The caller includes the callee's header, passes
 the current storage by reference, and erases proof arguments. The native
 compiler chooses whether to inline the C++ call.
-The state and read-only view exports check native index additions, signed
-arithmetic, and signed/unsigned conversions against their machine ranges.
-`Float.toInt64` truncates toward zero, saturates at the signed 64-bit limits,
-and returns zero for NaN, matching Lean. `Int64.ofInt` and `Int64.toInt`
-preserve the integer value in the bounded native dialect.
-Native clock arithmetic in that dialect stores `Int` in `int64_t` and `Nat`
-in `size_t`. Signed division and remainder follow Lean's Euclidean convention,
-including negative ticks and zero divisors. Natural division, remainder, and
-GCD also preserve Lean's zero cases. Runtime multiplication of `Int` or
-`Nat` requires a Lean range proof at `Index.mul` or `Index.mulNat`. The emitter
-erases that proof and emits native multiplication. A closed `BitVec n` up to
-64 bits uses one unsigned native word. Bitwise
-operations preserve the logical width, and out-of-range shifts and bit tests
-produce zero and false respectively.
+Native clock arithmetic stores `Int` in `int64_t` and `Nat` in `size_t`.
+Runtime additions, subtractions, multiplications, divisions, remainders,
+greatest common divisors, and narrowing integer casts use proof-bearing
+`Codegen.Index` operations in every export. Closed arithmetic on literals
+is evaluated at generation time, and the resulting literal must fit its
+native representation. Signed floor division and remainder use Lean's
+Euclidean convention with a proven positive divisor. Natural subtraction
+requires proof that the difference is nonnegative. Explicit saturation
+in `Index.saturatingToNat` clamps negative indices to zero, as in Lean.
+The fixed-width `Float.toInt64` conversion truncates toward zero, saturates
+at the signed 64-bit limits, and returns zero for NaN. `Int64.ofInt` and
+`Int64.toInt` preserve the value within the native representation.
+A closed `BitVec n` up to 64 bits uses one unsigned native word. Bitwise
+operations preserve the logical width, and out-of-range shifts and bit
+tests produce zero and false respectively.
 
 The [native allowlist](NativeBindings.lean) binds Lean names to storage types
 and methods, existing C++ records, and numerical and packed operations. Both
@@ -211,13 +212,14 @@ scalar calls and packed arithmetic class fields use this list. The common
 emitter handles language constructs such as casts, branches, and finite loops
 and interprets the registered lowerings for the selected number type.
 
-For index operations with established bounds, use the proof-carrying operations
-in [Index.lean](Index.lean). They lower to native additions, subtractions, and
-casts. Lean checks the proof arguments and the emitter erases them. A borrowed
-storage export that assumes a proof about its input or state must declare
-`#generate_cpp_effect name with_contract as ...`. The native caller must
-establish that contract. Unsigned index operations that rely on the 64-bit
-range emit a compile-time size check.
+Lean checks the proof arguments of the operations in [Index.lean](Index.lean).
+The emitter erases those arguments and lowers the operations directly.
+`Index.addFin` additionally requires a static result bound within the
+native index range. Unsigned index operations that rely on a 64-bit word
+emit a compile-time size check. A borrowed storage export that assumes
+a proof about its input or state must declare
+`#generate_cpp_effect name with_contract as ...`. The native caller
+establishes that contract.
 
 The bounded backend also carries a Lean `Rat` as its reduced signed
 numerator and positive signed denominator. Addition, subtraction, and

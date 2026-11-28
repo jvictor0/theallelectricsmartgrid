@@ -54,23 +54,8 @@ structure LogicMatrixConfig where
   intervals : Fin 3 → AccumulatorInterval
   laneChooser : Trio → VoiceChooser
 
-private theorem countFold_le {A : Type} (predicate : A → Bool) (slots : List A) (start : Nat) :
-    slots.foldl (fun count slot => if predicate slot then count + 1 else count) start ≤
-      start + slots.length := by
-  induction slots generalizing start with
-  | nil => simp
-  | cons slot slots ih =>
-    simp only [List.foldl_cons, List.length_cons]
-    let next := if predicate slot then start + 1 else start
-    have step : next ≤ start + 1 := by
-      dsimp [next]
-      split <;> omega
-    exact (ih next).trans (by omega)
-
 def countTimeBits (predicate : Fin 6 → Bool) : Fin 7 :=
-  ⟨Fin.foldl 6 (fun count slot => if predicate slot then count + 1 else count) 0, by
-    rw [Fin.foldl_eq_finRange_foldl]
-    exact Nat.lt_succ_of_le (by simpa using countFold_le predicate (List.finRange 6) 0)⟩
+  HarmonicRank.countFin predicate (by decide)
 
 def LogicOperation.highCount (op : LogicOperation) (slice : TimeSlice) : Fin 7 :=
   countTimeBits fun bit =>

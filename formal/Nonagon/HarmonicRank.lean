@@ -18,10 +18,10 @@ private theorem increment_toNat (n : BitVec 7) (fits : n.toNat + 1 < 128) :
     (increment n).toNat = n.toNat + 1 := by
   simpa [increment, Index.addNat] using Nat.mod_eq_of_lt fits
 
-def count (predicate : Slot → Bool) : Nat :=
-  (Fin.foldl 64 (fun n i => if predicate i then increment n else n) (0 : BitVec 7)).toNat
+private def countValue {n : Nat} (predicate : Fin n → Bool) : Nat :=
+  (Fin.foldl n (fun count i => if predicate i then increment count else count) (0 : BitVec 7)).toNat
 
-private theorem foldl_count (predicate : Slot → Bool) (slots : List Slot) (start : BitVec 7)
+private theorem foldl_count {A : Type} (predicate : A → Bool) (slots : List A) (start : BitVec 7)
     (fits : start.toNat + slots.length < 128) :
     (slots.foldl (fun n i => if predicate i then increment n else n) start).toNat =
       start.toNat + (slots.filter predicate).length := by
@@ -37,12 +37,26 @@ private theorem foldl_count (predicate : Slot → Bool) (slots : List Slot) (sta
       rw [ih (increment start) (by rw [step]; omega), step]
       omega
 
-theorem count_eq_length (predicate : Slot → Bool) :
-    count predicate = ((List.finRange 64).filter predicate).length := by
-  unfold count
+private theorem countValue_eq_length {n : Nat} (predicate : Fin n → Bool) (fits : n < 128) :
+    countValue predicate = ((List.finRange n).filter predicate).length := by
+  unfold countValue
   rw [Fin.foldl_eq_finRange_foldl, foldl_count]
   · simp
-  · decide
+  · simpa using fits
+
+/-- Count selected members of a fixed table, with enough bits for every prefix. -/
+def countFin {n : Nat} (predicate : Fin n → Bool) (fits : n < 128) : Fin (n + 1) :=
+  ⟨countValue predicate, by
+    rw [countValue_eq_length predicate fits]
+    have bounded : ((List.finRange n).filter predicate).length ≤ (List.finRange n).length :=
+      List.length_filter_le ..
+    exact Nat.lt_succ_of_le (by simpa using bounded)⟩
+
+def count (predicate : Slot → Bool) : Nat := (countFin predicate (by decide)).val
+
+theorem count_eq_length (predicate : Slot → Bool) :
+    count predicate = ((List.finRange 64).filter predicate).length :=
+  countValue_eq_length predicate (by decide)
 
 def preceding (before : Slot → Slot → Bool) (i : Slot) : Finset Slot :=
   Finset.univ.filter (fun j => before j i = true)

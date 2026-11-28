@@ -18,6 +18,8 @@ struct WanderingRandomLFORenewFrame32
     static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
     static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
 
+    static_assert(std::numeric_limits<std::size_t>::digits >= 64);
+
     template<typename State>
     [[gnu::noinline]] static void Process(State& state)
     {
@@ -77,6 +79,8 @@ struct WanderingRandomLFORenewFrame32
                     state.m_endpoint.m_phaseIncrement = v50;
                     state.m_endpoint.m_frameRemaining = v51;
                     state.m_endpoint.m_speedSeed = v27;
+                    const double v65 = state.m_endpoint.m_phase;
+                    const double v66 = state.m_endpoint.m_phaseIncrement;
                     const size_t v68 = state.m_endpoint.m_frameRemaining;
                     const bool v75 = (loop_v0 <= v68);
                     size_t v76;
@@ -89,12 +93,12 @@ struct WanderingRandomLFORenewFrame32
                         v76 = v68;
                     }
 
-                    const double v77 = static_cast<double>(v76);
-                    const double v78 = (state.m_endpoint.m_phaseIncrement * v77);
-                    const double v79 = (state.m_endpoint.m_phase + v78);
-                    const size_t v80 = (state.m_endpoint.m_frameRemaining < v76 ? 0 : state.m_endpoint.m_frameRemaining - v76);
-                    state.m_endpoint.m_phase = v79;
-                    state.m_endpoint.m_frameRemaining = v80;
+                    const size_t v77 = (static_cast<size_t>(v68) - static_cast<size_t>(v76));
+                    const double v78 = static_cast<double>(v76);
+                    const double v79 = (v66 * v78);
+                    const double v80 = (v65 + v79);
+                    state.m_endpoint.m_phase = v80;
+                    state.m_endpoint.m_frameRemaining = v77;
                     struct loop_v81_Type
                     {
                     };
@@ -121,11 +125,13 @@ struct WanderingRandomLFORenewFrame32
                         }
                     }
 
-                    const size_t v108 = (loop_v0 < v76 ? 0 : loop_v0 - v76);
+                    const size_t v108 = (static_cast<size_t>(loop_v0) - static_cast<size_t>(v76));
                     v166 = v108;
                 }
                 else
                 {
+                    const double v122 = state.m_endpoint.m_phase;
+                    const double v123 = state.m_endpoint.m_phaseIncrement;
                     const size_t v125 = state.m_endpoint.m_frameRemaining;
                     const bool v132 = (loop_v0 <= v125);
                     size_t v133;
@@ -138,12 +144,12 @@ struct WanderingRandomLFORenewFrame32
                         v133 = v125;
                     }
 
-                    const double v134 = static_cast<double>(v133);
-                    const double v135 = (state.m_endpoint.m_phaseIncrement * v134);
-                    const double v136 = (state.m_endpoint.m_phase + v135);
-                    const size_t v137 = (state.m_endpoint.m_frameRemaining < v133 ? 0 : state.m_endpoint.m_frameRemaining - v133);
-                    state.m_endpoint.m_phase = v136;
-                    state.m_endpoint.m_frameRemaining = v137;
+                    const size_t v134 = (static_cast<size_t>(v125) - static_cast<size_t>(v133));
+                    const double v135 = static_cast<double>(v133);
+                    const double v136 = (v123 * v135);
+                    const double v137 = (v122 + v136);
+                    state.m_endpoint.m_phase = v137;
+                    state.m_endpoint.m_frameRemaining = v134;
                     struct loop_v138_Type
                     {
                     };
@@ -170,7 +176,7 @@ struct WanderingRandomLFORenewFrame32
                         }
                     }
 
-                    const size_t v165 = (loop_v0 < v133 ? 0 : loop_v0 - v133);
+                    const size_t v165 = (static_cast<size_t>(loop_v0) - static_cast<size_t>(v133));
                     v166 = v165;
                 }
 

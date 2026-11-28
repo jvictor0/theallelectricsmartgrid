@@ -4,6 +4,8 @@ import Mathlib.Data.Nat.GCD.Basic
 
 namespace Nonagon
 
+open DSP.Codegen
+
 abbrev Voice := Fin 9
 abbrev Trio := Fin 3
 abbrev Loop := Fin 6
@@ -46,7 +48,13 @@ theorem PeriodTicks.toInt_pos (period : PeriodTicks) : 0 < period.toInt := by
 def globalLoop : Loop := 5
 
 def trioOf (voice : Voice) : Trio :=
-  ⟨voice.val / 3, by have := voice.isLt; omega⟩
+  ⟨Index.divNat voice.val 3 (by decide), by
+    unfold Index.divNat
+    have := voice.isLt
+    omega⟩
+
+def voiceLane (voice : Voice) : Fin 3 :=
+  ⟨Index.modNat voice.val 3 (by decide), Nat.mod_lt _ (by decide)⟩
 
 structure Rhythm (capacity : Nat) where
   size : {length : Nat // 0 < length ∧ length ≤ capacity}
@@ -54,18 +62,36 @@ structure Rhythm (capacity : Nat) where
 
 def Rhythm.length {capacity : Nat} (rhythm : Rhythm capacity) : Nat := rhythm.size.val
 
-def Rhythm.slot {capacity : Nat} (rhythm : Rhythm capacity) (position : Int) : Fin capacity :=
-  have lengthPositive : 0 < rhythm.length := rhythm.size.property.1
-  have lengthFits : rhythm.length ≤ capacity := rhythm.size.property.2
-  have positive : 0 < (rhythm.length : Int) := by omega
-  have lower := Int.emod_nonneg position (by omega : (rhythm.length : Int) ≠ 0)
-  have upper := Int.emod_lt_of_pos position positive
-  ⟨DSP.Codegen.Index.toNat (position % (rhythm.length : Int)) lower, by
-    unfold DSP.Codegen.Index.toNat
+def Rhythm.lengthInt {capacity : Nat} (rhythm : Rhythm capacity) (fits : capacity < 2 ^ 63) : Int :=
+  Index.ofNat rhythm.length (by
+    have bounded := rhythm.size.property.2
+    change rhythm.length ≤ capacity at bounded
+    change Index.Fits (rhythm.length : Int)
+    unfold Index.Fits
+    omega)
+
+theorem Rhythm.lengthInt_pos {capacity : Nat} (rhythm : Rhythm capacity)
+    (fits : capacity < 2 ^ 63) : 0 < rhythm.lengthInt fits := by
+  have positive := rhythm.size.property.1
+  change 0 < (rhythm.size.val : Int)
+  omega
+
+def Rhythm.slot {capacity : Nat} (rhythm : Rhythm capacity) (position : Int)
+    (fits : capacity < 2 ^ 63) : Fin capacity :=
+  let divisor := rhythm.lengthInt fits
+  have positive := rhythm.lengthInt_pos fits
+  let slot := Index.floorMod position divisor positive
+  have lower : 0 ≤ slot := Int.emod_nonneg _ (Int.ne_of_gt positive)
+  have upper : slot < divisor := Int.emod_lt_of_pos _ positive
+  ⟨Index.toNat slot lower, by
+    unfold Index.toNat
+    have bounded := rhythm.size.property.2
+    change slot < (rhythm.size.val : Int) at upper
     omega⟩
 
-def Rhythm.gateAt {capacity : Nat} (rhythm : Rhythm capacity) (position : Int) : Bool :=
-  rhythm.gate (rhythm.slot position)
+def Rhythm.gateAt {capacity : Nat} (rhythm : Rhythm capacity) (position : Int)
+    (fits : capacity < 2 ^ 63) : Bool :=
+  rhythm.gate (rhythm.slot position fits)
 
 structure LoopRhythm where
   gates : Rhythm 16
@@ -78,7 +104,10 @@ structure TimeConfig where
 private def TimeConfig.includeLoopPeriod (time : TimeConfig) (includeLoop : Loop → Bool)
     (width : PeriodTicks) (loop : Loop) : PeriodTicks :=
   if includeLoop loop then
-    ⟨Nat.gcd width.val (time.period loop).val,
+    ⟨Index.gcdNat width.val (time.period loop).val (by
+      have bounds := width.property
+      have fits := Nat.gcd_le_left (time.period loop).val bounds.1
+      omega),
       Nat.gcd_pos_of_pos_left _ width.property.1,
       Nat.lt_of_le_of_lt (Nat.gcd_le_left _ width.property.1) width.property.2⟩
   else width
@@ -116,9 +145,9 @@ theorem TimeConfig.globalCellWidth_dvd_cellWidth (time : TimeConfig) (includeLoo
       apply ih
       have seed := (Nat.gcd_dvd_left all.val (time.period loop).val).trans h
       by_cases included : includeLoop loop = true
-      · simpa [TimeConfig.includeLoopPeriod, included] using
+      · simpa [TimeConfig.includeLoopPeriod, Index.gcdNat, included] using
           Nat.dvd_gcd seed (Nat.gcd_dvd_right all.val (time.period loop).val)
-      · simpa [TimeConfig.includeLoopPeriod, included] using seed
+      · simpa [TimeConfig.includeLoopPeriod, Index.gcdNat, included] using seed
   simpa [globalCellWidth, cellWidth, Fin.foldl_eq_finRange_foldl] using
     fold_dvd (List.finRange 6) (time.period globalLoop) (time.period globalLoop) (dvd_refl _)
 
@@ -160,8 +189,8 @@ def TimePoint.resetCycleCount (point : TimePoint) : Nat := point.clock.reset.val
 def resetCycleCount (period : PeriodTicks) (reset : Option PeriodTicks) : ResetCycles :=
   match reset with
   | some reset =>
-    if reset.val % period.val == 0 then
-      ⟨reset.val / period.val, Nat.lt_of_le_of_lt (Nat.div_le_self ..)
+    if Index.modNat reset.val period.val period.property.1 == 0 then
+      ⟨Index.divNat reset.val period.val period.property.1, Nat.lt_of_le_of_lt (Nat.div_le_self ..)
         (lt_of_lt_of_le reset.property.2 (Nat.sub_le ..))⟩
     else ⟨0, by decide⟩
   | none => ⟨0, by decide⟩
@@ -192,7 +221,7 @@ def clockPoint (period : PeriodTicks) (reset : Option PeriodTicks) (tick : Clock
     have cp : 0 < count.toInt := by
       change 0 < (count.val : Int)
       omega
-    let wrapped := position % count.toInt
+    let wrapped := Index.floorMod position count.toInt cp
     have lower : 0 ≤ wrapped := Int.emod_nonneg _ (Int.ne_of_gt cp)
     have upper : wrapped < count.toInt := Int.emod_lt_of_pos _ cp
     have countFits : count.toInt < 2 ^ 63 := by
@@ -210,7 +239,7 @@ def timeSliceAt (time : TimeConfig) (tick : ClockTick arpHistory) : TimeSlice :=
   timeSliceOf fun loop =>
     let rhythm := time.rhythm loop
     let clock := clockPoint (time.period loop) (rhythm.reset.map time.period) tick
-    rhythm.gates.gateAt clock.position.val
+    rhythm.gates.gateAt clock.position.val (by decide)
 
 def ClockPoint.zero : ClockPoint := ⟨⟨0, by decide⟩, ⟨0, by decide⟩⟩
 

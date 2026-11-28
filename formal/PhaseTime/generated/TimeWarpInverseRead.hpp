@@ -33,8 +33,8 @@ struct TimeWarpInverseRead
         }
 
         const bool v3 = (v2 == true);
-        bool v122;
-        double v123;
+        bool v118;
+        double v119;
         if (v3)
         {
             bool v9;
@@ -75,16 +75,16 @@ struct TimeWarpInverseRead
                 v10 = double{};
             }
 
-            v122 = v9;
-            v123 = v10;
+            v118 = v9;
+            v119 = v10;
         }
         else
         {
             const double v11 = std::floor(input.m_phase);
             const std::int64_t v12 = static_cast<std::int64_t>(v11);
             [[maybe_unused]] const auto v13 = state.LoadBase(v12);
-            bool v120;
-            double v121;
+            bool v116;
+            double v117;
             if (v13.m_present)
             {
                 [[maybe_unused]] const auto v14 = state.LoadCut(v12);
@@ -199,208 +199,226 @@ struct TimeWarpInverseRead
                     v41 = v31.m_value;
                 }
 
-                bool v118;
-                double v119;
+                bool v114;
+                double v115;
                 if (v38)
                 {
                     const bool v42 = (v40 == true);
-                    double v76;
-                    bool v77;
-                    double v78;
+                    double v72;
+                    bool v73;
+                    double v74;
                     if (v42)
                     {
                         const double v43 = std::floor(input.m_phase);
                         const std::int64_t v44 = static_cast<std::int64_t>(v43);
-                        const std::int64_t v45 = CodegenInteger::FromIndex(1);
-                        const std::int64_t v46 = (v44 + v45);
-                        const double v47 = static_cast<double>(v46);
-                        v76 = v47;
-                        v77 = v40;
-                        v78 = v41;
+                        const std::int64_t v45 = (static_cast<std::int64_t>(v44) + static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                        const double v46 = static_cast<double>(v45);
+                        v72 = v46;
+                        v73 = v40;
+                        v74 = v41;
                     }
                     else
                     {
-                        bool v58;
+                        bool v56;
                         if (v0.m_present)
                         {
-                            const bool v48 = (v37 <= v0.m_value.m_phase);
-                            bool v49;
-                            if (v48)
+                            const bool v47 = (v37 <= v0.m_value.m_phase);
+                            bool v48;
+                            if (v47)
                             {
-                                v49 = true;
+                                v48 = true;
                             }
                             else
                             {
-                                v49 = false;
+                                v48 = false;
                             }
 
-                            bool v57;
-                            if (v49)
+                            bool v55;
+                            if (v48)
                             {
-                                const double v50 = std::floor(input.m_phase);
-                                const std::int64_t v51 = static_cast<std::int64_t>(v50);
-                                const std::int64_t v52 = CodegenInteger::FromIndex(1);
-                                const std::int64_t v53 = (v51 + v52);
-                                const double v54 = static_cast<double>(v53);
-                                const bool v55 = (v0.m_value.m_phase < v54);
-                                bool v56;
-                                if (v55)
+                                const double v49 = std::floor(input.m_phase);
+                                const std::int64_t v50 = static_cast<std::int64_t>(v49);
+                                const std::int64_t v51 = (static_cast<std::int64_t>(v50) + static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                const double v52 = static_cast<double>(v51);
+                                const bool v53 = (v0.m_value.m_phase < v52);
+                                bool v54;
+                                if (v53)
                                 {
-                                    v56 = true;
+                                    v54 = true;
                                 }
                                 else
                                 {
-                                    v56 = false;
+                                    v54 = false;
                                 }
 
-                                v57 = v56;
+                                v55 = v54;
                             }
                             else
                             {
-                                v57 = false;
+                                v55 = false;
                             }
 
-                            v58 = v57;
+                            v56 = v55;
                         }
                         else
                         {
-                            v58 = false;
+                            v56 = false;
                         }
 
-                        const bool v59 = (v58 == true);
-                        double v73;
-                        bool v74;
-                        double v75;
-                        if (v59)
+                        const bool v57 = (v56 == true);
+                        double v69;
+                        bool v70;
+                        double v71;
+                        if (v57)
                         {
-                            double v65;
+                            double v62;
                             if (v0.m_present)
                             {
-                                v65 = v0.m_value.m_phase;
+                                v62 = v0.m_value.m_phase;
                             }
                             else
                             {
-                                const double v60 = std::floor(input.m_phase);
-                                const std::int64_t v61 = static_cast<std::int64_t>(v60);
-                                const std::int64_t v62 = CodegenInteger::FromIndex(1);
-                                const std::int64_t v63 = (v61 + v62);
-                                const double v64 = static_cast<double>(v63);
-                                v65 = v64;
+                                const double v58 = std::floor(input.m_phase);
+                                const std::int64_t v59 = static_cast<std::int64_t>(v58);
+                                const std::int64_t v60 = (static_cast<std::int64_t>(v59) + static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                const double v61 = static_cast<double>(v60);
+                                v62 = v61;
                             }
 
-                            bool v66;
-                            double v67;
+                            bool v63;
+                            double v64;
                             if (v0.m_present)
                             {
-                                v66 = true;
-                                v67 = v0.m_value.m_time;
+                                v63 = true;
+                                v64 = v0.m_value.m_time;
                             }
                             else
                             {
-                                v66 = false;
-                                v67 = double{};
+                                v63 = false;
+                                v64 = double{};
                             }
 
-                            v73 = v65;
-                            v74 = v66;
-                            v75 = v67;
+                            v69 = v62;
+                            v70 = v63;
+                            v71 = v64;
                         }
                         else
                         {
-                            const double v68 = std::floor(input.m_phase);
-                            const std::int64_t v69 = static_cast<std::int64_t>(v68);
-                            const std::int64_t v70 = CodegenInteger::FromIndex(1);
-                            const std::int64_t v71 = (v69 + v70);
-                            const double v72 = static_cast<double>(v71);
-                            v73 = v72;
-                            v74 = false;
-                            v75 = double{};
+                            const double v65 = std::floor(input.m_phase);
+                            const std::int64_t v66 = static_cast<std::int64_t>(v65);
+                            const std::int64_t v67 = (static_cast<std::int64_t>(v66) + static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                            const double v68 = static_cast<double>(v67);
+                            v69 = v68;
+                            v70 = false;
+                            v71 = double{};
                         }
 
-                        v76 = v73;
-                        v77 = v74;
-                        v78 = v75;
+                        v72 = v69;
+                        v73 = v70;
+                        v74 = v71;
                     }
 
-                    double v79;
-                    if (v77)
+                    double v75;
+                    if (v73)
                     {
-                        v79 = v78;
+                        v75 = v74;
                     }
                     else
                     {
-                        v79 = v39;
+                        v75 = v39;
                     }
 
-                    const bool v80 = (input.m_phase < v37);
-                    bool v81;
-                    if (v80)
+                    const bool v76 = (input.m_phase < v37);
+                    bool v77;
+                    if (v76)
                     {
-                        v81 = true;
+                        v77 = true;
                     }
                     else
                     {
-                        v81 = false;
+                        v77 = false;
                     }
 
-                    const bool v82 = !v81;
-                    bool v86;
-                    if (v82)
+                    const bool v78 = !v77;
+                    bool v82;
+                    if (v78)
                     {
-                        const bool v83 = (input.m_cutoff < v39);
-                        bool v84;
-                        if (v83)
+                        const bool v79 = (input.m_cutoff < v39);
+                        bool v80;
+                        if (v79)
                         {
-                            v84 = true;
-                        }
-                        else
-                        {
-                            v84 = false;
-                        }
-
-                        const bool v85 = !v84;
-                        v86 = v85;
-                    }
-                    else
-                    {
-                        v86 = false;
-                    }
-
-                    const bool v87 = !v86;
-                    const bool v88 = (v87 == true);
-                    bool v116;
-                    double v117;
-                    if (v88)
-                    {
-                        v116 = false;
-                        v117 = double{};
-                    }
-                    else
-                    {
-                        const bool v89 = (input.m_phase == v37);
-                        const bool v90 = (v89 == true);
-                        bool v114;
-                        double v115;
-                        if (v90)
-                        {
-                            v114 = true;
-                            v115 = v39;
+                            v80 = true;
                         }
                         else
                         {
-                            const bool v91 = !v77;
-                            bool v99;
-                            if (v91)
+                            v80 = false;
+                        }
+
+                        const bool v81 = !v80;
+                        v82 = v81;
+                    }
+                    else
+                    {
+                        v82 = false;
+                    }
+
+                    const bool v83 = !v82;
+                    const bool v84 = (v83 == true);
+                    bool v112;
+                    double v113;
+                    if (v84)
+                    {
+                        v112 = false;
+                        v113 = double{};
+                    }
+                    else
+                    {
+                        const bool v85 = (input.m_phase == v37);
+                        const bool v86 = (v85 == true);
+                        bool v110;
+                        double v111;
+                        if (v86)
+                        {
+                            v110 = true;
+                            v111 = v39;
+                        }
+                        else
+                        {
+                            const bool v87 = !v73;
+                            bool v95;
+                            if (v87)
                             {
-                                v99 = true;
+                                v95 = true;
                             }
                             else
                             {
-                                const bool v92 = (v76 < input.m_phase);
-                                bool v93;
-                                if (v92)
+                                const bool v88 = (v72 < input.m_phase);
+                                bool v89;
+                                if (v88)
                                 {
-                                    v93 = true;
+                                    v89 = true;
+                                }
+                                else
+                                {
+                                    v89 = false;
+                                }
+
+                                const bool v90 = !v89;
+                                bool v93;
+                                if (v90)
+                                {
+                                    const bool v91 = (v37 < v72);
+                                    bool v92;
+                                    if (v91)
+                                    {
+                                        v92 = true;
+                                    }
+                                    else
+                                    {
+                                        v92 = false;
+                                    }
+
+                                    v93 = v92;
                                 }
                                 else
                                 {
@@ -408,117 +426,95 @@ struct TimeWarpInverseRead
                                 }
 
                                 const bool v94 = !v93;
-                                bool v97;
-                                if (v94)
-                                {
-                                    const bool v95 = (v37 < v76);
-                                    bool v96;
-                                    if (v95)
-                                    {
-                                        v96 = true;
-                                    }
-                                    else
-                                    {
-                                        v96 = false;
-                                    }
-
-                                    v97 = v96;
-                                }
-                                else
-                                {
-                                    v97 = false;
-                                }
-
-                                const bool v98 = !v97;
-                                v99 = v98;
+                                v95 = v94;
                             }
 
-                            const bool v100 = (v99 == true);
-                            bool v112;
-                            double v113;
-                            if (v100)
+                            const bool v96 = (v95 == true);
+                            bool v108;
+                            double v109;
+                            if (v96)
                             {
-                                v112 = false;
-                                v113 = double{};
+                                v108 = false;
+                                v109 = double{};
                             }
                             else
                             {
-                                const double v101 = (input.m_phase - v37);
-                                const double v102 = (v76 - v37);
-                                const double v103 = (v101 / v102);
-                                const double v104 = (v79 - v39);
-                                const double v105 = (v103 * v104);
-                                const double v106 = (v39 + v105);
-                                const bool v107 = (v106 <= input.m_cutoff);
-                                bool v108;
-                                if (v107)
+                                const double v97 = (input.m_phase - v37);
+                                const double v98 = (v72 - v37);
+                                const double v99 = (v97 / v98);
+                                const double v100 = (v75 - v39);
+                                const double v101 = (v99 * v100);
+                                const double v102 = (v39 + v101);
+                                const bool v103 = (v102 <= input.m_cutoff);
+                                bool v104;
+                                if (v103)
                                 {
-                                    v108 = true;
+                                    v104 = true;
                                 }
                                 else
                                 {
-                                    v108 = false;
+                                    v104 = false;
                                 }
 
-                                const bool v109 = (v108 == true);
-                                bool v110;
-                                double v111;
-                                if (v109)
+                                const bool v105 = (v104 == true);
+                                bool v106;
+                                double v107;
+                                if (v105)
                                 {
-                                    v110 = true;
-                                    v111 = v106;
+                                    v106 = true;
+                                    v107 = v102;
                                 }
                                 else
                                 {
-                                    v110 = false;
-                                    v111 = double{};
+                                    v106 = false;
+                                    v107 = double{};
                                 }
 
-                                v112 = v110;
-                                v113 = v111;
+                                v108 = v106;
+                                v109 = v107;
                             }
 
-                            v114 = v112;
-                            v115 = v113;
+                            v110 = v108;
+                            v111 = v109;
                         }
 
-                        v116 = v114;
-                        v117 = v115;
+                        v112 = v110;
+                        v113 = v111;
                     }
 
-                    v118 = v116;
-                    v119 = v117;
+                    v114 = v112;
+                    v115 = v113;
                 }
                 else
                 {
-                    v118 = false;
-                    v119 = double{};
+                    v114 = false;
+                    v115 = double{};
                 }
 
-                v120 = v118;
-                v121 = v119;
+                v116 = v114;
+                v117 = v115;
             }
             else
             {
-                v120 = false;
-                v121 = double{};
+                v116 = false;
+                v117 = double{};
             }
 
-            v122 = v120;
-            v123 = v121;
+            v118 = v116;
+            v119 = v117;
         }
 
-        double v124;
-        if (v122)
+        double v120;
+        if (v118)
         {
-            v124 = v123;
+            v120 = v119;
         }
         else
         {
-            v124 = input.m_missing;
+            v120 = input.m_missing;
         }
 
-        return v124;
+        return v120;
     }
 
 };

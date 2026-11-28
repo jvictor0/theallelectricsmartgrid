@@ -1,8 +1,11 @@
 import Nonagon.Time
+import Nonagon.HarmonicRank
 import Nonagon.SelectorMath
 import Mathlib.Tactic.Linarith
 
 namespace Nonagon
+
+open DSP.Codegen
 
 structure ArpSettings (R : Type) where
   offset : R
@@ -26,22 +29,35 @@ def clockSelect {R : Type} (arp : ArpConfig R) (voice : Voice) : Option Loop :=
 def resetSelect {R : Type} (arp : ArpConfig R) (voice : Voice) : Option Loop :=
   arp.reset (trioOf voice)
 
+abbrev ArpNoteIndex := {note : Int // -1 ≤ note ∧ note ≤ 7}
+
 structure ArpCoordinates where
   rhythmSlot : Fin 8
   motivePosition : Int
-  noteIndex : Int
+  noteIndex : ArpNoteIndex
   deriving DecidableEq, Repr
 
-private def enabledCount (rhythm : Rhythm 8) (includeSlot : Fin 8 → Bool) : Nat :=
-  Fin.foldl 8 (fun count slot => if includeSlot slot && rhythm.gate slot then count + 1 else count) 0
+private def enabledCount (rhythm : Rhythm 8) (includeSlot : Fin 8 → Bool) : Fin 9 :=
+  HarmonicRank.countFin (fun slot => includeSlot slot && rhythm.gate slot) (by decide)
 
-def slotNoteIndex (rhythm : Rhythm 8) (slot : Fin 8) : Int :=
-  let enabled := enabledCount rhythm (fun i => i.val ≤ slot.val)
-  (enabled : Int) - 1
+def slotNoteIndex (rhythm : Rhythm 8) (slot : Fin 8) : ArpNoteIndex :=
+  let count := enabledCount rhythm (fun i => i.val ≤ slot.val)
+  have bounded := count.isLt
+  let enabled := Index.ofNat count.val (by
+    change Index.Fits (count.val : Int)
+    unfold Index.Fits
+    omega)
+  have range : (0 : Int) ≤ enabled ∧ enabled ≤ 8 := by
+    change (0 : Int) ≤ (count.val : Int) ∧ (count.val : Int) ≤ 8
+    omega
+  ⟨Index.sub enabled 1 (by unfold Index.Fits; omega), by unfold Index.sub; omega⟩
 
 def coordinates {R : Type} (settings : ArpSettings R) (position : Int) : ArpCoordinates :=
-  let slot := settings.rhythm.slot position
-  ⟨slot, position / (settings.rhythm.length : Int), slotNoteIndex settings.rhythm slot⟩
+  let rhythm := settings.rhythm
+  let slot := rhythm.slot position (by decide)
+  let length := rhythm.lengthInt (by decide)
+  ⟨slot, Index.floorDiv position length (rhythm.lengthInt_pos (by decide)),
+    slotNoteIndex rhythm slot⟩
 
 def heldLookback (rhythm : Rhythm 8) (resetCount : Nat) : Nat :=
   -- A reset can join the trailing and leading rests of two partial motives.
@@ -89,11 +105,11 @@ def forwardCoordinates {R : Type} (settings : ArpSettings R) (clock : ClockPoint
     let lookback := heldLookback settings.rhythm clock.reset.val
     Fin.foldl arpHistory (fun older step =>
       let distance : Fin (arpHistory + 1) :=
-        ⟨arpHistory - step.val, Nat.lt_succ_of_le (Nat.sub_le ..)⟩
+        ⟨Index.subNat arpHistory step.val step.isLt.le, Nat.lt_succ_of_le (Nat.sub_le ..)⟩
       if distance.val < lookback then
         let candidate := coordinates settings (heldPosition clock distance)
         if settings.rhythm.gate candidate.rhythmSlot then candidate else older
-      else older) ⟨current.rhythmSlot, 0, 0⟩
+      else older) ⟨current.rhythmSlot, 0, ⟨0, by decide⟩⟩
 
 variable {R : Type} [SelectorMath R]
 
@@ -107,18 +123,30 @@ def choiceFromPhase (settings : ArpSettings R) (position : R) : R :=
   let proportion := if settings.invert then one - wrapped else wrapped
   settings.min + proportion * (settings.max - settings.min)
 
-def choicePhase (settings : ArpSettings R) (noteIndex motivePosition : Int) : R :=
+def choicePhase (settings : ArpSettings R) (noteIndex : ArpNoteIndex) (motivePosition : Int) : R :=
   -- Retro counts the stored slots, including those beyond the active rhythm length.
-  let enabled := enabledCount settings.rhythm (fun _ => true)
-  let note := if settings.retro then (enabled : Int) - noteIndex else noteIndex
+  let count := enabledCount settings.rhythm (fun _ => true)
+  have bounded := count.isLt
+  let note := if settings.retro then
+    let enabled := Index.ofNat count.val (by
+      change Index.Fits (count.val : Int)
+      unfold Index.Fits
+      omega)
+    Index.sub enabled noteIndex.val (by
+      have lower := noteIndex.property.1
+      have upper := noteIndex.property.2
+      change Index.Fits ((count.val : Int) - noteIndex.val)
+      unfold Index.Fits
+      omega)
+  else noteIndex.val
   settings.offset + (note : R) * settings.interval + (motivePosition : R) * settings.pageInterval
 
-def choiceValue (settings : ArpSettings R) (noteIndex motivePosition : Int) : R :=
+def choiceValue (settings : ArpSettings R) (noteIndex : ArpNoteIndex) (motivePosition : Int) : R :=
   choiceFromPhase settings (choicePhase settings noteIndex motivePosition)
 
 def arpChoice (arp : ArpConfig R) (voice : Voice) (clock : ClockPoint) : R :=
   let settings := arp.settings voice
-  if (clockSelect arp voice).isNone then choiceValue settings 0 0
+  if (clockSelect arp voice).isNone then choiceValue settings ⟨0, by decide⟩ 0
   else
     let held := forwardCoordinates settings clock
     choiceValue settings held.noteIndex held.motivePosition

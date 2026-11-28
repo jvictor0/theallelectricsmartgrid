@@ -144,9 +144,9 @@ struct NonagonRecovery
         loop_v0 = input.m_config.m_time.m_period[5];
         for (std::size_t v1 = 0; v1 < 6; ++v1)
         {
-            const size_t v2 = CodegenInteger::NatDiv(input.m_voice, 3);
+            const size_t v2 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
             const size_t v3 = (static_cast<size_t>(3) * static_cast<size_t>(v2));
-            const size_t v4 = (v3 + 0);
+            const size_t v4 = (static_cast<size_t>(v3) + static_cast<size_t>(0));
             const bool v5 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v4].m_lens) >> v1) & 1u) != 0);
             bool v16;
             if (v5)
@@ -155,9 +155,9 @@ struct NonagonRecovery
             }
             else
             {
-                const size_t v6 = CodegenInteger::NatDiv(input.m_voice, 3);
+                const size_t v6 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
                 const size_t v7 = (static_cast<size_t>(3) * static_cast<size_t>(v6));
-                const size_t v8 = (v7 + 1);
+                const size_t v8 = (static_cast<size_t>(v7) + static_cast<size_t>(1));
                 const bool v9 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v8].m_lens) >> v1) & 1u) != 0);
                 bool v15;
                 if (v9)
@@ -166,9 +166,9 @@ struct NonagonRecovery
                 }
                 else
                 {
-                    const size_t v10 = CodegenInteger::NatDiv(input.m_voice, 3);
+                    const size_t v10 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
                     const size_t v11 = (static_cast<size_t>(3) * static_cast<size_t>(v10));
-                    const size_t v12 = (v11 + 2);
+                    const size_t v12 = (static_cast<size_t>(v11) + static_cast<size_t>(2));
                     const bool v13 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v12].m_lens) >> v1) & 1u) != 0);
                     bool v14;
                     if (v13)
@@ -186,7 +186,7 @@ struct NonagonRecovery
                 v16 = v15;
             }
 
-            const size_t v17 = CodegenInteger::NatDiv(input.m_voice, 3);
+            const size_t v17 = (static_cast<size_t>(input.m_voice) / static_cast<size_t>(3));
             bool v20;
             if (input.m_config.m_arp.m_clock[v17].m_present)
             {
@@ -261,694 +261,721 @@ struct NonagonRecovery
         }
 
         const bool v34 = (input.m_forward == true);
-        bool v59;
-        std::int64_t v60;
+        bool v57;
+        std::int64_t v58;
         if (v34)
         {
             const double v35 = (input.m_duration / v28);
             const double v36 = (v33 - v35);
             const double v37 = (-v36);
             const double v38 = std::floor(v37);
-            const std::int64_t v39 = CodegenInteger::FromFloat(v38);
-            const std::int64_t v40 = CodegenInteger::FromIndex(0);
-            const std::int64_t v41 = static_cast<std::int64_t>(9223372036854775807);
-            const std::int64_t v42 = (v40 - v41);
-            const bool v43 = (v42 <= v39);
-            bool v44;
+            const std::int64_t v39 = CodegenInteger::SaturatingFromFloat(v38);
+            const std::int64_t v40 = static_cast<std::int64_t>(9223372036854775807);
+            const std::int64_t v41 = (static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)) - static_cast<std::int64_t>(v40));
+            const bool v42 = (v41 <= v39);
+            bool v43;
+            if (v42)
+            {
+                v43 = true;
+            }
+            else
+            {
+                v43 = false;
+            }
+
+            bool v50;
+            std::int64_t v51;
             if (v43)
             {
-                v44 = true;
-            }
-            else
-            {
-                v44 = false;
-            }
+                const std::int64_t v44 = static_cast<std::int64_t>(9223372036854775807);
+                const bool v45 = (v39 <= v44);
+                bool v46;
+                if (v45)
+                {
+                    v46 = true;
+                }
+                else
+                {
+                    v46 = false;
+                }
 
-            bool v52;
-            std::int64_t v53;
-            if (v44)
-            {
-                const std::int64_t v45 = static_cast<std::int64_t>(9223372036854775807);
-                const bool v46 = (v39 <= v45);
-                bool v47;
+                bool v48;
+                std::int64_t v49;
                 if (v46)
                 {
-                    v47 = true;
+                    const std::int64_t v47 = (static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)) - static_cast<std::int64_t>(v39));
+                    v48 = true;
+                    v49 = v47;
                 }
                 else
                 {
-                    v47 = false;
+                    v48 = false;
+                    v49 = std::int64_t{};
                 }
 
-                bool v50;
-                std::int64_t v51;
-                if (v47)
-                {
-                    const std::int64_t v48 = CodegenInteger::FromIndex(0);
-                    const std::int64_t v49 = (v48 - v39);
-                    v50 = true;
-                    v51 = v49;
-                }
-                else
-                {
-                    v50 = false;
-                    v51 = std::int64_t{};
-                }
-
-                v52 = v50;
-                v53 = v51;
+                v50 = v48;
+                v51 = v49;
             }
             else
             {
-                v52 = false;
-                v53 = std::int64_t{};
+                v50 = false;
+                v51 = std::int64_t{};
             }
 
-            v59 = v52;
-            v60 = v53;
+            v57 = v50;
+            v58 = v51;
         }
         else
         {
-            const double v54 = (v33 + 1.0);
-            const double v55 = (input.m_duration / v28);
-            const double v56 = (v54 - v55);
-            const double v57 = std::floor(v56);
-            const std::int64_t v58 = CodegenInteger::FromFloat(v57);
-            v59 = true;
-            v60 = v58;
+            const double v52 = (v33 + 1.0);
+            const double v53 = (input.m_duration / v28);
+            const double v54 = (v52 - v53);
+            const double v55 = std::floor(v54);
+            const std::int64_t v56 = CodegenInteger::SaturatingFromFloat(v55);
+            v57 = true;
+            v58 = v56;
         }
 
-        bool v1715;
-        double v1716;
-        if (v59)
+        bool v1756;
+        double v1757;
+        if (v57)
         {
-            const bool v61 = (input.m_crossing.m_direction == 1u);
-            bool v62;
-            if (v61)
+            const bool v59 = (input.m_crossing.m_direction == 1u);
+            bool v60;
+            if (v59)
             {
-                v62 = true;
+                v60 = true;
             }
             else
             {
-                v62 = false;
+                v60 = false;
             }
 
-            bool v67;
-            if (v62)
+            bool v63;
+            if (v60)
             {
-                const std::int64_t v63 = CodegenInteger::FromIndex(1);
-                const std::int64_t v64 = CodegenInteger::Negate(v63);
-                const bool v65 = (v60 == v64);
-                bool v66;
-                if (v65)
+                const bool v61 = (v58 == static_cast<std::int64_t>(-1LL));
+                bool v62;
+                if (v61)
                 {
-                    v66 = true;
+                    v62 = true;
                 }
                 else
                 {
-                    v66 = false;
+                    v62 = false;
                 }
 
-                v67 = v66;
+                v63 = v62;
             }
             else
             {
-                v67 = false;
+                v63 = false;
             }
 
-            const bool v68 = (v67 == true);
-            bool v69;
-            bool v70;
-            if (v68)
+            const bool v64 = (v63 == true);
+            bool v65;
+            bool v66;
+            if (v64)
             {
-                v69 = input.m_enteredCellTrigger.m_present;
-                v70 = input.m_enteredCellTrigger.m_value;
+                v65 = input.m_enteredCellTrigger.m_present;
+                v66 = input.m_enteredCellTrigger.m_value;
             }
             else
             {
-                v69 = false;
-                v70 = bool{};
+                v65 = false;
+                v66 = bool{};
             }
 
-            bool v1713;
-            double v1714;
-            if (v69)
+            bool v1754;
+            double v1755;
+            if (v65)
             {
-                const bool v71 = (v70 == true);
-                bool v75;
-                double v76;
-                if (v71)
+                const bool v67 = (v66 == true);
+                bool v71;
+                double v72;
+                if (v67)
                 {
-                    const double v72 = static_cast<double>(v60);
-                    const double v73 = (v72 * v28);
-                    const double v74 = (v73 + input.m_duration);
-                    v75 = true;
-                    v76 = v74;
+                    const double v68 = static_cast<double>(v58);
+                    const double v69 = (v68 * v28);
+                    const double v70 = (v69 + input.m_duration);
+                    v71 = true;
+                    v72 = v70;
                 }
                 else
                 {
-                    v75 = false;
-                    v76 = double{};
+                    v71 = false;
+                    v72 = double{};
                 }
 
-                v1713 = v75;
-                v1714 = v76;
+                v1754 = v71;
+                v1755 = v72;
             }
             else
             {
-                const std::int64_t v77 = static_cast<std::int64_t>(loop_v0);
-                const std::int64_t v78 = CodegenInteger::FromIndex(0);
-                const std::int64_t v79 = static_cast<std::int64_t>(9223372036854775807);
-                const std::int64_t v80 = (v78 - v79);
-                const std::int64_t v81 = CodegenInteger::FromIndex(15);
-                const std::int64_t v82 = (v80 + v81);
-                const std::int64_t v83 = static_cast<std::int64_t>(9223372036854775807);
-                const std::int64_t v84 = CodegenInteger::FloorDiv(v83, v77);
-                const std::int64_t v85 = CodegenInteger::FromIndex(0);
-                const std::int64_t v86 = (v85 - v84);
-                const bool v87 = (v86 <= v60);
-                bool v104;
-                std::int64_t v105;
-                if (v87)
+                const std::int64_t v73 = static_cast<std::int64_t>(loop_v0);
+                const std::int64_t v74 = static_cast<std::int64_t>(9223372036854775807);
+                const std::int64_t v75 = (static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)) - static_cast<std::int64_t>(v74));
+                const std::int64_t v76 = (static_cast<std::int64_t>(v75) + static_cast<std::int64_t>(static_cast<std::int64_t>(15LL)));
+                const std::int64_t v77 = static_cast<std::int64_t>(9223372036854775807);
+                const std::int64_t v78 = CodegenInteger::FloorDiv(v77, v73);
+                const std::int64_t v79 = (static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)) - static_cast<std::int64_t>(v78));
+                const bool v80 = (v79 <= v58);
+                bool v94;
+                std::int64_t v95;
+                if (v80)
                 {
-                    const std::int64_t v88 = CodegenInteger::FromIndex(0);
-                    const bool v89 = (v60 <= v88);
-                    bool v102;
-                    std::int64_t v103;
-                    if (v89)
+                    const bool v81 = (v58 <= static_cast<std::int64_t>(0LL));
+                    bool v92;
+                    std::int64_t v93;
+                    if (v81)
                     {
-                        const std::int64_t v90 = (v60 * v77);
-                        const std::int64_t v91 = CodegenInteger::FromIndex(15);
-                        const bool v92 = (input.m_crossing.m_tick <= v91);
-                        std::int64_t v97;
-                        if (v92)
+                        const std::int64_t v82 = (static_cast<std::int64_t>(v58) * static_cast<std::int64_t>(v73));
+                        const bool v83 = (input.m_crossing.m_tick <= static_cast<std::int64_t>(15LL));
+                        std::int64_t v87;
+                        if (v83)
                         {
-                            const std::int64_t v93 = (v82 - input.m_crossing.m_tick);
-                            v97 = v93;
+                            const std::int64_t v84 = (static_cast<std::int64_t>(v76) - static_cast<std::int64_t>(input.m_crossing.m_tick));
+                            v87 = v84;
                         }
                         else
                         {
-                            const std::int64_t v94 = CodegenInteger::FromIndex(0);
-                            const std::int64_t v95 = static_cast<std::int64_t>(9223372036854775807);
-                            const std::int64_t v96 = (v94 - v95);
-                            v97 = v96;
+                            const std::int64_t v85 = static_cast<std::int64_t>(9223372036854775807);
+                            const std::int64_t v86 = (static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)) - static_cast<std::int64_t>(v85));
+                            v87 = v86;
                         }
 
-                        const bool v98 = (v97 <= v90);
-                        bool v100;
-                        std::int64_t v101;
-                        if (v98)
+                        const bool v88 = (v87 <= v82);
+                        bool v90;
+                        std::int64_t v91;
+                        if (v88)
                         {
-                            const std::int64_t v99 = (input.m_crossing.m_tick + v90);
-                            v100 = true;
-                            v101 = v99;
+                            const std::int64_t v89 = (static_cast<std::int64_t>(input.m_crossing.m_tick) + static_cast<std::int64_t>(v82));
+                            v90 = true;
+                            v91 = v89;
                         }
                         else
                         {
-                            v100 = false;
-                            v101 = std::int64_t{};
+                            v90 = false;
+                            v91 = std::int64_t{};
                         }
 
-                        v102 = v100;
-                        v103 = v101;
+                        v92 = v90;
+                        v93 = v91;
                     }
                     else
                     {
-                        v102 = false;
-                        v103 = std::int64_t{};
+                        v92 = false;
+                        v93 = std::int64_t{};
                     }
 
-                    v104 = v102;
-                    v105 = v103;
+                    v94 = v92;
+                    v95 = v93;
                 }
                 else
                 {
-                    v104 = false;
-                    v105 = std::int64_t{};
+                    v94 = false;
+                    v95 = std::int64_t{};
                 }
 
-                bool v1711;
-                double v1712;
-                if (v104)
+                bool v1752;
+                double v1753;
+                if (v94)
                 {
-                    std::array<bool, 9> v106;
-                    for (std::size_t v107 = 0; v107 < 9; ++v107)
+                    std::array<bool, 9> v96;
+                    for (std::size_t v97 = 0; v97 < 9; ++v97)
                     {
-                        v106[v107] = false;
+                        v96[v97] = false;
                     }
 
-                    [[maybe_unused]] std::array<bool, 9> loop_v108;
-                    loop_v108 = v106;
-                    for (std::size_t v109 = 0; v109 < 9; ++v109)
+                    [[maybe_unused]] std::array<bool, 9> loop_v98;
+                    loop_v98 = v96;
+                    for (std::size_t v99 = 0; v99 < 9; ++v99)
                     {
-                        const size_t v110 = CodegenInteger::NatDiv(v109, 3);
-                        const bool v111 = (0 < v109);
-                        bool v112;
+                        const size_t v100 = (static_cast<size_t>(v99) / static_cast<size_t>(3));
+                        const size_t v101 = (static_cast<size_t>(0) / static_cast<size_t>(3));
+                        const bool v102 = (0 < v99);
+                        bool v103;
+                        if (v102)
+                        {
+                            v103 = true;
+                        }
+                        else
+                        {
+                            v103 = false;
+                        }
+
+                        bool v109;
+                        if (v103)
+                        {
+                            const bool v104 = (v101 == v100);
+                            bool v105;
+                            if (v104)
+                            {
+                                v105 = true;
+                            }
+                            else
+                            {
+                                v105 = false;
+                            }
+
+                            const bool v106 = !v105;
+                            bool v108;
+                            if (v106)
+                            {
+                                v108 = true;
+                            }
+                            else
+                            {
+                                const bool v107 = !input.m_routing.m_unisonMaster[v100].m_present;
+                                v108 = v107;
+                            }
+
+                            v109 = v108;
+                        }
+                        else
+                        {
+                            v109 = false;
+                        }
+
+                        bool v110;
+                        if (v109)
+                        {
+                            v110 = ((((input.m_routing.m_interrupts[v100]) >> v101) & 1u) != 0);
+                        }
+                        else
+                        {
+                            v110 = false;
+                        }
+
+                        bool v111;
+                        if (v110)
+                        {
+                            v111 = loop_v98[0];
+                        }
+                        else
+                        {
+                            v111 = false;
+                        }
+
+                        bool v113;
                         if (v111)
                         {
-                            v112 = true;
+                            const bool v112 = !((((input.m_routing.m_muted) >> 0) & 1u) != 0);
+                            v113 = v112;
                         }
                         else
                         {
-                            v112 = false;
+                            v113 = false;
                         }
 
-                        bool v118;
-                        if (v112)
+                        bool v226;
+                        if (v113)
                         {
-                            const bool v113 = (0 == v110);
-                            bool v114;
-                            if (v113)
-                            {
-                                v114 = true;
-                            }
-                            else
-                            {
-                                v114 = false;
-                            }
-
-                            const bool v115 = !v114;
-                            bool v117;
+                            v226 = true;
+                        }
+                        else
+                        {
+                            const size_t v114 = (static_cast<size_t>(1) / static_cast<size_t>(3));
+                            const bool v115 = (1 < v99);
+                            bool v116;
                             if (v115)
                             {
-                                v117 = true;
+                                v116 = true;
                             }
                             else
                             {
-                                const bool v116 = !input.m_routing.m_unisonMaster[v110].m_present;
-                                v117 = v116;
+                                v116 = false;
                             }
 
-                            v118 = v117;
-                        }
-                        else
-                        {
-                            v118 = false;
-                        }
+                            bool v122;
+                            if (v116)
+                            {
+                                const bool v117 = (v114 == v100);
+                                bool v118;
+                                if (v117)
+                                {
+                                    v118 = true;
+                                }
+                                else
+                                {
+                                    v118 = false;
+                                }
 
-                        bool v119;
-                        if (v118)
-                        {
-                            v119 = ((((input.m_routing.m_interrupts[v110]) >> 0) & 1u) != 0);
-                        }
-                        else
-                        {
-                            v119 = false;
-                        }
+                                const bool v119 = !v118;
+                                bool v121;
+                                if (v119)
+                                {
+                                    v121 = true;
+                                }
+                                else
+                                {
+                                    const bool v120 = !input.m_routing.m_unisonMaster[v100].m_present;
+                                    v121 = v120;
+                                }
 
-                        bool v120;
-                        if (v119)
-                        {
-                            v120 = loop_v108[0];
-                        }
-                        else
-                        {
-                            v120 = false;
-                        }
+                                v122 = v121;
+                            }
+                            else
+                            {
+                                v122 = false;
+                            }
 
-                        bool v122;
-                        if (v120)
-                        {
-                            const bool v121 = !((((input.m_routing.m_muted) >> 0) & 1u) != 0);
-                            v122 = v121;
-                        }
-                        else
-                        {
-                            v122 = false;
-                        }
+                            bool v123;
+                            if (v122)
+                            {
+                                v123 = ((((input.m_routing.m_interrupts[v100]) >> v114) & 1u) != 0);
+                            }
+                            else
+                            {
+                                v123 = false;
+                            }
 
-                        bool v227;
-                        if (v122)
-                        {
-                            v227 = true;
-                        }
-                        else
-                        {
-                            const bool v123 = (1 < v109);
                             bool v124;
                             if (v123)
                             {
-                                v124 = true;
+                                v124 = loop_v98[1];
                             }
                             else
                             {
                                 v124 = false;
                             }
 
-                            bool v130;
+                            bool v126;
                             if (v124)
                             {
-                                const bool v125 = (0 == v110);
-                                bool v126;
-                                if (v125)
-                                {
-                                    v126 = true;
-                                }
-                                else
-                                {
-                                    v126 = false;
-                                }
+                                const bool v125 = !((((input.m_routing.m_muted) >> 1) & 1u) != 0);
+                                v126 = v125;
+                            }
+                            else
+                            {
+                                v126 = false;
+                            }
 
-                                const bool v127 = !v126;
+                            bool v225;
+                            if (v126)
+                            {
+                                v225 = true;
+                            }
+                            else
+                            {
+                                const size_t v127 = (static_cast<size_t>(2) / static_cast<size_t>(3));
+                                const bool v128 = (2 < v99);
                                 bool v129;
-                                if (v127)
+                                if (v128)
                                 {
                                     v129 = true;
                                 }
                                 else
                                 {
-                                    const bool v128 = !input.m_routing.m_unisonMaster[v110].m_present;
-                                    v129 = v128;
+                                    v129 = false;
                                 }
 
-                                v130 = v129;
-                            }
-                            else
-                            {
-                                v130 = false;
-                            }
+                                bool v135;
+                                if (v129)
+                                {
+                                    const bool v130 = (v127 == v100);
+                                    bool v131;
+                                    if (v130)
+                                    {
+                                        v131 = true;
+                                    }
+                                    else
+                                    {
+                                        v131 = false;
+                                    }
 
-                            bool v131;
-                            if (v130)
-                            {
-                                v131 = ((((input.m_routing.m_interrupts[v110]) >> 0) & 1u) != 0);
-                            }
-                            else
-                            {
-                                v131 = false;
-                            }
+                                    const bool v132 = !v131;
+                                    bool v134;
+                                    if (v132)
+                                    {
+                                        v134 = true;
+                                    }
+                                    else
+                                    {
+                                        const bool v133 = !input.m_routing.m_unisonMaster[v100].m_present;
+                                        v134 = v133;
+                                    }
 
-                            bool v132;
-                            if (v131)
-                            {
-                                v132 = loop_v108[1];
-                            }
-                            else
-                            {
-                                v132 = false;
-                            }
+                                    v135 = v134;
+                                }
+                                else
+                                {
+                                    v135 = false;
+                                }
 
-                            bool v134;
-                            if (v132)
-                            {
-                                const bool v133 = !((((input.m_routing.m_muted) >> 1) & 1u) != 0);
-                                v134 = v133;
-                            }
-                            else
-                            {
-                                v134 = false;
-                            }
-
-                            bool v226;
-                            if (v134)
-                            {
-                                v226 = true;
-                            }
-                            else
-                            {
-                                const bool v135 = (2 < v109);
                                 bool v136;
                                 if (v135)
                                 {
-                                    v136 = true;
+                                    v136 = ((((input.m_routing.m_interrupts[v100]) >> v127) & 1u) != 0);
                                 }
                                 else
                                 {
                                     v136 = false;
                                 }
 
-                                bool v142;
+                                bool v137;
                                 if (v136)
                                 {
-                                    const bool v137 = (0 == v110);
-                                    bool v138;
-                                    if (v137)
+                                    v137 = loop_v98[2];
+                                }
+                                else
+                                {
+                                    v137 = false;
+                                }
+
+                                bool v139;
+                                if (v137)
+                                {
+                                    const bool v138 = !((((input.m_routing.m_muted) >> 2) & 1u) != 0);
+                                    v139 = v138;
+                                }
+                                else
+                                {
+                                    v139 = false;
+                                }
+
+                                bool v224;
+                                if (v139)
+                                {
+                                    v224 = true;
+                                }
+                                else
+                                {
+                                    const size_t v140 = (static_cast<size_t>(3) / static_cast<size_t>(3));
+                                    const bool v141 = (3 < v99);
+                                    bool v142;
+                                    if (v141)
                                     {
-                                        v138 = true;
+                                        v142 = true;
                                     }
                                     else
                                     {
-                                        v138 = false;
+                                        v142 = false;
                                     }
 
-                                    const bool v139 = !v138;
-                                    bool v141;
-                                    if (v139)
-                                    {
-                                        v141 = true;
-                                    }
-                                    else
-                                    {
-                                        const bool v140 = !input.m_routing.m_unisonMaster[v110].m_present;
-                                        v141 = v140;
-                                    }
-
-                                    v142 = v141;
-                                }
-                                else
-                                {
-                                    v142 = false;
-                                }
-
-                                bool v143;
-                                if (v142)
-                                {
-                                    v143 = ((((input.m_routing.m_interrupts[v110]) >> 0) & 1u) != 0);
-                                }
-                                else
-                                {
-                                    v143 = false;
-                                }
-
-                                bool v144;
-                                if (v143)
-                                {
-                                    v144 = loop_v108[2];
-                                }
-                                else
-                                {
-                                    v144 = false;
-                                }
-
-                                bool v146;
-                                if (v144)
-                                {
-                                    const bool v145 = !((((input.m_routing.m_muted) >> 2) & 1u) != 0);
-                                    v146 = v145;
-                                }
-                                else
-                                {
-                                    v146 = false;
-                                }
-
-                                bool v225;
-                                if (v146)
-                                {
-                                    v225 = true;
-                                }
-                                else
-                                {
-                                    const bool v147 = (3 < v109);
                                     bool v148;
-                                    if (v147)
+                                    if (v142)
                                     {
-                                        v148 = true;
+                                        const bool v143 = (v140 == v100);
+                                        bool v144;
+                                        if (v143)
+                                        {
+                                            v144 = true;
+                                        }
+                                        else
+                                        {
+                                            v144 = false;
+                                        }
+
+                                        const bool v145 = !v144;
+                                        bool v147;
+                                        if (v145)
+                                        {
+                                            v147 = true;
+                                        }
+                                        else
+                                        {
+                                            const bool v146 = !input.m_routing.m_unisonMaster[v100].m_present;
+                                            v147 = v146;
+                                        }
+
+                                        v148 = v147;
                                     }
                                     else
                                     {
                                         v148 = false;
                                     }
 
-                                    bool v154;
+                                    bool v149;
                                     if (v148)
                                     {
-                                        const bool v149 = (1 == v110);
-                                        bool v150;
-                                        if (v149)
+                                        v149 = ((((input.m_routing.m_interrupts[v100]) >> v140) & 1u) != 0);
+                                    }
+                                    else
+                                    {
+                                        v149 = false;
+                                    }
+
+                                    bool v150;
+                                    if (v149)
+                                    {
+                                        v150 = loop_v98[3];
+                                    }
+                                    else
+                                    {
+                                        v150 = false;
+                                    }
+
+                                    bool v152;
+                                    if (v150)
+                                    {
+                                        const bool v151 = !((((input.m_routing.m_muted) >> 3) & 1u) != 0);
+                                        v152 = v151;
+                                    }
+                                    else
+                                    {
+                                        v152 = false;
+                                    }
+
+                                    bool v223;
+                                    if (v152)
+                                    {
+                                        v223 = true;
+                                    }
+                                    else
+                                    {
+                                        const size_t v153 = (static_cast<size_t>(4) / static_cast<size_t>(3));
+                                        const bool v154 = (4 < v99);
+                                        bool v155;
+                                        if (v154)
                                         {
-                                            v150 = true;
+                                            v155 = true;
                                         }
                                         else
                                         {
-                                            v150 = false;
+                                            v155 = false;
                                         }
 
-                                        const bool v151 = !v150;
-                                        bool v153;
-                                        if (v151)
+                                        bool v161;
+                                        if (v155)
                                         {
-                                            v153 = true;
-                                        }
-                                        else
-                                        {
-                                            const bool v152 = !input.m_routing.m_unisonMaster[v110].m_present;
-                                            v153 = v152;
-                                        }
-
-                                        v154 = v153;
-                                    }
-                                    else
-                                    {
-                                        v154 = false;
-                                    }
-
-                                    bool v155;
-                                    if (v154)
-                                    {
-                                        v155 = ((((input.m_routing.m_interrupts[v110]) >> 1) & 1u) != 0);
-                                    }
-                                    else
-                                    {
-                                        v155 = false;
-                                    }
-
-                                    bool v156;
-                                    if (v155)
-                                    {
-                                        v156 = loop_v108[3];
-                                    }
-                                    else
-                                    {
-                                        v156 = false;
-                                    }
-
-                                    bool v158;
-                                    if (v156)
-                                    {
-                                        const bool v157 = !((((input.m_routing.m_muted) >> 3) & 1u) != 0);
-                                        v158 = v157;
-                                    }
-                                    else
-                                    {
-                                        v158 = false;
-                                    }
-
-                                    bool v224;
-                                    if (v158)
-                                    {
-                                        v224 = true;
-                                    }
-                                    else
-                                    {
-                                        const bool v159 = (4 < v109);
-                                        bool v160;
-                                        if (v159)
-                                        {
-                                            v160 = true;
-                                        }
-                                        else
-                                        {
-                                            v160 = false;
-                                        }
-
-                                        bool v166;
-                                        if (v160)
-                                        {
-                                            const bool v161 = (1 == v110);
-                                            bool v162;
-                                            if (v161)
+                                            const bool v156 = (v153 == v100);
+                                            bool v157;
+                                            if (v156)
                                             {
-                                                v162 = true;
+                                                v157 = true;
                                             }
                                             else
                                             {
-                                                v162 = false;
+                                                v157 = false;
                                             }
 
-                                            const bool v163 = !v162;
-                                            bool v165;
-                                            if (v163)
+                                            const bool v158 = !v157;
+                                            bool v160;
+                                            if (v158)
                                             {
-                                                v165 = true;
-                                            }
-                                            else
-                                            {
-                                                const bool v164 = !input.m_routing.m_unisonMaster[v110].m_present;
-                                                v165 = v164;
-                                            }
-
-                                            v166 = v165;
-                                        }
-                                        else
-                                        {
-                                            v166 = false;
-                                        }
-
-                                        bool v167;
-                                        if (v166)
-                                        {
-                                            v167 = ((((input.m_routing.m_interrupts[v110]) >> 1) & 1u) != 0);
-                                        }
-                                        else
-                                        {
-                                            v167 = false;
-                                        }
-
-                                        bool v168;
-                                        if (v167)
-                                        {
-                                            v168 = loop_v108[4];
-                                        }
-                                        else
-                                        {
-                                            v168 = false;
-                                        }
-
-                                        bool v170;
-                                        if (v168)
-                                        {
-                                            const bool v169 = !((((input.m_routing.m_muted) >> 4) & 1u) != 0);
-                                            v170 = v169;
-                                        }
-                                        else
-                                        {
-                                            v170 = false;
-                                        }
-
-                                        bool v223;
-                                        if (v170)
-                                        {
-                                            v223 = true;
-                                        }
-                                        else
-                                        {
-                                            const bool v171 = (5 < v109);
-                                            bool v172;
-                                            if (v171)
-                                            {
-                                                v172 = true;
+                                                v160 = true;
                                             }
                                             else
                                             {
-                                                v172 = false;
+                                                const bool v159 = !input.m_routing.m_unisonMaster[v100].m_present;
+                                                v160 = v159;
+                                            }
+
+                                            v161 = v160;
+                                        }
+                                        else
+                                        {
+                                            v161 = false;
+                                        }
+
+                                        bool v162;
+                                        if (v161)
+                                        {
+                                            v162 = ((((input.m_routing.m_interrupts[v100]) >> v153) & 1u) != 0);
+                                        }
+                                        else
+                                        {
+                                            v162 = false;
+                                        }
+
+                                        bool v163;
+                                        if (v162)
+                                        {
+                                            v163 = loop_v98[4];
+                                        }
+                                        else
+                                        {
+                                            v163 = false;
+                                        }
+
+                                        bool v165;
+                                        if (v163)
+                                        {
+                                            const bool v164 = !((((input.m_routing.m_muted) >> 4) & 1u) != 0);
+                                            v165 = v164;
+                                        }
+                                        else
+                                        {
+                                            v165 = false;
+                                        }
+
+                                        bool v222;
+                                        if (v165)
+                                        {
+                                            v222 = true;
+                                        }
+                                        else
+                                        {
+                                            const size_t v166 = (static_cast<size_t>(5) / static_cast<size_t>(3));
+                                            const bool v167 = (5 < v99);
+                                            bool v168;
+                                            if (v167)
+                                            {
+                                                v168 = true;
+                                            }
+                                            else
+                                            {
+                                                v168 = false;
+                                            }
+
+                                            bool v174;
+                                            if (v168)
+                                            {
+                                                const bool v169 = (v166 == v100);
+                                                bool v170;
+                                                if (v169)
+                                                {
+                                                    v170 = true;
+                                                }
+                                                else
+                                                {
+                                                    v170 = false;
+                                                }
+
+                                                const bool v171 = !v170;
+                                                bool v173;
+                                                if (v171)
+                                                {
+                                                    v173 = true;
+                                                }
+                                                else
+                                                {
+                                                    const bool v172 = !input.m_routing.m_unisonMaster[v100].m_present;
+                                                    v173 = v172;
+                                                }
+
+                                                v174 = v173;
+                                            }
+                                            else
+                                            {
+                                                v174 = false;
+                                            }
+
+                                            bool v175;
+                                            if (v174)
+                                            {
+                                                v175 = ((((input.m_routing.m_interrupts[v100]) >> v166) & 1u) != 0);
+                                            }
+                                            else
+                                            {
+                                                v175 = false;
+                                            }
+
+                                            bool v176;
+                                            if (v175)
+                                            {
+                                                v176 = loop_v98[5];
+                                            }
+                                            else
+                                            {
+                                                v176 = false;
                                             }
 
                                             bool v178;
-                                            if (v172)
+                                            if (v176)
                                             {
-                                                const bool v173 = (1 == v110);
-                                                bool v174;
-                                                if (v173)
-                                                {
-                                                    v174 = true;
-                                                }
-                                                else
-                                                {
-                                                    v174 = false;
-                                                }
-
-                                                const bool v175 = !v174;
-                                                bool v177;
-                                                if (v175)
-                                                {
-                                                    v177 = true;
-                                                }
-                                                else
-                                                {
-                                                    const bool v176 = !input.m_routing.m_unisonMaster[v110].m_present;
-                                                    v177 = v176;
-                                                }
-
+                                                const bool v177 = !((((input.m_routing.m_muted) >> 5) & 1u) != 0);
                                                 v178 = v177;
                                             }
                                             else
@@ -956,246 +983,228 @@ struct NonagonRecovery
                                                 v178 = false;
                                             }
 
-                                            bool v179;
+                                            bool v221;
                                             if (v178)
                                             {
-                                                v179 = ((((input.m_routing.m_interrupts[v110]) >> 1) & 1u) != 0);
+                                                v221 = true;
                                             }
                                             else
                                             {
-                                                v179 = false;
-                                            }
-
-                                            bool v180;
-                                            if (v179)
-                                            {
-                                                v180 = loop_v108[5];
-                                            }
-                                            else
-                                            {
-                                                v180 = false;
-                                            }
-
-                                            bool v182;
-                                            if (v180)
-                                            {
-                                                const bool v181 = !((((input.m_routing.m_muted) >> 5) & 1u) != 0);
-                                                v182 = v181;
-                                            }
-                                            else
-                                            {
-                                                v182 = false;
-                                            }
-
-                                            bool v222;
-                                            if (v182)
-                                            {
-                                                v222 = true;
-                                            }
-                                            else
-                                            {
-                                                const bool v183 = (6 < v109);
-                                                bool v184;
-                                                if (v183)
+                                                const size_t v179 = (static_cast<size_t>(6) / static_cast<size_t>(3));
+                                                const bool v180 = (6 < v99);
+                                                bool v181;
+                                                if (v180)
                                                 {
-                                                    v184 = true;
+                                                    v181 = true;
                                                 }
                                                 else
                                                 {
-                                                    v184 = false;
+                                                    v181 = false;
                                                 }
 
-                                                bool v190;
-                                                if (v184)
+                                                bool v187;
+                                                if (v181)
                                                 {
-                                                    const bool v185 = (2 == v110);
+                                                    const bool v182 = (v179 == v100);
+                                                    bool v183;
+                                                    if (v182)
+                                                    {
+                                                        v183 = true;
+                                                    }
+                                                    else
+                                                    {
+                                                        v183 = false;
+                                                    }
+
+                                                    const bool v184 = !v183;
                                                     bool v186;
-                                                    if (v185)
+                                                    if (v184)
                                                     {
                                                         v186 = true;
                                                     }
                                                     else
                                                     {
-                                                        v186 = false;
+                                                        const bool v185 = !input.m_routing.m_unisonMaster[v100].m_present;
+                                                        v186 = v185;
                                                     }
 
-                                                    const bool v187 = !v186;
-                                                    bool v189;
-                                                    if (v187)
-                                                    {
-                                                        v189 = true;
-                                                    }
-                                                    else
-                                                    {
-                                                        const bool v188 = !input.m_routing.m_unisonMaster[v110].m_present;
-                                                        v189 = v188;
-                                                    }
-
-                                                    v190 = v189;
+                                                    v187 = v186;
                                                 }
                                                 else
                                                 {
-                                                    v190 = false;
+                                                    v187 = false;
+                                                }
+
+                                                bool v188;
+                                                if (v187)
+                                                {
+                                                    v188 = ((((input.m_routing.m_interrupts[v100]) >> v179) & 1u) != 0);
+                                                }
+                                                else
+                                                {
+                                                    v188 = false;
+                                                }
+
+                                                bool v189;
+                                                if (v188)
+                                                {
+                                                    v189 = loop_v98[6];
+                                                }
+                                                else
+                                                {
+                                                    v189 = false;
                                                 }
 
                                                 bool v191;
-                                                if (v190)
+                                                if (v189)
                                                 {
-                                                    v191 = ((((input.m_routing.m_interrupts[v110]) >> 2) & 1u) != 0);
+                                                    const bool v190 = !((((input.m_routing.m_muted) >> 6) & 1u) != 0);
+                                                    v191 = v190;
                                                 }
                                                 else
                                                 {
                                                     v191 = false;
                                                 }
 
-                                                bool v192;
+                                                bool v220;
                                                 if (v191)
                                                 {
-                                                    v192 = loop_v108[6];
+                                                    v220 = true;
                                                 }
                                                 else
                                                 {
-                                                    v192 = false;
-                                                }
-
-                                                bool v194;
-                                                if (v192)
-                                                {
-                                                    const bool v193 = !((((input.m_routing.m_muted) >> 6) & 1u) != 0);
-                                                    v194 = v193;
-                                                }
-                                                else
-                                                {
-                                                    v194 = false;
-                                                }
-
-                                                bool v221;
-                                                if (v194)
-                                                {
-                                                    v221 = true;
-                                                }
-                                                else
-                                                {
-                                                    const bool v195 = (7 < v109);
-                                                    bool v196;
-                                                    if (v195)
+                                                    const size_t v192 = (static_cast<size_t>(7) / static_cast<size_t>(3));
+                                                    const bool v193 = (7 < v99);
+                                                    bool v194;
+                                                    if (v193)
                                                     {
-                                                        v196 = true;
+                                                        v194 = true;
                                                     }
                                                     else
                                                     {
-                                                        v196 = false;
+                                                        v194 = false;
+                                                    }
+
+                                                    bool v200;
+                                                    if (v194)
+                                                    {
+                                                        const bool v195 = (v192 == v100);
+                                                        bool v196;
+                                                        if (v195)
+                                                        {
+                                                            v196 = true;
+                                                        }
+                                                        else
+                                                        {
+                                                            v196 = false;
+                                                        }
+
+                                                        const bool v197 = !v196;
+                                                        bool v199;
+                                                        if (v197)
+                                                        {
+                                                            v199 = true;
+                                                        }
+                                                        else
+                                                        {
+                                                            const bool v198 = !input.m_routing.m_unisonMaster[v100].m_present;
+                                                            v199 = v198;
+                                                        }
+
+                                                        v200 = v199;
+                                                    }
+                                                    else
+                                                    {
+                                                        v200 = false;
+                                                    }
+
+                                                    bool v201;
+                                                    if (v200)
+                                                    {
+                                                        v201 = ((((input.m_routing.m_interrupts[v100]) >> v192) & 1u) != 0);
+                                                    }
+                                                    else
+                                                    {
+                                                        v201 = false;
                                                     }
 
                                                     bool v202;
-                                                    if (v196)
+                                                    if (v201)
                                                     {
-                                                        const bool v197 = (2 == v110);
-                                                        bool v198;
-                                                        if (v197)
-                                                        {
-                                                            v198 = true;
-                                                        }
-                                                        else
-                                                        {
-                                                            v198 = false;
-                                                        }
-
-                                                        const bool v199 = !v198;
-                                                        bool v201;
-                                                        if (v199)
-                                                        {
-                                                            v201 = true;
-                                                        }
-                                                        else
-                                                        {
-                                                            const bool v200 = !input.m_routing.m_unisonMaster[v110].m_present;
-                                                            v201 = v200;
-                                                        }
-
-                                                        v202 = v201;
+                                                        v202 = loop_v98[7];
                                                     }
                                                     else
                                                     {
                                                         v202 = false;
                                                     }
 
-                                                    bool v203;
+                                                    bool v204;
                                                     if (v202)
                                                     {
-                                                        v203 = ((((input.m_routing.m_interrupts[v110]) >> 2) & 1u) != 0);
-                                                    }
-                                                    else
-                                                    {
-                                                        v203 = false;
-                                                    }
-
-                                                    bool v204;
-                                                    if (v203)
-                                                    {
-                                                        v204 = loop_v108[7];
+                                                        const bool v203 = !((((input.m_routing.m_muted) >> 7) & 1u) != 0);
+                                                        v204 = v203;
                                                     }
                                                     else
                                                     {
                                                         v204 = false;
                                                     }
 
-                                                    bool v206;
+                                                    bool v219;
                                                     if (v204)
                                                     {
-                                                        const bool v205 = !((((input.m_routing.m_muted) >> 7) & 1u) != 0);
-                                                        v206 = v205;
+                                                        v219 = true;
                                                     }
                                                     else
                                                     {
-                                                        v206 = false;
-                                                    }
-
-                                                    bool v220;
-                                                    if (v206)
-                                                    {
-                                                        v220 = true;
-                                                    }
-                                                    else
-                                                    {
-                                                        const bool v207 = (8 < v109);
-                                                        bool v208;
-                                                        if (v207)
+                                                        const size_t v205 = (static_cast<size_t>(8) / static_cast<size_t>(3));
+                                                        const bool v206 = (8 < v99);
+                                                        bool v207;
+                                                        if (v206)
                                                         {
-                                                            v208 = true;
+                                                            v207 = true;
                                                         }
                                                         else
                                                         {
-                                                            v208 = false;
+                                                            v207 = false;
+                                                        }
+
+                                                        bool v213;
+                                                        if (v207)
+                                                        {
+                                                            const bool v208 = (v205 == v100);
+                                                            bool v209;
+                                                            if (v208)
+                                                            {
+                                                                v209 = true;
+                                                            }
+                                                            else
+                                                            {
+                                                                v209 = false;
+                                                            }
+
+                                                            const bool v210 = !v209;
+                                                            bool v212;
+                                                            if (v210)
+                                                            {
+                                                                v212 = true;
+                                                            }
+                                                            else
+                                                            {
+                                                                const bool v211 = !input.m_routing.m_unisonMaster[v100].m_present;
+                                                                v212 = v211;
+                                                            }
+
+                                                            v213 = v212;
+                                                        }
+                                                        else
+                                                        {
+                                                            v213 = false;
                                                         }
 
                                                         bool v214;
-                                                        if (v208)
+                                                        if (v213)
                                                         {
-                                                            const bool v209 = (2 == v110);
-                                                            bool v210;
-                                                            if (v209)
-                                                            {
-                                                                v210 = true;
-                                                            }
-                                                            else
-                                                            {
-                                                                v210 = false;
-                                                            }
-
-                                                            const bool v211 = !v210;
-                                                            bool v213;
-                                                            if (v211)
-                                                            {
-                                                                v213 = true;
-                                                            }
-                                                            else
-                                                            {
-                                                                const bool v212 = !input.m_routing.m_unisonMaster[v110].m_present;
-                                                                v213 = v212;
-                                                            }
-
-                                                            v214 = v213;
+                                                            v214 = ((((input.m_routing.m_interrupts[v100]) >> v205) & 1u) != 0);
                                                         }
                                                         else
                                                         {
@@ -1205,4803 +1214,4835 @@ struct NonagonRecovery
                                                         bool v215;
                                                         if (v214)
                                                         {
-                                                            v215 = ((((input.m_routing.m_interrupts[v110]) >> 2) & 1u) != 0);
+                                                            v215 = loop_v98[8];
                                                         }
                                                         else
                                                         {
                                                             v215 = false;
                                                         }
 
-                                                        bool v216;
+                                                        bool v217;
                                                         if (v215)
                                                         {
-                                                            v216 = loop_v108[8];
+                                                            const bool v216 = !((((input.m_routing.m_muted) >> 8) & 1u) != 0);
+                                                            v217 = v216;
                                                         }
                                                         else
                                                         {
-                                                            v216 = false;
+                                                            v217 = false;
                                                         }
 
                                                         bool v218;
-                                                        if (v216)
+                                                        if (v217)
                                                         {
-                                                            const bool v217 = !((((input.m_routing.m_muted) >> 8) & 1u) != 0);
-                                                            v218 = v217;
+                                                            v218 = true;
                                                         }
                                                         else
                                                         {
                                                             v218 = false;
                                                         }
 
-                                                        bool v219;
-                                                        if (v218)
-                                                        {
-                                                            v219 = true;
-                                                        }
-                                                        else
-                                                        {
-                                                            v219 = false;
-                                                        }
-
-                                                        v220 = v219;
+                                                        v219 = v218;
                                                     }
 
-                                                    v221 = v220;
+                                                    v220 = v219;
                                                 }
 
-                                                v222 = v221;
+                                                v221 = v220;
                                             }
 
-                                            v223 = v222;
+                                            v222 = v221;
                                         }
 
-                                        v224 = v223;
+                                        v223 = v222;
                                     }
 
-                                    v225 = v224;
+                                    v224 = v223;
                                 }
 
-                                v226 = v225;
+                                v225 = v224;
                             }
 
-                            v227 = v226;
+                            v226 = v225;
                         }
 
-                        const size_t v228 = CodegenInteger::NatDiv(v109, 3);
-                        [[maybe_unused]] unsigned char loop_v229;
-                        loop_v229 = static_cast<unsigned char>(0ULL);
-                        for (std::size_t v230 = 0; v230 < 6; ++v230)
+                        const size_t v227 = (static_cast<size_t>(v99) / static_cast<size_t>(3));
+                        [[maybe_unused]] unsigned char loop_v228;
+                        loop_v228 = static_cast<unsigned char>(0ULL);
+                        for (std::size_t v229 = 0; v229 < 6; ++v229)
                         {
-                            const std::int64_t v231 = static_cast<std::int64_t>(1);
-                            const std::int64_t v232 = (v105 - v231);
-                            const std::int64_t v233 = static_cast<std::int64_t>(input.m_config.m_time.m_period[v230]);
-                            const std::int64_t v234 = CodegenInteger::FloorDiv(v232, v233);
-                            bool v235;
-                            size_t v236;
-                            if (input.m_config.m_time.m_rhythm[v230].m_reset.m_present)
+                            const std::int64_t v230 = static_cast<std::int64_t>(1);
+                            const std::int64_t v231 = (static_cast<std::int64_t>(v95) - static_cast<std::int64_t>(v230));
+                            const std::int64_t v232 = static_cast<std::int64_t>(input.m_config.m_time.m_period[v229]);
+                            const std::int64_t v233 = CodegenInteger::FloorDiv(v231, v232);
+                            bool v234;
+                            size_t v235;
+                            if (input.m_config.m_time.m_rhythm[v229].m_reset.m_present)
                             {
-                                v235 = true;
-                                v236 = input.m_config.m_time.m_period[input.m_config.m_time.m_rhythm[v230].m_reset.m_value];
+                                v234 = true;
+                                v235 = input.m_config.m_time.m_period[input.m_config.m_time.m_rhythm[v229].m_reset.m_value];
                             }
                             else
                             {
-                                v235 = false;
-                                v236 = size_t{};
+                                v234 = false;
+                                v235 = size_t{};
                             }
 
-                            size_t v243;
-                            if (v235)
+                            size_t v242;
+                            if (v234)
                             {
-                                const size_t v237 = CodegenInteger::NatMod(v236, input.m_config.m_time.m_period[v230]);
-                                const bool v238 = (v237 == 0);
-                                bool v239;
-                                if (v238)
+                                const size_t v236 = (static_cast<size_t>(v235) % static_cast<size_t>(input.m_config.m_time.m_period[v229]));
+                                const bool v237 = (v236 == 0);
+                                bool v238;
+                                if (v237)
                                 {
-                                    v239 = true;
+                                    v238 = true;
                                 }
                                 else
                                 {
-                                    v239 = false;
+                                    v238 = false;
                                 }
 
-                                const bool v240 = (v239 == true);
-                                size_t v242;
-                                if (v240)
+                                const bool v239 = (v238 == true);
+                                size_t v241;
+                                if (v239)
                                 {
-                                    const size_t v241 = CodegenInteger::NatDiv(v236, input.m_config.m_time.m_period[v230]);
-                                    v242 = v241;
+                                    const size_t v240 = (static_cast<size_t>(v235) / static_cast<size_t>(input.m_config.m_time.m_period[v229]));
+                                    v241 = v240;
                                 }
                                 else
                                 {
-                                    v242 = 0;
+                                    v241 = 0;
                                 }
 
-                                v243 = v242;
+                                v242 = v241;
                             }
                             else
                             {
-                                v243 = 0;
+                                v242 = 0;
                             }
 
-                            const bool v244 = (0 < v243);
-                            std::int64_t v248;
-                            if (v244)
+                            const bool v243 = (0 < v242);
+                            std::int64_t v247;
+                            if (v243)
                             {
-                                const std::int64_t v245 = static_cast<std::int64_t>(v243);
-                                const std::int64_t v246 = CodegenInteger::EuclideanMod(v234, v245);
-                                v248 = v246;
+                                const std::int64_t v244 = static_cast<std::int64_t>(v242);
+                                const std::int64_t v245 = CodegenInteger::FloorMod(v233, v244);
+                                v247 = v245;
                             }
                             else
                             {
-                                v248 = v234;
+                                v247 = v233;
                             }
 
-                            const std::int64_t v249 = CodegenInteger::FromIndex(input.m_config.m_time.m_rhythm[v230].m_gates.m_size);
-                            const std::int64_t v250 = CodegenInteger::EuclideanMod(v248, v249);
-                            const size_t v251 = static_cast<size_t>(v250);
-                            const bool v252 = (((((input.m_config.m_time.m_rhythm[v230].m_gates.m_gate) >> v251) & 1u) != 0) == true);
-                            unsigned char v255;
-                            if (v252)
+                            const std::int64_t v248 = static_cast<std::int64_t>(input.m_config.m_time.m_rhythm[v229].m_gates.m_size);
+                            const std::int64_t v249 = CodegenInteger::FloorMod(v247, v248);
+                            const size_t v250 = static_cast<size_t>(v249);
+                            const bool v251 = (((((input.m_config.m_time.m_rhythm[v229].m_gates.m_gate) >> v250) & 1u) != 0) == true);
+                            unsigned char v254;
+                            if (v251)
                             {
-                                const unsigned char v253 = static_cast<unsigned char>((v230 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v230 : 0ULL) & 63ULL);
-                                const unsigned char v254 = (loop_v229 | v253);
-                                v255 = v254;
+                                const unsigned char v252 = static_cast<unsigned char>((v229 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v229 : 0ULL) & 63ULL);
+                                const unsigned char v253 = (loop_v228 | v252);
+                                v254 = v253;
                             }
                             else
                             {
-                                v255 = loop_v229;
+                                v254 = loop_v228;
                             }
 
-                            loop_v229 = v255;
+                            loop_v228 = v254;
                         }
 
-                        std::array<std::tuple<size_t, size_t>, 3> v256;
-                        for (std::size_t v257 = 0; v257 < 3; ++v257)
+                        std::array<std::tuple<size_t, size_t>, 3> v255;
+                        for (std::size_t v256 = 0; v256 < 3; ++v256)
                         {
-                            bool v258;
+                            bool v257;
+                            size_t v258;
+                            if (input.m_config.m_arp.m_clock[v256].m_present)
+                            {
+                                v257 = true;
+                                v258 = input.m_config.m_arp.m_clock[v256].m_value;
+                            }
+                            else
+                            {
+                                v257 = false;
+                                v258 = size_t{};
+                            }
+
                             size_t v259;
-                            if (input.m_config.m_arp.m_clock[v257].m_present)
+                            if (v257)
                             {
-                                v258 = true;
-                                v259 = input.m_config.m_arp.m_clock[v257].m_value;
+                                v259 = v258;
                             }
                             else
                             {
-                                v258 = false;
-                                v259 = size_t{};
+                                v259 = 6;
                             }
 
-                            size_t v260;
-                            if (v258)
+                            bool v260;
+                            size_t v261;
+                            if (input.m_config.m_arp.m_reset[v256].m_present)
                             {
-                                v260 = v259;
+                                v260 = true;
+                                v261 = input.m_config.m_arp.m_reset[v256].m_value;
                             }
                             else
                             {
-                                v260 = 6;
+                                v260 = false;
+                                v261 = size_t{};
                             }
 
-                            bool v261;
                             size_t v262;
-                            if (input.m_config.m_arp.m_reset[v257].m_present)
+                            if (v260)
                             {
-                                v261 = true;
-                                v262 = input.m_config.m_arp.m_reset[v257].m_value;
+                                v262 = v261;
                             }
                             else
                             {
-                                v261 = false;
-                                v262 = size_t{};
+                                v262 = 6;
                             }
 
-                            size_t v263;
-                            if (v261)
-                            {
-                                v263 = v262;
-                            }
-                            else
-                            {
-                                v263 = 6;
-                            }
-
-                            std::get<0>(v256[v257]) = v260;
-                            std::get<1>(v256[v257]) = v263;
+                            std::get<0>(v255[v256]) = v259;
+                            std::get<1>(v255[v256]) = v262;
                         }
 
-                        std::array<size_t, 3> v264;
-                        for (std::size_t v265 = 0; v265 < 3; ++v265)
+                        std::array<size_t, 3> v263;
+                        for (std::size_t v264 = 0; v264 < 3; ++v264)
                         {
-                            [[maybe_unused]] size_t loop_v266;
-                            loop_v266 = v265;
-                            for (std::size_t v267 = 0; v267 < 3; ++v267)
+                            [[maybe_unused]] size_t loop_v265;
+                            loop_v265 = v264;
+                            for (std::size_t v266 = 0; v266 < 3; ++v266)
                             {
-                                const bool v268 = (v267 < loop_v266);
-                                bool v269;
+                                const bool v267 = (v266 < loop_v265);
+                                bool v268;
+                                if (v267)
+                                {
+                                    v268 = true;
+                                }
+                                else
+                                {
+                                    v268 = false;
+                                }
+
+                                bool v271;
                                 if (v268)
                                 {
-                                    v269 = true;
-                                }
-                                else
-                                {
-                                    v269 = false;
-                                }
-
-                                bool v272;
-                                if (v269)
-                                {
-                                    const bool v270 = (std::get<0>(v256[v267]) == std::get<0>(v256[v265]));
-                                    bool v271;
-                                    if (v270)
+                                    const bool v269 = (std::get<0>(v255[v266]) == std::get<0>(v255[v264]));
+                                    bool v270;
+                                    if (v269)
                                     {
-                                        v271 = true;
+                                        v270 = true;
                                     }
                                     else
                                     {
-                                        v271 = false;
+                                        v270 = false;
                                     }
 
-                                    v272 = v271;
+                                    v271 = v270;
                                 }
                                 else
                                 {
-                                    v272 = false;
+                                    v271 = false;
                                 }
 
-                                bool v275;
-                                if (v272)
+                                bool v274;
+                                if (v271)
                                 {
-                                    const bool v273 = (std::get<1>(v256[v267]) == std::get<1>(v256[v265]));
-                                    bool v274;
-                                    if (v273)
+                                    const bool v272 = (std::get<1>(v255[v266]) == std::get<1>(v255[v264]));
+                                    bool v273;
+                                    if (v272)
                                     {
-                                        v274 = true;
+                                        v273 = true;
                                     }
                                     else
                                     {
-                                        v274 = false;
+                                        v273 = false;
                                     }
 
-                                    v275 = v274;
+                                    v274 = v273;
                                 }
                                 else
                                 {
-                                    v275 = false;
+                                    v274 = false;
                                 }
 
-                                const bool v276 = (v275 == true);
-                                size_t v277;
-                                if (v276)
+                                const bool v275 = (v274 == true);
+                                size_t v276;
+                                if (v275)
                                 {
-                                    v277 = v267;
+                                    v276 = v266;
                                 }
                                 else
                                 {
-                                    v277 = loop_v266;
+                                    v276 = loop_v265;
                                 }
 
-                                loop_v266 = v277;
+                                loop_v265 = v276;
                             }
 
-                            v264[v265] = loop_v266;
+                            v263[v264] = loop_v265;
                         }
 
-                        std::array<std::tuple<size_t, std::int64_t>, 3> v278;
-                        for (std::size_t v279 = 0; v279 < 3; ++v279)
+                        std::array<std::tuple<size_t, std::int64_t>, 3> v277;
+                        for (std::size_t v278 = 0; v278 < 3; ++v278)
                         {
-                            const bool v280 = (v264[v279] == v279);
-                            bool v281;
-                            if (v280)
+                            const bool v279 = (v263[v278] == v278);
+                            bool v280;
+                            if (v279)
                             {
-                                v281 = true;
+                                v280 = true;
                             }
                             else
                             {
-                                v281 = false;
+                                v280 = false;
                             }
 
-                            const bool v282 = (v281 == true);
-                            size_t v305;
-                            std::int64_t v306;
-                            if (v282)
+                            const bool v281 = (v280 == true);
+                            size_t v302;
+                            std::int64_t v303;
+                            if (v281)
                             {
-                                size_t v302;
-                                std::int64_t v303;
-                                if (input.m_config.m_arp.m_clock[v279].m_present)
+                                size_t v300;
+                                std::int64_t v301;
+                                if (input.m_config.m_arp.m_clock[v278].m_present)
                                 {
-                                    const std::int64_t v283 = static_cast<std::int64_t>(1);
-                                    const std::int64_t v284 = (v105 - v283);
-                                    const std::int64_t v285 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v279].m_value]);
-                                    const std::int64_t v286 = CodegenInteger::FloorDiv(v284, v285);
-                                    bool v287;
-                                    size_t v288;
-                                    if (input.m_config.m_arp.m_reset[v279].m_present)
+                                    const std::int64_t v282 = static_cast<std::int64_t>(1);
+                                    const std::int64_t v283 = (static_cast<std::int64_t>(v95) - static_cast<std::int64_t>(v282));
+                                    const std::int64_t v284 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v278].m_value]);
+                                    const std::int64_t v285 = CodegenInteger::FloorDiv(v283, v284);
+                                    bool v286;
+                                    size_t v287;
+                                    if (input.m_config.m_arp.m_reset[v278].m_present)
                                     {
-                                        v287 = true;
-                                        v288 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v279].m_value];
+                                        v286 = true;
+                                        v287 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v278].m_value];
                                     }
                                     else
                                     {
-                                        v287 = false;
-                                        v288 = size_t{};
+                                        v286 = false;
+                                        v287 = size_t{};
                                     }
 
-                                    size_t v295;
-                                    if (v287)
+                                    size_t v294;
+                                    if (v286)
                                     {
-                                        const size_t v289 = CodegenInteger::NatMod(v288, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v279].m_value]);
-                                        const bool v290 = (v289 == 0);
-                                        bool v291;
-                                        if (v290)
+                                        const size_t v288 = (static_cast<size_t>(v287) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v278].m_value]));
+                                        const bool v289 = (v288 == 0);
+                                        bool v290;
+                                        if (v289)
                                         {
-                                            v291 = true;
+                                            v290 = true;
                                         }
                                         else
                                         {
-                                            v291 = false;
+                                            v290 = false;
                                         }
 
-                                        const bool v292 = (v291 == true);
-                                        size_t v294;
-                                        if (v292)
+                                        const bool v291 = (v290 == true);
+                                        size_t v293;
+                                        if (v291)
                                         {
-                                            const size_t v293 = CodegenInteger::NatDiv(v288, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v279].m_value]);
-                                            v294 = v293;
+                                            const size_t v292 = (static_cast<size_t>(v287) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v278].m_value]));
+                                            v293 = v292;
                                         }
                                         else
                                         {
-                                            v294 = 0;
+                                            v293 = 0;
                                         }
 
-                                        v295 = v294;
+                                        v294 = v293;
                                     }
                                     else
                                     {
-                                        v295 = 0;
+                                        v294 = 0;
                                     }
 
-                                    const bool v296 = (0 < v295);
-                                    size_t v299;
-                                    std::int64_t v300;
-                                    if (v296)
+                                    const bool v295 = (0 < v294);
+                                    size_t v298;
+                                    std::int64_t v299;
+                                    if (v295)
                                     {
-                                        const std::int64_t v297 = static_cast<std::int64_t>(v295);
-                                        const std::int64_t v298 = CodegenInteger::EuclideanMod(v286, v297);
-                                        v299 = v295;
-                                        v300 = v298;
+                                        const std::int64_t v296 = static_cast<std::int64_t>(v294);
+                                        const std::int64_t v297 = CodegenInteger::FloorMod(v285, v296);
+                                        v298 = v294;
+                                        v299 = v297;
                                     }
                                     else
                                     {
-                                        v299 = v295;
-                                        v300 = v286;
+                                        v298 = v294;
+                                        v299 = v285;
                                     }
 
-                                    v302 = v299;
-                                    v303 = v300;
+                                    v300 = v298;
+                                    v301 = v299;
                                 }
                                 else
                                 {
-                                    const std::int64_t v301 = CodegenInteger::FromIndex(0);
-                                    v302 = 0;
-                                    v303 = v301;
+                                    v300 = 0;
+                                    v301 = static_cast<std::int64_t>(0LL);
                                 }
 
-                                v305 = v302;
-                                v306 = v303;
+                                v302 = v300;
+                                v303 = v301;
                             }
                             else
                             {
-                                const std::int64_t v304 = CodegenInteger::FromIndex(0);
-                                v305 = 0;
-                                v306 = v304;
+                                v302 = 0;
+                                v303 = static_cast<std::int64_t>(0LL);
                             }
 
-                            std::get<0>(v278[v279]) = v305;
-                            std::get<1>(v278[v279]) = v306;
+                            std::get<0>(v277[v278]) = v302;
+                            std::get<1>(v277[v278]) = v303;
                         }
 
-                        std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v307;
-                        for (std::size_t v308 = 0; v308 < 9; ++v308)
+                        std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v304;
+                        for (std::size_t v305 = 0; v305 < 9; ++v305)
                         {
-                            const size_t v309 = CodegenInteger::NatDiv(v308, 3);
-                            const bool v310 = !input.m_config.m_arp.m_clock[v309].m_present;
-                            const bool v311 = (v310 == true);
-                            double v563;
-                            if (v311)
+                            const size_t v306 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                            const bool v307 = !input.m_config.m_arp.m_clock[v306].m_present;
+                            const bool v308 = (v307 == true);
+                            double v572;
+                            if (v308)
                             {
-                                const bool v312 = (input.m_config.m_arp.m_settings[v308].m_cycle == true);
-                                double v394;
-                                if (v312)
+                                const bool v309 = (input.m_config.m_arp.m_settings[v305].m_cycle == true);
+                                double v391;
+                                if (v309)
                                 {
-                                    [[maybe_unused]] size_t loop_v313;
-                                    loop_v313 = 0;
-                                    for (std::size_t v314 = 0; v314 < 8; ++v314)
+                                    [[maybe_unused]] unsigned char loop_v310;
+                                    loop_v310 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v311 = 0; v311 < 8; ++v311)
                                     {
-                                        const bool v315 = (((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v314) & 1u) != 0) == true);
-                                        size_t v317;
-                                        if (v315)
+                                        const bool v312 = (((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v311) & 1u) != 0) == true);
+                                        unsigned char v316;
+                                        if (v312)
                                         {
-                                            const size_t v316 = CodegenInteger::Add<size_t>(loop_v313, 1);
-                                            v317 = v316;
+                                            const size_t v313 = static_cast<size_t>(loop_v310);
+                                            const size_t v314 = (static_cast<size_t>(v313) + static_cast<size_t>(1));
+                                            const unsigned char v315 = static_cast<unsigned char>((static_cast<unsigned long long>(v314)) & 127ULL);
+                                            v316 = v315;
                                         }
                                         else
                                         {
-                                            v317 = loop_v313;
+                                            v316 = loop_v310;
                                         }
 
-                                        loop_v313 = v317;
+                                        loop_v310 = v316;
                                     }
 
-                                    const bool v318 = (input.m_config.m_arp.m_settings[v308].m_retro == true);
-                                    std::int64_t v323;
+                                    const size_t v317 = static_cast<size_t>(loop_v310);
+                                    const bool v318 = (input.m_config.m_arp.m_settings[v305].m_retro == true);
+                                    std::int64_t v321;
                                     if (v318)
                                     {
-                                        const std::int64_t v319 = CodegenInteger::FromIndex(loop_v313);
-                                        const std::int64_t v320 = CodegenInteger::FromIndex(0);
-                                        const std::int64_t v321 = CodegenInteger::Subtract(v319, v320);
-                                        v323 = v321;
+                                        const std::int64_t v319 = static_cast<std::int64_t>(v317);
+                                        const std::int64_t v320 = (static_cast<std::int64_t>(v319) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v321 = v320;
                                     }
                                     else
                                     {
-                                        const std::int64_t v322 = CodegenInteger::FromIndex(0);
-                                        v323 = v322;
+                                        v321 = static_cast<std::int64_t>(0LL);
                                     }
 
-                                    const double v324 = static_cast<double>(v323);
-                                    const double v325 = (v324 * input.m_config.m_arp.m_settings[v308].m_interval);
-                                    const double v326 = (input.m_config.m_arp.m_settings[v308].m_offset + v325);
-                                    const std::int64_t v327 = CodegenInteger::FromIndex(0);
-                                    const double v328 = static_cast<double>(v327);
-                                    const double v329 = (v328 * input.m_config.m_arp.m_settings[v308].m_pageInterval);
-                                    const double v330 = (v326 + v329);
-                                    [[maybe_unused]] size_t loop_v331;
-                                    loop_v331 = 0;
-                                    for (std::size_t v332 = 0; v332 < 8; ++v332)
+                                    const double v322 = static_cast<double>(v321);
+                                    const double v323 = (v322 * input.m_config.m_arp.m_settings[v305].m_interval);
+                                    const double v324 = (input.m_config.m_arp.m_settings[v305].m_offset + v323);
+                                    const double v325 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v326 = (v325 * input.m_config.m_arp.m_settings[v305].m_pageInterval);
+                                    const double v327 = (v324 + v326);
+                                    [[maybe_unused]] unsigned char loop_v328;
+                                    loop_v328 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v329 = 0; v329 < 8; ++v329)
                                     {
-                                        const bool v333 = (((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v332) & 1u) != 0) == true);
-                                        size_t v335;
-                                        if (v333)
+                                        const bool v330 = (((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v329) & 1u) != 0) == true);
+                                        unsigned char v334;
+                                        if (v330)
                                         {
-                                            const size_t v334 = CodegenInteger::Add<size_t>(loop_v331, 1);
-                                            v335 = v334;
+                                            const size_t v331 = static_cast<size_t>(loop_v328);
+                                            const size_t v332 = (static_cast<size_t>(v331) + static_cast<size_t>(1));
+                                            const unsigned char v333 = static_cast<unsigned char>((static_cast<unsigned long long>(v332)) & 127ULL);
+                                            v334 = v333;
                                         }
                                         else
                                         {
-                                            v335 = loop_v331;
+                                            v334 = loop_v328;
                                         }
 
-                                        loop_v331 = v335;
+                                        loop_v328 = v334;
                                     }
 
-                                    const bool v336 = (input.m_config.m_arp.m_settings[v308].m_retro == true);
-                                    std::int64_t v341;
+                                    const size_t v335 = static_cast<size_t>(loop_v328);
+                                    const bool v336 = (input.m_config.m_arp.m_settings[v305].m_retro == true);
+                                    std::int64_t v339;
                                     if (v336)
                                     {
-                                        const std::int64_t v337 = CodegenInteger::FromIndex(loop_v331);
-                                        const std::int64_t v338 = CodegenInteger::FromIndex(0);
-                                        const std::int64_t v339 = CodegenInteger::Subtract(v337, v338);
-                                        v341 = v339;
+                                        const std::int64_t v337 = static_cast<std::int64_t>(v335);
+                                        const std::int64_t v338 = (static_cast<std::int64_t>(v337) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v339 = v338;
                                     }
                                     else
                                     {
-                                        const std::int64_t v340 = CodegenInteger::FromIndex(0);
-                                        v341 = v340;
+                                        v339 = static_cast<std::int64_t>(0LL);
                                     }
 
-                                    const double v342 = static_cast<double>(v341);
-                                    const double v343 = (v342 * input.m_config.m_arp.m_settings[v308].m_interval);
-                                    const double v344 = (input.m_config.m_arp.m_settings[v308].m_offset + v343);
-                                    const std::int64_t v345 = CodegenInteger::FromIndex(0);
-                                    const double v346 = static_cast<double>(v345);
-                                    const double v347 = (v346 * input.m_config.m_arp.m_settings[v308].m_pageInterval);
-                                    const double v348 = (v344 + v347);
-                                    const double v349 = (v348 / 0x10000000000000p-51);
-                                    const double v350 = std::floor(v349);
-                                    const double v351 = (0x10000000000000p-51 * v350);
-                                    const double v352 = (v330 - v351);
-                                    const bool v353 = (1.0 < v352);
-                                    double v355;
-                                    if (v353)
+                                    const double v340 = static_cast<double>(v339);
+                                    const double v341 = (v340 * input.m_config.m_arp.m_settings[v305].m_interval);
+                                    const double v342 = (input.m_config.m_arp.m_settings[v305].m_offset + v341);
+                                    const double v343 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v344 = (v343 * input.m_config.m_arp.m_settings[v305].m_pageInterval);
+                                    const double v345 = (v342 + v344);
+                                    const double v346 = (v345 / 0x10000000000000p-51);
+                                    const double v347 = std::floor(v346);
+                                    const double v348 = (0x10000000000000p-51 * v347);
+                                    const double v349 = (v327 - v348);
+                                    const bool v350 = (1.0 < v349);
+                                    double v352;
+                                    if (v350)
                                     {
-                                        const double v354 = (0x10000000000000p-51 - v352);
-                                        v355 = v354;
+                                        const double v351 = (0x10000000000000p-51 - v349);
+                                        v352 = v351;
                                     }
                                     else
                                     {
-                                        v355 = v352;
+                                        v352 = v349;
                                     }
 
-                                    v394 = v355;
+                                    v391 = v352;
                                 }
                                 else
                                 {
-                                    [[maybe_unused]] size_t loop_v356;
-                                    loop_v356 = 0;
-                                    for (std::size_t v357 = 0; v357 < 8; ++v357)
+                                    [[maybe_unused]] unsigned char loop_v353;
+                                    loop_v353 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v354 = 0; v354 < 8; ++v354)
                                     {
-                                        const bool v358 = (((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v357) & 1u) != 0) == true);
-                                        size_t v360;
-                                        if (v358)
+                                        const bool v355 = (((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v354) & 1u) != 0) == true);
+                                        unsigned char v359;
+                                        if (v355)
                                         {
-                                            const size_t v359 = CodegenInteger::Add<size_t>(loop_v356, 1);
-                                            v360 = v359;
+                                            const size_t v356 = static_cast<size_t>(loop_v353);
+                                            const size_t v357 = (static_cast<size_t>(v356) + static_cast<size_t>(1));
+                                            const unsigned char v358 = static_cast<unsigned char>((static_cast<unsigned long long>(v357)) & 127ULL);
+                                            v359 = v358;
                                         }
                                         else
                                         {
-                                            v360 = loop_v356;
+                                            v359 = loop_v353;
                                         }
 
-                                        loop_v356 = v360;
+                                        loop_v353 = v359;
                                     }
 
-                                    const bool v361 = (input.m_config.m_arp.m_settings[v308].m_retro == true);
-                                    std::int64_t v366;
+                                    const size_t v360 = static_cast<size_t>(loop_v353);
+                                    const bool v361 = (input.m_config.m_arp.m_settings[v305].m_retro == true);
+                                    std::int64_t v364;
                                     if (v361)
                                     {
-                                        const std::int64_t v362 = CodegenInteger::FromIndex(loop_v356);
-                                        const std::int64_t v363 = CodegenInteger::FromIndex(0);
-                                        const std::int64_t v364 = CodegenInteger::Subtract(v362, v363);
-                                        v366 = v364;
+                                        const std::int64_t v362 = static_cast<std::int64_t>(v360);
+                                        const std::int64_t v363 = (static_cast<std::int64_t>(v362) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v364 = v363;
                                     }
                                     else
                                     {
-                                        const std::int64_t v365 = CodegenInteger::FromIndex(0);
-                                        v366 = v365;
+                                        v364 = static_cast<std::int64_t>(0LL);
                                     }
 
-                                    const double v367 = static_cast<double>(v366);
-                                    const double v368 = (v367 * input.m_config.m_arp.m_settings[v308].m_interval);
-                                    const double v369 = (input.m_config.m_arp.m_settings[v308].m_offset + v368);
-                                    const std::int64_t v370 = CodegenInteger::FromIndex(0);
-                                    const double v371 = static_cast<double>(v370);
-                                    const double v372 = (v371 * input.m_config.m_arp.m_settings[v308].m_pageInterval);
-                                    const double v373 = (v369 + v372);
-                                    [[maybe_unused]] size_t loop_v374;
-                                    loop_v374 = 0;
-                                    for (std::size_t v375 = 0; v375 < 8; ++v375)
+                                    const double v365 = static_cast<double>(v364);
+                                    const double v366 = (v365 * input.m_config.m_arp.m_settings[v305].m_interval);
+                                    const double v367 = (input.m_config.m_arp.m_settings[v305].m_offset + v366);
+                                    const double v368 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v369 = (v368 * input.m_config.m_arp.m_settings[v305].m_pageInterval);
+                                    const double v370 = (v367 + v369);
+                                    [[maybe_unused]] unsigned char loop_v371;
+                                    loop_v371 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v372 = 0; v372 < 8; ++v372)
                                     {
-                                        const bool v376 = (((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v375) & 1u) != 0) == true);
-                                        size_t v378;
-                                        if (v376)
+                                        const bool v373 = (((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v372) & 1u) != 0) == true);
+                                        unsigned char v377;
+                                        if (v373)
                                         {
-                                            const size_t v377 = CodegenInteger::Add<size_t>(loop_v374, 1);
-                                            v378 = v377;
+                                            const size_t v374 = static_cast<size_t>(loop_v371);
+                                            const size_t v375 = (static_cast<size_t>(v374) + static_cast<size_t>(1));
+                                            const unsigned char v376 = static_cast<unsigned char>((static_cast<unsigned long long>(v375)) & 127ULL);
+                                            v377 = v376;
                                         }
                                         else
                                         {
-                                            v378 = loop_v374;
+                                            v377 = loop_v371;
                                         }
 
-                                        loop_v374 = v378;
+                                        loop_v371 = v377;
                                     }
 
-                                    const bool v379 = (input.m_config.m_arp.m_settings[v308].m_retro == true);
-                                    std::int64_t v384;
+                                    const size_t v378 = static_cast<size_t>(loop_v371);
+                                    const bool v379 = (input.m_config.m_arp.m_settings[v305].m_retro == true);
+                                    std::int64_t v382;
                                     if (v379)
                                     {
-                                        const std::int64_t v380 = CodegenInteger::FromIndex(loop_v374);
-                                        const std::int64_t v381 = CodegenInteger::FromIndex(0);
-                                        const std::int64_t v382 = CodegenInteger::Subtract(v380, v381);
-                                        v384 = v382;
+                                        const std::int64_t v380 = static_cast<std::int64_t>(v378);
+                                        const std::int64_t v381 = (static_cast<std::int64_t>(v380) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v382 = v381;
                                     }
                                     else
                                     {
-                                        const std::int64_t v383 = CodegenInteger::FromIndex(0);
-                                        v384 = v383;
+                                        v382 = static_cast<std::int64_t>(0LL);
                                     }
 
-                                    const double v385 = static_cast<double>(v384);
-                                    const double v386 = (v385 * input.m_config.m_arp.m_settings[v308].m_interval);
-                                    const double v387 = (input.m_config.m_arp.m_settings[v308].m_offset + v386);
-                                    const std::int64_t v388 = CodegenInteger::FromIndex(0);
-                                    const double v389 = static_cast<double>(v388);
-                                    const double v390 = (v389 * input.m_config.m_arp.m_settings[v308].m_pageInterval);
-                                    const double v391 = (v387 + v390);
-                                    const double v392 = std::floor(v391);
-                                    const double v393 = (v373 - v392);
-                                    v394 = v393;
+                                    const double v383 = static_cast<double>(v382);
+                                    const double v384 = (v383 * input.m_config.m_arp.m_settings[v305].m_interval);
+                                    const double v385 = (input.m_config.m_arp.m_settings[v305].m_offset + v384);
+                                    const double v386 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v387 = (v386 * input.m_config.m_arp.m_settings[v305].m_pageInterval);
+                                    const double v388 = (v385 + v387);
+                                    const double v389 = std::floor(v388);
+                                    const double v390 = (v370 - v389);
+                                    v391 = v390;
                                 }
 
-                                const bool v395 = (input.m_config.m_arp.m_settings[v308].m_invert == true);
-                                double v397;
-                                if (v395)
+                                const bool v392 = (input.m_config.m_arp.m_settings[v305].m_invert == true);
+                                double v394;
+                                if (v392)
                                 {
-                                    const double v396 = (1.0 - v394);
-                                    v397 = v396;
+                                    const double v393 = (1.0 - v391);
+                                    v394 = v393;
                                 }
                                 else
                                 {
-                                    v397 = v394;
+                                    v394 = v391;
                                 }
 
-                                const double v398 = (input.m_config.m_arp.m_settings[v308].m_max - input.m_config.m_arp.m_settings[v308].m_min);
-                                const double v399 = (v397 * v398);
-                                const double v400 = (input.m_config.m_arp.m_settings[v308].m_min + v399);
-                                v563 = v400;
+                                const double v395 = (input.m_config.m_arp.m_settings[v305].m_max - input.m_config.m_arp.m_settings[v305].m_min);
+                                const double v396 = (v394 * v395);
+                                const double v397 = (input.m_config.m_arp.m_settings[v305].m_min + v396);
+                                v572 = v397;
                             }
                             else
                             {
-                                const size_t v401 = CodegenInteger::NatDiv(v308, 3);
-                                const std::int64_t v402 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v308].m_rhythm.m_size);
-                                const std::int64_t v403 = CodegenInteger::EuclideanMod(std::get<1>(v278[v264[v401]]), v402);
-                                const size_t v404 = static_cast<size_t>(v403);
-                                const size_t v405 = CodegenInteger::NatDiv(v308, 3);
-                                const std::int64_t v406 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v308].m_rhythm.m_size);
-                                const std::int64_t v407 = CodegenInteger::EuclideanDiv(std::get<1>(v278[v264[v405]]), v406);
-                                [[maybe_unused]] size_t loop_v408;
-                                loop_v408 = 0;
-                                for (std::size_t v409 = 0; v409 < 8; ++v409)
+                                const std::int64_t v398 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v305].m_rhythm.m_size);
+                                const size_t v399 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                                const std::int64_t v400 = CodegenInteger::FloorMod(std::get<1>(v277[v263[v399]]), v398);
+                                const size_t v401 = static_cast<size_t>(v400);
+                                const std::int64_t v402 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v305].m_rhythm.m_size);
+                                const size_t v403 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                                const std::int64_t v404 = CodegenInteger::FloorDiv(std::get<1>(v277[v263[v403]]), v402);
+                                [[maybe_unused]] unsigned char loop_v405;
+                                loop_v405 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v406 = 0; v406 < 8; ++v406)
                                 {
-                                    const bool v410 = (v409 <= v404);
-                                    bool v411;
+                                    const bool v407 = (v406 <= v401);
+                                    bool v408;
+                                    if (v407)
+                                    {
+                                        v408 = true;
+                                    }
+                                    else
+                                    {
+                                        v408 = false;
+                                    }
+
+                                    bool v409;
+                                    if (v408)
+                                    {
+                                        v409 = ((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v406) & 1u) != 0);
+                                    }
+                                    else
+                                    {
+                                        v409 = false;
+                                    }
+
+                                    const bool v410 = (v409 == true);
+                                    unsigned char v414;
                                     if (v410)
                                     {
-                                        v411 = true;
+                                        const size_t v411 = static_cast<size_t>(loop_v405);
+                                        const size_t v412 = (static_cast<size_t>(v411) + static_cast<size_t>(1));
+                                        const unsigned char v413 = static_cast<unsigned char>((static_cast<unsigned long long>(v412)) & 127ULL);
+                                        v414 = v413;
                                     }
                                     else
                                     {
-                                        v411 = false;
+                                        v414 = loop_v405;
                                     }
 
-                                    bool v412;
-                                    if (v411)
-                                    {
-                                        v412 = ((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v409) & 1u) != 0);
-                                    }
-                                    else
-                                    {
-                                        v412 = false;
-                                    }
-
-                                    const bool v413 = (v412 == true);
-                                    size_t v415;
-                                    if (v413)
-                                    {
-                                        const size_t v414 = CodegenInteger::Add<size_t>(loop_v408, 1);
-                                        v415 = v414;
-                                    }
-                                    else
-                                    {
-                                        v415 = loop_v408;
-                                    }
-
-                                    loop_v408 = v415;
+                                    loop_v405 = v414;
                                 }
 
-                                const std::int64_t v416 = CodegenInteger::FromIndex(loop_v408);
-                                const std::int64_t v417 = CodegenInteger::FromIndex(1);
-                                const std::int64_t v418 = CodegenInteger::Subtract(v416, v417);
-                                const bool v419 = (((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v404) & 1u) != 0) == true);
-                                std::int64_t v484;
-                                std::int64_t v485;
-                                if (v419)
+                                const size_t v415 = static_cast<size_t>(loop_v405);
+                                const std::int64_t v416 = static_cast<std::int64_t>(v415);
+                                const std::int64_t v417 = (static_cast<std::int64_t>(v416) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                const bool v418 = (((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v401) & 1u) != 0) == true);
+                                std::int64_t v481;
+                                std::int64_t v482;
+                                if (v418)
                                 {
-                                    v484 = v407;
-                                    v485 = v418;
+                                    v481 = v404;
+                                    v482 = v417;
                                 }
                                 else
                                 {
-                                    const size_t v420 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_config.m_arp.m_settings[v308].m_rhythm.m_size));
-                                    const size_t v421 = CodegenInteger::NatDiv(v308, 3);
-                                    const bool v422 = (std::get<0>(v278[v264[v421]]) == 0);
-                                    bool v423;
-                                    if (v422)
+                                    const size_t v419 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_config.m_arp.m_settings[v305].m_rhythm.m_size));
+                                    const size_t v420 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                                    const bool v421 = (std::get<0>(v277[v263[v420]]) == 0);
+                                    bool v422;
+                                    if (v421)
                                     {
-                                        v423 = true;
+                                        v422 = true;
                                     }
                                     else
                                     {
-                                        v423 = false;
+                                        v422 = false;
                                     }
 
-                                    const bool v424 = (v423 == true);
-                                    size_t v429;
-                                    if (v424)
+                                    const bool v423 = (v422 == true);
+                                    size_t v428;
+                                    if (v423)
                                     {
-                                        v429 = input.m_config.m_arp.m_settings[v308].m_rhythm.m_size;
+                                        v428 = input.m_config.m_arp.m_settings[v305].m_rhythm.m_size;
                                     }
                                     else
                                     {
-                                        const size_t v425 = CodegenInteger::NatDiv(v308, 3);
-                                        const bool v426 = (v420 <= std::get<0>(v278[v264[v425]]));
-                                        size_t v428;
-                                        if (v426)
+                                        const size_t v424 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                                        const bool v425 = (v419 <= std::get<0>(v277[v263[v424]]));
+                                        size_t v427;
+                                        if (v425)
                                         {
-                                            v428 = v420;
+                                            v427 = v419;
                                         }
                                         else
                                         {
-                                            const size_t v427 = CodegenInteger::NatDiv(v308, 3);
-                                            v428 = std::get<0>(v278[v264[v427]]);
+                                            const size_t v426 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                                            v427 = std::get<0>(v277[v263[v426]]);
                                         }
 
-                                        v429 = v428;
+                                        v428 = v427;
                                     }
 
-                                    const std::int64_t v430 = CodegenInteger::FromIndex(0);
-                                    const std::int64_t v431 = CodegenInteger::FromIndex(0);
-                                    struct loop_v432_Type
+                                    struct loop_v429_Type
                                     {
                                         size_t m_rhythmSlot;
                                         std::int64_t m_motivePosition;
                                         std::int64_t m_noteIndex;
                                     };
 
-                                    [[maybe_unused]] loop_v432_Type loop_v432;
-                                    loop_v432.m_rhythmSlot = v404;
-                                    loop_v432.m_motivePosition = v430;
-                                    loop_v432.m_noteIndex = v431;
-                                    for (std::size_t v433 = 0; v433 < 15; ++v433)
+                                    [[maybe_unused]] loop_v429_Type loop_v429;
+                                    loop_v429.m_rhythmSlot = v401;
+                                    loop_v429.m_motivePosition = static_cast<std::int64_t>(0LL);
+                                    loop_v429.m_noteIndex = static_cast<std::int64_t>(0LL);
+                                    for (std::size_t v430 = 0; v430 < 15; ++v430)
                                     {
-                                        const size_t v434 = (15 < v433 ? 0 : 15 - v433);
-                                        const bool v435 = (v434 < v429);
-                                        size_t v480;
-                                        std::int64_t v481;
-                                        std::int64_t v482;
-                                        if (v435)
+                                        const size_t v431 = (static_cast<size_t>(15) - static_cast<size_t>(v430));
+                                        const bool v432 = (v431 < v428);
+                                        size_t v477;
+                                        std::int64_t v478;
+                                        std::int64_t v479;
+                                        if (v432)
                                         {
-                                            const std::int64_t v436 = static_cast<std::int64_t>(v434);
-                                            const size_t v437 = CodegenInteger::NatDiv(v308, 3);
-                                            const std::int64_t v438 = (std::get<1>(v278[v264[v437]]) - v436);
-                                            const size_t v439 = CodegenInteger::NatDiv(v308, 3);
-                                            const bool v440 = (0 < std::get<0>(v278[v264[v439]]));
-                                            std::int64_t v447;
-                                            if (v440)
+                                            const std::int64_t v433 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v305].m_rhythm.m_size);
+                                            const std::int64_t v434 = static_cast<std::int64_t>(v431);
+                                            const size_t v435 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                                            const std::int64_t v436 = (static_cast<std::int64_t>(std::get<1>(v277[v263[v435]])) - static_cast<std::int64_t>(v434));
+                                            const size_t v437 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                                            const bool v438 = (0 < std::get<0>(v277[v263[v437]]));
+                                            std::int64_t v444;
+                                            if (v438)
                                             {
-                                                const std::int64_t v441 = CodegenInteger::FromIndex(0);
-                                                const bool v442 = (v438 < v441);
-                                                std::int64_t v446;
-                                                if (v442)
+                                                const bool v439 = (v436 < static_cast<std::int64_t>(0LL));
+                                                std::int64_t v443;
+                                                if (v439)
                                                 {
-                                                    const size_t v443 = CodegenInteger::NatDiv(v308, 3);
-                                                    const std::int64_t v444 = static_cast<std::int64_t>(std::get<0>(v278[v264[v443]]));
-                                                    const std::int64_t v445 = (v438 + v444);
-                                                    v446 = v445;
+                                                    const size_t v440 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                                                    const std::int64_t v441 = static_cast<std::int64_t>(std::get<0>(v277[v263[v440]]));
+                                                    const std::int64_t v442 = (static_cast<std::int64_t>(v436) + static_cast<std::int64_t>(v441));
+                                                    v443 = v442;
                                                 }
                                                 else
                                                 {
-                                                    v446 = v438;
+                                                    v443 = v436;
                                                 }
 
-                                                v447 = v446;
+                                                v444 = v443;
                                             }
                                             else
                                             {
-                                                v447 = v438;
+                                                v444 = v436;
                                             }
 
-                                            const std::int64_t v448 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v308].m_rhythm.m_size);
-                                            const std::int64_t v449 = CodegenInteger::EuclideanMod(v447, v448);
-                                            const size_t v450 = static_cast<size_t>(v449);
-                                            const std::int64_t v451 = static_cast<std::int64_t>(v434);
-                                            const size_t v452 = CodegenInteger::NatDiv(v308, 3);
-                                            const std::int64_t v453 = (std::get<1>(v278[v264[v452]]) - v451);
-                                            const size_t v454 = CodegenInteger::NatDiv(v308, 3);
-                                            const bool v455 = (0 < std::get<0>(v278[v264[v454]]));
-                                            std::int64_t v462;
-                                            if (v455)
+                                            const std::int64_t v445 = CodegenInteger::FloorMod(v444, v433);
+                                            const size_t v446 = static_cast<size_t>(v445);
+                                            const std::int64_t v447 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v305].m_rhythm.m_size);
+                                            const std::int64_t v448 = static_cast<std::int64_t>(v431);
+                                            const size_t v449 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                                            const std::int64_t v450 = (static_cast<std::int64_t>(std::get<1>(v277[v263[v449]])) - static_cast<std::int64_t>(v448));
+                                            const size_t v451 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                                            const bool v452 = (0 < std::get<0>(v277[v263[v451]]));
+                                            std::int64_t v458;
+                                            if (v452)
                                             {
-                                                const std::int64_t v456 = CodegenInteger::FromIndex(0);
-                                                const bool v457 = (v453 < v456);
-                                                std::int64_t v461;
-                                                if (v457)
+                                                const bool v453 = (v450 < static_cast<std::int64_t>(0LL));
+                                                std::int64_t v457;
+                                                if (v453)
                                                 {
-                                                    const size_t v458 = CodegenInteger::NatDiv(v308, 3);
-                                                    const std::int64_t v459 = static_cast<std::int64_t>(std::get<0>(v278[v264[v458]]));
-                                                    const std::int64_t v460 = (v453 + v459);
-                                                    v461 = v460;
+                                                    const size_t v454 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                                                    const std::int64_t v455 = static_cast<std::int64_t>(std::get<0>(v277[v263[v454]]));
+                                                    const std::int64_t v456 = (static_cast<std::int64_t>(v450) + static_cast<std::int64_t>(v455));
+                                                    v457 = v456;
                                                 }
                                                 else
                                                 {
-                                                    v461 = v453;
+                                                    v457 = v450;
                                                 }
 
-                                                v462 = v461;
+                                                v458 = v457;
                                             }
                                             else
                                             {
-                                                v462 = v453;
+                                                v458 = v450;
                                             }
 
-                                            const std::int64_t v463 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v308].m_rhythm.m_size);
-                                            const std::int64_t v464 = CodegenInteger::EuclideanDiv(v462, v463);
-                                            [[maybe_unused]] size_t loop_v465;
-                                            loop_v465 = 0;
-                                            for (std::size_t v466 = 0; v466 < 8; ++v466)
+                                            const std::int64_t v459 = CodegenInteger::FloorDiv(v458, v447);
+                                            [[maybe_unused]] unsigned char loop_v460;
+                                            loop_v460 = static_cast<unsigned char>(0ULL);
+                                            for (std::size_t v461 = 0; v461 < 8; ++v461)
                                             {
-                                                const bool v467 = (v466 <= v450);
-                                                bool v468;
-                                                if (v467)
+                                                const bool v462 = (v461 <= v446);
+                                                bool v463;
+                                                if (v462)
                                                 {
-                                                    v468 = true;
+                                                    v463 = true;
                                                 }
                                                 else
                                                 {
-                                                    v468 = false;
+                                                    v463 = false;
                                                 }
 
-                                                bool v469;
-                                                if (v468)
+                                                bool v464;
+                                                if (v463)
                                                 {
-                                                    v469 = ((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v466) & 1u) != 0);
+                                                    v464 = ((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v461) & 1u) != 0);
                                                 }
                                                 else
                                                 {
-                                                    v469 = false;
+                                                    v464 = false;
                                                 }
 
-                                                const bool v470 = (v469 == true);
-                                                size_t v472;
-                                                if (v470)
+                                                const bool v465 = (v464 == true);
+                                                unsigned char v469;
+                                                if (v465)
                                                 {
-                                                    const size_t v471 = CodegenInteger::Add<size_t>(loop_v465, 1);
-                                                    v472 = v471;
+                                                    const size_t v466 = static_cast<size_t>(loop_v460);
+                                                    const size_t v467 = (static_cast<size_t>(v466) + static_cast<size_t>(1));
+                                                    const unsigned char v468 = static_cast<unsigned char>((static_cast<unsigned long long>(v467)) & 127ULL);
+                                                    v469 = v468;
                                                 }
                                                 else
                                                 {
-                                                    v472 = loop_v465;
+                                                    v469 = loop_v460;
                                                 }
 
-                                                loop_v465 = v472;
+                                                loop_v460 = v469;
                                             }
 
-                                            const std::int64_t v473 = CodegenInteger::FromIndex(loop_v465);
-                                            const std::int64_t v474 = CodegenInteger::FromIndex(1);
-                                            const std::int64_t v475 = CodegenInteger::Subtract(v473, v474);
-                                            const bool v476 = (((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v450) & 1u) != 0) == true);
-                                            size_t v477;
-                                            std::int64_t v478;
-                                            std::int64_t v479;
-                                            if (v476)
+                                            const size_t v470 = static_cast<size_t>(loop_v460);
+                                            const std::int64_t v471 = static_cast<std::int64_t>(v470);
+                                            const std::int64_t v472 = (static_cast<std::int64_t>(v471) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                            const bool v473 = (((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v446) & 1u) != 0) == true);
+                                            size_t v474;
+                                            std::int64_t v475;
+                                            std::int64_t v476;
+                                            if (v473)
                                             {
-                                                v477 = v450;
-                                                v478 = v464;
-                                                v479 = v475;
+                                                v474 = v446;
+                                                v475 = v459;
+                                                v476 = v472;
                                             }
                                             else
                                             {
-                                                v477 = loop_v432.m_rhythmSlot;
-                                                v478 = loop_v432.m_motivePosition;
-                                                v479 = loop_v432.m_noteIndex;
+                                                v474 = loop_v429.m_rhythmSlot;
+                                                v475 = loop_v429.m_motivePosition;
+                                                v476 = loop_v429.m_noteIndex;
                                             }
 
-                                            v480 = v477;
-                                            v481 = v478;
-                                            v482 = v479;
+                                            v477 = v474;
+                                            v478 = v475;
+                                            v479 = v476;
                                         }
                                         else
                                         {
-                                            v480 = loop_v432.m_rhythmSlot;
-                                            v481 = loop_v432.m_motivePosition;
-                                            v482 = loop_v432.m_noteIndex;
+                                            v477 = loop_v429.m_rhythmSlot;
+                                            v478 = loop_v429.m_motivePosition;
+                                            v479 = loop_v429.m_noteIndex;
                                         }
 
-                                        loop_v432.m_rhythmSlot = v480;
-                                        loop_v432.m_motivePosition = v481;
-                                        loop_v432.m_noteIndex = v482;
+                                        loop_v429.m_rhythmSlot = v477;
+                                        loop_v429.m_motivePosition = v478;
+                                        loop_v429.m_noteIndex = v479;
                                     }
 
-                                    v484 = loop_v432.m_motivePosition;
-                                    v485 = loop_v432.m_noteIndex;
+                                    v481 = loop_v429.m_motivePosition;
+                                    v482 = loop_v429.m_noteIndex;
                                 }
 
-                                const bool v486 = (input.m_config.m_arp.m_settings[v308].m_cycle == true);
-                                double v556;
-                                if (v486)
+                                const bool v483 = (input.m_config.m_arp.m_settings[v305].m_cycle == true);
+                                double v565;
+                                if (v483)
                                 {
-                                    [[maybe_unused]] size_t loop_v487;
-                                    loop_v487 = 0;
-                                    for (std::size_t v488 = 0; v488 < 8; ++v488)
+                                    [[maybe_unused]] unsigned char loop_v484;
+                                    loop_v484 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v485 = 0; v485 < 8; ++v485)
                                     {
-                                        const bool v489 = (((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v488) & 1u) != 0) == true);
-                                        size_t v491;
-                                        if (v489)
+                                        const bool v486 = (((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v485) & 1u) != 0) == true);
+                                        unsigned char v490;
+                                        if (v486)
                                         {
-                                            const size_t v490 = CodegenInteger::Add<size_t>(loop_v487, 1);
-                                            v491 = v490;
+                                            const size_t v487 = static_cast<size_t>(loop_v484);
+                                            const size_t v488 = (static_cast<size_t>(v487) + static_cast<size_t>(1));
+                                            const unsigned char v489 = static_cast<unsigned char>((static_cast<unsigned long long>(v488)) & 127ULL);
+                                            v490 = v489;
                                         }
                                         else
                                         {
-                                            v491 = loop_v487;
+                                            v490 = loop_v484;
                                         }
 
-                                        loop_v487 = v491;
+                                        loop_v484 = v490;
                                     }
 
-                                    const bool v492 = (input.m_config.m_arp.m_settings[v308].m_retro == true);
+                                    const size_t v491 = static_cast<size_t>(loop_v484);
+                                    const bool v492 = (input.m_config.m_arp.m_settings[v305].m_retro == true);
                                     std::int64_t v495;
                                     if (v492)
                                     {
-                                        const std::int64_t v493 = CodegenInteger::FromIndex(loop_v487);
-                                        const std::int64_t v494 = CodegenInteger::Subtract(v493, v485);
+                                        const std::int64_t v493 = static_cast<std::int64_t>(v491);
+                                        const std::int64_t v494 = (static_cast<std::int64_t>(v493) - static_cast<std::int64_t>(v482));
                                         v495 = v494;
                                     }
                                     else
                                     {
-                                        v495 = v485;
+                                        v495 = v482;
                                     }
 
                                     const double v496 = static_cast<double>(v495);
-                                    const double v497 = (v496 * input.m_config.m_arp.m_settings[v308].m_interval);
-                                    const double v498 = (input.m_config.m_arp.m_settings[v308].m_offset + v497);
-                                    const double v499 = static_cast<double>(v484);
-                                    const double v500 = (v499 * input.m_config.m_arp.m_settings[v308].m_pageInterval);
+                                    const double v497 = (v496 * input.m_config.m_arp.m_settings[v305].m_interval);
+                                    const double v498 = (input.m_config.m_arp.m_settings[v305].m_offset + v497);
+                                    const double v499 = static_cast<double>(v481);
+                                    const double v500 = (v499 * input.m_config.m_arp.m_settings[v305].m_pageInterval);
                                     const double v501 = (v498 + v500);
-                                    [[maybe_unused]] size_t loop_v502;
-                                    loop_v502 = 0;
+                                    [[maybe_unused]] unsigned char loop_v502;
+                                    loop_v502 = static_cast<unsigned char>(0ULL);
                                     for (std::size_t v503 = 0; v503 < 8; ++v503)
                                     {
-                                        const bool v504 = (((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v503) & 1u) != 0) == true);
-                                        size_t v506;
+                                        const bool v504 = (((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v503) & 1u) != 0) == true);
+                                        unsigned char v508;
                                         if (v504)
                                         {
-                                            const size_t v505 = CodegenInteger::Add<size_t>(loop_v502, 1);
-                                            v506 = v505;
+                                            const size_t v505 = static_cast<size_t>(loop_v502);
+                                            const size_t v506 = (static_cast<size_t>(v505) + static_cast<size_t>(1));
+                                            const unsigned char v507 = static_cast<unsigned char>((static_cast<unsigned long long>(v506)) & 127ULL);
+                                            v508 = v507;
                                         }
                                         else
                                         {
-                                            v506 = loop_v502;
+                                            v508 = loop_v502;
                                         }
 
-                                        loop_v502 = v506;
+                                        loop_v502 = v508;
                                     }
 
-                                    const bool v507 = (input.m_config.m_arp.m_settings[v308].m_retro == true);
-                                    std::int64_t v510;
-                                    if (v507)
+                                    const size_t v509 = static_cast<size_t>(loop_v502);
+                                    const bool v510 = (input.m_config.m_arp.m_settings[v305].m_retro == true);
+                                    std::int64_t v513;
+                                    if (v510)
                                     {
-                                        const std::int64_t v508 = CodegenInteger::FromIndex(loop_v502);
-                                        const std::int64_t v509 = CodegenInteger::Subtract(v508, v485);
-                                        v510 = v509;
+                                        const std::int64_t v511 = static_cast<std::int64_t>(v509);
+                                        const std::int64_t v512 = (static_cast<std::int64_t>(v511) - static_cast<std::int64_t>(v482));
+                                        v513 = v512;
                                     }
                                     else
                                     {
-                                        v510 = v485;
+                                        v513 = v482;
                                     }
 
-                                    const double v511 = static_cast<double>(v510);
-                                    const double v512 = (v511 * input.m_config.m_arp.m_settings[v308].m_interval);
-                                    const double v513 = (input.m_config.m_arp.m_settings[v308].m_offset + v512);
-                                    const double v514 = static_cast<double>(v484);
-                                    const double v515 = (v514 * input.m_config.m_arp.m_settings[v308].m_pageInterval);
-                                    const double v516 = (v513 + v515);
-                                    const double v517 = (v516 / 0x10000000000000p-51);
-                                    const double v518 = std::floor(v517);
-                                    const double v519 = (0x10000000000000p-51 * v518);
-                                    const double v520 = (v501 - v519);
-                                    const bool v521 = (1.0 < v520);
-                                    double v523;
-                                    if (v521)
+                                    const double v514 = static_cast<double>(v513);
+                                    const double v515 = (v514 * input.m_config.m_arp.m_settings[v305].m_interval);
+                                    const double v516 = (input.m_config.m_arp.m_settings[v305].m_offset + v515);
+                                    const double v517 = static_cast<double>(v481);
+                                    const double v518 = (v517 * input.m_config.m_arp.m_settings[v305].m_pageInterval);
+                                    const double v519 = (v516 + v518);
+                                    const double v520 = (v519 / 0x10000000000000p-51);
+                                    const double v521 = std::floor(v520);
+                                    const double v522 = (0x10000000000000p-51 * v521);
+                                    const double v523 = (v501 - v522);
+                                    const bool v524 = (1.0 < v523);
+                                    double v526;
+                                    if (v524)
                                     {
-                                        const double v522 = (0x10000000000000p-51 - v520);
-                                        v523 = v522;
+                                        const double v525 = (0x10000000000000p-51 - v523);
+                                        v526 = v525;
                                     }
                                     else
                                     {
-                                        v523 = v520;
+                                        v526 = v523;
                                     }
 
-                                    v556 = v523;
+                                    v565 = v526;
                                 }
                                 else
                                 {
-                                    [[maybe_unused]] size_t loop_v524;
-                                    loop_v524 = 0;
-                                    for (std::size_t v525 = 0; v525 < 8; ++v525)
+                                    [[maybe_unused]] unsigned char loop_v527;
+                                    loop_v527 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v528 = 0; v528 < 8; ++v528)
                                     {
-                                        const bool v526 = (((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v525) & 1u) != 0) == true);
-                                        size_t v528;
-                                        if (v526)
+                                        const bool v529 = (((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v528) & 1u) != 0) == true);
+                                        unsigned char v533;
+                                        if (v529)
                                         {
-                                            const size_t v527 = CodegenInteger::Add<size_t>(loop_v524, 1);
-                                            v528 = v527;
+                                            const size_t v530 = static_cast<size_t>(loop_v527);
+                                            const size_t v531 = (static_cast<size_t>(v530) + static_cast<size_t>(1));
+                                            const unsigned char v532 = static_cast<unsigned char>((static_cast<unsigned long long>(v531)) & 127ULL);
+                                            v533 = v532;
                                         }
                                         else
                                         {
-                                            v528 = loop_v524;
+                                            v533 = loop_v527;
                                         }
 
-                                        loop_v524 = v528;
+                                        loop_v527 = v533;
                                     }
 
-                                    const bool v529 = (input.m_config.m_arp.m_settings[v308].m_retro == true);
-                                    std::int64_t v532;
-                                    if (v529)
+                                    const size_t v534 = static_cast<size_t>(loop_v527);
+                                    const bool v535 = (input.m_config.m_arp.m_settings[v305].m_retro == true);
+                                    std::int64_t v538;
+                                    if (v535)
                                     {
-                                        const std::int64_t v530 = CodegenInteger::FromIndex(loop_v524);
-                                        const std::int64_t v531 = CodegenInteger::Subtract(v530, v485);
-                                        v532 = v531;
+                                        const std::int64_t v536 = static_cast<std::int64_t>(v534);
+                                        const std::int64_t v537 = (static_cast<std::int64_t>(v536) - static_cast<std::int64_t>(v482));
+                                        v538 = v537;
                                     }
                                     else
                                     {
-                                        v532 = v485;
+                                        v538 = v482;
                                     }
 
-                                    const double v533 = static_cast<double>(v532);
-                                    const double v534 = (v533 * input.m_config.m_arp.m_settings[v308].m_interval);
-                                    const double v535 = (input.m_config.m_arp.m_settings[v308].m_offset + v534);
-                                    const double v536 = static_cast<double>(v484);
-                                    const double v537 = (v536 * input.m_config.m_arp.m_settings[v308].m_pageInterval);
-                                    const double v538 = (v535 + v537);
-                                    [[maybe_unused]] size_t loop_v539;
-                                    loop_v539 = 0;
-                                    for (std::size_t v540 = 0; v540 < 8; ++v540)
+                                    const double v539 = static_cast<double>(v538);
+                                    const double v540 = (v539 * input.m_config.m_arp.m_settings[v305].m_interval);
+                                    const double v541 = (input.m_config.m_arp.m_settings[v305].m_offset + v540);
+                                    const double v542 = static_cast<double>(v481);
+                                    const double v543 = (v542 * input.m_config.m_arp.m_settings[v305].m_pageInterval);
+                                    const double v544 = (v541 + v543);
+                                    [[maybe_unused]] unsigned char loop_v545;
+                                    loop_v545 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v546 = 0; v546 < 8; ++v546)
                                     {
-                                        const bool v541 = (((((input.m_config.m_arp.m_settings[v308].m_rhythm.m_gate) >> v540) & 1u) != 0) == true);
-                                        size_t v543;
-                                        if (v541)
+                                        const bool v547 = (((((input.m_config.m_arp.m_settings[v305].m_rhythm.m_gate) >> v546) & 1u) != 0) == true);
+                                        unsigned char v551;
+                                        if (v547)
                                         {
-                                            const size_t v542 = CodegenInteger::Add<size_t>(loop_v539, 1);
-                                            v543 = v542;
+                                            const size_t v548 = static_cast<size_t>(loop_v545);
+                                            const size_t v549 = (static_cast<size_t>(v548) + static_cast<size_t>(1));
+                                            const unsigned char v550 = static_cast<unsigned char>((static_cast<unsigned long long>(v549)) & 127ULL);
+                                            v551 = v550;
                                         }
                                         else
                                         {
-                                            v543 = loop_v539;
+                                            v551 = loop_v545;
                                         }
 
-                                        loop_v539 = v543;
+                                        loop_v545 = v551;
                                     }
 
-                                    const bool v544 = (input.m_config.m_arp.m_settings[v308].m_retro == true);
-                                    std::int64_t v547;
-                                    if (v544)
+                                    const size_t v552 = static_cast<size_t>(loop_v545);
+                                    const bool v553 = (input.m_config.m_arp.m_settings[v305].m_retro == true);
+                                    std::int64_t v556;
+                                    if (v553)
                                     {
-                                        const std::int64_t v545 = CodegenInteger::FromIndex(loop_v539);
-                                        const std::int64_t v546 = CodegenInteger::Subtract(v545, v485);
-                                        v547 = v546;
+                                        const std::int64_t v554 = static_cast<std::int64_t>(v552);
+                                        const std::int64_t v555 = (static_cast<std::int64_t>(v554) - static_cast<std::int64_t>(v482));
+                                        v556 = v555;
                                     }
                                     else
                                     {
-                                        v547 = v485;
+                                        v556 = v482;
                                     }
 
-                                    const double v548 = static_cast<double>(v547);
-                                    const double v549 = (v548 * input.m_config.m_arp.m_settings[v308].m_interval);
-                                    const double v550 = (input.m_config.m_arp.m_settings[v308].m_offset + v549);
-                                    const double v551 = static_cast<double>(v484);
-                                    const double v552 = (v551 * input.m_config.m_arp.m_settings[v308].m_pageInterval);
-                                    const double v553 = (v550 + v552);
-                                    const double v554 = std::floor(v553);
-                                    const double v555 = (v538 - v554);
-                                    v556 = v555;
+                                    const double v557 = static_cast<double>(v556);
+                                    const double v558 = (v557 * input.m_config.m_arp.m_settings[v305].m_interval);
+                                    const double v559 = (input.m_config.m_arp.m_settings[v305].m_offset + v558);
+                                    const double v560 = static_cast<double>(v481);
+                                    const double v561 = (v560 * input.m_config.m_arp.m_settings[v305].m_pageInterval);
+                                    const double v562 = (v559 + v561);
+                                    const double v563 = std::floor(v562);
+                                    const double v564 = (v544 - v563);
+                                    v565 = v564;
                                 }
 
-                                const bool v557 = (input.m_config.m_arp.m_settings[v308].m_invert == true);
-                                double v559;
-                                if (v557)
+                                const bool v566 = (input.m_config.m_arp.m_settings[v305].m_invert == true);
+                                double v568;
+                                if (v566)
                                 {
-                                    const double v558 = (1.0 - v556);
-                                    v559 = v558;
+                                    const double v567 = (1.0 - v565);
+                                    v568 = v567;
                                 }
                                 else
                                 {
-                                    v559 = v556;
+                                    v568 = v565;
                                 }
 
-                                const double v560 = (input.m_config.m_arp.m_settings[v308].m_max - input.m_config.m_arp.m_settings[v308].m_min);
-                                const double v561 = (v559 * v560);
-                                const double v562 = (input.m_config.m_arp.m_settings[v308].m_min + v561);
-                                v563 = v562;
+                                const double v569 = (input.m_config.m_arp.m_settings[v305].m_max - input.m_config.m_arp.m_settings[v305].m_min);
+                                const double v570 = (v568 * v569);
+                                const double v571 = (input.m_config.m_arp.m_settings[v305].m_min + v570);
+                                v572 = v571;
                             }
 
-                            const std::int64_t v564 = static_cast<std::int64_t>(1);
-                            const std::int64_t v565 = (v105 - v564);
-                            const size_t v566 = CodegenInteger::NatDiv(v308, 3);
-                            [[maybe_unused]] const auto v567 = SelectNonagonPitch::EvaluateFields(input.m_config.m_harmonic, v308, loop_v229, v563);
-                            std::get<0>(std::get<0>(v307[v308])) = v565;
-                            std::get<1>(std::get<0>(v307[v308])) = loop_v229;
-                            std::get<0>(std::get<2>(std::get<0>(v307[v308]))) = std::get<0>(v278[v264[v566]]);
-                            std::get<1>(std::get<2>(std::get<0>(v307[v308]))) = std::get<1>(v278[v264[v566]]);
-                            std::get<1>(v307[v308]) = v563;
-                            std::get<0>(std::get<0>(std::get<2>(v307[v308])))[0] = v567.m_selectedSection.m_high[0];
-                            std::get<0>(std::get<0>(std::get<2>(v307[v308])))[1] = v567.m_selectedSection.m_high[1];
-                            std::get<0>(std::get<0>(std::get<2>(v307[v308])))[2] = v567.m_selectedSection.m_high[2];
-                            std::get<1>(std::get<0>(std::get<2>(v307[v308])))[0] = v567.m_selectedSection.m_total[0];
-                            std::get<1>(std::get<0>(std::get<2>(v307[v308])))[1] = v567.m_selectedSection.m_total[1];
-                            std::get<1>(std::get<0>(std::get<2>(v307[v308])))[2] = v567.m_selectedSection.m_total[2];
-                            std::get<0>(std::get<0>(std::get<1>(std::get<2>(v307[v308])))) = v567.m_value.m_fraction.m_numerator;
-                            std::get<1>(std::get<0>(std::get<1>(std::get<2>(v307[v308])))) = v567.m_value.m_fraction.m_denominator;
-                            std::get<1>(std::get<1>(std::get<2>(v307[v308]))) = v567.m_value.m_octave;
-                            std::get<2>(std::get<1>(std::get<2>(v307[v308]))) = v567.m_value.m_fractionOctaves;
+                            const std::int64_t v573 = static_cast<std::int64_t>(1);
+                            const std::int64_t v574 = (static_cast<std::int64_t>(v95) - static_cast<std::int64_t>(v573));
+                            const size_t v575 = (static_cast<size_t>(v305) / static_cast<size_t>(3));
+                            [[maybe_unused]] const auto v576 = SelectNonagonPitch::EvaluateFields(input.m_config.m_harmonic, v305, loop_v228, v572);
+                            std::get<0>(std::get<0>(v304[v305])) = v574;
+                            std::get<1>(std::get<0>(v304[v305])) = loop_v228;
+                            std::get<0>(std::get<2>(std::get<0>(v304[v305]))) = std::get<0>(v277[v263[v575]]);
+                            std::get<1>(std::get<2>(std::get<0>(v304[v305]))) = std::get<1>(v277[v263[v575]]);
+                            std::get<1>(v304[v305]) = v572;
+                            std::get<0>(std::get<0>(std::get<2>(v304[v305])))[0] = v576.m_selectedSection.m_high[0];
+                            std::get<0>(std::get<0>(std::get<2>(v304[v305])))[1] = v576.m_selectedSection.m_high[1];
+                            std::get<0>(std::get<0>(std::get<2>(v304[v305])))[2] = v576.m_selectedSection.m_high[2];
+                            std::get<1>(std::get<0>(std::get<2>(v304[v305])))[0] = v576.m_selectedSection.m_total[0];
+                            std::get<1>(std::get<0>(std::get<2>(v304[v305])))[1] = v576.m_selectedSection.m_total[1];
+                            std::get<1>(std::get<0>(std::get<2>(v304[v305])))[2] = v576.m_selectedSection.m_total[2];
+                            std::get<0>(std::get<0>(std::get<1>(std::get<2>(v304[v305])))) = v576.m_value.m_fraction.m_numerator;
+                            std::get<1>(std::get<0>(std::get<1>(std::get<2>(v304[v305])))) = v576.m_value.m_fraction.m_denominator;
+                            std::get<1>(std::get<1>(std::get<2>(v304[v305]))) = v576.m_value.m_octave;
+                            std::get<2>(std::get<1>(std::get<2>(v304[v305]))) = v576.m_value.m_fractionOctaves;
                         }
 
-                        [[maybe_unused]] unsigned char loop_v568;
-                        loop_v568 = static_cast<unsigned char>(0ULL);
-                        for (std::size_t v569 = 0; v569 < 6; ++v569)
+                        [[maybe_unused]] unsigned char loop_v577;
+                        loop_v577 = static_cast<unsigned char>(0ULL);
+                        for (std::size_t v578 = 0; v578 < 6; ++v578)
                         {
-                            const std::int64_t v570 = static_cast<std::int64_t>(input.m_config.m_time.m_period[v569]);
-                            const std::int64_t v571 = CodegenInteger::FloorDiv(v105, v570);
-                            bool v572;
-                            size_t v573;
-                            if (input.m_config.m_time.m_rhythm[v569].m_reset.m_present)
+                            const std::int64_t v579 = static_cast<std::int64_t>(input.m_config.m_time.m_period[v578]);
+                            const std::int64_t v580 = CodegenInteger::FloorDiv(v95, v579);
+                            bool v581;
+                            size_t v582;
+                            if (input.m_config.m_time.m_rhythm[v578].m_reset.m_present)
                             {
-                                v572 = true;
-                                v573 = input.m_config.m_time.m_period[input.m_config.m_time.m_rhythm[v569].m_reset.m_value];
+                                v581 = true;
+                                v582 = input.m_config.m_time.m_period[input.m_config.m_time.m_rhythm[v578].m_reset.m_value];
                             }
                             else
                             {
-                                v572 = false;
-                                v573 = size_t{};
+                                v581 = false;
+                                v582 = size_t{};
                             }
 
-                            size_t v580;
-                            if (v572)
-                            {
-                                const size_t v574 = CodegenInteger::NatMod(v573, input.m_config.m_time.m_period[v569]);
-                                const bool v575 = (v574 == 0);
-                                bool v576;
-                                if (v575)
-                                {
-                                    v576 = true;
-                                }
-                                else
-                                {
-                                    v576 = false;
-                                }
-
-                                const bool v577 = (v576 == true);
-                                size_t v579;
-                                if (v577)
-                                {
-                                    const size_t v578 = CodegenInteger::NatDiv(v573, input.m_config.m_time.m_period[v569]);
-                                    v579 = v578;
-                                }
-                                else
-                                {
-                                    v579 = 0;
-                                }
-
-                                v580 = v579;
-                            }
-                            else
-                            {
-                                v580 = 0;
-                            }
-
-                            const bool v581 = (0 < v580);
-                            std::int64_t v585;
+                            size_t v589;
                             if (v581)
                             {
-                                const std::int64_t v582 = static_cast<std::int64_t>(v580);
-                                const std::int64_t v583 = CodegenInteger::EuclideanMod(v571, v582);
-                                v585 = v583;
+                                const size_t v583 = (static_cast<size_t>(v582) % static_cast<size_t>(input.m_config.m_time.m_period[v578]));
+                                const bool v584 = (v583 == 0);
+                                bool v585;
+                                if (v584)
+                                {
+                                    v585 = true;
+                                }
+                                else
+                                {
+                                    v585 = false;
+                                }
+
+                                const bool v586 = (v585 == true);
+                                size_t v588;
+                                if (v586)
+                                {
+                                    const size_t v587 = (static_cast<size_t>(v582) / static_cast<size_t>(input.m_config.m_time.m_period[v578]));
+                                    v588 = v587;
+                                }
+                                else
+                                {
+                                    v588 = 0;
+                                }
+
+                                v589 = v588;
                             }
                             else
                             {
-                                v585 = v571;
+                                v589 = 0;
                             }
 
-                            const std::int64_t v586 = CodegenInteger::FromIndex(input.m_config.m_time.m_rhythm[v569].m_gates.m_size);
-                            const std::int64_t v587 = CodegenInteger::EuclideanMod(v585, v586);
-                            const size_t v588 = static_cast<size_t>(v587);
-                            const bool v589 = (((((input.m_config.m_time.m_rhythm[v569].m_gates.m_gate) >> v588) & 1u) != 0) == true);
-                            unsigned char v592;
-                            if (v589)
+                            const bool v590 = (0 < v589);
+                            std::int64_t v594;
+                            if (v590)
                             {
-                                const unsigned char v590 = static_cast<unsigned char>((v569 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v569 : 0ULL) & 63ULL);
-                                const unsigned char v591 = (loop_v568 | v590);
-                                v592 = v591;
+                                const std::int64_t v591 = static_cast<std::int64_t>(v589);
+                                const std::int64_t v592 = CodegenInteger::FloorMod(v580, v591);
+                                v594 = v592;
                             }
                             else
                             {
-                                v592 = loop_v568;
+                                v594 = v580;
                             }
 
-                            loop_v568 = v592;
-                        }
-
-                        std::array<std::tuple<size_t, size_t>, 3> v593;
-                        for (std::size_t v594 = 0; v594 < 3; ++v594)
-                        {
-                            bool v595;
-                            size_t v596;
-                            if (input.m_config.m_arp.m_clock[v594].m_present)
-                            {
-                                v595 = true;
-                                v596 = input.m_config.m_arp.m_clock[v594].m_value;
-                            }
-                            else
-                            {
-                                v595 = false;
-                                v596 = size_t{};
-                            }
-
-                            size_t v597;
-                            if (v595)
-                            {
-                                v597 = v596;
-                            }
-                            else
-                            {
-                                v597 = 6;
-                            }
-
-                            bool v598;
-                            size_t v599;
-                            if (input.m_config.m_arp.m_reset[v594].m_present)
-                            {
-                                v598 = true;
-                                v599 = input.m_config.m_arp.m_reset[v594].m_value;
-                            }
-                            else
-                            {
-                                v598 = false;
-                                v599 = size_t{};
-                            }
-
-                            size_t v600;
+                            const std::int64_t v595 = static_cast<std::int64_t>(input.m_config.m_time.m_rhythm[v578].m_gates.m_size);
+                            const std::int64_t v596 = CodegenInteger::FloorMod(v594, v595);
+                            const size_t v597 = static_cast<size_t>(v596);
+                            const bool v598 = (((((input.m_config.m_time.m_rhythm[v578].m_gates.m_gate) >> v597) & 1u) != 0) == true);
+                            unsigned char v601;
                             if (v598)
                             {
-                                v600 = v599;
+                                const unsigned char v599 = static_cast<unsigned char>((v578 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v578 : 0ULL) & 63ULL);
+                                const unsigned char v600 = (loop_v577 | v599);
+                                v601 = v600;
                             }
                             else
                             {
-                                v600 = 6;
+                                v601 = loop_v577;
                             }
 
-                            std::get<0>(v593[v594]) = v597;
-                            std::get<1>(v593[v594]) = v600;
+                            loop_v577 = v601;
                         }
 
-                        std::array<size_t, 3> v601;
-                        for (std::size_t v602 = 0; v602 < 3; ++v602)
+                        std::array<std::tuple<size_t, size_t>, 3> v602;
+                        for (std::size_t v603 = 0; v603 < 3; ++v603)
                         {
-                            [[maybe_unused]] size_t loop_v603;
-                            loop_v603 = v602;
-                            for (std::size_t v604 = 0; v604 < 3; ++v604)
+                            bool v604;
+                            size_t v605;
+                            if (input.m_config.m_arp.m_clock[v603].m_present)
                             {
-                                const bool v605 = (v604 < loop_v603);
-                                bool v606;
-                                if (v605)
-                                {
-                                    v606 = true;
-                                }
-                                else
-                                {
-                                    v606 = false;
-                                }
-
-                                bool v609;
-                                if (v606)
-                                {
-                                    const bool v607 = (std::get<0>(v593[v604]) == std::get<0>(v593[v602]));
-                                    bool v608;
-                                    if (v607)
-                                    {
-                                        v608 = true;
-                                    }
-                                    else
-                                    {
-                                        v608 = false;
-                                    }
-
-                                    v609 = v608;
-                                }
-                                else
-                                {
-                                    v609 = false;
-                                }
-
-                                bool v612;
-                                if (v609)
-                                {
-                                    const bool v610 = (std::get<1>(v593[v604]) == std::get<1>(v593[v602]));
-                                    bool v611;
-                                    if (v610)
-                                    {
-                                        v611 = true;
-                                    }
-                                    else
-                                    {
-                                        v611 = false;
-                                    }
-
-                                    v612 = v611;
-                                }
-                                else
-                                {
-                                    v612 = false;
-                                }
-
-                                const bool v613 = (v612 == true);
-                                size_t v614;
-                                if (v613)
-                                {
-                                    v614 = v604;
-                                }
-                                else
-                                {
-                                    v614 = loop_v603;
-                                }
-
-                                loop_v603 = v614;
-                            }
-
-                            v601[v602] = loop_v603;
-                        }
-
-                        std::array<std::tuple<size_t, std::int64_t>, 3> v615;
-                        for (std::size_t v616 = 0; v616 < 3; ++v616)
-                        {
-                            const bool v617 = (v601[v616] == v616);
-                            bool v618;
-                            if (v617)
-                            {
-                                v618 = true;
+                                v604 = true;
+                                v605 = input.m_config.m_arp.m_clock[v603].m_value;
                             }
                             else
                             {
-                                v618 = false;
+                                v604 = false;
+                                v605 = size_t{};
                             }
 
-                            const bool v619 = (v618 == true);
-                            size_t v640;
-                            std::int64_t v641;
-                            if (v619)
+                            size_t v606;
+                            if (v604)
                             {
-                                size_t v637;
-                                std::int64_t v638;
-                                if (input.m_config.m_arp.m_clock[v616].m_present)
+                                v606 = v605;
+                            }
+                            else
+                            {
+                                v606 = 6;
+                            }
+
+                            bool v607;
+                            size_t v608;
+                            if (input.m_config.m_arp.m_reset[v603].m_present)
+                            {
+                                v607 = true;
+                                v608 = input.m_config.m_arp.m_reset[v603].m_value;
+                            }
+                            else
+                            {
+                                v607 = false;
+                                v608 = size_t{};
+                            }
+
+                            size_t v609;
+                            if (v607)
+                            {
+                                v609 = v608;
+                            }
+                            else
+                            {
+                                v609 = 6;
+                            }
+
+                            std::get<0>(v602[v603]) = v606;
+                            std::get<1>(v602[v603]) = v609;
+                        }
+
+                        std::array<size_t, 3> v610;
+                        for (std::size_t v611 = 0; v611 < 3; ++v611)
+                        {
+                            [[maybe_unused]] size_t loop_v612;
+                            loop_v612 = v611;
+                            for (std::size_t v613 = 0; v613 < 3; ++v613)
+                            {
+                                const bool v614 = (v613 < loop_v612);
+                                bool v615;
+                                if (v614)
                                 {
-                                    const std::int64_t v620 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v616].m_value]);
-                                    const std::int64_t v621 = CodegenInteger::FloorDiv(v105, v620);
-                                    bool v622;
-                                    size_t v623;
-                                    if (input.m_config.m_arp.m_reset[v616].m_present)
+                                    v615 = true;
+                                }
+                                else
+                                {
+                                    v615 = false;
+                                }
+
+                                bool v618;
+                                if (v615)
+                                {
+                                    const bool v616 = (std::get<0>(v602[v613]) == std::get<0>(v602[v611]));
+                                    bool v617;
+                                    if (v616)
                                     {
-                                        v622 = true;
-                                        v623 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v616].m_value];
+                                        v617 = true;
                                     }
                                     else
                                     {
-                                        v622 = false;
-                                        v623 = size_t{};
+                                        v617 = false;
                                     }
 
-                                    size_t v630;
-                                    if (v622)
+                                    v618 = v617;
+                                }
+                                else
+                                {
+                                    v618 = false;
+                                }
+
+                                bool v621;
+                                if (v618)
+                                {
+                                    const bool v619 = (std::get<1>(v602[v613]) == std::get<1>(v602[v611]));
+                                    bool v620;
+                                    if (v619)
                                     {
-                                        const size_t v624 = CodegenInteger::NatMod(v623, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v616].m_value]);
-                                        const bool v625 = (v624 == 0);
-                                        bool v626;
-                                        if (v625)
-                                        {
-                                            v626 = true;
-                                        }
-                                        else
-                                        {
-                                            v626 = false;
-                                        }
-
-                                        const bool v627 = (v626 == true);
-                                        size_t v629;
-                                        if (v627)
-                                        {
-                                            const size_t v628 = CodegenInteger::NatDiv(v623, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v616].m_value]);
-                                            v629 = v628;
-                                        }
-                                        else
-                                        {
-                                            v629 = 0;
-                                        }
-
-                                        v630 = v629;
+                                        v620 = true;
                                     }
                                     else
                                     {
-                                        v630 = 0;
+                                        v620 = false;
                                     }
 
-                                    const bool v631 = (0 < v630);
-                                    size_t v634;
-                                    std::int64_t v635;
+                                    v621 = v620;
+                                }
+                                else
+                                {
+                                    v621 = false;
+                                }
+
+                                const bool v622 = (v621 == true);
+                                size_t v623;
+                                if (v622)
+                                {
+                                    v623 = v613;
+                                }
+                                else
+                                {
+                                    v623 = loop_v612;
+                                }
+
+                                loop_v612 = v623;
+                            }
+
+                            v610[v611] = loop_v612;
+                        }
+
+                        std::array<std::tuple<size_t, std::int64_t>, 3> v624;
+                        for (std::size_t v625 = 0; v625 < 3; ++v625)
+                        {
+                            const bool v626 = (v610[v625] == v625);
+                            bool v627;
+                            if (v626)
+                            {
+                                v627 = true;
+                            }
+                            else
+                            {
+                                v627 = false;
+                            }
+
+                            const bool v628 = (v627 == true);
+                            size_t v647;
+                            std::int64_t v648;
+                            if (v628)
+                            {
+                                size_t v645;
+                                std::int64_t v646;
+                                if (input.m_config.m_arp.m_clock[v625].m_present)
+                                {
+                                    const std::int64_t v629 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v625].m_value]);
+                                    const std::int64_t v630 = CodegenInteger::FloorDiv(v95, v629);
+                                    bool v631;
+                                    size_t v632;
+                                    if (input.m_config.m_arp.m_reset[v625].m_present)
+                                    {
+                                        v631 = true;
+                                        v632 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v625].m_value];
+                                    }
+                                    else
+                                    {
+                                        v631 = false;
+                                        v632 = size_t{};
+                                    }
+
+                                    size_t v639;
                                     if (v631)
                                     {
-                                        const std::int64_t v632 = static_cast<std::int64_t>(v630);
-                                        const std::int64_t v633 = CodegenInteger::EuclideanMod(v621, v632);
-                                        v634 = v630;
-                                        v635 = v633;
+                                        const size_t v633 = (static_cast<size_t>(v632) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v625].m_value]));
+                                        const bool v634 = (v633 == 0);
+                                        bool v635;
+                                        if (v634)
+                                        {
+                                            v635 = true;
+                                        }
+                                        else
+                                        {
+                                            v635 = false;
+                                        }
+
+                                        const bool v636 = (v635 == true);
+                                        size_t v638;
+                                        if (v636)
+                                        {
+                                            const size_t v637 = (static_cast<size_t>(v632) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v625].m_value]));
+                                            v638 = v637;
+                                        }
+                                        else
+                                        {
+                                            v638 = 0;
+                                        }
+
+                                        v639 = v638;
                                     }
                                     else
                                     {
-                                        v634 = v630;
-                                        v635 = v621;
+                                        v639 = 0;
                                     }
 
-                                    v637 = v634;
-                                    v638 = v635;
+                                    const bool v640 = (0 < v639);
+                                    size_t v643;
+                                    std::int64_t v644;
+                                    if (v640)
+                                    {
+                                        const std::int64_t v641 = static_cast<std::int64_t>(v639);
+                                        const std::int64_t v642 = CodegenInteger::FloorMod(v630, v641);
+                                        v643 = v639;
+                                        v644 = v642;
+                                    }
+                                    else
+                                    {
+                                        v643 = v639;
+                                        v644 = v630;
+                                    }
+
+                                    v645 = v643;
+                                    v646 = v644;
                                 }
                                 else
                                 {
-                                    const std::int64_t v636 = CodegenInteger::FromIndex(0);
-                                    v637 = 0;
-                                    v638 = v636;
+                                    v645 = 0;
+                                    v646 = static_cast<std::int64_t>(0LL);
                                 }
 
-                                v640 = v637;
-                                v641 = v638;
+                                v647 = v645;
+                                v648 = v646;
                             }
                             else
                             {
-                                const std::int64_t v639 = CodegenInteger::FromIndex(0);
-                                v640 = 0;
-                                v641 = v639;
+                                v647 = 0;
+                                v648 = static_cast<std::int64_t>(0LL);
                             }
 
-                            std::get<0>(v615[v616]) = v640;
-                            std::get<1>(v615[v616]) = v641;
+                            std::get<0>(v624[v625]) = v647;
+                            std::get<1>(v624[v625]) = v648;
                         }
 
-                        std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v642;
-                        for (std::size_t v643 = 0; v643 < 9; ++v643)
+                        std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v649;
+                        for (std::size_t v650 = 0; v650 < 9; ++v650)
                         {
-                            const size_t v644 = CodegenInteger::NatDiv(v643, 3);
-                            const bool v645 = !input.m_config.m_arp.m_clock[v644].m_present;
-                            const bool v646 = (v645 == true);
-                            double v898;
-                            if (v646)
+                            const size_t v651 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                            const bool v652 = !input.m_config.m_arp.m_clock[v651].m_present;
+                            const bool v653 = (v652 == true);
+                            double v917;
+                            if (v653)
                             {
-                                const bool v647 = (input.m_config.m_arp.m_settings[v643].m_cycle == true);
-                                double v729;
-                                if (v647)
+                                const bool v654 = (input.m_config.m_arp.m_settings[v650].m_cycle == true);
+                                double v736;
+                                if (v654)
                                 {
-                                    [[maybe_unused]] size_t loop_v648;
-                                    loop_v648 = 0;
-                                    for (std::size_t v649 = 0; v649 < 8; ++v649)
+                                    [[maybe_unused]] unsigned char loop_v655;
+                                    loop_v655 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v656 = 0; v656 < 8; ++v656)
                                     {
-                                        const bool v650 = (((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v649) & 1u) != 0) == true);
-                                        size_t v652;
-                                        if (v650)
+                                        const bool v657 = (((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v656) & 1u) != 0) == true);
+                                        unsigned char v661;
+                                        if (v657)
                                         {
-                                            const size_t v651 = CodegenInteger::Add<size_t>(loop_v648, 1);
-                                            v652 = v651;
+                                            const size_t v658 = static_cast<size_t>(loop_v655);
+                                            const size_t v659 = (static_cast<size_t>(v658) + static_cast<size_t>(1));
+                                            const unsigned char v660 = static_cast<unsigned char>((static_cast<unsigned long long>(v659)) & 127ULL);
+                                            v661 = v660;
                                         }
                                         else
                                         {
-                                            v652 = loop_v648;
+                                            v661 = loop_v655;
                                         }
 
-                                        loop_v648 = v652;
+                                        loop_v655 = v661;
                                     }
 
-                                    const bool v653 = (input.m_config.m_arp.m_settings[v643].m_retro == true);
-                                    std::int64_t v658;
-                                    if (v653)
+                                    const size_t v662 = static_cast<size_t>(loop_v655);
+                                    const bool v663 = (input.m_config.m_arp.m_settings[v650].m_retro == true);
+                                    std::int64_t v666;
+                                    if (v663)
                                     {
-                                        const std::int64_t v654 = CodegenInteger::FromIndex(loop_v648);
-                                        const std::int64_t v655 = CodegenInteger::FromIndex(0);
-                                        const std::int64_t v656 = CodegenInteger::Subtract(v654, v655);
-                                        v658 = v656;
+                                        const std::int64_t v664 = static_cast<std::int64_t>(v662);
+                                        const std::int64_t v665 = (static_cast<std::int64_t>(v664) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v666 = v665;
                                     }
                                     else
                                     {
-                                        const std::int64_t v657 = CodegenInteger::FromIndex(0);
-                                        v658 = v657;
+                                        v666 = static_cast<std::int64_t>(0LL);
                                     }
 
-                                    const double v659 = static_cast<double>(v658);
-                                    const double v660 = (v659 * input.m_config.m_arp.m_settings[v643].m_interval);
-                                    const double v661 = (input.m_config.m_arp.m_settings[v643].m_offset + v660);
-                                    const std::int64_t v662 = CodegenInteger::FromIndex(0);
-                                    const double v663 = static_cast<double>(v662);
-                                    const double v664 = (v663 * input.m_config.m_arp.m_settings[v643].m_pageInterval);
-                                    const double v665 = (v661 + v664);
-                                    [[maybe_unused]] size_t loop_v666;
-                                    loop_v666 = 0;
-                                    for (std::size_t v667 = 0; v667 < 8; ++v667)
+                                    const double v667 = static_cast<double>(v666);
+                                    const double v668 = (v667 * input.m_config.m_arp.m_settings[v650].m_interval);
+                                    const double v669 = (input.m_config.m_arp.m_settings[v650].m_offset + v668);
+                                    const double v670 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v671 = (v670 * input.m_config.m_arp.m_settings[v650].m_pageInterval);
+                                    const double v672 = (v669 + v671);
+                                    [[maybe_unused]] unsigned char loop_v673;
+                                    loop_v673 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v674 = 0; v674 < 8; ++v674)
                                     {
-                                        const bool v668 = (((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v667) & 1u) != 0) == true);
-                                        size_t v670;
-                                        if (v668)
+                                        const bool v675 = (((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v674) & 1u) != 0) == true);
+                                        unsigned char v679;
+                                        if (v675)
                                         {
-                                            const size_t v669 = CodegenInteger::Add<size_t>(loop_v666, 1);
-                                            v670 = v669;
+                                            const size_t v676 = static_cast<size_t>(loop_v673);
+                                            const size_t v677 = (static_cast<size_t>(v676) + static_cast<size_t>(1));
+                                            const unsigned char v678 = static_cast<unsigned char>((static_cast<unsigned long long>(v677)) & 127ULL);
+                                            v679 = v678;
                                         }
                                         else
                                         {
-                                            v670 = loop_v666;
+                                            v679 = loop_v673;
                                         }
 
-                                        loop_v666 = v670;
+                                        loop_v673 = v679;
                                     }
 
-                                    const bool v671 = (input.m_config.m_arp.m_settings[v643].m_retro == true);
-                                    std::int64_t v676;
-                                    if (v671)
+                                    const size_t v680 = static_cast<size_t>(loop_v673);
+                                    const bool v681 = (input.m_config.m_arp.m_settings[v650].m_retro == true);
+                                    std::int64_t v684;
+                                    if (v681)
                                     {
-                                        const std::int64_t v672 = CodegenInteger::FromIndex(loop_v666);
-                                        const std::int64_t v673 = CodegenInteger::FromIndex(0);
-                                        const std::int64_t v674 = CodegenInteger::Subtract(v672, v673);
-                                        v676 = v674;
+                                        const std::int64_t v682 = static_cast<std::int64_t>(v680);
+                                        const std::int64_t v683 = (static_cast<std::int64_t>(v682) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v684 = v683;
                                     }
                                     else
                                     {
-                                        const std::int64_t v675 = CodegenInteger::FromIndex(0);
-                                        v676 = v675;
+                                        v684 = static_cast<std::int64_t>(0LL);
                                     }
 
-                                    const double v677 = static_cast<double>(v676);
-                                    const double v678 = (v677 * input.m_config.m_arp.m_settings[v643].m_interval);
-                                    const double v679 = (input.m_config.m_arp.m_settings[v643].m_offset + v678);
-                                    const std::int64_t v680 = CodegenInteger::FromIndex(0);
-                                    const double v681 = static_cast<double>(v680);
-                                    const double v682 = (v681 * input.m_config.m_arp.m_settings[v643].m_pageInterval);
-                                    const double v683 = (v679 + v682);
-                                    const double v684 = (v683 / 0x10000000000000p-51);
-                                    const double v685 = std::floor(v684);
-                                    const double v686 = (0x10000000000000p-51 * v685);
-                                    const double v687 = (v665 - v686);
-                                    const bool v688 = (1.0 < v687);
-                                    double v690;
-                                    if (v688)
+                                    const double v685 = static_cast<double>(v684);
+                                    const double v686 = (v685 * input.m_config.m_arp.m_settings[v650].m_interval);
+                                    const double v687 = (input.m_config.m_arp.m_settings[v650].m_offset + v686);
+                                    const double v688 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v689 = (v688 * input.m_config.m_arp.m_settings[v650].m_pageInterval);
+                                    const double v690 = (v687 + v689);
+                                    const double v691 = (v690 / 0x10000000000000p-51);
+                                    const double v692 = std::floor(v691);
+                                    const double v693 = (0x10000000000000p-51 * v692);
+                                    const double v694 = (v672 - v693);
+                                    const bool v695 = (1.0 < v694);
+                                    double v697;
+                                    if (v695)
                                     {
-                                        const double v689 = (0x10000000000000p-51 - v687);
-                                        v690 = v689;
+                                        const double v696 = (0x10000000000000p-51 - v694);
+                                        v697 = v696;
                                     }
                                     else
                                     {
-                                        v690 = v687;
+                                        v697 = v694;
                                     }
 
-                                    v729 = v690;
+                                    v736 = v697;
                                 }
                                 else
                                 {
-                                    [[maybe_unused]] size_t loop_v691;
-                                    loop_v691 = 0;
-                                    for (std::size_t v692 = 0; v692 < 8; ++v692)
+                                    [[maybe_unused]] unsigned char loop_v698;
+                                    loop_v698 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v699 = 0; v699 < 8; ++v699)
                                     {
-                                        const bool v693 = (((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v692) & 1u) != 0) == true);
-                                        size_t v695;
-                                        if (v693)
+                                        const bool v700 = (((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v699) & 1u) != 0) == true);
+                                        unsigned char v704;
+                                        if (v700)
                                         {
-                                            const size_t v694 = CodegenInteger::Add<size_t>(loop_v691, 1);
-                                            v695 = v694;
+                                            const size_t v701 = static_cast<size_t>(loop_v698);
+                                            const size_t v702 = (static_cast<size_t>(v701) + static_cast<size_t>(1));
+                                            const unsigned char v703 = static_cast<unsigned char>((static_cast<unsigned long long>(v702)) & 127ULL);
+                                            v704 = v703;
                                         }
                                         else
                                         {
-                                            v695 = loop_v691;
+                                            v704 = loop_v698;
                                         }
 
-                                        loop_v691 = v695;
+                                        loop_v698 = v704;
                                     }
 
-                                    const bool v696 = (input.m_config.m_arp.m_settings[v643].m_retro == true);
-                                    std::int64_t v701;
-                                    if (v696)
+                                    const size_t v705 = static_cast<size_t>(loop_v698);
+                                    const bool v706 = (input.m_config.m_arp.m_settings[v650].m_retro == true);
+                                    std::int64_t v709;
+                                    if (v706)
                                     {
-                                        const std::int64_t v697 = CodegenInteger::FromIndex(loop_v691);
-                                        const std::int64_t v698 = CodegenInteger::FromIndex(0);
-                                        const std::int64_t v699 = CodegenInteger::Subtract(v697, v698);
-                                        v701 = v699;
+                                        const std::int64_t v707 = static_cast<std::int64_t>(v705);
+                                        const std::int64_t v708 = (static_cast<std::int64_t>(v707) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v709 = v708;
                                     }
                                     else
                                     {
-                                        const std::int64_t v700 = CodegenInteger::FromIndex(0);
-                                        v701 = v700;
+                                        v709 = static_cast<std::int64_t>(0LL);
                                     }
 
-                                    const double v702 = static_cast<double>(v701);
-                                    const double v703 = (v702 * input.m_config.m_arp.m_settings[v643].m_interval);
-                                    const double v704 = (input.m_config.m_arp.m_settings[v643].m_offset + v703);
-                                    const std::int64_t v705 = CodegenInteger::FromIndex(0);
-                                    const double v706 = static_cast<double>(v705);
-                                    const double v707 = (v706 * input.m_config.m_arp.m_settings[v643].m_pageInterval);
-                                    const double v708 = (v704 + v707);
-                                    [[maybe_unused]] size_t loop_v709;
-                                    loop_v709 = 0;
-                                    for (std::size_t v710 = 0; v710 < 8; ++v710)
+                                    const double v710 = static_cast<double>(v709);
+                                    const double v711 = (v710 * input.m_config.m_arp.m_settings[v650].m_interval);
+                                    const double v712 = (input.m_config.m_arp.m_settings[v650].m_offset + v711);
+                                    const double v713 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v714 = (v713 * input.m_config.m_arp.m_settings[v650].m_pageInterval);
+                                    const double v715 = (v712 + v714);
+                                    [[maybe_unused]] unsigned char loop_v716;
+                                    loop_v716 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v717 = 0; v717 < 8; ++v717)
                                     {
-                                        const bool v711 = (((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v710) & 1u) != 0) == true);
-                                        size_t v713;
-                                        if (v711)
+                                        const bool v718 = (((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v717) & 1u) != 0) == true);
+                                        unsigned char v722;
+                                        if (v718)
                                         {
-                                            const size_t v712 = CodegenInteger::Add<size_t>(loop_v709, 1);
-                                            v713 = v712;
+                                            const size_t v719 = static_cast<size_t>(loop_v716);
+                                            const size_t v720 = (static_cast<size_t>(v719) + static_cast<size_t>(1));
+                                            const unsigned char v721 = static_cast<unsigned char>((static_cast<unsigned long long>(v720)) & 127ULL);
+                                            v722 = v721;
                                         }
                                         else
                                         {
-                                            v713 = loop_v709;
+                                            v722 = loop_v716;
                                         }
 
-                                        loop_v709 = v713;
+                                        loop_v716 = v722;
                                     }
 
-                                    const bool v714 = (input.m_config.m_arp.m_settings[v643].m_retro == true);
-                                    std::int64_t v719;
-                                    if (v714)
+                                    const size_t v723 = static_cast<size_t>(loop_v716);
+                                    const bool v724 = (input.m_config.m_arp.m_settings[v650].m_retro == true);
+                                    std::int64_t v727;
+                                    if (v724)
                                     {
-                                        const std::int64_t v715 = CodegenInteger::FromIndex(loop_v709);
-                                        const std::int64_t v716 = CodegenInteger::FromIndex(0);
-                                        const std::int64_t v717 = CodegenInteger::Subtract(v715, v716);
-                                        v719 = v717;
+                                        const std::int64_t v725 = static_cast<std::int64_t>(v723);
+                                        const std::int64_t v726 = (static_cast<std::int64_t>(v725) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v727 = v726;
                                     }
                                     else
                                     {
-                                        const std::int64_t v718 = CodegenInteger::FromIndex(0);
-                                        v719 = v718;
+                                        v727 = static_cast<std::int64_t>(0LL);
                                     }
 
-                                    const double v720 = static_cast<double>(v719);
-                                    const double v721 = (v720 * input.m_config.m_arp.m_settings[v643].m_interval);
-                                    const double v722 = (input.m_config.m_arp.m_settings[v643].m_offset + v721);
-                                    const std::int64_t v723 = CodegenInteger::FromIndex(0);
-                                    const double v724 = static_cast<double>(v723);
-                                    const double v725 = (v724 * input.m_config.m_arp.m_settings[v643].m_pageInterval);
-                                    const double v726 = (v722 + v725);
-                                    const double v727 = std::floor(v726);
-                                    const double v728 = (v708 - v727);
-                                    v729 = v728;
+                                    const double v728 = static_cast<double>(v727);
+                                    const double v729 = (v728 * input.m_config.m_arp.m_settings[v650].m_interval);
+                                    const double v730 = (input.m_config.m_arp.m_settings[v650].m_offset + v729);
+                                    const double v731 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v732 = (v731 * input.m_config.m_arp.m_settings[v650].m_pageInterval);
+                                    const double v733 = (v730 + v732);
+                                    const double v734 = std::floor(v733);
+                                    const double v735 = (v715 - v734);
+                                    v736 = v735;
                                 }
 
-                                const bool v730 = (input.m_config.m_arp.m_settings[v643].m_invert == true);
-                                double v732;
-                                if (v730)
+                                const bool v737 = (input.m_config.m_arp.m_settings[v650].m_invert == true);
+                                double v739;
+                                if (v737)
                                 {
-                                    const double v731 = (1.0 - v729);
-                                    v732 = v731;
+                                    const double v738 = (1.0 - v736);
+                                    v739 = v738;
                                 }
                                 else
                                 {
-                                    v732 = v729;
+                                    v739 = v736;
                                 }
 
-                                const double v733 = (input.m_config.m_arp.m_settings[v643].m_max - input.m_config.m_arp.m_settings[v643].m_min);
-                                const double v734 = (v732 * v733);
-                                const double v735 = (input.m_config.m_arp.m_settings[v643].m_min + v734);
-                                v898 = v735;
+                                const double v740 = (input.m_config.m_arp.m_settings[v650].m_max - input.m_config.m_arp.m_settings[v650].m_min);
+                                const double v741 = (v739 * v740);
+                                const double v742 = (input.m_config.m_arp.m_settings[v650].m_min + v741);
+                                v917 = v742;
                             }
                             else
                             {
-                                const size_t v736 = CodegenInteger::NatDiv(v643, 3);
-                                const std::int64_t v737 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v643].m_rhythm.m_size);
-                                const std::int64_t v738 = CodegenInteger::EuclideanMod(std::get<1>(v615[v601[v736]]), v737);
-                                const size_t v739 = static_cast<size_t>(v738);
-                                const size_t v740 = CodegenInteger::NatDiv(v643, 3);
-                                const std::int64_t v741 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v643].m_rhythm.m_size);
-                                const std::int64_t v742 = CodegenInteger::EuclideanDiv(std::get<1>(v615[v601[v740]]), v741);
-                                [[maybe_unused]] size_t loop_v743;
-                                loop_v743 = 0;
-                                for (std::size_t v744 = 0; v744 < 8; ++v744)
+                                const std::int64_t v743 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v650].m_rhythm.m_size);
+                                const size_t v744 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                                const std::int64_t v745 = CodegenInteger::FloorMod(std::get<1>(v624[v610[v744]]), v743);
+                                const size_t v746 = static_cast<size_t>(v745);
+                                const std::int64_t v747 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v650].m_rhythm.m_size);
+                                const size_t v748 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                                const std::int64_t v749 = CodegenInteger::FloorDiv(std::get<1>(v624[v610[v748]]), v747);
+                                [[maybe_unused]] unsigned char loop_v750;
+                                loop_v750 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v751 = 0; v751 < 8; ++v751)
                                 {
-                                    const bool v745 = (v744 <= v739);
-                                    bool v746;
-                                    if (v745)
+                                    const bool v752 = (v751 <= v746);
+                                    bool v753;
+                                    if (v752)
                                     {
-                                        v746 = true;
+                                        v753 = true;
                                     }
                                     else
                                     {
-                                        v746 = false;
+                                        v753 = false;
                                     }
 
-                                    bool v747;
-                                    if (v746)
+                                    bool v754;
+                                    if (v753)
                                     {
-                                        v747 = ((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v744) & 1u) != 0);
+                                        v754 = ((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v751) & 1u) != 0);
                                     }
                                     else
                                     {
-                                        v747 = false;
+                                        v754 = false;
                                     }
 
-                                    const bool v748 = (v747 == true);
-                                    size_t v750;
-                                    if (v748)
+                                    const bool v755 = (v754 == true);
+                                    unsigned char v759;
+                                    if (v755)
                                     {
-                                        const size_t v749 = CodegenInteger::Add<size_t>(loop_v743, 1);
-                                        v750 = v749;
+                                        const size_t v756 = static_cast<size_t>(loop_v750);
+                                        const size_t v757 = (static_cast<size_t>(v756) + static_cast<size_t>(1));
+                                        const unsigned char v758 = static_cast<unsigned char>((static_cast<unsigned long long>(v757)) & 127ULL);
+                                        v759 = v758;
                                     }
                                     else
                                     {
-                                        v750 = loop_v743;
+                                        v759 = loop_v750;
                                     }
 
-                                    loop_v743 = v750;
+                                    loop_v750 = v759;
                                 }
 
-                                const std::int64_t v751 = CodegenInteger::FromIndex(loop_v743);
-                                const std::int64_t v752 = CodegenInteger::FromIndex(1);
-                                const std::int64_t v753 = CodegenInteger::Subtract(v751, v752);
-                                const bool v754 = (((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v739) & 1u) != 0) == true);
-                                std::int64_t v819;
-                                std::int64_t v820;
-                                if (v754)
+                                const size_t v760 = static_cast<size_t>(loop_v750);
+                                const std::int64_t v761 = static_cast<std::int64_t>(v760);
+                                const std::int64_t v762 = (static_cast<std::int64_t>(v761) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                const bool v763 = (((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v746) & 1u) != 0) == true);
+                                std::int64_t v826;
+                                std::int64_t v827;
+                                if (v763)
                                 {
-                                    v819 = v742;
-                                    v820 = v753;
+                                    v826 = v749;
+                                    v827 = v762;
                                 }
                                 else
                                 {
-                                    const size_t v755 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_config.m_arp.m_settings[v643].m_rhythm.m_size));
-                                    const size_t v756 = CodegenInteger::NatDiv(v643, 3);
-                                    const bool v757 = (std::get<0>(v615[v601[v756]]) == 0);
-                                    bool v758;
-                                    if (v757)
+                                    const size_t v764 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_config.m_arp.m_settings[v650].m_rhythm.m_size));
+                                    const size_t v765 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                                    const bool v766 = (std::get<0>(v624[v610[v765]]) == 0);
+                                    bool v767;
+                                    if (v766)
                                     {
-                                        v758 = true;
+                                        v767 = true;
                                     }
                                     else
                                     {
-                                        v758 = false;
+                                        v767 = false;
                                     }
 
-                                    const bool v759 = (v758 == true);
-                                    size_t v764;
-                                    if (v759)
+                                    const bool v768 = (v767 == true);
+                                    size_t v773;
+                                    if (v768)
                                     {
-                                        v764 = input.m_config.m_arp.m_settings[v643].m_rhythm.m_size;
+                                        v773 = input.m_config.m_arp.m_settings[v650].m_rhythm.m_size;
                                     }
                                     else
                                     {
-                                        const size_t v760 = CodegenInteger::NatDiv(v643, 3);
-                                        const bool v761 = (v755 <= std::get<0>(v615[v601[v760]]));
-                                        size_t v763;
-                                        if (v761)
+                                        const size_t v769 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                                        const bool v770 = (v764 <= std::get<0>(v624[v610[v769]]));
+                                        size_t v772;
+                                        if (v770)
                                         {
-                                            v763 = v755;
+                                            v772 = v764;
                                         }
                                         else
                                         {
-                                            const size_t v762 = CodegenInteger::NatDiv(v643, 3);
-                                            v763 = std::get<0>(v615[v601[v762]]);
+                                            const size_t v771 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                                            v772 = std::get<0>(v624[v610[v771]]);
                                         }
 
-                                        v764 = v763;
+                                        v773 = v772;
                                     }
 
-                                    const std::int64_t v765 = CodegenInteger::FromIndex(0);
-                                    const std::int64_t v766 = CodegenInteger::FromIndex(0);
-                                    struct loop_v767_Type
+                                    struct loop_v774_Type
                                     {
                                         size_t m_rhythmSlot;
                                         std::int64_t m_motivePosition;
                                         std::int64_t m_noteIndex;
                                     };
 
-                                    [[maybe_unused]] loop_v767_Type loop_v767;
-                                    loop_v767.m_rhythmSlot = v739;
-                                    loop_v767.m_motivePosition = v765;
-                                    loop_v767.m_noteIndex = v766;
-                                    for (std::size_t v768 = 0; v768 < 15; ++v768)
+                                    [[maybe_unused]] loop_v774_Type loop_v774;
+                                    loop_v774.m_rhythmSlot = v746;
+                                    loop_v774.m_motivePosition = static_cast<std::int64_t>(0LL);
+                                    loop_v774.m_noteIndex = static_cast<std::int64_t>(0LL);
+                                    for (std::size_t v775 = 0; v775 < 15; ++v775)
                                     {
-                                        const size_t v769 = (15 < v768 ? 0 : 15 - v768);
-                                        const bool v770 = (v769 < v764);
-                                        size_t v815;
-                                        std::int64_t v816;
-                                        std::int64_t v817;
-                                        if (v770)
+                                        const size_t v776 = (static_cast<size_t>(15) - static_cast<size_t>(v775));
+                                        const bool v777 = (v776 < v773);
+                                        size_t v822;
+                                        std::int64_t v823;
+                                        std::int64_t v824;
+                                        if (v777)
                                         {
-                                            const std::int64_t v771 = static_cast<std::int64_t>(v769);
-                                            const size_t v772 = CodegenInteger::NatDiv(v643, 3);
-                                            const std::int64_t v773 = (std::get<1>(v615[v601[v772]]) - v771);
-                                            const size_t v774 = CodegenInteger::NatDiv(v643, 3);
-                                            const bool v775 = (0 < std::get<0>(v615[v601[v774]]));
-                                            std::int64_t v782;
-                                            if (v775)
+                                            const std::int64_t v778 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v650].m_rhythm.m_size);
+                                            const std::int64_t v779 = static_cast<std::int64_t>(v776);
+                                            const size_t v780 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                                            const std::int64_t v781 = (static_cast<std::int64_t>(std::get<1>(v624[v610[v780]])) - static_cast<std::int64_t>(v779));
+                                            const size_t v782 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                                            const bool v783 = (0 < std::get<0>(v624[v610[v782]]));
+                                            std::int64_t v789;
+                                            if (v783)
                                             {
-                                                const std::int64_t v776 = CodegenInteger::FromIndex(0);
-                                                const bool v777 = (v773 < v776);
-                                                std::int64_t v781;
-                                                if (v777)
+                                                const bool v784 = (v781 < static_cast<std::int64_t>(0LL));
+                                                std::int64_t v788;
+                                                if (v784)
                                                 {
-                                                    const size_t v778 = CodegenInteger::NatDiv(v643, 3);
-                                                    const std::int64_t v779 = static_cast<std::int64_t>(std::get<0>(v615[v601[v778]]));
-                                                    const std::int64_t v780 = (v773 + v779);
-                                                    v781 = v780;
+                                                    const size_t v785 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                                                    const std::int64_t v786 = static_cast<std::int64_t>(std::get<0>(v624[v610[v785]]));
+                                                    const std::int64_t v787 = (static_cast<std::int64_t>(v781) + static_cast<std::int64_t>(v786));
+                                                    v788 = v787;
                                                 }
                                                 else
                                                 {
-                                                    v781 = v773;
+                                                    v788 = v781;
                                                 }
 
-                                                v782 = v781;
+                                                v789 = v788;
                                             }
                                             else
                                             {
-                                                v782 = v773;
+                                                v789 = v781;
                                             }
 
-                                            const std::int64_t v783 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v643].m_rhythm.m_size);
-                                            const std::int64_t v784 = CodegenInteger::EuclideanMod(v782, v783);
-                                            const size_t v785 = static_cast<size_t>(v784);
-                                            const std::int64_t v786 = static_cast<std::int64_t>(v769);
-                                            const size_t v787 = CodegenInteger::NatDiv(v643, 3);
-                                            const std::int64_t v788 = (std::get<1>(v615[v601[v787]]) - v786);
-                                            const size_t v789 = CodegenInteger::NatDiv(v643, 3);
-                                            const bool v790 = (0 < std::get<0>(v615[v601[v789]]));
-                                            std::int64_t v797;
-                                            if (v790)
+                                            const std::int64_t v790 = CodegenInteger::FloorMod(v789, v778);
+                                            const size_t v791 = static_cast<size_t>(v790);
+                                            const std::int64_t v792 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v650].m_rhythm.m_size);
+                                            const std::int64_t v793 = static_cast<std::int64_t>(v776);
+                                            const size_t v794 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                                            const std::int64_t v795 = (static_cast<std::int64_t>(std::get<1>(v624[v610[v794]])) - static_cast<std::int64_t>(v793));
+                                            const size_t v796 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                                            const bool v797 = (0 < std::get<0>(v624[v610[v796]]));
+                                            std::int64_t v803;
+                                            if (v797)
                                             {
-                                                const std::int64_t v791 = CodegenInteger::FromIndex(0);
-                                                const bool v792 = (v788 < v791);
-                                                std::int64_t v796;
-                                                if (v792)
+                                                const bool v798 = (v795 < static_cast<std::int64_t>(0LL));
+                                                std::int64_t v802;
+                                                if (v798)
                                                 {
-                                                    const size_t v793 = CodegenInteger::NatDiv(v643, 3);
-                                                    const std::int64_t v794 = static_cast<std::int64_t>(std::get<0>(v615[v601[v793]]));
-                                                    const std::int64_t v795 = (v788 + v794);
-                                                    v796 = v795;
+                                                    const size_t v799 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                                                    const std::int64_t v800 = static_cast<std::int64_t>(std::get<0>(v624[v610[v799]]));
+                                                    const std::int64_t v801 = (static_cast<std::int64_t>(v795) + static_cast<std::int64_t>(v800));
+                                                    v802 = v801;
                                                 }
                                                 else
                                                 {
-                                                    v796 = v788;
+                                                    v802 = v795;
                                                 }
 
-                                                v797 = v796;
+                                                v803 = v802;
                                             }
                                             else
                                             {
-                                                v797 = v788;
+                                                v803 = v795;
                                             }
 
-                                            const std::int64_t v798 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v643].m_rhythm.m_size);
-                                            const std::int64_t v799 = CodegenInteger::EuclideanDiv(v797, v798);
-                                            [[maybe_unused]] size_t loop_v800;
-                                            loop_v800 = 0;
-                                            for (std::size_t v801 = 0; v801 < 8; ++v801)
+                                            const std::int64_t v804 = CodegenInteger::FloorDiv(v803, v792);
+                                            [[maybe_unused]] unsigned char loop_v805;
+                                            loop_v805 = static_cast<unsigned char>(0ULL);
+                                            for (std::size_t v806 = 0; v806 < 8; ++v806)
                                             {
-                                                const bool v802 = (v801 <= v785);
-                                                bool v803;
-                                                if (v802)
+                                                const bool v807 = (v806 <= v791);
+                                                bool v808;
+                                                if (v807)
                                                 {
-                                                    v803 = true;
+                                                    v808 = true;
                                                 }
                                                 else
                                                 {
-                                                    v803 = false;
+                                                    v808 = false;
                                                 }
 
-                                                bool v804;
-                                                if (v803)
+                                                bool v809;
+                                                if (v808)
                                                 {
-                                                    v804 = ((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v801) & 1u) != 0);
+                                                    v809 = ((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v806) & 1u) != 0);
                                                 }
                                                 else
                                                 {
-                                                    v804 = false;
+                                                    v809 = false;
                                                 }
 
-                                                const bool v805 = (v804 == true);
-                                                size_t v807;
-                                                if (v805)
+                                                const bool v810 = (v809 == true);
+                                                unsigned char v814;
+                                                if (v810)
                                                 {
-                                                    const size_t v806 = CodegenInteger::Add<size_t>(loop_v800, 1);
-                                                    v807 = v806;
+                                                    const size_t v811 = static_cast<size_t>(loop_v805);
+                                                    const size_t v812 = (static_cast<size_t>(v811) + static_cast<size_t>(1));
+                                                    const unsigned char v813 = static_cast<unsigned char>((static_cast<unsigned long long>(v812)) & 127ULL);
+                                                    v814 = v813;
                                                 }
                                                 else
                                                 {
-                                                    v807 = loop_v800;
+                                                    v814 = loop_v805;
                                                 }
 
-                                                loop_v800 = v807;
+                                                loop_v805 = v814;
                                             }
 
-                                            const std::int64_t v808 = CodegenInteger::FromIndex(loop_v800);
-                                            const std::int64_t v809 = CodegenInteger::FromIndex(1);
-                                            const std::int64_t v810 = CodegenInteger::Subtract(v808, v809);
-                                            const bool v811 = (((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v785) & 1u) != 0) == true);
-                                            size_t v812;
-                                            std::int64_t v813;
-                                            std::int64_t v814;
-                                            if (v811)
+                                            const size_t v815 = static_cast<size_t>(loop_v805);
+                                            const std::int64_t v816 = static_cast<std::int64_t>(v815);
+                                            const std::int64_t v817 = (static_cast<std::int64_t>(v816) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                            const bool v818 = (((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v791) & 1u) != 0) == true);
+                                            size_t v819;
+                                            std::int64_t v820;
+                                            std::int64_t v821;
+                                            if (v818)
                                             {
-                                                v812 = v785;
-                                                v813 = v799;
-                                                v814 = v810;
+                                                v819 = v791;
+                                                v820 = v804;
+                                                v821 = v817;
                                             }
                                             else
                                             {
-                                                v812 = loop_v767.m_rhythmSlot;
-                                                v813 = loop_v767.m_motivePosition;
-                                                v814 = loop_v767.m_noteIndex;
+                                                v819 = loop_v774.m_rhythmSlot;
+                                                v820 = loop_v774.m_motivePosition;
+                                                v821 = loop_v774.m_noteIndex;
                                             }
 
-                                            v815 = v812;
-                                            v816 = v813;
-                                            v817 = v814;
+                                            v822 = v819;
+                                            v823 = v820;
+                                            v824 = v821;
                                         }
                                         else
                                         {
-                                            v815 = loop_v767.m_rhythmSlot;
-                                            v816 = loop_v767.m_motivePosition;
-                                            v817 = loop_v767.m_noteIndex;
+                                            v822 = loop_v774.m_rhythmSlot;
+                                            v823 = loop_v774.m_motivePosition;
+                                            v824 = loop_v774.m_noteIndex;
                                         }
 
-                                        loop_v767.m_rhythmSlot = v815;
-                                        loop_v767.m_motivePosition = v816;
-                                        loop_v767.m_noteIndex = v817;
+                                        loop_v774.m_rhythmSlot = v822;
+                                        loop_v774.m_motivePosition = v823;
+                                        loop_v774.m_noteIndex = v824;
                                     }
 
-                                    v819 = loop_v767.m_motivePosition;
-                                    v820 = loop_v767.m_noteIndex;
+                                    v826 = loop_v774.m_motivePosition;
+                                    v827 = loop_v774.m_noteIndex;
                                 }
 
-                                const bool v821 = (input.m_config.m_arp.m_settings[v643].m_cycle == true);
-                                double v891;
-                                if (v821)
+                                const bool v828 = (input.m_config.m_arp.m_settings[v650].m_cycle == true);
+                                double v910;
+                                if (v828)
                                 {
-                                    [[maybe_unused]] size_t loop_v822;
-                                    loop_v822 = 0;
-                                    for (std::size_t v823 = 0; v823 < 8; ++v823)
+                                    [[maybe_unused]] unsigned char loop_v829;
+                                    loop_v829 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v830 = 0; v830 < 8; ++v830)
                                     {
-                                        const bool v824 = (((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v823) & 1u) != 0) == true);
-                                        size_t v826;
-                                        if (v824)
+                                        const bool v831 = (((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v830) & 1u) != 0) == true);
+                                        unsigned char v835;
+                                        if (v831)
                                         {
-                                            const size_t v825 = CodegenInteger::Add<size_t>(loop_v822, 1);
-                                            v826 = v825;
+                                            const size_t v832 = static_cast<size_t>(loop_v829);
+                                            const size_t v833 = (static_cast<size_t>(v832) + static_cast<size_t>(1));
+                                            const unsigned char v834 = static_cast<unsigned char>((static_cast<unsigned long long>(v833)) & 127ULL);
+                                            v835 = v834;
                                         }
                                         else
                                         {
-                                            v826 = loop_v822;
+                                            v835 = loop_v829;
                                         }
 
-                                        loop_v822 = v826;
+                                        loop_v829 = v835;
                                     }
 
-                                    const bool v827 = (input.m_config.m_arp.m_settings[v643].m_retro == true);
-                                    std::int64_t v830;
-                                    if (v827)
+                                    const size_t v836 = static_cast<size_t>(loop_v829);
+                                    const bool v837 = (input.m_config.m_arp.m_settings[v650].m_retro == true);
+                                    std::int64_t v840;
+                                    if (v837)
                                     {
-                                        const std::int64_t v828 = CodegenInteger::FromIndex(loop_v822);
-                                        const std::int64_t v829 = CodegenInteger::Subtract(v828, v820);
-                                        v830 = v829;
+                                        const std::int64_t v838 = static_cast<std::int64_t>(v836);
+                                        const std::int64_t v839 = (static_cast<std::int64_t>(v838) - static_cast<std::int64_t>(v827));
+                                        v840 = v839;
                                     }
                                     else
                                     {
-                                        v830 = v820;
+                                        v840 = v827;
                                     }
 
-                                    const double v831 = static_cast<double>(v830);
-                                    const double v832 = (v831 * input.m_config.m_arp.m_settings[v643].m_interval);
-                                    const double v833 = (input.m_config.m_arp.m_settings[v643].m_offset + v832);
-                                    const double v834 = static_cast<double>(v819);
-                                    const double v835 = (v834 * input.m_config.m_arp.m_settings[v643].m_pageInterval);
-                                    const double v836 = (v833 + v835);
-                                    [[maybe_unused]] size_t loop_v837;
-                                    loop_v837 = 0;
-                                    for (std::size_t v838 = 0; v838 < 8; ++v838)
+                                    const double v841 = static_cast<double>(v840);
+                                    const double v842 = (v841 * input.m_config.m_arp.m_settings[v650].m_interval);
+                                    const double v843 = (input.m_config.m_arp.m_settings[v650].m_offset + v842);
+                                    const double v844 = static_cast<double>(v826);
+                                    const double v845 = (v844 * input.m_config.m_arp.m_settings[v650].m_pageInterval);
+                                    const double v846 = (v843 + v845);
+                                    [[maybe_unused]] unsigned char loop_v847;
+                                    loop_v847 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v848 = 0; v848 < 8; ++v848)
                                     {
-                                        const bool v839 = (((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v838) & 1u) != 0) == true);
-                                        size_t v841;
-                                        if (v839)
+                                        const bool v849 = (((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v848) & 1u) != 0) == true);
+                                        unsigned char v853;
+                                        if (v849)
                                         {
-                                            const size_t v840 = CodegenInteger::Add<size_t>(loop_v837, 1);
-                                            v841 = v840;
+                                            const size_t v850 = static_cast<size_t>(loop_v847);
+                                            const size_t v851 = (static_cast<size_t>(v850) + static_cast<size_t>(1));
+                                            const unsigned char v852 = static_cast<unsigned char>((static_cast<unsigned long long>(v851)) & 127ULL);
+                                            v853 = v852;
                                         }
                                         else
                                         {
-                                            v841 = loop_v837;
+                                            v853 = loop_v847;
                                         }
 
-                                        loop_v837 = v841;
+                                        loop_v847 = v853;
                                     }
 
-                                    const bool v842 = (input.m_config.m_arp.m_settings[v643].m_retro == true);
-                                    std::int64_t v845;
-                                    if (v842)
+                                    const size_t v854 = static_cast<size_t>(loop_v847);
+                                    const bool v855 = (input.m_config.m_arp.m_settings[v650].m_retro == true);
+                                    std::int64_t v858;
+                                    if (v855)
                                     {
-                                        const std::int64_t v843 = CodegenInteger::FromIndex(loop_v837);
-                                        const std::int64_t v844 = CodegenInteger::Subtract(v843, v820);
-                                        v845 = v844;
-                                    }
-                                    else
-                                    {
-                                        v845 = v820;
-                                    }
-
-                                    const double v846 = static_cast<double>(v845);
-                                    const double v847 = (v846 * input.m_config.m_arp.m_settings[v643].m_interval);
-                                    const double v848 = (input.m_config.m_arp.m_settings[v643].m_offset + v847);
-                                    const double v849 = static_cast<double>(v819);
-                                    const double v850 = (v849 * input.m_config.m_arp.m_settings[v643].m_pageInterval);
-                                    const double v851 = (v848 + v850);
-                                    const double v852 = (v851 / 0x10000000000000p-51);
-                                    const double v853 = std::floor(v852);
-                                    const double v854 = (0x10000000000000p-51 * v853);
-                                    const double v855 = (v836 - v854);
-                                    const bool v856 = (1.0 < v855);
-                                    double v858;
-                                    if (v856)
-                                    {
-                                        const double v857 = (0x10000000000000p-51 - v855);
+                                        const std::int64_t v856 = static_cast<std::int64_t>(v854);
+                                        const std::int64_t v857 = (static_cast<std::int64_t>(v856) - static_cast<std::int64_t>(v827));
                                         v858 = v857;
                                     }
                                     else
                                     {
-                                        v858 = v855;
+                                        v858 = v827;
                                     }
 
-                                    v891 = v858;
-                                }
-                                else
-                                {
-                                    [[maybe_unused]] size_t loop_v859;
-                                    loop_v859 = 0;
-                                    for (std::size_t v860 = 0; v860 < 8; ++v860)
+                                    const double v859 = static_cast<double>(v858);
+                                    const double v860 = (v859 * input.m_config.m_arp.m_settings[v650].m_interval);
+                                    const double v861 = (input.m_config.m_arp.m_settings[v650].m_offset + v860);
+                                    const double v862 = static_cast<double>(v826);
+                                    const double v863 = (v862 * input.m_config.m_arp.m_settings[v650].m_pageInterval);
+                                    const double v864 = (v861 + v863);
+                                    const double v865 = (v864 / 0x10000000000000p-51);
+                                    const double v866 = std::floor(v865);
+                                    const double v867 = (0x10000000000000p-51 * v866);
+                                    const double v868 = (v846 - v867);
+                                    const bool v869 = (1.0 < v868);
+                                    double v871;
+                                    if (v869)
                                     {
-                                        const bool v861 = (((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v860) & 1u) != 0) == true);
-                                        size_t v863;
-                                        if (v861)
-                                        {
-                                            const size_t v862 = CodegenInteger::Add<size_t>(loop_v859, 1);
-                                            v863 = v862;
-                                        }
-                                        else
-                                        {
-                                            v863 = loop_v859;
-                                        }
-
-                                        loop_v859 = v863;
-                                    }
-
-                                    const bool v864 = (input.m_config.m_arp.m_settings[v643].m_retro == true);
-                                    std::int64_t v867;
-                                    if (v864)
-                                    {
-                                        const std::int64_t v865 = CodegenInteger::FromIndex(loop_v859);
-                                        const std::int64_t v866 = CodegenInteger::Subtract(v865, v820);
-                                        v867 = v866;
+                                        const double v870 = (0x10000000000000p-51 - v868);
+                                        v871 = v870;
                                     }
                                     else
                                     {
-                                        v867 = v820;
+                                        v871 = v868;
                                     }
 
-                                    const double v868 = static_cast<double>(v867);
-                                    const double v869 = (v868 * input.m_config.m_arp.m_settings[v643].m_interval);
-                                    const double v870 = (input.m_config.m_arp.m_settings[v643].m_offset + v869);
-                                    const double v871 = static_cast<double>(v819);
-                                    const double v872 = (v871 * input.m_config.m_arp.m_settings[v643].m_pageInterval);
-                                    const double v873 = (v870 + v872);
-                                    [[maybe_unused]] size_t loop_v874;
-                                    loop_v874 = 0;
-                                    for (std::size_t v875 = 0; v875 < 8; ++v875)
+                                    v910 = v871;
+                                }
+                                else
+                                {
+                                    [[maybe_unused]] unsigned char loop_v872;
+                                    loop_v872 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v873 = 0; v873 < 8; ++v873)
                                     {
-                                        const bool v876 = (((((input.m_config.m_arp.m_settings[v643].m_rhythm.m_gate) >> v875) & 1u) != 0) == true);
-                                        size_t v878;
-                                        if (v876)
+                                        const bool v874 = (((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v873) & 1u) != 0) == true);
+                                        unsigned char v878;
+                                        if (v874)
                                         {
-                                            const size_t v877 = CodegenInteger::Add<size_t>(loop_v874, 1);
+                                            const size_t v875 = static_cast<size_t>(loop_v872);
+                                            const size_t v876 = (static_cast<size_t>(v875) + static_cast<size_t>(1));
+                                            const unsigned char v877 = static_cast<unsigned char>((static_cast<unsigned long long>(v876)) & 127ULL);
                                             v878 = v877;
                                         }
                                         else
                                         {
-                                            v878 = loop_v874;
+                                            v878 = loop_v872;
                                         }
 
-                                        loop_v874 = v878;
+                                        loop_v872 = v878;
                                     }
 
-                                    const bool v879 = (input.m_config.m_arp.m_settings[v643].m_retro == true);
-                                    std::int64_t v882;
-                                    if (v879)
+                                    const size_t v879 = static_cast<size_t>(loop_v872);
+                                    const bool v880 = (input.m_config.m_arp.m_settings[v650].m_retro == true);
+                                    std::int64_t v883;
+                                    if (v880)
                                     {
-                                        const std::int64_t v880 = CodegenInteger::FromIndex(loop_v874);
-                                        const std::int64_t v881 = CodegenInteger::Subtract(v880, v820);
-                                        v882 = v881;
-                                    }
-                                    else
-                                    {
-                                        v882 = v820;
-                                    }
-
-                                    const double v883 = static_cast<double>(v882);
-                                    const double v884 = (v883 * input.m_config.m_arp.m_settings[v643].m_interval);
-                                    const double v885 = (input.m_config.m_arp.m_settings[v643].m_offset + v884);
-                                    const double v886 = static_cast<double>(v819);
-                                    const double v887 = (v886 * input.m_config.m_arp.m_settings[v643].m_pageInterval);
-                                    const double v888 = (v885 + v887);
-                                    const double v889 = std::floor(v888);
-                                    const double v890 = (v873 - v889);
-                                    v891 = v890;
-                                }
-
-                                const bool v892 = (input.m_config.m_arp.m_settings[v643].m_invert == true);
-                                double v894;
-                                if (v892)
-                                {
-                                    const double v893 = (1.0 - v891);
-                                    v894 = v893;
-                                }
-                                else
-                                {
-                                    v894 = v891;
-                                }
-
-                                const double v895 = (input.m_config.m_arp.m_settings[v643].m_max - input.m_config.m_arp.m_settings[v643].m_min);
-                                const double v896 = (v894 * v895);
-                                const double v897 = (input.m_config.m_arp.m_settings[v643].m_min + v896);
-                                v898 = v897;
-                            }
-
-                            const size_t v899 = CodegenInteger::NatDiv(v643, 3);
-                            [[maybe_unused]] const auto v900 = SelectNonagonPitch::EvaluateFields(input.m_config.m_harmonic, v643, loop_v568, v898);
-                            std::get<0>(std::get<0>(v642[v643])) = v105;
-                            std::get<1>(std::get<0>(v642[v643])) = loop_v568;
-                            std::get<0>(std::get<2>(std::get<0>(v642[v643]))) = std::get<0>(v615[v601[v899]]);
-                            std::get<1>(std::get<2>(std::get<0>(v642[v643]))) = std::get<1>(v615[v601[v899]]);
-                            std::get<1>(v642[v643]) = v898;
-                            std::get<0>(std::get<0>(std::get<2>(v642[v643])))[0] = v900.m_selectedSection.m_high[0];
-                            std::get<0>(std::get<0>(std::get<2>(v642[v643])))[1] = v900.m_selectedSection.m_high[1];
-                            std::get<0>(std::get<0>(std::get<2>(v642[v643])))[2] = v900.m_selectedSection.m_high[2];
-                            std::get<1>(std::get<0>(std::get<2>(v642[v643])))[0] = v900.m_selectedSection.m_total[0];
-                            std::get<1>(std::get<0>(std::get<2>(v642[v643])))[1] = v900.m_selectedSection.m_total[1];
-                            std::get<1>(std::get<0>(std::get<2>(v642[v643])))[2] = v900.m_selectedSection.m_total[2];
-                            std::get<0>(std::get<0>(std::get<1>(std::get<2>(v642[v643])))) = v900.m_value.m_fraction.m_numerator;
-                            std::get<1>(std::get<0>(std::get<1>(std::get<2>(v642[v643])))) = v900.m_value.m_fraction.m_denominator;
-                            std::get<1>(std::get<1>(std::get<2>(v642[v643]))) = v900.m_value.m_octave;
-                            std::get<2>(std::get<1>(std::get<2>(v642[v643]))) = v900.m_value.m_fractionOctaves;
-                        }
-
-                        std::array<std::tuple<bool, bool>, 9> v901;
-                        for (std::size_t v902 = 0; v902 < 9; ++v902)
-                        {
-                            const bool v903 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v902].m_lens) >> 0) & 1u) != 0);
-                            bool v909;
-                            if (v903)
-                            {
-                                const std::int64_t v904 = static_cast<std::int64_t>(input.m_config.m_time.m_period[0]);
-                                const std::int64_t v905 = CodegenInteger::EuclideanMod(v105, v904);
-                                const std::int64_t v906 = CodegenInteger::FromIndex(0);
-                                const bool v907 = (v905 == v906);
-                                bool v908;
-                                if (v907)
-                                {
-                                    v908 = true;
-                                }
-                                else
-                                {
-                                    v908 = false;
-                                }
-
-                                v909 = v908;
-                            }
-                            else
-                            {
-                                v909 = false;
-                            }
-
-                            bool v950;
-                            if (v909)
-                            {
-                                v950 = true;
-                            }
-                            else
-                            {
-                                const bool v910 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v902].m_lens) >> 1) & 1u) != 0);
-                                bool v916;
-                                if (v910)
-                                {
-                                    const std::int64_t v911 = static_cast<std::int64_t>(input.m_config.m_time.m_period[1]);
-                                    const std::int64_t v912 = CodegenInteger::EuclideanMod(v105, v911);
-                                    const std::int64_t v913 = CodegenInteger::FromIndex(0);
-                                    const bool v914 = (v912 == v913);
-                                    bool v915;
-                                    if (v914)
-                                    {
-                                        v915 = true;
+                                        const std::int64_t v881 = static_cast<std::int64_t>(v879);
+                                        const std::int64_t v882 = (static_cast<std::int64_t>(v881) - static_cast<std::int64_t>(v827));
+                                        v883 = v882;
                                     }
                                     else
                                     {
-                                        v915 = false;
+                                        v883 = v827;
                                     }
 
-                                    v916 = v915;
-                                }
-                                else
-                                {
-                                    v916 = false;
-                                }
-
-                                bool v949;
-                                if (v916)
-                                {
-                                    v949 = true;
-                                }
-                                else
-                                {
-                                    const bool v917 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v902].m_lens) >> 2) & 1u) != 0);
-                                    bool v923;
-                                    if (v917)
+                                    const double v884 = static_cast<double>(v883);
+                                    const double v885 = (v884 * input.m_config.m_arp.m_settings[v650].m_interval);
+                                    const double v886 = (input.m_config.m_arp.m_settings[v650].m_offset + v885);
+                                    const double v887 = static_cast<double>(v826);
+                                    const double v888 = (v887 * input.m_config.m_arp.m_settings[v650].m_pageInterval);
+                                    const double v889 = (v886 + v888);
+                                    [[maybe_unused]] unsigned char loop_v890;
+                                    loop_v890 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v891 = 0; v891 < 8; ++v891)
                                     {
-                                        const std::int64_t v918 = static_cast<std::int64_t>(input.m_config.m_time.m_period[2]);
-                                        const std::int64_t v919 = CodegenInteger::EuclideanMod(v105, v918);
-                                        const std::int64_t v920 = CodegenInteger::FromIndex(0);
-                                        const bool v921 = (v919 == v920);
-                                        bool v922;
-                                        if (v921)
+                                        const bool v892 = (((((input.m_config.m_arp.m_settings[v650].m_rhythm.m_gate) >> v891) & 1u) != 0) == true);
+                                        unsigned char v896;
+                                        if (v892)
                                         {
-                                            v922 = true;
+                                            const size_t v893 = static_cast<size_t>(loop_v890);
+                                            const size_t v894 = (static_cast<size_t>(v893) + static_cast<size_t>(1));
+                                            const unsigned char v895 = static_cast<unsigned char>((static_cast<unsigned long long>(v894)) & 127ULL);
+                                            v896 = v895;
                                         }
                                         else
                                         {
-                                            v922 = false;
+                                            v896 = loop_v890;
                                         }
 
-                                        v923 = v922;
-                                    }
-                                    else
-                                    {
-                                        v923 = false;
+                                        loop_v890 = v896;
                                     }
 
-                                    bool v948;
-                                    if (v923)
+                                    const size_t v897 = static_cast<size_t>(loop_v890);
+                                    const bool v898 = (input.m_config.m_arp.m_settings[v650].m_retro == true);
+                                    std::int64_t v901;
+                                    if (v898)
                                     {
-                                        v948 = true;
+                                        const std::int64_t v899 = static_cast<std::int64_t>(v897);
+                                        const std::int64_t v900 = (static_cast<std::int64_t>(v899) - static_cast<std::int64_t>(v827));
+                                        v901 = v900;
                                     }
                                     else
                                     {
-                                        const bool v924 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v902].m_lens) >> 3) & 1u) != 0);
-                                        bool v930;
-                                        if (v924)
+                                        v901 = v827;
+                                    }
+
+                                    const double v902 = static_cast<double>(v901);
+                                    const double v903 = (v902 * input.m_config.m_arp.m_settings[v650].m_interval);
+                                    const double v904 = (input.m_config.m_arp.m_settings[v650].m_offset + v903);
+                                    const double v905 = static_cast<double>(v826);
+                                    const double v906 = (v905 * input.m_config.m_arp.m_settings[v650].m_pageInterval);
+                                    const double v907 = (v904 + v906);
+                                    const double v908 = std::floor(v907);
+                                    const double v909 = (v889 - v908);
+                                    v910 = v909;
+                                }
+
+                                const bool v911 = (input.m_config.m_arp.m_settings[v650].m_invert == true);
+                                double v913;
+                                if (v911)
+                                {
+                                    const double v912 = (1.0 - v910);
+                                    v913 = v912;
+                                }
+                                else
+                                {
+                                    v913 = v910;
+                                }
+
+                                const double v914 = (input.m_config.m_arp.m_settings[v650].m_max - input.m_config.m_arp.m_settings[v650].m_min);
+                                const double v915 = (v913 * v914);
+                                const double v916 = (input.m_config.m_arp.m_settings[v650].m_min + v915);
+                                v917 = v916;
+                            }
+
+                            const size_t v918 = (static_cast<size_t>(v650) / static_cast<size_t>(3));
+                            [[maybe_unused]] const auto v919 = SelectNonagonPitch::EvaluateFields(input.m_config.m_harmonic, v650, loop_v577, v917);
+                            std::get<0>(std::get<0>(v649[v650])) = v95;
+                            std::get<1>(std::get<0>(v649[v650])) = loop_v577;
+                            std::get<0>(std::get<2>(std::get<0>(v649[v650]))) = std::get<0>(v624[v610[v918]]);
+                            std::get<1>(std::get<2>(std::get<0>(v649[v650]))) = std::get<1>(v624[v610[v918]]);
+                            std::get<1>(v649[v650]) = v917;
+                            std::get<0>(std::get<0>(std::get<2>(v649[v650])))[0] = v919.m_selectedSection.m_high[0];
+                            std::get<0>(std::get<0>(std::get<2>(v649[v650])))[1] = v919.m_selectedSection.m_high[1];
+                            std::get<0>(std::get<0>(std::get<2>(v649[v650])))[2] = v919.m_selectedSection.m_high[2];
+                            std::get<1>(std::get<0>(std::get<2>(v649[v650])))[0] = v919.m_selectedSection.m_total[0];
+                            std::get<1>(std::get<0>(std::get<2>(v649[v650])))[1] = v919.m_selectedSection.m_total[1];
+                            std::get<1>(std::get<0>(std::get<2>(v649[v650])))[2] = v919.m_selectedSection.m_total[2];
+                            std::get<0>(std::get<0>(std::get<1>(std::get<2>(v649[v650])))) = v919.m_value.m_fraction.m_numerator;
+                            std::get<1>(std::get<0>(std::get<1>(std::get<2>(v649[v650])))) = v919.m_value.m_fraction.m_denominator;
+                            std::get<1>(std::get<1>(std::get<2>(v649[v650]))) = v919.m_value.m_octave;
+                            std::get<2>(std::get<1>(std::get<2>(v649[v650]))) = v919.m_value.m_fractionOctaves;
+                        }
+
+                        std::array<std::tuple<bool, bool>, 9> v920;
+                        for (std::size_t v921 = 0; v921 < 9; ++v921)
+                        {
+                            const bool v922 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v921].m_lens) >> 0) & 1u) != 0);
+                            bool v927;
+                            if (v922)
+                            {
+                                const std::int64_t v923 = static_cast<std::int64_t>(input.m_config.m_time.m_period[0]);
+                                const std::int64_t v924 = CodegenInteger::FloorMod(v95, v923);
+                                const bool v925 = (v924 == static_cast<std::int64_t>(0LL));
+                                bool v926;
+                                if (v925)
+                                {
+                                    v926 = true;
+                                }
+                                else
+                                {
+                                    v926 = false;
+                                }
+
+                                v927 = v926;
+                            }
+                            else
+                            {
+                                v927 = false;
+                            }
+
+                            bool v963;
+                            if (v927)
+                            {
+                                v963 = true;
+                            }
+                            else
+                            {
+                                const bool v928 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v921].m_lens) >> 1) & 1u) != 0);
+                                bool v933;
+                                if (v928)
+                                {
+                                    const std::int64_t v929 = static_cast<std::int64_t>(input.m_config.m_time.m_period[1]);
+                                    const std::int64_t v930 = CodegenInteger::FloorMod(v95, v929);
+                                    const bool v931 = (v930 == static_cast<std::int64_t>(0LL));
+                                    bool v932;
+                                    if (v931)
+                                    {
+                                        v932 = true;
+                                    }
+                                    else
+                                    {
+                                        v932 = false;
+                                    }
+
+                                    v933 = v932;
+                                }
+                                else
+                                {
+                                    v933 = false;
+                                }
+
+                                bool v962;
+                                if (v933)
+                                {
+                                    v962 = true;
+                                }
+                                else
+                                {
+                                    const bool v934 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v921].m_lens) >> 2) & 1u) != 0);
+                                    bool v939;
+                                    if (v934)
+                                    {
+                                        const std::int64_t v935 = static_cast<std::int64_t>(input.m_config.m_time.m_period[2]);
+                                        const std::int64_t v936 = CodegenInteger::FloorMod(v95, v935);
+                                        const bool v937 = (v936 == static_cast<std::int64_t>(0LL));
+                                        bool v938;
+                                        if (v937)
                                         {
-                                            const std::int64_t v925 = static_cast<std::int64_t>(input.m_config.m_time.m_period[3]);
-                                            const std::int64_t v926 = CodegenInteger::EuclideanMod(v105, v925);
-                                            const std::int64_t v927 = CodegenInteger::FromIndex(0);
-                                            const bool v928 = (v926 == v927);
-                                            bool v929;
-                                            if (v928)
+                                            v938 = true;
+                                        }
+                                        else
+                                        {
+                                            v938 = false;
+                                        }
+
+                                        v939 = v938;
+                                    }
+                                    else
+                                    {
+                                        v939 = false;
+                                    }
+
+                                    bool v961;
+                                    if (v939)
+                                    {
+                                        v961 = true;
+                                    }
+                                    else
+                                    {
+                                        const bool v940 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v921].m_lens) >> 3) & 1u) != 0);
+                                        bool v945;
+                                        if (v940)
+                                        {
+                                            const std::int64_t v941 = static_cast<std::int64_t>(input.m_config.m_time.m_period[3]);
+                                            const std::int64_t v942 = CodegenInteger::FloorMod(v95, v941);
+                                            const bool v943 = (v942 == static_cast<std::int64_t>(0LL));
+                                            bool v944;
+                                            if (v943)
                                             {
-                                                v929 = true;
+                                                v944 = true;
                                             }
                                             else
                                             {
-                                                v929 = false;
+                                                v944 = false;
                                             }
 
-                                            v930 = v929;
+                                            v945 = v944;
                                         }
                                         else
                                         {
-                                            v930 = false;
+                                            v945 = false;
                                         }
 
-                                        bool v947;
-                                        if (v930)
+                                        bool v960;
+                                        if (v945)
                                         {
-                                            v947 = true;
+                                            v960 = true;
                                         }
                                         else
                                         {
-                                            const bool v931 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v902].m_lens) >> 4) & 1u) != 0);
-                                            bool v937;
-                                            if (v931)
+                                            const bool v946 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v921].m_lens) >> 4) & 1u) != 0);
+                                            bool v951;
+                                            if (v946)
                                             {
-                                                const std::int64_t v932 = static_cast<std::int64_t>(input.m_config.m_time.m_period[4]);
-                                                const std::int64_t v933 = CodegenInteger::EuclideanMod(v105, v932);
-                                                const std::int64_t v934 = CodegenInteger::FromIndex(0);
-                                                const bool v935 = (v933 == v934);
-                                                bool v936;
-                                                if (v935)
+                                                const std::int64_t v947 = static_cast<std::int64_t>(input.m_config.m_time.m_period[4]);
+                                                const std::int64_t v948 = CodegenInteger::FloorMod(v95, v947);
+                                                const bool v949 = (v948 == static_cast<std::int64_t>(0LL));
+                                                bool v950;
+                                                if (v949)
                                                 {
-                                                    v936 = true;
+                                                    v950 = true;
                                                 }
                                                 else
                                                 {
-                                                    v936 = false;
+                                                    v950 = false;
                                                 }
 
-                                                v937 = v936;
+                                                v951 = v950;
                                             }
                                             else
                                             {
-                                                v937 = false;
+                                                v951 = false;
                                             }
 
-                                            bool v946;
-                                            if (v937)
+                                            bool v959;
+                                            if (v951)
                                             {
-                                                v946 = true;
+                                                v959 = true;
                                             }
                                             else
                                             {
-                                                const bool v938 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v902].m_lens) >> 5) & 1u) != 0);
-                                                bool v944;
-                                                if (v938)
+                                                const bool v952 = (((static_cast<unsigned long long>(input.m_config.m_harmonic.m_chooser[v921].m_lens) >> 5) & 1u) != 0);
+                                                bool v957;
+                                                if (v952)
                                                 {
-                                                    const std::int64_t v939 = static_cast<std::int64_t>(input.m_config.m_time.m_period[5]);
-                                                    const std::int64_t v940 = CodegenInteger::EuclideanMod(v105, v939);
-                                                    const std::int64_t v941 = CodegenInteger::FromIndex(0);
-                                                    const bool v942 = (v940 == v941);
-                                                    bool v943;
-                                                    if (v942)
+                                                    const std::int64_t v953 = static_cast<std::int64_t>(input.m_config.m_time.m_period[5]);
+                                                    const std::int64_t v954 = CodegenInteger::FloorMod(v95, v953);
+                                                    const bool v955 = (v954 == static_cast<std::int64_t>(0LL));
+                                                    bool v956;
+                                                    if (v955)
                                                     {
-                                                        v943 = true;
+                                                        v956 = true;
                                                     }
                                                     else
                                                     {
-                                                        v943 = false;
+                                                        v956 = false;
                                                     }
 
-                                                    v944 = v943;
+                                                    v957 = v956;
                                                 }
                                                 else
                                                 {
-                                                    v944 = false;
+                                                    v957 = false;
                                                 }
 
-                                                bool v945;
-                                                if (v944)
+                                                bool v958;
+                                                if (v957)
                                                 {
-                                                    v945 = true;
+                                                    v958 = true;
                                                 }
                                                 else
                                                 {
-                                                    v945 = false;
+                                                    v958 = false;
                                                 }
 
-                                                v946 = v945;
+                                                v959 = v958;
                                             }
 
-                                            v947 = v946;
+                                            v960 = v959;
                                         }
 
-                                        v948 = v947;
+                                        v961 = v960;
                                     }
 
-                                    v949 = v948;
+                                    v962 = v961;
                                 }
 
-                                v950 = v949;
+                                v963 = v962;
                             }
 
-                            const size_t v951 = CodegenInteger::NatDiv(v902, 3);
-                            bool v957;
-                            if (input.m_config.m_arp.m_clock[v951].m_present)
+                            const size_t v964 = (static_cast<size_t>(v921) / static_cast<size_t>(3));
+                            bool v969;
+                            if (input.m_config.m_arp.m_clock[v964].m_present)
                             {
-                                const std::int64_t v952 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v951].m_value]);
-                                const std::int64_t v953 = CodegenInteger::EuclideanMod(v105, v952);
-                                const std::int64_t v954 = CodegenInteger::FromIndex(0);
-                                const bool v955 = (v953 == v954);
-                                bool v956;
-                                if (v955)
+                                const std::int64_t v965 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v964].m_value]);
+                                const std::int64_t v966 = CodegenInteger::FloorMod(v95, v965);
+                                const bool v967 = (v966 == static_cast<std::int64_t>(0LL));
+                                bool v968;
+                                if (v967)
                                 {
-                                    v956 = true;
-                                }
-                                else
-                                {
-                                    v956 = false;
-                                }
-
-                                v957 = v956;
-                            }
-                            else
-                            {
-                                v957 = false;
-                            }
-
-                            bool v958;
-                            if (v950)
-                            {
-                                v958 = true;
-                            }
-                            else
-                            {
-                                v958 = v957;
-                            }
-
-                            bool v967;
-                            if (v958)
-                            {
-                                const bool v959 = (std::get<1>(std::get<1>(std::get<2>(v307[v902]))) == std::get<1>(std::get<1>(std::get<2>(v642[v902]))));
-                                bool v960;
-                                if (v959)
-                                {
-                                    v960 = true;
+                                    v968 = true;
                                 }
                                 else
                                 {
-                                    v960 = false;
+                                    v968 = false;
                                 }
 
-                                bool v965;
-                                if (v960)
+                                v969 = v968;
+                            }
+                            else
+                            {
+                                v969 = false;
+                            }
+
+                            bool v970;
+                            if (v963)
+                            {
+                                v970 = true;
+                            }
+                            else
+                            {
+                                v970 = v969;
+                            }
+
+                            bool v979;
+                            if (v970)
+                            {
+                                const bool v971 = (std::get<1>(std::get<1>(std::get<2>(v304[v921]))) == std::get<1>(std::get<1>(std::get<2>(v649[v921]))));
+                                bool v972;
+                                if (v971)
                                 {
-                                    const size_t v961 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(v307[v902]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(v642[v902]))))));
-                                    const size_t v962 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(v642[v902]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(v307[v902]))))));
-                                    const bool v963 = (v961 == v962);
-                                    bool v964;
-                                    if (v963)
+                                    v972 = true;
+                                }
+                                else
+                                {
+                                    v972 = false;
+                                }
+
+                                bool v977;
+                                if (v972)
+                                {
+                                    const size_t v973 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(v304[v921]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(v649[v921]))))));
+                                    const size_t v974 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(v649[v921]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(v304[v921]))))));
+                                    const bool v975 = (v973 == v974);
+                                    bool v976;
+                                    if (v975)
                                     {
-                                        v964 = true;
+                                        v976 = true;
                                     }
                                     else
                                     {
-                                        v964 = false;
+                                        v976 = false;
                                     }
 
-                                    v965 = v964;
+                                    v977 = v976;
                                 }
                                 else
                                 {
-                                    v965 = false;
+                                    v977 = false;
                                 }
 
-                                const bool v966 = !v965;
-                                v967 = v966;
-                            }
-                            else
-                            {
-                                v967 = false;
-                            }
-
-                            bool v971;
-                            if (v957)
-                            {
-                                const std::int64_t v968 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v902].m_rhythm.m_size);
-                                const std::int64_t v969 = CodegenInteger::EuclideanMod(std::get<1>(std::get<2>(std::get<0>(v642[v902]))), v968);
-                                const size_t v970 = static_cast<size_t>(v969);
-                                v971 = ((((input.m_config.m_arp.m_settings[v902].m_rhythm.m_gate) >> v970) & 1u) != 0);
-                            }
-                            else
-                            {
-                                v971 = false;
-                            }
-
-                            std::get<0>(v901[v902]) = v967;
-                            std::get<1>(v901[v902]) = v971;
-                        }
-
-                        const size_t v972 = CodegenInteger::NatDiv(v109, 3);
-                        bool v975;
-                        size_t v976;
-                        if (input.m_routing.m_unisonMaster[v972].m_present)
-                        {
-                            const size_t v973 = (static_cast<size_t>(3) * static_cast<size_t>(v972));
-                            const size_t v974 = (v973 + input.m_routing.m_unisonMaster[v972].m_value);
-                            v975 = true;
-                            v976 = v974;
-                        }
-                        else
-                        {
-                            v975 = false;
-                            v976 = size_t{};
-                        }
-
-                        size_t v977;
-                        if (v975)
-                        {
-                            v977 = v976;
-                        }
-                        else
-                        {
-                            v977 = v109;
-                        }
-
-                        bool v978;
-                        if (((((input.m_routing.m_onPitchChange) >> v228) & 1u) != 0))
-                        {
-                            v978 = std::get<0>(v901[v977]);
-                        }
-                        else
-                        {
-                            v978 = false;
-                        }
-
-                        bool v980;
-                        if (v978)
-                        {
-                            v980 = true;
-                        }
-                        else
-                        {
-                            bool v979;
-                            if (((((input.m_routing.m_onSubTrigger) >> v228) & 1u) != 0))
-                            {
-                                v979 = std::get<1>(v901[v977]);
+                                const bool v978 = !v977;
+                                v979 = v978;
                             }
                             else
                             {
                                 v979 = false;
                             }
 
-                            v980 = v979;
-                        }
-
-                        bool v982;
-                        if (v980)
-                        {
-                            const bool v981 = !v227;
-                            v982 = v981;
-                        }
-                        else
-                        {
-                            v982 = false;
-                        }
-
-                        loop_v108[v109] = v982;
-                    }
-
-                    unsigned short v983{};
-                    for (std::size_t v984 = 0; v984 < 9; ++v984)
-                    {
-                        v983 |= static_cast<unsigned short>(static_cast<unsigned long long>(loop_v108[v984]) << v984);
-                    }
-
-                    [[maybe_unused]] unsigned char loop_v985;
-                    loop_v985 = static_cast<unsigned char>(0ULL);
-                    for (std::size_t v986 = 0; v986 < 6; ++v986)
-                    {
-                        const std::int64_t v987 = static_cast<std::int64_t>(1);
-                        const std::int64_t v988 = (v105 - v987);
-                        const std::int64_t v989 = static_cast<std::int64_t>(input.m_config.m_time.m_period[v986]);
-                        const std::int64_t v990 = CodegenInteger::FloorDiv(v988, v989);
-                        bool v991;
-                        size_t v992;
-                        if (input.m_config.m_time.m_rhythm[v986].m_reset.m_present)
-                        {
-                            v991 = true;
-                            v992 = input.m_config.m_time.m_period[input.m_config.m_time.m_rhythm[v986].m_reset.m_value];
-                        }
-                        else
-                        {
-                            v991 = false;
-                            v992 = size_t{};
-                        }
-
-                        size_t v999;
-                        if (v991)
-                        {
-                            const size_t v993 = CodegenInteger::NatMod(v992, input.m_config.m_time.m_period[v986]);
-                            const bool v994 = (v993 == 0);
-                            bool v995;
-                            if (v994)
+                            bool v983;
+                            if (v969)
                             {
-                                v995 = true;
+                                const std::int64_t v980 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v921].m_rhythm.m_size);
+                                const std::int64_t v981 = CodegenInteger::FloorMod(std::get<1>(std::get<2>(std::get<0>(v649[v921]))), v980);
+                                const size_t v982 = static_cast<size_t>(v981);
+                                v983 = ((((input.m_config.m_arp.m_settings[v921].m_rhythm.m_gate) >> v982) & 1u) != 0);
                             }
                             else
                             {
-                                v995 = false;
+                                v983 = false;
                             }
 
-                            const bool v996 = (v995 == true);
-                            size_t v998;
-                            if (v996)
+                            std::get<0>(v920[v921]) = v979;
+                            std::get<1>(v920[v921]) = v983;
+                        }
+
+                        const size_t v984 = (static_cast<size_t>(v99) / static_cast<size_t>(3));
+                        bool v987;
+                        size_t v988;
+                        if (input.m_routing.m_unisonMaster[v984].m_present)
+                        {
+                            const size_t v985 = (static_cast<size_t>(3) * static_cast<size_t>(v984));
+                            const size_t v986 = (static_cast<size_t>(v985) + static_cast<size_t>(input.m_routing.m_unisonMaster[v984].m_value));
+                            v987 = true;
+                            v988 = v986;
+                        }
+                        else
+                        {
+                            v987 = false;
+                            v988 = size_t{};
+                        }
+
+                        size_t v989;
+                        if (v987)
+                        {
+                            v989 = v988;
+                        }
+                        else
+                        {
+                            v989 = v99;
+                        }
+
+                        bool v990;
+                        if (((((input.m_routing.m_onPitchChange) >> v227) & 1u) != 0))
+                        {
+                            v990 = std::get<0>(v920[v989]);
+                        }
+                        else
+                        {
+                            v990 = false;
+                        }
+
+                        bool v992;
+                        if (v990)
+                        {
+                            v992 = true;
+                        }
+                        else
+                        {
+                            bool v991;
+                            if (((((input.m_routing.m_onSubTrigger) >> v227) & 1u) != 0))
                             {
-                                const size_t v997 = CodegenInteger::NatDiv(v992, input.m_config.m_time.m_period[v986]);
-                                v998 = v997;
+                                v991 = std::get<1>(v920[v989]);
                             }
                             else
                             {
-                                v998 = 0;
+                                v991 = false;
                             }
 
-                            v999 = v998;
+                            v992 = v991;
+                        }
+
+                        bool v994;
+                        if (v992)
+                        {
+                            const bool v993 = !v226;
+                            v994 = v993;
                         }
                         else
                         {
-                            v999 = 0;
+                            v994 = false;
                         }
 
-                        const bool v1000 = (0 < v999);
-                        std::int64_t v1004;
-                        if (v1000)
+                        loop_v98[v99] = v994;
+                    }
+
+                    unsigned short v995{};
+                    for (std::size_t v996 = 0; v996 < 9; ++v996)
+                    {
+                        v995 |= static_cast<unsigned short>(static_cast<unsigned long long>(loop_v98[v996]) << v996);
+                    }
+
+                    [[maybe_unused]] unsigned char loop_v997;
+                    loop_v997 = static_cast<unsigned char>(0ULL);
+                    for (std::size_t v998 = 0; v998 < 6; ++v998)
+                    {
+                        const std::int64_t v999 = static_cast<std::int64_t>(1);
+                        const std::int64_t v1000 = (static_cast<std::int64_t>(v95) - static_cast<std::int64_t>(v999));
+                        const std::int64_t v1001 = static_cast<std::int64_t>(input.m_config.m_time.m_period[v998]);
+                        const std::int64_t v1002 = CodegenInteger::FloorDiv(v1000, v1001);
+                        bool v1003;
+                        size_t v1004;
+                        if (input.m_config.m_time.m_rhythm[v998].m_reset.m_present)
                         {
-                            const std::int64_t v1001 = static_cast<std::int64_t>(v999);
-                            const std::int64_t v1002 = CodegenInteger::EuclideanMod(v990, v1001);
-                            v1004 = v1002;
+                            v1003 = true;
+                            v1004 = input.m_config.m_time.m_period[input.m_config.m_time.m_rhythm[v998].m_reset.m_value];
                         }
                         else
                         {
-                            v1004 = v990;
+                            v1003 = false;
+                            v1004 = size_t{};
                         }
 
-                        const std::int64_t v1005 = CodegenInteger::FromIndex(input.m_config.m_time.m_rhythm[v986].m_gates.m_size);
-                        const std::int64_t v1006 = CodegenInteger::EuclideanMod(v1004, v1005);
-                        const size_t v1007 = static_cast<size_t>(v1006);
-                        const bool v1008 = (((((input.m_config.m_time.m_rhythm[v986].m_gates.m_gate) >> v1007) & 1u) != 0) == true);
-                        unsigned char v1011;
-                        if (v1008)
+                        size_t v1011;
+                        if (v1003)
                         {
-                            const unsigned char v1009 = static_cast<unsigned char>((v986 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v986 : 0ULL) & 63ULL);
-                            const unsigned char v1010 = (loop_v985 | v1009);
+                            const size_t v1005 = (static_cast<size_t>(v1004) % static_cast<size_t>(input.m_config.m_time.m_period[v998]));
+                            const bool v1006 = (v1005 == 0);
+                            bool v1007;
+                            if (v1006)
+                            {
+                                v1007 = true;
+                            }
+                            else
+                            {
+                                v1007 = false;
+                            }
+
+                            const bool v1008 = (v1007 == true);
+                            size_t v1010;
+                            if (v1008)
+                            {
+                                const size_t v1009 = (static_cast<size_t>(v1004) / static_cast<size_t>(input.m_config.m_time.m_period[v998]));
+                                v1010 = v1009;
+                            }
+                            else
+                            {
+                                v1010 = 0;
+                            }
+
                             v1011 = v1010;
                         }
                         else
                         {
-                            v1011 = loop_v985;
+                            v1011 = 0;
                         }
 
-                        loop_v985 = v1011;
+                        const bool v1012 = (0 < v1011);
+                        std::int64_t v1016;
+                        if (v1012)
+                        {
+                            const std::int64_t v1013 = static_cast<std::int64_t>(v1011);
+                            const std::int64_t v1014 = CodegenInteger::FloorMod(v1002, v1013);
+                            v1016 = v1014;
+                        }
+                        else
+                        {
+                            v1016 = v1002;
+                        }
+
+                        const std::int64_t v1017 = static_cast<std::int64_t>(input.m_config.m_time.m_rhythm[v998].m_gates.m_size);
+                        const std::int64_t v1018 = CodegenInteger::FloorMod(v1016, v1017);
+                        const size_t v1019 = static_cast<size_t>(v1018);
+                        const bool v1020 = (((((input.m_config.m_time.m_rhythm[v998].m_gates.m_gate) >> v1019) & 1u) != 0) == true);
+                        unsigned char v1023;
+                        if (v1020)
+                        {
+                            const unsigned char v1021 = static_cast<unsigned char>((v998 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v998 : 0ULL) & 63ULL);
+                            const unsigned char v1022 = (loop_v997 | v1021);
+                            v1023 = v1022;
+                        }
+                        else
+                        {
+                            v1023 = loop_v997;
+                        }
+
+                        loop_v997 = v1023;
                     }
 
-                    std::array<std::tuple<size_t, size_t>, 3> v1012;
-                    for (std::size_t v1013 = 0; v1013 < 3; ++v1013)
+                    std::array<std::tuple<size_t, size_t>, 3> v1024;
+                    for (std::size_t v1025 = 0; v1025 < 3; ++v1025)
                     {
-                        bool v1014;
-                        size_t v1015;
-                        if (input.m_config.m_arp.m_clock[v1013].m_present)
+                        bool v1026;
+                        size_t v1027;
+                        if (input.m_config.m_arp.m_clock[v1025].m_present)
                         {
-                            v1014 = true;
-                            v1015 = input.m_config.m_arp.m_clock[v1013].m_value;
+                            v1026 = true;
+                            v1027 = input.m_config.m_arp.m_clock[v1025].m_value;
                         }
                         else
                         {
-                            v1014 = false;
-                            v1015 = size_t{};
+                            v1026 = false;
+                            v1027 = size_t{};
                         }
 
-                        size_t v1016;
-                        if (v1014)
+                        size_t v1028;
+                        if (v1026)
                         {
-                            v1016 = v1015;
+                            v1028 = v1027;
                         }
                         else
                         {
-                            v1016 = 6;
+                            v1028 = 6;
                         }
 
-                        bool v1017;
-                        size_t v1018;
-                        if (input.m_config.m_arp.m_reset[v1013].m_present)
+                        bool v1029;
+                        size_t v1030;
+                        if (input.m_config.m_arp.m_reset[v1025].m_present)
                         {
-                            v1017 = true;
-                            v1018 = input.m_config.m_arp.m_reset[v1013].m_value;
+                            v1029 = true;
+                            v1030 = input.m_config.m_arp.m_reset[v1025].m_value;
                         }
                         else
                         {
-                            v1017 = false;
-                            v1018 = size_t{};
+                            v1029 = false;
+                            v1030 = size_t{};
                         }
 
-                        size_t v1019;
-                        if (v1017)
+                        size_t v1031;
+                        if (v1029)
                         {
-                            v1019 = v1018;
+                            v1031 = v1030;
                         }
                         else
                         {
-                            v1019 = 6;
+                            v1031 = 6;
                         }
 
-                        std::get<0>(v1012[v1013]) = v1016;
-                        std::get<1>(v1012[v1013]) = v1019;
+                        std::get<0>(v1024[v1025]) = v1028;
+                        std::get<1>(v1024[v1025]) = v1031;
                     }
 
-                    std::array<size_t, 3> v1020;
-                    for (std::size_t v1021 = 0; v1021 < 3; ++v1021)
+                    std::array<size_t, 3> v1032;
+                    for (std::size_t v1033 = 0; v1033 < 3; ++v1033)
                     {
-                        [[maybe_unused]] size_t loop_v1022;
-                        loop_v1022 = v1021;
-                        for (std::size_t v1023 = 0; v1023 < 3; ++v1023)
+                        [[maybe_unused]] size_t loop_v1034;
+                        loop_v1034 = v1033;
+                        for (std::size_t v1035 = 0; v1035 < 3; ++v1035)
                         {
-                            const bool v1024 = (v1023 < loop_v1022);
-                            bool v1025;
-                            if (v1024)
+                            const bool v1036 = (v1035 < loop_v1034);
+                            bool v1037;
+                            if (v1036)
                             {
-                                v1025 = true;
+                                v1037 = true;
                             }
                             else
                             {
-                                v1025 = false;
+                                v1037 = false;
                             }
 
-                            bool v1028;
-                            if (v1025)
+                            bool v1040;
+                            if (v1037)
                             {
-                                const bool v1026 = (std::get<0>(v1012[v1023]) == std::get<0>(v1012[v1021]));
-                                bool v1027;
-                                if (v1026)
+                                const bool v1038 = (std::get<0>(v1024[v1035]) == std::get<0>(v1024[v1033]));
+                                bool v1039;
+                                if (v1038)
                                 {
-                                    v1027 = true;
+                                    v1039 = true;
                                 }
                                 else
                                 {
-                                    v1027 = false;
+                                    v1039 = false;
                                 }
 
-                                v1028 = v1027;
+                                v1040 = v1039;
                             }
                             else
                             {
-                                v1028 = false;
+                                v1040 = false;
                             }
 
-                            bool v1031;
-                            if (v1028)
+                            bool v1043;
+                            if (v1040)
                             {
-                                const bool v1029 = (std::get<1>(v1012[v1023]) == std::get<1>(v1012[v1021]));
-                                bool v1030;
-                                if (v1029)
+                                const bool v1041 = (std::get<1>(v1024[v1035]) == std::get<1>(v1024[v1033]));
+                                bool v1042;
+                                if (v1041)
                                 {
-                                    v1030 = true;
+                                    v1042 = true;
                                 }
                                 else
                                 {
-                                    v1030 = false;
+                                    v1042 = false;
                                 }
 
-                                v1031 = v1030;
+                                v1043 = v1042;
                             }
                             else
                             {
-                                v1031 = false;
+                                v1043 = false;
                             }
 
-                            const bool v1032 = (v1031 == true);
-                            size_t v1033;
-                            if (v1032)
+                            const bool v1044 = (v1043 == true);
+                            size_t v1045;
+                            if (v1044)
                             {
-                                v1033 = v1023;
+                                v1045 = v1035;
                             }
                             else
                             {
-                                v1033 = loop_v1022;
+                                v1045 = loop_v1034;
                             }
 
-                            loop_v1022 = v1033;
+                            loop_v1034 = v1045;
                         }
 
-                        v1020[v1021] = loop_v1022;
+                        v1032[v1033] = loop_v1034;
                     }
 
-                    std::array<std::tuple<size_t, std::int64_t>, 3> v1034;
-                    for (std::size_t v1035 = 0; v1035 < 3; ++v1035)
+                    std::array<std::tuple<size_t, std::int64_t>, 3> v1046;
+                    for (std::size_t v1047 = 0; v1047 < 3; ++v1047)
                     {
-                        const bool v1036 = (v1020[v1035] == v1035);
-                        bool v1037;
-                        if (v1036)
+                        const bool v1048 = (v1032[v1047] == v1047);
+                        bool v1049;
+                        if (v1048)
                         {
-                            v1037 = true;
+                            v1049 = true;
                         }
                         else
                         {
-                            v1037 = false;
+                            v1049 = false;
                         }
 
-                        const bool v1038 = (v1037 == true);
-                        size_t v1061;
-                        std::int64_t v1062;
-                        if (v1038)
+                        const bool v1050 = (v1049 == true);
+                        size_t v1071;
+                        std::int64_t v1072;
+                        if (v1050)
                         {
-                            size_t v1058;
-                            std::int64_t v1059;
-                            if (input.m_config.m_arp.m_clock[v1035].m_present)
+                            size_t v1069;
+                            std::int64_t v1070;
+                            if (input.m_config.m_arp.m_clock[v1047].m_present)
                             {
-                                const std::int64_t v1039 = static_cast<std::int64_t>(1);
-                                const std::int64_t v1040 = (v105 - v1039);
-                                const std::int64_t v1041 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1035].m_value]);
-                                const std::int64_t v1042 = CodegenInteger::FloorDiv(v1040, v1041);
-                                bool v1043;
-                                size_t v1044;
-                                if (input.m_config.m_arp.m_reset[v1035].m_present)
+                                const std::int64_t v1051 = static_cast<std::int64_t>(1);
+                                const std::int64_t v1052 = (static_cast<std::int64_t>(v95) - static_cast<std::int64_t>(v1051));
+                                const std::int64_t v1053 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1047].m_value]);
+                                const std::int64_t v1054 = CodegenInteger::FloorDiv(v1052, v1053);
+                                bool v1055;
+                                size_t v1056;
+                                if (input.m_config.m_arp.m_reset[v1047].m_present)
                                 {
-                                    v1043 = true;
-                                    v1044 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v1035].m_value];
+                                    v1055 = true;
+                                    v1056 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v1047].m_value];
                                 }
                                 else
                                 {
-                                    v1043 = false;
-                                    v1044 = size_t{};
+                                    v1055 = false;
+                                    v1056 = size_t{};
                                 }
 
-                                size_t v1051;
-                                if (v1043)
+                                size_t v1063;
+                                if (v1055)
                                 {
-                                    const size_t v1045 = CodegenInteger::NatMod(v1044, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1035].m_value]);
-                                    const bool v1046 = (v1045 == 0);
-                                    bool v1047;
-                                    if (v1046)
+                                    const size_t v1057 = (static_cast<size_t>(v1056) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1047].m_value]));
+                                    const bool v1058 = (v1057 == 0);
+                                    bool v1059;
+                                    if (v1058)
                                     {
-                                        v1047 = true;
+                                        v1059 = true;
                                     }
                                     else
                                     {
-                                        v1047 = false;
+                                        v1059 = false;
                                     }
 
-                                    const bool v1048 = (v1047 == true);
-                                    size_t v1050;
-                                    if (v1048)
+                                    const bool v1060 = (v1059 == true);
+                                    size_t v1062;
+                                    if (v1060)
                                     {
-                                        const size_t v1049 = CodegenInteger::NatDiv(v1044, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1035].m_value]);
-                                        v1050 = v1049;
+                                        const size_t v1061 = (static_cast<size_t>(v1056) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1047].m_value]));
+                                        v1062 = v1061;
                                     }
                                     else
                                     {
-                                        v1050 = 0;
+                                        v1062 = 0;
                                     }
 
-                                    v1051 = v1050;
+                                    v1063 = v1062;
                                 }
                                 else
                                 {
-                                    v1051 = 0;
+                                    v1063 = 0;
                                 }
 
-                                const bool v1052 = (0 < v1051);
-                                size_t v1055;
-                                std::int64_t v1056;
-                                if (v1052)
+                                const bool v1064 = (0 < v1063);
+                                size_t v1067;
+                                std::int64_t v1068;
+                                if (v1064)
                                 {
-                                    const std::int64_t v1053 = static_cast<std::int64_t>(v1051);
-                                    const std::int64_t v1054 = CodegenInteger::EuclideanMod(v1042, v1053);
-                                    v1055 = v1051;
-                                    v1056 = v1054;
+                                    const std::int64_t v1065 = static_cast<std::int64_t>(v1063);
+                                    const std::int64_t v1066 = CodegenInteger::FloorMod(v1054, v1065);
+                                    v1067 = v1063;
+                                    v1068 = v1066;
                                 }
                                 else
                                 {
-                                    v1055 = v1051;
-                                    v1056 = v1042;
+                                    v1067 = v1063;
+                                    v1068 = v1054;
                                 }
 
-                                v1058 = v1055;
-                                v1059 = v1056;
+                                v1069 = v1067;
+                                v1070 = v1068;
                             }
                             else
                             {
-                                const std::int64_t v1057 = CodegenInteger::FromIndex(0);
-                                v1058 = 0;
-                                v1059 = v1057;
+                                v1069 = 0;
+                                v1070 = static_cast<std::int64_t>(0LL);
                             }
 
-                            v1061 = v1058;
-                            v1062 = v1059;
+                            v1071 = v1069;
+                            v1072 = v1070;
                         }
                         else
                         {
-                            const std::int64_t v1060 = CodegenInteger::FromIndex(0);
-                            v1061 = 0;
-                            v1062 = v1060;
+                            v1071 = 0;
+                            v1072 = static_cast<std::int64_t>(0LL);
                         }
 
-                        std::get<0>(v1034[v1035]) = v1061;
-                        std::get<1>(v1034[v1035]) = v1062;
+                        std::get<0>(v1046[v1047]) = v1071;
+                        std::get<1>(v1046[v1047]) = v1072;
                     }
 
-                    std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v1063;
-                    for (std::size_t v1064 = 0; v1064 < 9; ++v1064)
+                    std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v1073;
+                    for (std::size_t v1074 = 0; v1074 < 9; ++v1074)
                     {
-                        const size_t v1065 = CodegenInteger::NatDiv(v1064, 3);
-                        const bool v1066 = !input.m_config.m_arp.m_clock[v1065].m_present;
-                        const bool v1067 = (v1066 == true);
-                        double v1319;
-                        if (v1067)
+                        const size_t v1075 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                        const bool v1076 = !input.m_config.m_arp.m_clock[v1075].m_present;
+                        const bool v1077 = (v1076 == true);
+                        double v1341;
+                        if (v1077)
                         {
-                            const bool v1068 = (input.m_config.m_arp.m_settings[v1064].m_cycle == true);
-                            double v1150;
-                            if (v1068)
+                            const bool v1078 = (input.m_config.m_arp.m_settings[v1074].m_cycle == true);
+                            double v1160;
+                            if (v1078)
                             {
-                                [[maybe_unused]] size_t loop_v1069;
-                                loop_v1069 = 0;
-                                for (std::size_t v1070 = 0; v1070 < 8; ++v1070)
+                                [[maybe_unused]] unsigned char loop_v1079;
+                                loop_v1079 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1080 = 0; v1080 < 8; ++v1080)
                                 {
-                                    const bool v1071 = (((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1070) & 1u) != 0) == true);
-                                    size_t v1073;
-                                    if (v1071)
+                                    const bool v1081 = (((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1080) & 1u) != 0) == true);
+                                    unsigned char v1085;
+                                    if (v1081)
                                     {
-                                        const size_t v1072 = CodegenInteger::Add<size_t>(loop_v1069, 1);
-                                        v1073 = v1072;
+                                        const size_t v1082 = static_cast<size_t>(loop_v1079);
+                                        const size_t v1083 = (static_cast<size_t>(v1082) + static_cast<size_t>(1));
+                                        const unsigned char v1084 = static_cast<unsigned char>((static_cast<unsigned long long>(v1083)) & 127ULL);
+                                        v1085 = v1084;
                                     }
                                     else
                                     {
-                                        v1073 = loop_v1069;
+                                        v1085 = loop_v1079;
                                     }
 
-                                    loop_v1069 = v1073;
+                                    loop_v1079 = v1085;
                                 }
 
-                                const bool v1074 = (input.m_config.m_arp.m_settings[v1064].m_retro == true);
-                                std::int64_t v1079;
-                                if (v1074)
+                                const size_t v1086 = static_cast<size_t>(loop_v1079);
+                                const bool v1087 = (input.m_config.m_arp.m_settings[v1074].m_retro == true);
+                                std::int64_t v1090;
+                                if (v1087)
                                 {
-                                    const std::int64_t v1075 = CodegenInteger::FromIndex(loop_v1069);
-                                    const std::int64_t v1076 = CodegenInteger::FromIndex(0);
-                                    const std::int64_t v1077 = CodegenInteger::Subtract(v1075, v1076);
-                                    v1079 = v1077;
+                                    const std::int64_t v1088 = static_cast<std::int64_t>(v1086);
+                                    const std::int64_t v1089 = (static_cast<std::int64_t>(v1088) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                    v1090 = v1089;
                                 }
                                 else
                                 {
-                                    const std::int64_t v1078 = CodegenInteger::FromIndex(0);
-                                    v1079 = v1078;
+                                    v1090 = static_cast<std::int64_t>(0LL);
                                 }
 
-                                const double v1080 = static_cast<double>(v1079);
-                                const double v1081 = (v1080 * input.m_config.m_arp.m_settings[v1064].m_interval);
-                                const double v1082 = (input.m_config.m_arp.m_settings[v1064].m_offset + v1081);
-                                const std::int64_t v1083 = CodegenInteger::FromIndex(0);
-                                const double v1084 = static_cast<double>(v1083);
-                                const double v1085 = (v1084 * input.m_config.m_arp.m_settings[v1064].m_pageInterval);
-                                const double v1086 = (v1082 + v1085);
-                                [[maybe_unused]] size_t loop_v1087;
-                                loop_v1087 = 0;
-                                for (std::size_t v1088 = 0; v1088 < 8; ++v1088)
+                                const double v1091 = static_cast<double>(v1090);
+                                const double v1092 = (v1091 * input.m_config.m_arp.m_settings[v1074].m_interval);
+                                const double v1093 = (input.m_config.m_arp.m_settings[v1074].m_offset + v1092);
+                                const double v1094 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                const double v1095 = (v1094 * input.m_config.m_arp.m_settings[v1074].m_pageInterval);
+                                const double v1096 = (v1093 + v1095);
+                                [[maybe_unused]] unsigned char loop_v1097;
+                                loop_v1097 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1098 = 0; v1098 < 8; ++v1098)
                                 {
-                                    const bool v1089 = (((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1088) & 1u) != 0) == true);
-                                    size_t v1091;
-                                    if (v1089)
+                                    const bool v1099 = (((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1098) & 1u) != 0) == true);
+                                    unsigned char v1103;
+                                    if (v1099)
                                     {
-                                        const size_t v1090 = CodegenInteger::Add<size_t>(loop_v1087, 1);
-                                        v1091 = v1090;
+                                        const size_t v1100 = static_cast<size_t>(loop_v1097);
+                                        const size_t v1101 = (static_cast<size_t>(v1100) + static_cast<size_t>(1));
+                                        const unsigned char v1102 = static_cast<unsigned char>((static_cast<unsigned long long>(v1101)) & 127ULL);
+                                        v1103 = v1102;
                                     }
                                     else
                                     {
-                                        v1091 = loop_v1087;
+                                        v1103 = loop_v1097;
                                     }
 
-                                    loop_v1087 = v1091;
+                                    loop_v1097 = v1103;
                                 }
 
-                                const bool v1092 = (input.m_config.m_arp.m_settings[v1064].m_retro == true);
-                                std::int64_t v1097;
-                                if (v1092)
+                                const size_t v1104 = static_cast<size_t>(loop_v1097);
+                                const bool v1105 = (input.m_config.m_arp.m_settings[v1074].m_retro == true);
+                                std::int64_t v1108;
+                                if (v1105)
                                 {
-                                    const std::int64_t v1093 = CodegenInteger::FromIndex(loop_v1087);
-                                    const std::int64_t v1094 = CodegenInteger::FromIndex(0);
-                                    const std::int64_t v1095 = CodegenInteger::Subtract(v1093, v1094);
-                                    v1097 = v1095;
+                                    const std::int64_t v1106 = static_cast<std::int64_t>(v1104);
+                                    const std::int64_t v1107 = (static_cast<std::int64_t>(v1106) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                    v1108 = v1107;
                                 }
                                 else
                                 {
-                                    const std::int64_t v1096 = CodegenInteger::FromIndex(0);
-                                    v1097 = v1096;
+                                    v1108 = static_cast<std::int64_t>(0LL);
                                 }
 
-                                const double v1098 = static_cast<double>(v1097);
-                                const double v1099 = (v1098 * input.m_config.m_arp.m_settings[v1064].m_interval);
-                                const double v1100 = (input.m_config.m_arp.m_settings[v1064].m_offset + v1099);
-                                const std::int64_t v1101 = CodegenInteger::FromIndex(0);
-                                const double v1102 = static_cast<double>(v1101);
-                                const double v1103 = (v1102 * input.m_config.m_arp.m_settings[v1064].m_pageInterval);
-                                const double v1104 = (v1100 + v1103);
-                                const double v1105 = (v1104 / 0x10000000000000p-51);
-                                const double v1106 = std::floor(v1105);
-                                const double v1107 = (0x10000000000000p-51 * v1106);
-                                const double v1108 = (v1086 - v1107);
-                                const bool v1109 = (1.0 < v1108);
-                                double v1111;
-                                if (v1109)
+                                const double v1109 = static_cast<double>(v1108);
+                                const double v1110 = (v1109 * input.m_config.m_arp.m_settings[v1074].m_interval);
+                                const double v1111 = (input.m_config.m_arp.m_settings[v1074].m_offset + v1110);
+                                const double v1112 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                const double v1113 = (v1112 * input.m_config.m_arp.m_settings[v1074].m_pageInterval);
+                                const double v1114 = (v1111 + v1113);
+                                const double v1115 = (v1114 / 0x10000000000000p-51);
+                                const double v1116 = std::floor(v1115);
+                                const double v1117 = (0x10000000000000p-51 * v1116);
+                                const double v1118 = (v1096 - v1117);
+                                const bool v1119 = (1.0 < v1118);
+                                double v1121;
+                                if (v1119)
                                 {
-                                    const double v1110 = (0x10000000000000p-51 - v1108);
-                                    v1111 = v1110;
+                                    const double v1120 = (0x10000000000000p-51 - v1118);
+                                    v1121 = v1120;
                                 }
                                 else
                                 {
-                                    v1111 = v1108;
+                                    v1121 = v1118;
                                 }
 
-                                v1150 = v1111;
+                                v1160 = v1121;
                             }
                             else
                             {
-                                [[maybe_unused]] size_t loop_v1112;
-                                loop_v1112 = 0;
-                                for (std::size_t v1113 = 0; v1113 < 8; ++v1113)
+                                [[maybe_unused]] unsigned char loop_v1122;
+                                loop_v1122 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1123 = 0; v1123 < 8; ++v1123)
                                 {
-                                    const bool v1114 = (((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1113) & 1u) != 0) == true);
-                                    size_t v1116;
-                                    if (v1114)
+                                    const bool v1124 = (((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1123) & 1u) != 0) == true);
+                                    unsigned char v1128;
+                                    if (v1124)
                                     {
-                                        const size_t v1115 = CodegenInteger::Add<size_t>(loop_v1112, 1);
-                                        v1116 = v1115;
+                                        const size_t v1125 = static_cast<size_t>(loop_v1122);
+                                        const size_t v1126 = (static_cast<size_t>(v1125) + static_cast<size_t>(1));
+                                        const unsigned char v1127 = static_cast<unsigned char>((static_cast<unsigned long long>(v1126)) & 127ULL);
+                                        v1128 = v1127;
                                     }
                                     else
                                     {
-                                        v1116 = loop_v1112;
+                                        v1128 = loop_v1122;
                                     }
 
-                                    loop_v1112 = v1116;
+                                    loop_v1122 = v1128;
                                 }
 
-                                const bool v1117 = (input.m_config.m_arp.m_settings[v1064].m_retro == true);
-                                std::int64_t v1122;
-                                if (v1117)
+                                const size_t v1129 = static_cast<size_t>(loop_v1122);
+                                const bool v1130 = (input.m_config.m_arp.m_settings[v1074].m_retro == true);
+                                std::int64_t v1133;
+                                if (v1130)
                                 {
-                                    const std::int64_t v1118 = CodegenInteger::FromIndex(loop_v1112);
-                                    const std::int64_t v1119 = CodegenInteger::FromIndex(0);
-                                    const std::int64_t v1120 = CodegenInteger::Subtract(v1118, v1119);
-                                    v1122 = v1120;
+                                    const std::int64_t v1131 = static_cast<std::int64_t>(v1129);
+                                    const std::int64_t v1132 = (static_cast<std::int64_t>(v1131) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                    v1133 = v1132;
                                 }
                                 else
                                 {
-                                    const std::int64_t v1121 = CodegenInteger::FromIndex(0);
-                                    v1122 = v1121;
+                                    v1133 = static_cast<std::int64_t>(0LL);
                                 }
 
-                                const double v1123 = static_cast<double>(v1122);
-                                const double v1124 = (v1123 * input.m_config.m_arp.m_settings[v1064].m_interval);
-                                const double v1125 = (input.m_config.m_arp.m_settings[v1064].m_offset + v1124);
-                                const std::int64_t v1126 = CodegenInteger::FromIndex(0);
-                                const double v1127 = static_cast<double>(v1126);
-                                const double v1128 = (v1127 * input.m_config.m_arp.m_settings[v1064].m_pageInterval);
-                                const double v1129 = (v1125 + v1128);
-                                [[maybe_unused]] size_t loop_v1130;
-                                loop_v1130 = 0;
-                                for (std::size_t v1131 = 0; v1131 < 8; ++v1131)
+                                const double v1134 = static_cast<double>(v1133);
+                                const double v1135 = (v1134 * input.m_config.m_arp.m_settings[v1074].m_interval);
+                                const double v1136 = (input.m_config.m_arp.m_settings[v1074].m_offset + v1135);
+                                const double v1137 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                const double v1138 = (v1137 * input.m_config.m_arp.m_settings[v1074].m_pageInterval);
+                                const double v1139 = (v1136 + v1138);
+                                [[maybe_unused]] unsigned char loop_v1140;
+                                loop_v1140 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1141 = 0; v1141 < 8; ++v1141)
                                 {
-                                    const bool v1132 = (((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1131) & 1u) != 0) == true);
-                                    size_t v1134;
-                                    if (v1132)
+                                    const bool v1142 = (((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1141) & 1u) != 0) == true);
+                                    unsigned char v1146;
+                                    if (v1142)
                                     {
-                                        const size_t v1133 = CodegenInteger::Add<size_t>(loop_v1130, 1);
-                                        v1134 = v1133;
+                                        const size_t v1143 = static_cast<size_t>(loop_v1140);
+                                        const size_t v1144 = (static_cast<size_t>(v1143) + static_cast<size_t>(1));
+                                        const unsigned char v1145 = static_cast<unsigned char>((static_cast<unsigned long long>(v1144)) & 127ULL);
+                                        v1146 = v1145;
                                     }
                                     else
                                     {
-                                        v1134 = loop_v1130;
+                                        v1146 = loop_v1140;
                                     }
 
-                                    loop_v1130 = v1134;
+                                    loop_v1140 = v1146;
                                 }
 
-                                const bool v1135 = (input.m_config.m_arp.m_settings[v1064].m_retro == true);
-                                std::int64_t v1140;
-                                if (v1135)
+                                const size_t v1147 = static_cast<size_t>(loop_v1140);
+                                const bool v1148 = (input.m_config.m_arp.m_settings[v1074].m_retro == true);
+                                std::int64_t v1151;
+                                if (v1148)
                                 {
-                                    const std::int64_t v1136 = CodegenInteger::FromIndex(loop_v1130);
-                                    const std::int64_t v1137 = CodegenInteger::FromIndex(0);
-                                    const std::int64_t v1138 = CodegenInteger::Subtract(v1136, v1137);
-                                    v1140 = v1138;
+                                    const std::int64_t v1149 = static_cast<std::int64_t>(v1147);
+                                    const std::int64_t v1150 = (static_cast<std::int64_t>(v1149) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                    v1151 = v1150;
                                 }
                                 else
                                 {
-                                    const std::int64_t v1139 = CodegenInteger::FromIndex(0);
-                                    v1140 = v1139;
+                                    v1151 = static_cast<std::int64_t>(0LL);
                                 }
 
-                                const double v1141 = static_cast<double>(v1140);
-                                const double v1142 = (v1141 * input.m_config.m_arp.m_settings[v1064].m_interval);
-                                const double v1143 = (input.m_config.m_arp.m_settings[v1064].m_offset + v1142);
-                                const std::int64_t v1144 = CodegenInteger::FromIndex(0);
-                                const double v1145 = static_cast<double>(v1144);
-                                const double v1146 = (v1145 * input.m_config.m_arp.m_settings[v1064].m_pageInterval);
-                                const double v1147 = (v1143 + v1146);
-                                const double v1148 = std::floor(v1147);
-                                const double v1149 = (v1129 - v1148);
-                                v1150 = v1149;
+                                const double v1152 = static_cast<double>(v1151);
+                                const double v1153 = (v1152 * input.m_config.m_arp.m_settings[v1074].m_interval);
+                                const double v1154 = (input.m_config.m_arp.m_settings[v1074].m_offset + v1153);
+                                const double v1155 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                const double v1156 = (v1155 * input.m_config.m_arp.m_settings[v1074].m_pageInterval);
+                                const double v1157 = (v1154 + v1156);
+                                const double v1158 = std::floor(v1157);
+                                const double v1159 = (v1139 - v1158);
+                                v1160 = v1159;
                             }
 
-                            const bool v1151 = (input.m_config.m_arp.m_settings[v1064].m_invert == true);
-                            double v1153;
-                            if (v1151)
+                            const bool v1161 = (input.m_config.m_arp.m_settings[v1074].m_invert == true);
+                            double v1163;
+                            if (v1161)
                             {
-                                const double v1152 = (1.0 - v1150);
-                                v1153 = v1152;
+                                const double v1162 = (1.0 - v1160);
+                                v1163 = v1162;
                             }
                             else
                             {
-                                v1153 = v1150;
+                                v1163 = v1160;
                             }
 
-                            const double v1154 = (input.m_config.m_arp.m_settings[v1064].m_max - input.m_config.m_arp.m_settings[v1064].m_min);
-                            const double v1155 = (v1153 * v1154);
-                            const double v1156 = (input.m_config.m_arp.m_settings[v1064].m_min + v1155);
-                            v1319 = v1156;
+                            const double v1164 = (input.m_config.m_arp.m_settings[v1074].m_max - input.m_config.m_arp.m_settings[v1074].m_min);
+                            const double v1165 = (v1163 * v1164);
+                            const double v1166 = (input.m_config.m_arp.m_settings[v1074].m_min + v1165);
+                            v1341 = v1166;
                         }
                         else
                         {
-                            const size_t v1157 = CodegenInteger::NatDiv(v1064, 3);
-                            const std::int64_t v1158 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v1064].m_rhythm.m_size);
-                            const std::int64_t v1159 = CodegenInteger::EuclideanMod(std::get<1>(v1034[v1020[v1157]]), v1158);
-                            const size_t v1160 = static_cast<size_t>(v1159);
-                            const size_t v1161 = CodegenInteger::NatDiv(v1064, 3);
-                            const std::int64_t v1162 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v1064].m_rhythm.m_size);
-                            const std::int64_t v1163 = CodegenInteger::EuclideanDiv(std::get<1>(v1034[v1020[v1161]]), v1162);
-                            [[maybe_unused]] size_t loop_v1164;
-                            loop_v1164 = 0;
-                            for (std::size_t v1165 = 0; v1165 < 8; ++v1165)
+                            const std::int64_t v1167 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v1074].m_rhythm.m_size);
+                            const size_t v1168 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                            const std::int64_t v1169 = CodegenInteger::FloorMod(std::get<1>(v1046[v1032[v1168]]), v1167);
+                            const size_t v1170 = static_cast<size_t>(v1169);
+                            const std::int64_t v1171 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v1074].m_rhythm.m_size);
+                            const size_t v1172 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                            const std::int64_t v1173 = CodegenInteger::FloorDiv(std::get<1>(v1046[v1032[v1172]]), v1171);
+                            [[maybe_unused]] unsigned char loop_v1174;
+                            loop_v1174 = static_cast<unsigned char>(0ULL);
+                            for (std::size_t v1175 = 0; v1175 < 8; ++v1175)
                             {
-                                const bool v1166 = (v1165 <= v1160);
-                                bool v1167;
-                                if (v1166)
+                                const bool v1176 = (v1175 <= v1170);
+                                bool v1177;
+                                if (v1176)
                                 {
-                                    v1167 = true;
+                                    v1177 = true;
                                 }
                                 else
                                 {
-                                    v1167 = false;
+                                    v1177 = false;
                                 }
 
-                                bool v1168;
-                                if (v1167)
+                                bool v1178;
+                                if (v1177)
                                 {
-                                    v1168 = ((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1165) & 1u) != 0);
+                                    v1178 = ((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1175) & 1u) != 0);
                                 }
                                 else
                                 {
-                                    v1168 = false;
+                                    v1178 = false;
                                 }
 
-                                const bool v1169 = (v1168 == true);
-                                size_t v1171;
-                                if (v1169)
+                                const bool v1179 = (v1178 == true);
+                                unsigned char v1183;
+                                if (v1179)
                                 {
-                                    const size_t v1170 = CodegenInteger::Add<size_t>(loop_v1164, 1);
-                                    v1171 = v1170;
+                                    const size_t v1180 = static_cast<size_t>(loop_v1174);
+                                    const size_t v1181 = (static_cast<size_t>(v1180) + static_cast<size_t>(1));
+                                    const unsigned char v1182 = static_cast<unsigned char>((static_cast<unsigned long long>(v1181)) & 127ULL);
+                                    v1183 = v1182;
                                 }
                                 else
                                 {
-                                    v1171 = loop_v1164;
+                                    v1183 = loop_v1174;
                                 }
 
-                                loop_v1164 = v1171;
+                                loop_v1174 = v1183;
                             }
 
-                            const std::int64_t v1172 = CodegenInteger::FromIndex(loop_v1164);
-                            const std::int64_t v1173 = CodegenInteger::FromIndex(1);
-                            const std::int64_t v1174 = CodegenInteger::Subtract(v1172, v1173);
-                            const bool v1175 = (((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1160) & 1u) != 0) == true);
-                            std::int64_t v1240;
-                            std::int64_t v1241;
-                            if (v1175)
+                            const size_t v1184 = static_cast<size_t>(loop_v1174);
+                            const std::int64_t v1185 = static_cast<std::int64_t>(v1184);
+                            const std::int64_t v1186 = (static_cast<std::int64_t>(v1185) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                            const bool v1187 = (((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1170) & 1u) != 0) == true);
+                            std::int64_t v1250;
+                            std::int64_t v1251;
+                            if (v1187)
                             {
-                                v1240 = v1163;
-                                v1241 = v1174;
+                                v1250 = v1173;
+                                v1251 = v1186;
                             }
                             else
                             {
-                                const size_t v1176 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_config.m_arp.m_settings[v1064].m_rhythm.m_size));
-                                const size_t v1177 = CodegenInteger::NatDiv(v1064, 3);
-                                const bool v1178 = (std::get<0>(v1034[v1020[v1177]]) == 0);
-                                bool v1179;
-                                if (v1178)
+                                const size_t v1188 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_config.m_arp.m_settings[v1074].m_rhythm.m_size));
+                                const size_t v1189 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                                const bool v1190 = (std::get<0>(v1046[v1032[v1189]]) == 0);
+                                bool v1191;
+                                if (v1190)
                                 {
-                                    v1179 = true;
+                                    v1191 = true;
                                 }
                                 else
                                 {
-                                    v1179 = false;
+                                    v1191 = false;
                                 }
 
-                                const bool v1180 = (v1179 == true);
-                                size_t v1185;
-                                if (v1180)
+                                const bool v1192 = (v1191 == true);
+                                size_t v1197;
+                                if (v1192)
                                 {
-                                    v1185 = input.m_config.m_arp.m_settings[v1064].m_rhythm.m_size;
+                                    v1197 = input.m_config.m_arp.m_settings[v1074].m_rhythm.m_size;
                                 }
                                 else
                                 {
-                                    const size_t v1181 = CodegenInteger::NatDiv(v1064, 3);
-                                    const bool v1182 = (v1176 <= std::get<0>(v1034[v1020[v1181]]));
-                                    size_t v1184;
-                                    if (v1182)
+                                    const size_t v1193 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                                    const bool v1194 = (v1188 <= std::get<0>(v1046[v1032[v1193]]));
+                                    size_t v1196;
+                                    if (v1194)
                                     {
-                                        v1184 = v1176;
+                                        v1196 = v1188;
                                     }
                                     else
                                     {
-                                        const size_t v1183 = CodegenInteger::NatDiv(v1064, 3);
-                                        v1184 = std::get<0>(v1034[v1020[v1183]]);
+                                        const size_t v1195 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                                        v1196 = std::get<0>(v1046[v1032[v1195]]);
                                     }
 
-                                    v1185 = v1184;
+                                    v1197 = v1196;
                                 }
 
-                                const std::int64_t v1186 = CodegenInteger::FromIndex(0);
-                                const std::int64_t v1187 = CodegenInteger::FromIndex(0);
-                                struct loop_v1188_Type
+                                struct loop_v1198_Type
                                 {
                                     size_t m_rhythmSlot;
                                     std::int64_t m_motivePosition;
                                     std::int64_t m_noteIndex;
                                 };
 
-                                [[maybe_unused]] loop_v1188_Type loop_v1188;
-                                loop_v1188.m_rhythmSlot = v1160;
-                                loop_v1188.m_motivePosition = v1186;
-                                loop_v1188.m_noteIndex = v1187;
-                                for (std::size_t v1189 = 0; v1189 < 15; ++v1189)
+                                [[maybe_unused]] loop_v1198_Type loop_v1198;
+                                loop_v1198.m_rhythmSlot = v1170;
+                                loop_v1198.m_motivePosition = static_cast<std::int64_t>(0LL);
+                                loop_v1198.m_noteIndex = static_cast<std::int64_t>(0LL);
+                                for (std::size_t v1199 = 0; v1199 < 15; ++v1199)
                                 {
-                                    const size_t v1190 = (15 < v1189 ? 0 : 15 - v1189);
-                                    const bool v1191 = (v1190 < v1185);
-                                    size_t v1236;
-                                    std::int64_t v1237;
-                                    std::int64_t v1238;
-                                    if (v1191)
+                                    const size_t v1200 = (static_cast<size_t>(15) - static_cast<size_t>(v1199));
+                                    const bool v1201 = (v1200 < v1197);
+                                    size_t v1246;
+                                    std::int64_t v1247;
+                                    std::int64_t v1248;
+                                    if (v1201)
                                     {
-                                        const std::int64_t v1192 = static_cast<std::int64_t>(v1190);
-                                        const size_t v1193 = CodegenInteger::NatDiv(v1064, 3);
-                                        const std::int64_t v1194 = (std::get<1>(v1034[v1020[v1193]]) - v1192);
-                                        const size_t v1195 = CodegenInteger::NatDiv(v1064, 3);
-                                        const bool v1196 = (0 < std::get<0>(v1034[v1020[v1195]]));
-                                        std::int64_t v1203;
-                                        if (v1196)
+                                        const std::int64_t v1202 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v1074].m_rhythm.m_size);
+                                        const std::int64_t v1203 = static_cast<std::int64_t>(v1200);
+                                        const size_t v1204 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                                        const std::int64_t v1205 = (static_cast<std::int64_t>(std::get<1>(v1046[v1032[v1204]])) - static_cast<std::int64_t>(v1203));
+                                        const size_t v1206 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                                        const bool v1207 = (0 < std::get<0>(v1046[v1032[v1206]]));
+                                        std::int64_t v1213;
+                                        if (v1207)
                                         {
-                                            const std::int64_t v1197 = CodegenInteger::FromIndex(0);
-                                            const bool v1198 = (v1194 < v1197);
-                                            std::int64_t v1202;
-                                            if (v1198)
+                                            const bool v1208 = (v1205 < static_cast<std::int64_t>(0LL));
+                                            std::int64_t v1212;
+                                            if (v1208)
                                             {
-                                                const size_t v1199 = CodegenInteger::NatDiv(v1064, 3);
-                                                const std::int64_t v1200 = static_cast<std::int64_t>(std::get<0>(v1034[v1020[v1199]]));
-                                                const std::int64_t v1201 = (v1194 + v1200);
-                                                v1202 = v1201;
+                                                const size_t v1209 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                                                const std::int64_t v1210 = static_cast<std::int64_t>(std::get<0>(v1046[v1032[v1209]]));
+                                                const std::int64_t v1211 = (static_cast<std::int64_t>(v1205) + static_cast<std::int64_t>(v1210));
+                                                v1212 = v1211;
                                             }
                                             else
                                             {
-                                                v1202 = v1194;
+                                                v1212 = v1205;
                                             }
 
-                                            v1203 = v1202;
+                                            v1213 = v1212;
                                         }
                                         else
                                         {
-                                            v1203 = v1194;
+                                            v1213 = v1205;
                                         }
 
-                                        const std::int64_t v1204 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v1064].m_rhythm.m_size);
-                                        const std::int64_t v1205 = CodegenInteger::EuclideanMod(v1203, v1204);
-                                        const size_t v1206 = static_cast<size_t>(v1205);
-                                        const std::int64_t v1207 = static_cast<std::int64_t>(v1190);
-                                        const size_t v1208 = CodegenInteger::NatDiv(v1064, 3);
-                                        const std::int64_t v1209 = (std::get<1>(v1034[v1020[v1208]]) - v1207);
-                                        const size_t v1210 = CodegenInteger::NatDiv(v1064, 3);
-                                        const bool v1211 = (0 < std::get<0>(v1034[v1020[v1210]]));
-                                        std::int64_t v1218;
-                                        if (v1211)
+                                        const std::int64_t v1214 = CodegenInteger::FloorMod(v1213, v1202);
+                                        const size_t v1215 = static_cast<size_t>(v1214);
+                                        const std::int64_t v1216 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v1074].m_rhythm.m_size);
+                                        const std::int64_t v1217 = static_cast<std::int64_t>(v1200);
+                                        const size_t v1218 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                                        const std::int64_t v1219 = (static_cast<std::int64_t>(std::get<1>(v1046[v1032[v1218]])) - static_cast<std::int64_t>(v1217));
+                                        const size_t v1220 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                                        const bool v1221 = (0 < std::get<0>(v1046[v1032[v1220]]));
+                                        std::int64_t v1227;
+                                        if (v1221)
                                         {
-                                            const std::int64_t v1212 = CodegenInteger::FromIndex(0);
-                                            const bool v1213 = (v1209 < v1212);
-                                            std::int64_t v1217;
-                                            if (v1213)
+                                            const bool v1222 = (v1219 < static_cast<std::int64_t>(0LL));
+                                            std::int64_t v1226;
+                                            if (v1222)
                                             {
-                                                const size_t v1214 = CodegenInteger::NatDiv(v1064, 3);
-                                                const std::int64_t v1215 = static_cast<std::int64_t>(std::get<0>(v1034[v1020[v1214]]));
-                                                const std::int64_t v1216 = (v1209 + v1215);
-                                                v1217 = v1216;
+                                                const size_t v1223 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                                                const std::int64_t v1224 = static_cast<std::int64_t>(std::get<0>(v1046[v1032[v1223]]));
+                                                const std::int64_t v1225 = (static_cast<std::int64_t>(v1219) + static_cast<std::int64_t>(v1224));
+                                                v1226 = v1225;
                                             }
                                             else
                                             {
-                                                v1217 = v1209;
+                                                v1226 = v1219;
                                             }
 
-                                            v1218 = v1217;
+                                            v1227 = v1226;
                                         }
                                         else
                                         {
-                                            v1218 = v1209;
+                                            v1227 = v1219;
                                         }
 
-                                        const std::int64_t v1219 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v1064].m_rhythm.m_size);
-                                        const std::int64_t v1220 = CodegenInteger::EuclideanDiv(v1218, v1219);
-                                        [[maybe_unused]] size_t loop_v1221;
-                                        loop_v1221 = 0;
-                                        for (std::size_t v1222 = 0; v1222 < 8; ++v1222)
+                                        const std::int64_t v1228 = CodegenInteger::FloorDiv(v1227, v1216);
+                                        [[maybe_unused]] unsigned char loop_v1229;
+                                        loop_v1229 = static_cast<unsigned char>(0ULL);
+                                        for (std::size_t v1230 = 0; v1230 < 8; ++v1230)
                                         {
-                                            const bool v1223 = (v1222 <= v1206);
-                                            bool v1224;
-                                            if (v1223)
+                                            const bool v1231 = (v1230 <= v1215);
+                                            bool v1232;
+                                            if (v1231)
                                             {
-                                                v1224 = true;
+                                                v1232 = true;
                                             }
                                             else
                                             {
-                                                v1224 = false;
+                                                v1232 = false;
                                             }
 
-                                            bool v1225;
-                                            if (v1224)
+                                            bool v1233;
+                                            if (v1232)
                                             {
-                                                v1225 = ((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1222) & 1u) != 0);
+                                                v1233 = ((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1230) & 1u) != 0);
                                             }
                                             else
                                             {
-                                                v1225 = false;
+                                                v1233 = false;
                                             }
 
-                                            const bool v1226 = (v1225 == true);
-                                            size_t v1228;
-                                            if (v1226)
+                                            const bool v1234 = (v1233 == true);
+                                            unsigned char v1238;
+                                            if (v1234)
                                             {
-                                                const size_t v1227 = CodegenInteger::Add<size_t>(loop_v1221, 1);
-                                                v1228 = v1227;
+                                                const size_t v1235 = static_cast<size_t>(loop_v1229);
+                                                const size_t v1236 = (static_cast<size_t>(v1235) + static_cast<size_t>(1));
+                                                const unsigned char v1237 = static_cast<unsigned char>((static_cast<unsigned long long>(v1236)) & 127ULL);
+                                                v1238 = v1237;
                                             }
                                             else
                                             {
-                                                v1228 = loop_v1221;
+                                                v1238 = loop_v1229;
                                             }
 
-                                            loop_v1221 = v1228;
+                                            loop_v1229 = v1238;
                                         }
 
-                                        const std::int64_t v1229 = CodegenInteger::FromIndex(loop_v1221);
-                                        const std::int64_t v1230 = CodegenInteger::FromIndex(1);
-                                        const std::int64_t v1231 = CodegenInteger::Subtract(v1229, v1230);
-                                        const bool v1232 = (((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1206) & 1u) != 0) == true);
-                                        size_t v1233;
-                                        std::int64_t v1234;
-                                        std::int64_t v1235;
-                                        if (v1232)
+                                        const size_t v1239 = static_cast<size_t>(loop_v1229);
+                                        const std::int64_t v1240 = static_cast<std::int64_t>(v1239);
+                                        const std::int64_t v1241 = (static_cast<std::int64_t>(v1240) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                        const bool v1242 = (((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1215) & 1u) != 0) == true);
+                                        size_t v1243;
+                                        std::int64_t v1244;
+                                        std::int64_t v1245;
+                                        if (v1242)
                                         {
-                                            v1233 = v1206;
-                                            v1234 = v1220;
-                                            v1235 = v1231;
+                                            v1243 = v1215;
+                                            v1244 = v1228;
+                                            v1245 = v1241;
                                         }
                                         else
                                         {
-                                            v1233 = loop_v1188.m_rhythmSlot;
-                                            v1234 = loop_v1188.m_motivePosition;
-                                            v1235 = loop_v1188.m_noteIndex;
+                                            v1243 = loop_v1198.m_rhythmSlot;
+                                            v1244 = loop_v1198.m_motivePosition;
+                                            v1245 = loop_v1198.m_noteIndex;
                                         }
 
-                                        v1236 = v1233;
-                                        v1237 = v1234;
-                                        v1238 = v1235;
+                                        v1246 = v1243;
+                                        v1247 = v1244;
+                                        v1248 = v1245;
                                     }
                                     else
                                     {
-                                        v1236 = loop_v1188.m_rhythmSlot;
-                                        v1237 = loop_v1188.m_motivePosition;
-                                        v1238 = loop_v1188.m_noteIndex;
+                                        v1246 = loop_v1198.m_rhythmSlot;
+                                        v1247 = loop_v1198.m_motivePosition;
+                                        v1248 = loop_v1198.m_noteIndex;
                                     }
 
-                                    loop_v1188.m_rhythmSlot = v1236;
-                                    loop_v1188.m_motivePosition = v1237;
-                                    loop_v1188.m_noteIndex = v1238;
+                                    loop_v1198.m_rhythmSlot = v1246;
+                                    loop_v1198.m_motivePosition = v1247;
+                                    loop_v1198.m_noteIndex = v1248;
                                 }
 
-                                v1240 = loop_v1188.m_motivePosition;
-                                v1241 = loop_v1188.m_noteIndex;
+                                v1250 = loop_v1198.m_motivePosition;
+                                v1251 = loop_v1198.m_noteIndex;
                             }
 
-                            const bool v1242 = (input.m_config.m_arp.m_settings[v1064].m_cycle == true);
-                            double v1312;
-                            if (v1242)
+                            const bool v1252 = (input.m_config.m_arp.m_settings[v1074].m_cycle == true);
+                            double v1334;
+                            if (v1252)
                             {
-                                [[maybe_unused]] size_t loop_v1243;
-                                loop_v1243 = 0;
-                                for (std::size_t v1244 = 0; v1244 < 8; ++v1244)
+                                [[maybe_unused]] unsigned char loop_v1253;
+                                loop_v1253 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1254 = 0; v1254 < 8; ++v1254)
                                 {
-                                    const bool v1245 = (((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1244) & 1u) != 0) == true);
-                                    size_t v1247;
-                                    if (v1245)
+                                    const bool v1255 = (((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1254) & 1u) != 0) == true);
+                                    unsigned char v1259;
+                                    if (v1255)
                                     {
-                                        const size_t v1246 = CodegenInteger::Add<size_t>(loop_v1243, 1);
-                                        v1247 = v1246;
+                                        const size_t v1256 = static_cast<size_t>(loop_v1253);
+                                        const size_t v1257 = (static_cast<size_t>(v1256) + static_cast<size_t>(1));
+                                        const unsigned char v1258 = static_cast<unsigned char>((static_cast<unsigned long long>(v1257)) & 127ULL);
+                                        v1259 = v1258;
                                     }
                                     else
                                     {
-                                        v1247 = loop_v1243;
+                                        v1259 = loop_v1253;
                                     }
 
-                                    loop_v1243 = v1247;
+                                    loop_v1253 = v1259;
                                 }
 
-                                const bool v1248 = (input.m_config.m_arp.m_settings[v1064].m_retro == true);
-                                std::int64_t v1251;
-                                if (v1248)
+                                const size_t v1260 = static_cast<size_t>(loop_v1253);
+                                const bool v1261 = (input.m_config.m_arp.m_settings[v1074].m_retro == true);
+                                std::int64_t v1264;
+                                if (v1261)
                                 {
-                                    const std::int64_t v1249 = CodegenInteger::FromIndex(loop_v1243);
-                                    const std::int64_t v1250 = CodegenInteger::Subtract(v1249, v1241);
-                                    v1251 = v1250;
+                                    const std::int64_t v1262 = static_cast<std::int64_t>(v1260);
+                                    const std::int64_t v1263 = (static_cast<std::int64_t>(v1262) - static_cast<std::int64_t>(v1251));
+                                    v1264 = v1263;
                                 }
                                 else
                                 {
-                                    v1251 = v1241;
+                                    v1264 = v1251;
                                 }
 
-                                const double v1252 = static_cast<double>(v1251);
-                                const double v1253 = (v1252 * input.m_config.m_arp.m_settings[v1064].m_interval);
-                                const double v1254 = (input.m_config.m_arp.m_settings[v1064].m_offset + v1253);
-                                const double v1255 = static_cast<double>(v1240);
-                                const double v1256 = (v1255 * input.m_config.m_arp.m_settings[v1064].m_pageInterval);
-                                const double v1257 = (v1254 + v1256);
-                                [[maybe_unused]] size_t loop_v1258;
-                                loop_v1258 = 0;
-                                for (std::size_t v1259 = 0; v1259 < 8; ++v1259)
+                                const double v1265 = static_cast<double>(v1264);
+                                const double v1266 = (v1265 * input.m_config.m_arp.m_settings[v1074].m_interval);
+                                const double v1267 = (input.m_config.m_arp.m_settings[v1074].m_offset + v1266);
+                                const double v1268 = static_cast<double>(v1250);
+                                const double v1269 = (v1268 * input.m_config.m_arp.m_settings[v1074].m_pageInterval);
+                                const double v1270 = (v1267 + v1269);
+                                [[maybe_unused]] unsigned char loop_v1271;
+                                loop_v1271 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1272 = 0; v1272 < 8; ++v1272)
                                 {
-                                    const bool v1260 = (((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1259) & 1u) != 0) == true);
-                                    size_t v1262;
-                                    if (v1260)
+                                    const bool v1273 = (((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1272) & 1u) != 0) == true);
+                                    unsigned char v1277;
+                                    if (v1273)
                                     {
-                                        const size_t v1261 = CodegenInteger::Add<size_t>(loop_v1258, 1);
-                                        v1262 = v1261;
+                                        const size_t v1274 = static_cast<size_t>(loop_v1271);
+                                        const size_t v1275 = (static_cast<size_t>(v1274) + static_cast<size_t>(1));
+                                        const unsigned char v1276 = static_cast<unsigned char>((static_cast<unsigned long long>(v1275)) & 127ULL);
+                                        v1277 = v1276;
                                     }
                                     else
                                     {
-                                        v1262 = loop_v1258;
+                                        v1277 = loop_v1271;
                                     }
 
-                                    loop_v1258 = v1262;
+                                    loop_v1271 = v1277;
                                 }
 
-                                const bool v1263 = (input.m_config.m_arp.m_settings[v1064].m_retro == true);
-                                std::int64_t v1266;
-                                if (v1263)
+                                const size_t v1278 = static_cast<size_t>(loop_v1271);
+                                const bool v1279 = (input.m_config.m_arp.m_settings[v1074].m_retro == true);
+                                std::int64_t v1282;
+                                if (v1279)
                                 {
-                                    const std::int64_t v1264 = CodegenInteger::FromIndex(loop_v1258);
-                                    const std::int64_t v1265 = CodegenInteger::Subtract(v1264, v1241);
-                                    v1266 = v1265;
+                                    const std::int64_t v1280 = static_cast<std::int64_t>(v1278);
+                                    const std::int64_t v1281 = (static_cast<std::int64_t>(v1280) - static_cast<std::int64_t>(v1251));
+                                    v1282 = v1281;
                                 }
                                 else
                                 {
-                                    v1266 = v1241;
+                                    v1282 = v1251;
                                 }
 
-                                const double v1267 = static_cast<double>(v1266);
-                                const double v1268 = (v1267 * input.m_config.m_arp.m_settings[v1064].m_interval);
-                                const double v1269 = (input.m_config.m_arp.m_settings[v1064].m_offset + v1268);
-                                const double v1270 = static_cast<double>(v1240);
-                                const double v1271 = (v1270 * input.m_config.m_arp.m_settings[v1064].m_pageInterval);
-                                const double v1272 = (v1269 + v1271);
-                                const double v1273 = (v1272 / 0x10000000000000p-51);
-                                const double v1274 = std::floor(v1273);
-                                const double v1275 = (0x10000000000000p-51 * v1274);
-                                const double v1276 = (v1257 - v1275);
-                                const bool v1277 = (1.0 < v1276);
-                                double v1279;
-                                if (v1277)
+                                const double v1283 = static_cast<double>(v1282);
+                                const double v1284 = (v1283 * input.m_config.m_arp.m_settings[v1074].m_interval);
+                                const double v1285 = (input.m_config.m_arp.m_settings[v1074].m_offset + v1284);
+                                const double v1286 = static_cast<double>(v1250);
+                                const double v1287 = (v1286 * input.m_config.m_arp.m_settings[v1074].m_pageInterval);
+                                const double v1288 = (v1285 + v1287);
+                                const double v1289 = (v1288 / 0x10000000000000p-51);
+                                const double v1290 = std::floor(v1289);
+                                const double v1291 = (0x10000000000000p-51 * v1290);
+                                const double v1292 = (v1270 - v1291);
+                                const bool v1293 = (1.0 < v1292);
+                                double v1295;
+                                if (v1293)
                                 {
-                                    const double v1278 = (0x10000000000000p-51 - v1276);
-                                    v1279 = v1278;
+                                    const double v1294 = (0x10000000000000p-51 - v1292);
+                                    v1295 = v1294;
                                 }
                                 else
                                 {
-                                    v1279 = v1276;
+                                    v1295 = v1292;
                                 }
 
-                                v1312 = v1279;
+                                v1334 = v1295;
                             }
                             else
                             {
-                                [[maybe_unused]] size_t loop_v1280;
-                                loop_v1280 = 0;
-                                for (std::size_t v1281 = 0; v1281 < 8; ++v1281)
+                                [[maybe_unused]] unsigned char loop_v1296;
+                                loop_v1296 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1297 = 0; v1297 < 8; ++v1297)
                                 {
-                                    const bool v1282 = (((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1281) & 1u) != 0) == true);
-                                    size_t v1284;
-                                    if (v1282)
+                                    const bool v1298 = (((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1297) & 1u) != 0) == true);
+                                    unsigned char v1302;
+                                    if (v1298)
                                     {
-                                        const size_t v1283 = CodegenInteger::Add<size_t>(loop_v1280, 1);
-                                        v1284 = v1283;
+                                        const size_t v1299 = static_cast<size_t>(loop_v1296);
+                                        const size_t v1300 = (static_cast<size_t>(v1299) + static_cast<size_t>(1));
+                                        const unsigned char v1301 = static_cast<unsigned char>((static_cast<unsigned long long>(v1300)) & 127ULL);
+                                        v1302 = v1301;
                                     }
                                     else
                                     {
-                                        v1284 = loop_v1280;
+                                        v1302 = loop_v1296;
                                     }
 
-                                    loop_v1280 = v1284;
+                                    loop_v1296 = v1302;
                                 }
 
-                                const bool v1285 = (input.m_config.m_arp.m_settings[v1064].m_retro == true);
-                                std::int64_t v1288;
-                                if (v1285)
+                                const size_t v1303 = static_cast<size_t>(loop_v1296);
+                                const bool v1304 = (input.m_config.m_arp.m_settings[v1074].m_retro == true);
+                                std::int64_t v1307;
+                                if (v1304)
                                 {
-                                    const std::int64_t v1286 = CodegenInteger::FromIndex(loop_v1280);
-                                    const std::int64_t v1287 = CodegenInteger::Subtract(v1286, v1241);
-                                    v1288 = v1287;
+                                    const std::int64_t v1305 = static_cast<std::int64_t>(v1303);
+                                    const std::int64_t v1306 = (static_cast<std::int64_t>(v1305) - static_cast<std::int64_t>(v1251));
+                                    v1307 = v1306;
                                 }
                                 else
                                 {
-                                    v1288 = v1241;
+                                    v1307 = v1251;
                                 }
 
-                                const double v1289 = static_cast<double>(v1288);
-                                const double v1290 = (v1289 * input.m_config.m_arp.m_settings[v1064].m_interval);
-                                const double v1291 = (input.m_config.m_arp.m_settings[v1064].m_offset + v1290);
-                                const double v1292 = static_cast<double>(v1240);
-                                const double v1293 = (v1292 * input.m_config.m_arp.m_settings[v1064].m_pageInterval);
-                                const double v1294 = (v1291 + v1293);
-                                [[maybe_unused]] size_t loop_v1295;
-                                loop_v1295 = 0;
-                                for (std::size_t v1296 = 0; v1296 < 8; ++v1296)
+                                const double v1308 = static_cast<double>(v1307);
+                                const double v1309 = (v1308 * input.m_config.m_arp.m_settings[v1074].m_interval);
+                                const double v1310 = (input.m_config.m_arp.m_settings[v1074].m_offset + v1309);
+                                const double v1311 = static_cast<double>(v1250);
+                                const double v1312 = (v1311 * input.m_config.m_arp.m_settings[v1074].m_pageInterval);
+                                const double v1313 = (v1310 + v1312);
+                                [[maybe_unused]] unsigned char loop_v1314;
+                                loop_v1314 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1315 = 0; v1315 < 8; ++v1315)
                                 {
-                                    const bool v1297 = (((((input.m_config.m_arp.m_settings[v1064].m_rhythm.m_gate) >> v1296) & 1u) != 0) == true);
-                                    size_t v1299;
-                                    if (v1297)
+                                    const bool v1316 = (((((input.m_config.m_arp.m_settings[v1074].m_rhythm.m_gate) >> v1315) & 1u) != 0) == true);
+                                    unsigned char v1320;
+                                    if (v1316)
                                     {
-                                        const size_t v1298 = CodegenInteger::Add<size_t>(loop_v1295, 1);
-                                        v1299 = v1298;
+                                        const size_t v1317 = static_cast<size_t>(loop_v1314);
+                                        const size_t v1318 = (static_cast<size_t>(v1317) + static_cast<size_t>(1));
+                                        const unsigned char v1319 = static_cast<unsigned char>((static_cast<unsigned long long>(v1318)) & 127ULL);
+                                        v1320 = v1319;
                                     }
                                     else
                                     {
-                                        v1299 = loop_v1295;
+                                        v1320 = loop_v1314;
                                     }
 
-                                    loop_v1295 = v1299;
+                                    loop_v1314 = v1320;
                                 }
 
-                                const bool v1300 = (input.m_config.m_arp.m_settings[v1064].m_retro == true);
-                                std::int64_t v1303;
-                                if (v1300)
+                                const size_t v1321 = static_cast<size_t>(loop_v1314);
+                                const bool v1322 = (input.m_config.m_arp.m_settings[v1074].m_retro == true);
+                                std::int64_t v1325;
+                                if (v1322)
                                 {
-                                    const std::int64_t v1301 = CodegenInteger::FromIndex(loop_v1295);
-                                    const std::int64_t v1302 = CodegenInteger::Subtract(v1301, v1241);
-                                    v1303 = v1302;
+                                    const std::int64_t v1323 = static_cast<std::int64_t>(v1321);
+                                    const std::int64_t v1324 = (static_cast<std::int64_t>(v1323) - static_cast<std::int64_t>(v1251));
+                                    v1325 = v1324;
                                 }
                                 else
                                 {
-                                    v1303 = v1241;
+                                    v1325 = v1251;
                                 }
 
-                                const double v1304 = static_cast<double>(v1303);
-                                const double v1305 = (v1304 * input.m_config.m_arp.m_settings[v1064].m_interval);
-                                const double v1306 = (input.m_config.m_arp.m_settings[v1064].m_offset + v1305);
-                                const double v1307 = static_cast<double>(v1240);
-                                const double v1308 = (v1307 * input.m_config.m_arp.m_settings[v1064].m_pageInterval);
-                                const double v1309 = (v1306 + v1308);
-                                const double v1310 = std::floor(v1309);
-                                const double v1311 = (v1294 - v1310);
-                                v1312 = v1311;
+                                const double v1326 = static_cast<double>(v1325);
+                                const double v1327 = (v1326 * input.m_config.m_arp.m_settings[v1074].m_interval);
+                                const double v1328 = (input.m_config.m_arp.m_settings[v1074].m_offset + v1327);
+                                const double v1329 = static_cast<double>(v1250);
+                                const double v1330 = (v1329 * input.m_config.m_arp.m_settings[v1074].m_pageInterval);
+                                const double v1331 = (v1328 + v1330);
+                                const double v1332 = std::floor(v1331);
+                                const double v1333 = (v1313 - v1332);
+                                v1334 = v1333;
                             }
 
-                            const bool v1313 = (input.m_config.m_arp.m_settings[v1064].m_invert == true);
-                            double v1315;
-                            if (v1313)
+                            const bool v1335 = (input.m_config.m_arp.m_settings[v1074].m_invert == true);
+                            double v1337;
+                            if (v1335)
                             {
-                                const double v1314 = (1.0 - v1312);
-                                v1315 = v1314;
+                                const double v1336 = (1.0 - v1334);
+                                v1337 = v1336;
                             }
                             else
                             {
-                                v1315 = v1312;
+                                v1337 = v1334;
                             }
 
-                            const double v1316 = (input.m_config.m_arp.m_settings[v1064].m_max - input.m_config.m_arp.m_settings[v1064].m_min);
-                            const double v1317 = (v1315 * v1316);
-                            const double v1318 = (input.m_config.m_arp.m_settings[v1064].m_min + v1317);
-                            v1319 = v1318;
+                            const double v1338 = (input.m_config.m_arp.m_settings[v1074].m_max - input.m_config.m_arp.m_settings[v1074].m_min);
+                            const double v1339 = (v1337 * v1338);
+                            const double v1340 = (input.m_config.m_arp.m_settings[v1074].m_min + v1339);
+                            v1341 = v1340;
                         }
 
-                        const std::int64_t v1320 = static_cast<std::int64_t>(1);
-                        const std::int64_t v1321 = (v105 - v1320);
-                        const size_t v1322 = CodegenInteger::NatDiv(v1064, 3);
-                        [[maybe_unused]] const auto v1323 = SelectNonagonPitch::EvaluateFields(input.m_config.m_harmonic, v1064, loop_v985, v1319);
-                        std::get<0>(std::get<0>(v1063[v1064])) = v1321;
-                        std::get<1>(std::get<0>(v1063[v1064])) = loop_v985;
-                        std::get<0>(std::get<2>(std::get<0>(v1063[v1064]))) = std::get<0>(v1034[v1020[v1322]]);
-                        std::get<1>(std::get<2>(std::get<0>(v1063[v1064]))) = std::get<1>(v1034[v1020[v1322]]);
-                        std::get<1>(v1063[v1064]) = v1319;
-                        std::get<0>(std::get<0>(std::get<2>(v1063[v1064])))[0] = v1323.m_selectedSection.m_high[0];
-                        std::get<0>(std::get<0>(std::get<2>(v1063[v1064])))[1] = v1323.m_selectedSection.m_high[1];
-                        std::get<0>(std::get<0>(std::get<2>(v1063[v1064])))[2] = v1323.m_selectedSection.m_high[2];
-                        std::get<1>(std::get<0>(std::get<2>(v1063[v1064])))[0] = v1323.m_selectedSection.m_total[0];
-                        std::get<1>(std::get<0>(std::get<2>(v1063[v1064])))[1] = v1323.m_selectedSection.m_total[1];
-                        std::get<1>(std::get<0>(std::get<2>(v1063[v1064])))[2] = v1323.m_selectedSection.m_total[2];
-                        std::get<0>(std::get<0>(std::get<1>(std::get<2>(v1063[v1064])))) = v1323.m_value.m_fraction.m_numerator;
-                        std::get<1>(std::get<0>(std::get<1>(std::get<2>(v1063[v1064])))) = v1323.m_value.m_fraction.m_denominator;
-                        std::get<1>(std::get<1>(std::get<2>(v1063[v1064]))) = v1323.m_value.m_octave;
-                        std::get<2>(std::get<1>(std::get<2>(v1063[v1064]))) = v1323.m_value.m_fractionOctaves;
+                        const std::int64_t v1342 = static_cast<std::int64_t>(1);
+                        const std::int64_t v1343 = (static_cast<std::int64_t>(v95) - static_cast<std::int64_t>(v1342));
+                        const size_t v1344 = (static_cast<size_t>(v1074) / static_cast<size_t>(3));
+                        [[maybe_unused]] const auto v1345 = SelectNonagonPitch::EvaluateFields(input.m_config.m_harmonic, v1074, loop_v997, v1341);
+                        std::get<0>(std::get<0>(v1073[v1074])) = v1343;
+                        std::get<1>(std::get<0>(v1073[v1074])) = loop_v997;
+                        std::get<0>(std::get<2>(std::get<0>(v1073[v1074]))) = std::get<0>(v1046[v1032[v1344]]);
+                        std::get<1>(std::get<2>(std::get<0>(v1073[v1074]))) = std::get<1>(v1046[v1032[v1344]]);
+                        std::get<1>(v1073[v1074]) = v1341;
+                        std::get<0>(std::get<0>(std::get<2>(v1073[v1074])))[0] = v1345.m_selectedSection.m_high[0];
+                        std::get<0>(std::get<0>(std::get<2>(v1073[v1074])))[1] = v1345.m_selectedSection.m_high[1];
+                        std::get<0>(std::get<0>(std::get<2>(v1073[v1074])))[2] = v1345.m_selectedSection.m_high[2];
+                        std::get<1>(std::get<0>(std::get<2>(v1073[v1074])))[0] = v1345.m_selectedSection.m_total[0];
+                        std::get<1>(std::get<0>(std::get<2>(v1073[v1074])))[1] = v1345.m_selectedSection.m_total[1];
+                        std::get<1>(std::get<0>(std::get<2>(v1073[v1074])))[2] = v1345.m_selectedSection.m_total[2];
+                        std::get<0>(std::get<0>(std::get<1>(std::get<2>(v1073[v1074])))) = v1345.m_value.m_fraction.m_numerator;
+                        std::get<1>(std::get<0>(std::get<1>(std::get<2>(v1073[v1074])))) = v1345.m_value.m_fraction.m_denominator;
+                        std::get<1>(std::get<1>(std::get<2>(v1073[v1074]))) = v1345.m_value.m_octave;
+                        std::get<2>(std::get<1>(std::get<2>(v1073[v1074]))) = v1345.m_value.m_fractionOctaves;
                     }
 
-                    [[maybe_unused]] unsigned char loop_v1324;
-                    loop_v1324 = static_cast<unsigned char>(0ULL);
-                    for (std::size_t v1325 = 0; v1325 < 6; ++v1325)
+                    [[maybe_unused]] unsigned char loop_v1346;
+                    loop_v1346 = static_cast<unsigned char>(0ULL);
+                    for (std::size_t v1347 = 0; v1347 < 6; ++v1347)
                     {
-                        const std::int64_t v1326 = static_cast<std::int64_t>(input.m_config.m_time.m_period[v1325]);
-                        const std::int64_t v1327 = CodegenInteger::FloorDiv(v105, v1326);
-                        bool v1328;
-                        size_t v1329;
-                        if (input.m_config.m_time.m_rhythm[v1325].m_reset.m_present)
+                        const std::int64_t v1348 = static_cast<std::int64_t>(input.m_config.m_time.m_period[v1347]);
+                        const std::int64_t v1349 = CodegenInteger::FloorDiv(v95, v1348);
+                        bool v1350;
+                        size_t v1351;
+                        if (input.m_config.m_time.m_rhythm[v1347].m_reset.m_present)
                         {
-                            v1328 = true;
-                            v1329 = input.m_config.m_time.m_period[input.m_config.m_time.m_rhythm[v1325].m_reset.m_value];
+                            v1350 = true;
+                            v1351 = input.m_config.m_time.m_period[input.m_config.m_time.m_rhythm[v1347].m_reset.m_value];
                         }
                         else
                         {
-                            v1328 = false;
-                            v1329 = size_t{};
+                            v1350 = false;
+                            v1351 = size_t{};
                         }
 
-                        size_t v1336;
-                        if (v1328)
+                        size_t v1358;
+                        if (v1350)
                         {
-                            const size_t v1330 = CodegenInteger::NatMod(v1329, input.m_config.m_time.m_period[v1325]);
-                            const bool v1331 = (v1330 == 0);
-                            bool v1332;
-                            if (v1331)
+                            const size_t v1352 = (static_cast<size_t>(v1351) % static_cast<size_t>(input.m_config.m_time.m_period[v1347]));
+                            const bool v1353 = (v1352 == 0);
+                            bool v1354;
+                            if (v1353)
                             {
-                                v1332 = true;
+                                v1354 = true;
                             }
                             else
                             {
-                                v1332 = false;
+                                v1354 = false;
                             }
 
-                            const bool v1333 = (v1332 == true);
-                            size_t v1335;
-                            if (v1333)
+                            const bool v1355 = (v1354 == true);
+                            size_t v1357;
+                            if (v1355)
                             {
-                                const size_t v1334 = CodegenInteger::NatDiv(v1329, input.m_config.m_time.m_period[v1325]);
-                                v1335 = v1334;
+                                const size_t v1356 = (static_cast<size_t>(v1351) / static_cast<size_t>(input.m_config.m_time.m_period[v1347]));
+                                v1357 = v1356;
                             }
                             else
                             {
-                                v1335 = 0;
+                                v1357 = 0;
                             }
 
-                            v1336 = v1335;
+                            v1358 = v1357;
                         }
                         else
                         {
-                            v1336 = 0;
+                            v1358 = 0;
                         }
 
-                        const bool v1337 = (0 < v1336);
-                        std::int64_t v1341;
-                        if (v1337)
+                        const bool v1359 = (0 < v1358);
+                        std::int64_t v1363;
+                        if (v1359)
                         {
-                            const std::int64_t v1338 = static_cast<std::int64_t>(v1336);
-                            const std::int64_t v1339 = CodegenInteger::EuclideanMod(v1327, v1338);
-                            v1341 = v1339;
+                            const std::int64_t v1360 = static_cast<std::int64_t>(v1358);
+                            const std::int64_t v1361 = CodegenInteger::FloorMod(v1349, v1360);
+                            v1363 = v1361;
                         }
                         else
                         {
-                            v1341 = v1327;
+                            v1363 = v1349;
                         }
 
-                        const std::int64_t v1342 = CodegenInteger::FromIndex(input.m_config.m_time.m_rhythm[v1325].m_gates.m_size);
-                        const std::int64_t v1343 = CodegenInteger::EuclideanMod(v1341, v1342);
-                        const size_t v1344 = static_cast<size_t>(v1343);
-                        const bool v1345 = (((((input.m_config.m_time.m_rhythm[v1325].m_gates.m_gate) >> v1344) & 1u) != 0) == true);
-                        unsigned char v1348;
-                        if (v1345)
+                        const std::int64_t v1364 = static_cast<std::int64_t>(input.m_config.m_time.m_rhythm[v1347].m_gates.m_size);
+                        const std::int64_t v1365 = CodegenInteger::FloorMod(v1363, v1364);
+                        const size_t v1366 = static_cast<size_t>(v1365);
+                        const bool v1367 = (((((input.m_config.m_time.m_rhythm[v1347].m_gates.m_gate) >> v1366) & 1u) != 0) == true);
+                        unsigned char v1370;
+                        if (v1367)
                         {
-                            const unsigned char v1346 = static_cast<unsigned char>((v1325 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v1325 : 0ULL) & 63ULL);
-                            const unsigned char v1347 = (loop_v1324 | v1346);
-                            v1348 = v1347;
+                            const unsigned char v1368 = static_cast<unsigned char>((v1347 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v1347 : 0ULL) & 63ULL);
+                            const unsigned char v1369 = (loop_v1346 | v1368);
+                            v1370 = v1369;
                         }
                         else
                         {
-                            v1348 = loop_v1324;
+                            v1370 = loop_v1346;
                         }
 
-                        loop_v1324 = v1348;
+                        loop_v1346 = v1370;
                     }
 
-                    std::array<std::tuple<size_t, size_t>, 3> v1349;
-                    for (std::size_t v1350 = 0; v1350 < 3; ++v1350)
-                    {
-                        bool v1351;
-                        size_t v1352;
-                        if (input.m_config.m_arp.m_clock[v1350].m_present)
-                        {
-                            v1351 = true;
-                            v1352 = input.m_config.m_arp.m_clock[v1350].m_value;
-                        }
-                        else
-                        {
-                            v1351 = false;
-                            v1352 = size_t{};
-                        }
-
-                        size_t v1353;
-                        if (v1351)
-                        {
-                            v1353 = v1352;
-                        }
-                        else
-                        {
-                            v1353 = 6;
-                        }
-
-                        bool v1354;
-                        size_t v1355;
-                        if (input.m_config.m_arp.m_reset[v1350].m_present)
-                        {
-                            v1354 = true;
-                            v1355 = input.m_config.m_arp.m_reset[v1350].m_value;
-                        }
-                        else
-                        {
-                            v1354 = false;
-                            v1355 = size_t{};
-                        }
-
-                        size_t v1356;
-                        if (v1354)
-                        {
-                            v1356 = v1355;
-                        }
-                        else
-                        {
-                            v1356 = 6;
-                        }
-
-                        std::get<0>(v1349[v1350]) = v1353;
-                        std::get<1>(v1349[v1350]) = v1356;
-                    }
-
-                    std::array<size_t, 3> v1357;
-                    for (std::size_t v1358 = 0; v1358 < 3; ++v1358)
-                    {
-                        [[maybe_unused]] size_t loop_v1359;
-                        loop_v1359 = v1358;
-                        for (std::size_t v1360 = 0; v1360 < 3; ++v1360)
-                        {
-                            const bool v1361 = (v1360 < loop_v1359);
-                            bool v1362;
-                            if (v1361)
-                            {
-                                v1362 = true;
-                            }
-                            else
-                            {
-                                v1362 = false;
-                            }
-
-                            bool v1365;
-                            if (v1362)
-                            {
-                                const bool v1363 = (std::get<0>(v1349[v1360]) == std::get<0>(v1349[v1358]));
-                                bool v1364;
-                                if (v1363)
-                                {
-                                    v1364 = true;
-                                }
-                                else
-                                {
-                                    v1364 = false;
-                                }
-
-                                v1365 = v1364;
-                            }
-                            else
-                            {
-                                v1365 = false;
-                            }
-
-                            bool v1368;
-                            if (v1365)
-                            {
-                                const bool v1366 = (std::get<1>(v1349[v1360]) == std::get<1>(v1349[v1358]));
-                                bool v1367;
-                                if (v1366)
-                                {
-                                    v1367 = true;
-                                }
-                                else
-                                {
-                                    v1367 = false;
-                                }
-
-                                v1368 = v1367;
-                            }
-                            else
-                            {
-                                v1368 = false;
-                            }
-
-                            const bool v1369 = (v1368 == true);
-                            size_t v1370;
-                            if (v1369)
-                            {
-                                v1370 = v1360;
-                            }
-                            else
-                            {
-                                v1370 = loop_v1359;
-                            }
-
-                            loop_v1359 = v1370;
-                        }
-
-                        v1357[v1358] = loop_v1359;
-                    }
-
-                    std::array<std::tuple<size_t, std::int64_t>, 3> v1371;
+                    std::array<std::tuple<size_t, size_t>, 3> v1371;
                     for (std::size_t v1372 = 0; v1372 < 3; ++v1372)
                     {
-                        const bool v1373 = (v1357[v1372] == v1372);
-                        bool v1374;
+                        bool v1373;
+                        size_t v1374;
+                        if (input.m_config.m_arp.m_clock[v1372].m_present)
+                        {
+                            v1373 = true;
+                            v1374 = input.m_config.m_arp.m_clock[v1372].m_value;
+                        }
+                        else
+                        {
+                            v1373 = false;
+                            v1374 = size_t{};
+                        }
+
+                        size_t v1375;
                         if (v1373)
                         {
-                            v1374 = true;
+                            v1375 = v1374;
                         }
                         else
                         {
-                            v1374 = false;
+                            v1375 = 6;
                         }
 
-                        const bool v1375 = (v1374 == true);
-                        size_t v1396;
-                        std::int64_t v1397;
-                        if (v1375)
+                        bool v1376;
+                        size_t v1377;
+                        if (input.m_config.m_arp.m_reset[v1372].m_present)
                         {
-                            size_t v1393;
-                            std::int64_t v1394;
-                            if (input.m_config.m_arp.m_clock[v1372].m_present)
-                            {
-                                const std::int64_t v1376 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1372].m_value]);
-                                const std::int64_t v1377 = CodegenInteger::FloorDiv(v105, v1376);
-                                bool v1378;
-                                size_t v1379;
-                                if (input.m_config.m_arp.m_reset[v1372].m_present)
-                                {
-                                    v1378 = true;
-                                    v1379 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v1372].m_value];
-                                }
-                                else
-                                {
-                                    v1378 = false;
-                                    v1379 = size_t{};
-                                }
-
-                                size_t v1386;
-                                if (v1378)
-                                {
-                                    const size_t v1380 = CodegenInteger::NatMod(v1379, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1372].m_value]);
-                                    const bool v1381 = (v1380 == 0);
-                                    bool v1382;
-                                    if (v1381)
-                                    {
-                                        v1382 = true;
-                                    }
-                                    else
-                                    {
-                                        v1382 = false;
-                                    }
-
-                                    const bool v1383 = (v1382 == true);
-                                    size_t v1385;
-                                    if (v1383)
-                                    {
-                                        const size_t v1384 = CodegenInteger::NatDiv(v1379, input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1372].m_value]);
-                                        v1385 = v1384;
-                                    }
-                                    else
-                                    {
-                                        v1385 = 0;
-                                    }
-
-                                    v1386 = v1385;
-                                }
-                                else
-                                {
-                                    v1386 = 0;
-                                }
-
-                                const bool v1387 = (0 < v1386);
-                                size_t v1390;
-                                std::int64_t v1391;
-                                if (v1387)
-                                {
-                                    const std::int64_t v1388 = static_cast<std::int64_t>(v1386);
-                                    const std::int64_t v1389 = CodegenInteger::EuclideanMod(v1377, v1388);
-                                    v1390 = v1386;
-                                    v1391 = v1389;
-                                }
-                                else
-                                {
-                                    v1390 = v1386;
-                                    v1391 = v1377;
-                                }
-
-                                v1393 = v1390;
-                                v1394 = v1391;
-                            }
-                            else
-                            {
-                                const std::int64_t v1392 = CodegenInteger::FromIndex(0);
-                                v1393 = 0;
-                                v1394 = v1392;
-                            }
-
-                            v1396 = v1393;
-                            v1397 = v1394;
+                            v1376 = true;
+                            v1377 = input.m_config.m_arp.m_reset[v1372].m_value;
                         }
                         else
                         {
-                            const std::int64_t v1395 = CodegenInteger::FromIndex(0);
-                            v1396 = 0;
-                            v1397 = v1395;
+                            v1376 = false;
+                            v1377 = size_t{};
                         }
 
-                        std::get<0>(v1371[v1372]) = v1396;
-                        std::get<1>(v1371[v1372]) = v1397;
+                        size_t v1378;
+                        if (v1376)
+                        {
+                            v1378 = v1377;
+                        }
+                        else
+                        {
+                            v1378 = 6;
+                        }
+
+                        std::get<0>(v1371[v1372]) = v1375;
+                        std::get<1>(v1371[v1372]) = v1378;
                     }
 
-                    std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v1398;
-                    for (std::size_t v1399 = 0; v1399 < 9; ++v1399)
+                    std::array<size_t, 3> v1379;
+                    for (std::size_t v1380 = 0; v1380 < 3; ++v1380)
                     {
-                        const size_t v1400 = CodegenInteger::NatDiv(v1399, 3);
-                        const bool v1401 = !input.m_config.m_arp.m_clock[v1400].m_present;
-                        const bool v1402 = (v1401 == true);
-                        double v1654;
-                        if (v1402)
+                        [[maybe_unused]] size_t loop_v1381;
+                        loop_v1381 = v1380;
+                        for (std::size_t v1382 = 0; v1382 < 3; ++v1382)
                         {
-                            const bool v1403 = (input.m_config.m_arp.m_settings[v1399].m_cycle == true);
-                            double v1485;
-                            if (v1403)
+                            const bool v1383 = (v1382 < loop_v1381);
+                            bool v1384;
+                            if (v1383)
                             {
-                                [[maybe_unused]] size_t loop_v1404;
-                                loop_v1404 = 0;
-                                for (std::size_t v1405 = 0; v1405 < 8; ++v1405)
-                                {
-                                    const bool v1406 = (((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1405) & 1u) != 0) == true);
-                                    size_t v1408;
-                                    if (v1406)
-                                    {
-                                        const size_t v1407 = CodegenInteger::Add<size_t>(loop_v1404, 1);
-                                        v1408 = v1407;
-                                    }
-                                    else
-                                    {
-                                        v1408 = loop_v1404;
-                                    }
-
-                                    loop_v1404 = v1408;
-                                }
-
-                                const bool v1409 = (input.m_config.m_arp.m_settings[v1399].m_retro == true);
-                                std::int64_t v1414;
-                                if (v1409)
-                                {
-                                    const std::int64_t v1410 = CodegenInteger::FromIndex(loop_v1404);
-                                    const std::int64_t v1411 = CodegenInteger::FromIndex(0);
-                                    const std::int64_t v1412 = CodegenInteger::Subtract(v1410, v1411);
-                                    v1414 = v1412;
-                                }
-                                else
-                                {
-                                    const std::int64_t v1413 = CodegenInteger::FromIndex(0);
-                                    v1414 = v1413;
-                                }
-
-                                const double v1415 = static_cast<double>(v1414);
-                                const double v1416 = (v1415 * input.m_config.m_arp.m_settings[v1399].m_interval);
-                                const double v1417 = (input.m_config.m_arp.m_settings[v1399].m_offset + v1416);
-                                const std::int64_t v1418 = CodegenInteger::FromIndex(0);
-                                const double v1419 = static_cast<double>(v1418);
-                                const double v1420 = (v1419 * input.m_config.m_arp.m_settings[v1399].m_pageInterval);
-                                const double v1421 = (v1417 + v1420);
-                                [[maybe_unused]] size_t loop_v1422;
-                                loop_v1422 = 0;
-                                for (std::size_t v1423 = 0; v1423 < 8; ++v1423)
-                                {
-                                    const bool v1424 = (((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1423) & 1u) != 0) == true);
-                                    size_t v1426;
-                                    if (v1424)
-                                    {
-                                        const size_t v1425 = CodegenInteger::Add<size_t>(loop_v1422, 1);
-                                        v1426 = v1425;
-                                    }
-                                    else
-                                    {
-                                        v1426 = loop_v1422;
-                                    }
-
-                                    loop_v1422 = v1426;
-                                }
-
-                                const bool v1427 = (input.m_config.m_arp.m_settings[v1399].m_retro == true);
-                                std::int64_t v1432;
-                                if (v1427)
-                                {
-                                    const std::int64_t v1428 = CodegenInteger::FromIndex(loop_v1422);
-                                    const std::int64_t v1429 = CodegenInteger::FromIndex(0);
-                                    const std::int64_t v1430 = CodegenInteger::Subtract(v1428, v1429);
-                                    v1432 = v1430;
-                                }
-                                else
-                                {
-                                    const std::int64_t v1431 = CodegenInteger::FromIndex(0);
-                                    v1432 = v1431;
-                                }
-
-                                const double v1433 = static_cast<double>(v1432);
-                                const double v1434 = (v1433 * input.m_config.m_arp.m_settings[v1399].m_interval);
-                                const double v1435 = (input.m_config.m_arp.m_settings[v1399].m_offset + v1434);
-                                const std::int64_t v1436 = CodegenInteger::FromIndex(0);
-                                const double v1437 = static_cast<double>(v1436);
-                                const double v1438 = (v1437 * input.m_config.m_arp.m_settings[v1399].m_pageInterval);
-                                const double v1439 = (v1435 + v1438);
-                                const double v1440 = (v1439 / 0x10000000000000p-51);
-                                const double v1441 = std::floor(v1440);
-                                const double v1442 = (0x10000000000000p-51 * v1441);
-                                const double v1443 = (v1421 - v1442);
-                                const bool v1444 = (1.0 < v1443);
-                                double v1446;
-                                if (v1444)
-                                {
-                                    const double v1445 = (0x10000000000000p-51 - v1443);
-                                    v1446 = v1445;
-                                }
-                                else
-                                {
-                                    v1446 = v1443;
-                                }
-
-                                v1485 = v1446;
+                                v1384 = true;
                             }
                             else
                             {
-                                [[maybe_unused]] size_t loop_v1447;
-                                loop_v1447 = 0;
-                                for (std::size_t v1448 = 0; v1448 < 8; ++v1448)
-                                {
-                                    const bool v1449 = (((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1448) & 1u) != 0) == true);
-                                    size_t v1451;
-                                    if (v1449)
-                                    {
-                                        const size_t v1450 = CodegenInteger::Add<size_t>(loop_v1447, 1);
-                                        v1451 = v1450;
-                                    }
-                                    else
-                                    {
-                                        v1451 = loop_v1447;
-                                    }
-
-                                    loop_v1447 = v1451;
-                                }
-
-                                const bool v1452 = (input.m_config.m_arp.m_settings[v1399].m_retro == true);
-                                std::int64_t v1457;
-                                if (v1452)
-                                {
-                                    const std::int64_t v1453 = CodegenInteger::FromIndex(loop_v1447);
-                                    const std::int64_t v1454 = CodegenInteger::FromIndex(0);
-                                    const std::int64_t v1455 = CodegenInteger::Subtract(v1453, v1454);
-                                    v1457 = v1455;
-                                }
-                                else
-                                {
-                                    const std::int64_t v1456 = CodegenInteger::FromIndex(0);
-                                    v1457 = v1456;
-                                }
-
-                                const double v1458 = static_cast<double>(v1457);
-                                const double v1459 = (v1458 * input.m_config.m_arp.m_settings[v1399].m_interval);
-                                const double v1460 = (input.m_config.m_arp.m_settings[v1399].m_offset + v1459);
-                                const std::int64_t v1461 = CodegenInteger::FromIndex(0);
-                                const double v1462 = static_cast<double>(v1461);
-                                const double v1463 = (v1462 * input.m_config.m_arp.m_settings[v1399].m_pageInterval);
-                                const double v1464 = (v1460 + v1463);
-                                [[maybe_unused]] size_t loop_v1465;
-                                loop_v1465 = 0;
-                                for (std::size_t v1466 = 0; v1466 < 8; ++v1466)
-                                {
-                                    const bool v1467 = (((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1466) & 1u) != 0) == true);
-                                    size_t v1469;
-                                    if (v1467)
-                                    {
-                                        const size_t v1468 = CodegenInteger::Add<size_t>(loop_v1465, 1);
-                                        v1469 = v1468;
-                                    }
-                                    else
-                                    {
-                                        v1469 = loop_v1465;
-                                    }
-
-                                    loop_v1465 = v1469;
-                                }
-
-                                const bool v1470 = (input.m_config.m_arp.m_settings[v1399].m_retro == true);
-                                std::int64_t v1475;
-                                if (v1470)
-                                {
-                                    const std::int64_t v1471 = CodegenInteger::FromIndex(loop_v1465);
-                                    const std::int64_t v1472 = CodegenInteger::FromIndex(0);
-                                    const std::int64_t v1473 = CodegenInteger::Subtract(v1471, v1472);
-                                    v1475 = v1473;
-                                }
-                                else
-                                {
-                                    const std::int64_t v1474 = CodegenInteger::FromIndex(0);
-                                    v1475 = v1474;
-                                }
-
-                                const double v1476 = static_cast<double>(v1475);
-                                const double v1477 = (v1476 * input.m_config.m_arp.m_settings[v1399].m_interval);
-                                const double v1478 = (input.m_config.m_arp.m_settings[v1399].m_offset + v1477);
-                                const std::int64_t v1479 = CodegenInteger::FromIndex(0);
-                                const double v1480 = static_cast<double>(v1479);
-                                const double v1481 = (v1480 * input.m_config.m_arp.m_settings[v1399].m_pageInterval);
-                                const double v1482 = (v1478 + v1481);
-                                const double v1483 = std::floor(v1482);
-                                const double v1484 = (v1464 - v1483);
-                                v1485 = v1484;
+                                v1384 = false;
                             }
 
-                            const bool v1486 = (input.m_config.m_arp.m_settings[v1399].m_invert == true);
-                            double v1488;
-                            if (v1486)
+                            bool v1387;
+                            if (v1384)
                             {
-                                const double v1487 = (1.0 - v1485);
-                                v1488 = v1487;
+                                const bool v1385 = (std::get<0>(v1371[v1382]) == std::get<0>(v1371[v1380]));
+                                bool v1386;
+                                if (v1385)
+                                {
+                                    v1386 = true;
+                                }
+                                else
+                                {
+                                    v1386 = false;
+                                }
+
+                                v1387 = v1386;
                             }
                             else
                             {
-                                v1488 = v1485;
+                                v1387 = false;
                             }
 
-                            const double v1489 = (input.m_config.m_arp.m_settings[v1399].m_max - input.m_config.m_arp.m_settings[v1399].m_min);
-                            const double v1490 = (v1488 * v1489);
-                            const double v1491 = (input.m_config.m_arp.m_settings[v1399].m_min + v1490);
-                            v1654 = v1491;
+                            bool v1390;
+                            if (v1387)
+                            {
+                                const bool v1388 = (std::get<1>(v1371[v1382]) == std::get<1>(v1371[v1380]));
+                                bool v1389;
+                                if (v1388)
+                                {
+                                    v1389 = true;
+                                }
+                                else
+                                {
+                                    v1389 = false;
+                                }
+
+                                v1390 = v1389;
+                            }
+                            else
+                            {
+                                v1390 = false;
+                            }
+
+                            const bool v1391 = (v1390 == true);
+                            size_t v1392;
+                            if (v1391)
+                            {
+                                v1392 = v1382;
+                            }
+                            else
+                            {
+                                v1392 = loop_v1381;
+                            }
+
+                            loop_v1381 = v1392;
+                        }
+
+                        v1379[v1380] = loop_v1381;
+                    }
+
+                    std::array<std::tuple<size_t, std::int64_t>, 3> v1393;
+                    for (std::size_t v1394 = 0; v1394 < 3; ++v1394)
+                    {
+                        const bool v1395 = (v1379[v1394] == v1394);
+                        bool v1396;
+                        if (v1395)
+                        {
+                            v1396 = true;
                         }
                         else
                         {
-                            const size_t v1492 = CodegenInteger::NatDiv(v1399, 3);
-                            const std::int64_t v1493 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v1399].m_rhythm.m_size);
-                            const std::int64_t v1494 = CodegenInteger::EuclideanMod(std::get<1>(v1371[v1357[v1492]]), v1493);
-                            const size_t v1495 = static_cast<size_t>(v1494);
-                            const size_t v1496 = CodegenInteger::NatDiv(v1399, 3);
-                            const std::int64_t v1497 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v1399].m_rhythm.m_size);
-                            const std::int64_t v1498 = CodegenInteger::EuclideanDiv(std::get<1>(v1371[v1357[v1496]]), v1497);
-                            [[maybe_unused]] size_t loop_v1499;
-                            loop_v1499 = 0;
-                            for (std::size_t v1500 = 0; v1500 < 8; ++v1500)
+                            v1396 = false;
+                        }
+
+                        const bool v1397 = (v1396 == true);
+                        size_t v1416;
+                        std::int64_t v1417;
+                        if (v1397)
+                        {
+                            size_t v1414;
+                            std::int64_t v1415;
+                            if (input.m_config.m_arp.m_clock[v1394].m_present)
                             {
-                                const bool v1501 = (v1500 <= v1495);
-                                bool v1502;
-                                if (v1501)
+                                const std::int64_t v1398 = static_cast<std::int64_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1394].m_value]);
+                                const std::int64_t v1399 = CodegenInteger::FloorDiv(v95, v1398);
+                                bool v1400;
+                                size_t v1401;
+                                if (input.m_config.m_arp.m_reset[v1394].m_present)
                                 {
-                                    v1502 = true;
+                                    v1400 = true;
+                                    v1401 = input.m_config.m_time.m_period[input.m_config.m_arp.m_reset[v1394].m_value];
                                 }
                                 else
                                 {
-                                    v1502 = false;
+                                    v1400 = false;
+                                    v1401 = size_t{};
                                 }
 
-                                bool v1503;
-                                if (v1502)
+                                size_t v1408;
+                                if (v1400)
                                 {
-                                    v1503 = ((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1500) & 1u) != 0);
-                                }
-                                else
-                                {
-                                    v1503 = false;
-                                }
-
-                                const bool v1504 = (v1503 == true);
-                                size_t v1506;
-                                if (v1504)
-                                {
-                                    const size_t v1505 = CodegenInteger::Add<size_t>(loop_v1499, 1);
-                                    v1506 = v1505;
-                                }
-                                else
-                                {
-                                    v1506 = loop_v1499;
-                                }
-
-                                loop_v1499 = v1506;
-                            }
-
-                            const std::int64_t v1507 = CodegenInteger::FromIndex(loop_v1499);
-                            const std::int64_t v1508 = CodegenInteger::FromIndex(1);
-                            const std::int64_t v1509 = CodegenInteger::Subtract(v1507, v1508);
-                            const bool v1510 = (((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1495) & 1u) != 0) == true);
-                            std::int64_t v1575;
-                            std::int64_t v1576;
-                            if (v1510)
-                            {
-                                v1575 = v1498;
-                                v1576 = v1509;
-                            }
-                            else
-                            {
-                                const size_t v1511 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_config.m_arp.m_settings[v1399].m_rhythm.m_size));
-                                const size_t v1512 = CodegenInteger::NatDiv(v1399, 3);
-                                const bool v1513 = (std::get<0>(v1371[v1357[v1512]]) == 0);
-                                bool v1514;
-                                if (v1513)
-                                {
-                                    v1514 = true;
-                                }
-                                else
-                                {
-                                    v1514 = false;
-                                }
-
-                                const bool v1515 = (v1514 == true);
-                                size_t v1520;
-                                if (v1515)
-                                {
-                                    v1520 = input.m_config.m_arp.m_settings[v1399].m_rhythm.m_size;
-                                }
-                                else
-                                {
-                                    const size_t v1516 = CodegenInteger::NatDiv(v1399, 3);
-                                    const bool v1517 = (v1511 <= std::get<0>(v1371[v1357[v1516]]));
-                                    size_t v1519;
-                                    if (v1517)
+                                    const size_t v1402 = (static_cast<size_t>(v1401) % static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1394].m_value]));
+                                    const bool v1403 = (v1402 == 0);
+                                    bool v1404;
+                                    if (v1403)
                                     {
-                                        v1519 = v1511;
+                                        v1404 = true;
                                     }
                                     else
                                     {
-                                        const size_t v1518 = CodegenInteger::NatDiv(v1399, 3);
-                                        v1519 = std::get<0>(v1371[v1357[v1518]]);
+                                        v1404 = false;
                                     }
 
-                                    v1520 = v1519;
+                                    const bool v1405 = (v1404 == true);
+                                    size_t v1407;
+                                    if (v1405)
+                                    {
+                                        const size_t v1406 = (static_cast<size_t>(v1401) / static_cast<size_t>(input.m_config.m_time.m_period[input.m_config.m_arp.m_clock[v1394].m_value]));
+                                        v1407 = v1406;
+                                    }
+                                    else
+                                    {
+                                        v1407 = 0;
+                                    }
+
+                                    v1408 = v1407;
+                                }
+                                else
+                                {
+                                    v1408 = 0;
                                 }
 
-                                const std::int64_t v1521 = CodegenInteger::FromIndex(0);
-                                const std::int64_t v1522 = CodegenInteger::FromIndex(0);
-                                struct loop_v1523_Type
+                                const bool v1409 = (0 < v1408);
+                                size_t v1412;
+                                std::int64_t v1413;
+                                if (v1409)
+                                {
+                                    const std::int64_t v1410 = static_cast<std::int64_t>(v1408);
+                                    const std::int64_t v1411 = CodegenInteger::FloorMod(v1399, v1410);
+                                    v1412 = v1408;
+                                    v1413 = v1411;
+                                }
+                                else
+                                {
+                                    v1412 = v1408;
+                                    v1413 = v1399;
+                                }
+
+                                v1414 = v1412;
+                                v1415 = v1413;
+                            }
+                            else
+                            {
+                                v1414 = 0;
+                                v1415 = static_cast<std::int64_t>(0LL);
+                            }
+
+                            v1416 = v1414;
+                            v1417 = v1415;
+                        }
+                        else
+                        {
+                            v1416 = 0;
+                            v1417 = static_cast<std::int64_t>(0LL);
+                        }
+
+                        std::get<0>(v1393[v1394]) = v1416;
+                        std::get<1>(v1393[v1394]) = v1417;
+                    }
+
+                    std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v1418;
+                    for (std::size_t v1419 = 0; v1419 < 9; ++v1419)
+                    {
+                        const size_t v1420 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                        const bool v1421 = !input.m_config.m_arp.m_clock[v1420].m_present;
+                        const bool v1422 = (v1421 == true);
+                        double v1686;
+                        if (v1422)
+                        {
+                            const bool v1423 = (input.m_config.m_arp.m_settings[v1419].m_cycle == true);
+                            double v1505;
+                            if (v1423)
+                            {
+                                [[maybe_unused]] unsigned char loop_v1424;
+                                loop_v1424 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1425 = 0; v1425 < 8; ++v1425)
+                                {
+                                    const bool v1426 = (((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1425) & 1u) != 0) == true);
+                                    unsigned char v1430;
+                                    if (v1426)
+                                    {
+                                        const size_t v1427 = static_cast<size_t>(loop_v1424);
+                                        const size_t v1428 = (static_cast<size_t>(v1427) + static_cast<size_t>(1));
+                                        const unsigned char v1429 = static_cast<unsigned char>((static_cast<unsigned long long>(v1428)) & 127ULL);
+                                        v1430 = v1429;
+                                    }
+                                    else
+                                    {
+                                        v1430 = loop_v1424;
+                                    }
+
+                                    loop_v1424 = v1430;
+                                }
+
+                                const size_t v1431 = static_cast<size_t>(loop_v1424);
+                                const bool v1432 = (input.m_config.m_arp.m_settings[v1419].m_retro == true);
+                                std::int64_t v1435;
+                                if (v1432)
+                                {
+                                    const std::int64_t v1433 = static_cast<std::int64_t>(v1431);
+                                    const std::int64_t v1434 = (static_cast<std::int64_t>(v1433) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                    v1435 = v1434;
+                                }
+                                else
+                                {
+                                    v1435 = static_cast<std::int64_t>(0LL);
+                                }
+
+                                const double v1436 = static_cast<double>(v1435);
+                                const double v1437 = (v1436 * input.m_config.m_arp.m_settings[v1419].m_interval);
+                                const double v1438 = (input.m_config.m_arp.m_settings[v1419].m_offset + v1437);
+                                const double v1439 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                const double v1440 = (v1439 * input.m_config.m_arp.m_settings[v1419].m_pageInterval);
+                                const double v1441 = (v1438 + v1440);
+                                [[maybe_unused]] unsigned char loop_v1442;
+                                loop_v1442 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1443 = 0; v1443 < 8; ++v1443)
+                                {
+                                    const bool v1444 = (((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1443) & 1u) != 0) == true);
+                                    unsigned char v1448;
+                                    if (v1444)
+                                    {
+                                        const size_t v1445 = static_cast<size_t>(loop_v1442);
+                                        const size_t v1446 = (static_cast<size_t>(v1445) + static_cast<size_t>(1));
+                                        const unsigned char v1447 = static_cast<unsigned char>((static_cast<unsigned long long>(v1446)) & 127ULL);
+                                        v1448 = v1447;
+                                    }
+                                    else
+                                    {
+                                        v1448 = loop_v1442;
+                                    }
+
+                                    loop_v1442 = v1448;
+                                }
+
+                                const size_t v1449 = static_cast<size_t>(loop_v1442);
+                                const bool v1450 = (input.m_config.m_arp.m_settings[v1419].m_retro == true);
+                                std::int64_t v1453;
+                                if (v1450)
+                                {
+                                    const std::int64_t v1451 = static_cast<std::int64_t>(v1449);
+                                    const std::int64_t v1452 = (static_cast<std::int64_t>(v1451) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                    v1453 = v1452;
+                                }
+                                else
+                                {
+                                    v1453 = static_cast<std::int64_t>(0LL);
+                                }
+
+                                const double v1454 = static_cast<double>(v1453);
+                                const double v1455 = (v1454 * input.m_config.m_arp.m_settings[v1419].m_interval);
+                                const double v1456 = (input.m_config.m_arp.m_settings[v1419].m_offset + v1455);
+                                const double v1457 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                const double v1458 = (v1457 * input.m_config.m_arp.m_settings[v1419].m_pageInterval);
+                                const double v1459 = (v1456 + v1458);
+                                const double v1460 = (v1459 / 0x10000000000000p-51);
+                                const double v1461 = std::floor(v1460);
+                                const double v1462 = (0x10000000000000p-51 * v1461);
+                                const double v1463 = (v1441 - v1462);
+                                const bool v1464 = (1.0 < v1463);
+                                double v1466;
+                                if (v1464)
+                                {
+                                    const double v1465 = (0x10000000000000p-51 - v1463);
+                                    v1466 = v1465;
+                                }
+                                else
+                                {
+                                    v1466 = v1463;
+                                }
+
+                                v1505 = v1466;
+                            }
+                            else
+                            {
+                                [[maybe_unused]] unsigned char loop_v1467;
+                                loop_v1467 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1468 = 0; v1468 < 8; ++v1468)
+                                {
+                                    const bool v1469 = (((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1468) & 1u) != 0) == true);
+                                    unsigned char v1473;
+                                    if (v1469)
+                                    {
+                                        const size_t v1470 = static_cast<size_t>(loop_v1467);
+                                        const size_t v1471 = (static_cast<size_t>(v1470) + static_cast<size_t>(1));
+                                        const unsigned char v1472 = static_cast<unsigned char>((static_cast<unsigned long long>(v1471)) & 127ULL);
+                                        v1473 = v1472;
+                                    }
+                                    else
+                                    {
+                                        v1473 = loop_v1467;
+                                    }
+
+                                    loop_v1467 = v1473;
+                                }
+
+                                const size_t v1474 = static_cast<size_t>(loop_v1467);
+                                const bool v1475 = (input.m_config.m_arp.m_settings[v1419].m_retro == true);
+                                std::int64_t v1478;
+                                if (v1475)
+                                {
+                                    const std::int64_t v1476 = static_cast<std::int64_t>(v1474);
+                                    const std::int64_t v1477 = (static_cast<std::int64_t>(v1476) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                    v1478 = v1477;
+                                }
+                                else
+                                {
+                                    v1478 = static_cast<std::int64_t>(0LL);
+                                }
+
+                                const double v1479 = static_cast<double>(v1478);
+                                const double v1480 = (v1479 * input.m_config.m_arp.m_settings[v1419].m_interval);
+                                const double v1481 = (input.m_config.m_arp.m_settings[v1419].m_offset + v1480);
+                                const double v1482 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                const double v1483 = (v1482 * input.m_config.m_arp.m_settings[v1419].m_pageInterval);
+                                const double v1484 = (v1481 + v1483);
+                                [[maybe_unused]] unsigned char loop_v1485;
+                                loop_v1485 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1486 = 0; v1486 < 8; ++v1486)
+                                {
+                                    const bool v1487 = (((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1486) & 1u) != 0) == true);
+                                    unsigned char v1491;
+                                    if (v1487)
+                                    {
+                                        const size_t v1488 = static_cast<size_t>(loop_v1485);
+                                        const size_t v1489 = (static_cast<size_t>(v1488) + static_cast<size_t>(1));
+                                        const unsigned char v1490 = static_cast<unsigned char>((static_cast<unsigned long long>(v1489)) & 127ULL);
+                                        v1491 = v1490;
+                                    }
+                                    else
+                                    {
+                                        v1491 = loop_v1485;
+                                    }
+
+                                    loop_v1485 = v1491;
+                                }
+
+                                const size_t v1492 = static_cast<size_t>(loop_v1485);
+                                const bool v1493 = (input.m_config.m_arp.m_settings[v1419].m_retro == true);
+                                std::int64_t v1496;
+                                if (v1493)
+                                {
+                                    const std::int64_t v1494 = static_cast<std::int64_t>(v1492);
+                                    const std::int64_t v1495 = (static_cast<std::int64_t>(v1494) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                    v1496 = v1495;
+                                }
+                                else
+                                {
+                                    v1496 = static_cast<std::int64_t>(0LL);
+                                }
+
+                                const double v1497 = static_cast<double>(v1496);
+                                const double v1498 = (v1497 * input.m_config.m_arp.m_settings[v1419].m_interval);
+                                const double v1499 = (input.m_config.m_arp.m_settings[v1419].m_offset + v1498);
+                                const double v1500 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                const double v1501 = (v1500 * input.m_config.m_arp.m_settings[v1419].m_pageInterval);
+                                const double v1502 = (v1499 + v1501);
+                                const double v1503 = std::floor(v1502);
+                                const double v1504 = (v1484 - v1503);
+                                v1505 = v1504;
+                            }
+
+                            const bool v1506 = (input.m_config.m_arp.m_settings[v1419].m_invert == true);
+                            double v1508;
+                            if (v1506)
+                            {
+                                const double v1507 = (1.0 - v1505);
+                                v1508 = v1507;
+                            }
+                            else
+                            {
+                                v1508 = v1505;
+                            }
+
+                            const double v1509 = (input.m_config.m_arp.m_settings[v1419].m_max - input.m_config.m_arp.m_settings[v1419].m_min);
+                            const double v1510 = (v1508 * v1509);
+                            const double v1511 = (input.m_config.m_arp.m_settings[v1419].m_min + v1510);
+                            v1686 = v1511;
+                        }
+                        else
+                        {
+                            const std::int64_t v1512 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v1419].m_rhythm.m_size);
+                            const size_t v1513 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                            const std::int64_t v1514 = CodegenInteger::FloorMod(std::get<1>(v1393[v1379[v1513]]), v1512);
+                            const size_t v1515 = static_cast<size_t>(v1514);
+                            const std::int64_t v1516 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v1419].m_rhythm.m_size);
+                            const size_t v1517 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                            const std::int64_t v1518 = CodegenInteger::FloorDiv(std::get<1>(v1393[v1379[v1517]]), v1516);
+                            [[maybe_unused]] unsigned char loop_v1519;
+                            loop_v1519 = static_cast<unsigned char>(0ULL);
+                            for (std::size_t v1520 = 0; v1520 < 8; ++v1520)
+                            {
+                                const bool v1521 = (v1520 <= v1515);
+                                bool v1522;
+                                if (v1521)
+                                {
+                                    v1522 = true;
+                                }
+                                else
+                                {
+                                    v1522 = false;
+                                }
+
+                                bool v1523;
+                                if (v1522)
+                                {
+                                    v1523 = ((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1520) & 1u) != 0);
+                                }
+                                else
+                                {
+                                    v1523 = false;
+                                }
+
+                                const bool v1524 = (v1523 == true);
+                                unsigned char v1528;
+                                if (v1524)
+                                {
+                                    const size_t v1525 = static_cast<size_t>(loop_v1519);
+                                    const size_t v1526 = (static_cast<size_t>(v1525) + static_cast<size_t>(1));
+                                    const unsigned char v1527 = static_cast<unsigned char>((static_cast<unsigned long long>(v1526)) & 127ULL);
+                                    v1528 = v1527;
+                                }
+                                else
+                                {
+                                    v1528 = loop_v1519;
+                                }
+
+                                loop_v1519 = v1528;
+                            }
+
+                            const size_t v1529 = static_cast<size_t>(loop_v1519);
+                            const std::int64_t v1530 = static_cast<std::int64_t>(v1529);
+                            const std::int64_t v1531 = (static_cast<std::int64_t>(v1530) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                            const bool v1532 = (((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1515) & 1u) != 0) == true);
+                            std::int64_t v1595;
+                            std::int64_t v1596;
+                            if (v1532)
+                            {
+                                v1595 = v1518;
+                                v1596 = v1531;
+                            }
+                            else
+                            {
+                                const size_t v1533 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_config.m_arp.m_settings[v1419].m_rhythm.m_size));
+                                const size_t v1534 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                                const bool v1535 = (std::get<0>(v1393[v1379[v1534]]) == 0);
+                                bool v1536;
+                                if (v1535)
+                                {
+                                    v1536 = true;
+                                }
+                                else
+                                {
+                                    v1536 = false;
+                                }
+
+                                const bool v1537 = (v1536 == true);
+                                size_t v1542;
+                                if (v1537)
+                                {
+                                    v1542 = input.m_config.m_arp.m_settings[v1419].m_rhythm.m_size;
+                                }
+                                else
+                                {
+                                    const size_t v1538 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                                    const bool v1539 = (v1533 <= std::get<0>(v1393[v1379[v1538]]));
+                                    size_t v1541;
+                                    if (v1539)
+                                    {
+                                        v1541 = v1533;
+                                    }
+                                    else
+                                    {
+                                        const size_t v1540 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                                        v1541 = std::get<0>(v1393[v1379[v1540]]);
+                                    }
+
+                                    v1542 = v1541;
+                                }
+
+                                struct loop_v1543_Type
                                 {
                                     size_t m_rhythmSlot;
                                     std::int64_t m_motivePosition;
                                     std::int64_t m_noteIndex;
                                 };
 
-                                [[maybe_unused]] loop_v1523_Type loop_v1523;
-                                loop_v1523.m_rhythmSlot = v1495;
-                                loop_v1523.m_motivePosition = v1521;
-                                loop_v1523.m_noteIndex = v1522;
-                                for (std::size_t v1524 = 0; v1524 < 15; ++v1524)
+                                [[maybe_unused]] loop_v1543_Type loop_v1543;
+                                loop_v1543.m_rhythmSlot = v1515;
+                                loop_v1543.m_motivePosition = static_cast<std::int64_t>(0LL);
+                                loop_v1543.m_noteIndex = static_cast<std::int64_t>(0LL);
+                                for (std::size_t v1544 = 0; v1544 < 15; ++v1544)
                                 {
-                                    const size_t v1525 = (15 < v1524 ? 0 : 15 - v1524);
-                                    const bool v1526 = (v1525 < v1520);
-                                    size_t v1571;
-                                    std::int64_t v1572;
-                                    std::int64_t v1573;
-                                    if (v1526)
+                                    const size_t v1545 = (static_cast<size_t>(15) - static_cast<size_t>(v1544));
+                                    const bool v1546 = (v1545 < v1542);
+                                    size_t v1591;
+                                    std::int64_t v1592;
+                                    std::int64_t v1593;
+                                    if (v1546)
                                     {
-                                        const std::int64_t v1527 = static_cast<std::int64_t>(v1525);
-                                        const size_t v1528 = CodegenInteger::NatDiv(v1399, 3);
-                                        const std::int64_t v1529 = (std::get<1>(v1371[v1357[v1528]]) - v1527);
-                                        const size_t v1530 = CodegenInteger::NatDiv(v1399, 3);
-                                        const bool v1531 = (0 < std::get<0>(v1371[v1357[v1530]]));
-                                        std::int64_t v1538;
-                                        if (v1531)
+                                        const std::int64_t v1547 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v1419].m_rhythm.m_size);
+                                        const std::int64_t v1548 = static_cast<std::int64_t>(v1545);
+                                        const size_t v1549 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                                        const std::int64_t v1550 = (static_cast<std::int64_t>(std::get<1>(v1393[v1379[v1549]])) - static_cast<std::int64_t>(v1548));
+                                        const size_t v1551 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                                        const bool v1552 = (0 < std::get<0>(v1393[v1379[v1551]]));
+                                        std::int64_t v1558;
+                                        if (v1552)
                                         {
-                                            const std::int64_t v1532 = CodegenInteger::FromIndex(0);
-                                            const bool v1533 = (v1529 < v1532);
-                                            std::int64_t v1537;
-                                            if (v1533)
+                                            const bool v1553 = (v1550 < static_cast<std::int64_t>(0LL));
+                                            std::int64_t v1557;
+                                            if (v1553)
                                             {
-                                                const size_t v1534 = CodegenInteger::NatDiv(v1399, 3);
-                                                const std::int64_t v1535 = static_cast<std::int64_t>(std::get<0>(v1371[v1357[v1534]]));
-                                                const std::int64_t v1536 = (v1529 + v1535);
-                                                v1537 = v1536;
+                                                const size_t v1554 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                                                const std::int64_t v1555 = static_cast<std::int64_t>(std::get<0>(v1393[v1379[v1554]]));
+                                                const std::int64_t v1556 = (static_cast<std::int64_t>(v1550) + static_cast<std::int64_t>(v1555));
+                                                v1557 = v1556;
                                             }
                                             else
                                             {
-                                                v1537 = v1529;
+                                                v1557 = v1550;
                                             }
 
-                                            v1538 = v1537;
+                                            v1558 = v1557;
                                         }
                                         else
                                         {
-                                            v1538 = v1529;
+                                            v1558 = v1550;
                                         }
 
-                                        const std::int64_t v1539 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v1399].m_rhythm.m_size);
-                                        const std::int64_t v1540 = CodegenInteger::EuclideanMod(v1538, v1539);
-                                        const size_t v1541 = static_cast<size_t>(v1540);
-                                        const std::int64_t v1542 = static_cast<std::int64_t>(v1525);
-                                        const size_t v1543 = CodegenInteger::NatDiv(v1399, 3);
-                                        const std::int64_t v1544 = (std::get<1>(v1371[v1357[v1543]]) - v1542);
-                                        const size_t v1545 = CodegenInteger::NatDiv(v1399, 3);
-                                        const bool v1546 = (0 < std::get<0>(v1371[v1357[v1545]]));
-                                        std::int64_t v1553;
-                                        if (v1546)
+                                        const std::int64_t v1559 = CodegenInteger::FloorMod(v1558, v1547);
+                                        const size_t v1560 = static_cast<size_t>(v1559);
+                                        const std::int64_t v1561 = static_cast<std::int64_t>(input.m_config.m_arp.m_settings[v1419].m_rhythm.m_size);
+                                        const std::int64_t v1562 = static_cast<std::int64_t>(v1545);
+                                        const size_t v1563 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                                        const std::int64_t v1564 = (static_cast<std::int64_t>(std::get<1>(v1393[v1379[v1563]])) - static_cast<std::int64_t>(v1562));
+                                        const size_t v1565 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                                        const bool v1566 = (0 < std::get<0>(v1393[v1379[v1565]]));
+                                        std::int64_t v1572;
+                                        if (v1566)
                                         {
-                                            const std::int64_t v1547 = CodegenInteger::FromIndex(0);
-                                            const bool v1548 = (v1544 < v1547);
-                                            std::int64_t v1552;
-                                            if (v1548)
+                                            const bool v1567 = (v1564 < static_cast<std::int64_t>(0LL));
+                                            std::int64_t v1571;
+                                            if (v1567)
                                             {
-                                                const size_t v1549 = CodegenInteger::NatDiv(v1399, 3);
-                                                const std::int64_t v1550 = static_cast<std::int64_t>(std::get<0>(v1371[v1357[v1549]]));
-                                                const std::int64_t v1551 = (v1544 + v1550);
-                                                v1552 = v1551;
+                                                const size_t v1568 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                                                const std::int64_t v1569 = static_cast<std::int64_t>(std::get<0>(v1393[v1379[v1568]]));
+                                                const std::int64_t v1570 = (static_cast<std::int64_t>(v1564) + static_cast<std::int64_t>(v1569));
+                                                v1571 = v1570;
                                             }
                                             else
                                             {
-                                                v1552 = v1544;
+                                                v1571 = v1564;
                                             }
 
-                                            v1553 = v1552;
+                                            v1572 = v1571;
                                         }
                                         else
                                         {
-                                            v1553 = v1544;
+                                            v1572 = v1564;
                                         }
 
-                                        const std::int64_t v1554 = CodegenInteger::FromIndex(input.m_config.m_arp.m_settings[v1399].m_rhythm.m_size);
-                                        const std::int64_t v1555 = CodegenInteger::EuclideanDiv(v1553, v1554);
-                                        [[maybe_unused]] size_t loop_v1556;
-                                        loop_v1556 = 0;
-                                        for (std::size_t v1557 = 0; v1557 < 8; ++v1557)
+                                        const std::int64_t v1573 = CodegenInteger::FloorDiv(v1572, v1561);
+                                        [[maybe_unused]] unsigned char loop_v1574;
+                                        loop_v1574 = static_cast<unsigned char>(0ULL);
+                                        for (std::size_t v1575 = 0; v1575 < 8; ++v1575)
                                         {
-                                            const bool v1558 = (v1557 <= v1541);
-                                            bool v1559;
-                                            if (v1558)
+                                            const bool v1576 = (v1575 <= v1560);
+                                            bool v1577;
+                                            if (v1576)
                                             {
-                                                v1559 = true;
+                                                v1577 = true;
                                             }
                                             else
                                             {
-                                                v1559 = false;
+                                                v1577 = false;
                                             }
 
-                                            bool v1560;
-                                            if (v1559)
+                                            bool v1578;
+                                            if (v1577)
                                             {
-                                                v1560 = ((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1557) & 1u) != 0);
+                                                v1578 = ((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1575) & 1u) != 0);
                                             }
                                             else
                                             {
-                                                v1560 = false;
+                                                v1578 = false;
                                             }
 
-                                            const bool v1561 = (v1560 == true);
-                                            size_t v1563;
-                                            if (v1561)
+                                            const bool v1579 = (v1578 == true);
+                                            unsigned char v1583;
+                                            if (v1579)
                                             {
-                                                const size_t v1562 = CodegenInteger::Add<size_t>(loop_v1556, 1);
-                                                v1563 = v1562;
+                                                const size_t v1580 = static_cast<size_t>(loop_v1574);
+                                                const size_t v1581 = (static_cast<size_t>(v1580) + static_cast<size_t>(1));
+                                                const unsigned char v1582 = static_cast<unsigned char>((static_cast<unsigned long long>(v1581)) & 127ULL);
+                                                v1583 = v1582;
                                             }
                                             else
                                             {
-                                                v1563 = loop_v1556;
+                                                v1583 = loop_v1574;
                                             }
 
-                                            loop_v1556 = v1563;
+                                            loop_v1574 = v1583;
                                         }
 
-                                        const std::int64_t v1564 = CodegenInteger::FromIndex(loop_v1556);
-                                        const std::int64_t v1565 = CodegenInteger::FromIndex(1);
-                                        const std::int64_t v1566 = CodegenInteger::Subtract(v1564, v1565);
-                                        const bool v1567 = (((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1541) & 1u) != 0) == true);
-                                        size_t v1568;
-                                        std::int64_t v1569;
-                                        std::int64_t v1570;
-                                        if (v1567)
+                                        const size_t v1584 = static_cast<size_t>(loop_v1574);
+                                        const std::int64_t v1585 = static_cast<std::int64_t>(v1584);
+                                        const std::int64_t v1586 = (static_cast<std::int64_t>(v1585) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                        const bool v1587 = (((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1560) & 1u) != 0) == true);
+                                        size_t v1588;
+                                        std::int64_t v1589;
+                                        std::int64_t v1590;
+                                        if (v1587)
                                         {
-                                            v1568 = v1541;
-                                            v1569 = v1555;
-                                            v1570 = v1566;
+                                            v1588 = v1560;
+                                            v1589 = v1573;
+                                            v1590 = v1586;
                                         }
                                         else
                                         {
-                                            v1568 = loop_v1523.m_rhythmSlot;
-                                            v1569 = loop_v1523.m_motivePosition;
-                                            v1570 = loop_v1523.m_noteIndex;
+                                            v1588 = loop_v1543.m_rhythmSlot;
+                                            v1589 = loop_v1543.m_motivePosition;
+                                            v1590 = loop_v1543.m_noteIndex;
                                         }
 
-                                        v1571 = v1568;
-                                        v1572 = v1569;
-                                        v1573 = v1570;
+                                        v1591 = v1588;
+                                        v1592 = v1589;
+                                        v1593 = v1590;
                                     }
                                     else
                                     {
-                                        v1571 = loop_v1523.m_rhythmSlot;
-                                        v1572 = loop_v1523.m_motivePosition;
-                                        v1573 = loop_v1523.m_noteIndex;
+                                        v1591 = loop_v1543.m_rhythmSlot;
+                                        v1592 = loop_v1543.m_motivePosition;
+                                        v1593 = loop_v1543.m_noteIndex;
                                     }
 
-                                    loop_v1523.m_rhythmSlot = v1571;
-                                    loop_v1523.m_motivePosition = v1572;
-                                    loop_v1523.m_noteIndex = v1573;
+                                    loop_v1543.m_rhythmSlot = v1591;
+                                    loop_v1543.m_motivePosition = v1592;
+                                    loop_v1543.m_noteIndex = v1593;
                                 }
 
-                                v1575 = loop_v1523.m_motivePosition;
-                                v1576 = loop_v1523.m_noteIndex;
+                                v1595 = loop_v1543.m_motivePosition;
+                                v1596 = loop_v1543.m_noteIndex;
                             }
 
-                            const bool v1577 = (input.m_config.m_arp.m_settings[v1399].m_cycle == true);
-                            double v1647;
-                            if (v1577)
+                            const bool v1597 = (input.m_config.m_arp.m_settings[v1419].m_cycle == true);
+                            double v1679;
+                            if (v1597)
                             {
-                                [[maybe_unused]] size_t loop_v1578;
-                                loop_v1578 = 0;
-                                for (std::size_t v1579 = 0; v1579 < 8; ++v1579)
+                                [[maybe_unused]] unsigned char loop_v1598;
+                                loop_v1598 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1599 = 0; v1599 < 8; ++v1599)
                                 {
-                                    const bool v1580 = (((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1579) & 1u) != 0) == true);
-                                    size_t v1582;
-                                    if (v1580)
+                                    const bool v1600 = (((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1599) & 1u) != 0) == true);
+                                    unsigned char v1604;
+                                    if (v1600)
                                     {
-                                        const size_t v1581 = CodegenInteger::Add<size_t>(loop_v1578, 1);
-                                        v1582 = v1581;
+                                        const size_t v1601 = static_cast<size_t>(loop_v1598);
+                                        const size_t v1602 = (static_cast<size_t>(v1601) + static_cast<size_t>(1));
+                                        const unsigned char v1603 = static_cast<unsigned char>((static_cast<unsigned long long>(v1602)) & 127ULL);
+                                        v1604 = v1603;
                                     }
                                     else
                                     {
-                                        v1582 = loop_v1578;
+                                        v1604 = loop_v1598;
                                     }
 
-                                    loop_v1578 = v1582;
+                                    loop_v1598 = v1604;
                                 }
 
-                                const bool v1583 = (input.m_config.m_arp.m_settings[v1399].m_retro == true);
-                                std::int64_t v1586;
-                                if (v1583)
+                                const size_t v1605 = static_cast<size_t>(loop_v1598);
+                                const bool v1606 = (input.m_config.m_arp.m_settings[v1419].m_retro == true);
+                                std::int64_t v1609;
+                                if (v1606)
                                 {
-                                    const std::int64_t v1584 = CodegenInteger::FromIndex(loop_v1578);
-                                    const std::int64_t v1585 = CodegenInteger::Subtract(v1584, v1576);
-                                    v1586 = v1585;
+                                    const std::int64_t v1607 = static_cast<std::int64_t>(v1605);
+                                    const std::int64_t v1608 = (static_cast<std::int64_t>(v1607) - static_cast<std::int64_t>(v1596));
+                                    v1609 = v1608;
                                 }
                                 else
                                 {
-                                    v1586 = v1576;
+                                    v1609 = v1596;
                                 }
 
-                                const double v1587 = static_cast<double>(v1586);
-                                const double v1588 = (v1587 * input.m_config.m_arp.m_settings[v1399].m_interval);
-                                const double v1589 = (input.m_config.m_arp.m_settings[v1399].m_offset + v1588);
-                                const double v1590 = static_cast<double>(v1575);
-                                const double v1591 = (v1590 * input.m_config.m_arp.m_settings[v1399].m_pageInterval);
-                                const double v1592 = (v1589 + v1591);
-                                [[maybe_unused]] size_t loop_v1593;
-                                loop_v1593 = 0;
-                                for (std::size_t v1594 = 0; v1594 < 8; ++v1594)
+                                const double v1610 = static_cast<double>(v1609);
+                                const double v1611 = (v1610 * input.m_config.m_arp.m_settings[v1419].m_interval);
+                                const double v1612 = (input.m_config.m_arp.m_settings[v1419].m_offset + v1611);
+                                const double v1613 = static_cast<double>(v1595);
+                                const double v1614 = (v1613 * input.m_config.m_arp.m_settings[v1419].m_pageInterval);
+                                const double v1615 = (v1612 + v1614);
+                                [[maybe_unused]] unsigned char loop_v1616;
+                                loop_v1616 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1617 = 0; v1617 < 8; ++v1617)
                                 {
-                                    const bool v1595 = (((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1594) & 1u) != 0) == true);
-                                    size_t v1597;
-                                    if (v1595)
+                                    const bool v1618 = (((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1617) & 1u) != 0) == true);
+                                    unsigned char v1622;
+                                    if (v1618)
                                     {
-                                        const size_t v1596 = CodegenInteger::Add<size_t>(loop_v1593, 1);
-                                        v1597 = v1596;
+                                        const size_t v1619 = static_cast<size_t>(loop_v1616);
+                                        const size_t v1620 = (static_cast<size_t>(v1619) + static_cast<size_t>(1));
+                                        const unsigned char v1621 = static_cast<unsigned char>((static_cast<unsigned long long>(v1620)) & 127ULL);
+                                        v1622 = v1621;
                                     }
                                     else
                                     {
-                                        v1597 = loop_v1593;
+                                        v1622 = loop_v1616;
                                     }
 
-                                    loop_v1593 = v1597;
+                                    loop_v1616 = v1622;
                                 }
 
-                                const bool v1598 = (input.m_config.m_arp.m_settings[v1399].m_retro == true);
-                                std::int64_t v1601;
-                                if (v1598)
+                                const size_t v1623 = static_cast<size_t>(loop_v1616);
+                                const bool v1624 = (input.m_config.m_arp.m_settings[v1419].m_retro == true);
+                                std::int64_t v1627;
+                                if (v1624)
                                 {
-                                    const std::int64_t v1599 = CodegenInteger::FromIndex(loop_v1593);
-                                    const std::int64_t v1600 = CodegenInteger::Subtract(v1599, v1576);
-                                    v1601 = v1600;
+                                    const std::int64_t v1625 = static_cast<std::int64_t>(v1623);
+                                    const std::int64_t v1626 = (static_cast<std::int64_t>(v1625) - static_cast<std::int64_t>(v1596));
+                                    v1627 = v1626;
                                 }
                                 else
                                 {
-                                    v1601 = v1576;
+                                    v1627 = v1596;
                                 }
 
-                                const double v1602 = static_cast<double>(v1601);
-                                const double v1603 = (v1602 * input.m_config.m_arp.m_settings[v1399].m_interval);
-                                const double v1604 = (input.m_config.m_arp.m_settings[v1399].m_offset + v1603);
-                                const double v1605 = static_cast<double>(v1575);
-                                const double v1606 = (v1605 * input.m_config.m_arp.m_settings[v1399].m_pageInterval);
-                                const double v1607 = (v1604 + v1606);
-                                const double v1608 = (v1607 / 0x10000000000000p-51);
-                                const double v1609 = std::floor(v1608);
-                                const double v1610 = (0x10000000000000p-51 * v1609);
-                                const double v1611 = (v1592 - v1610);
-                                const bool v1612 = (1.0 < v1611);
-                                double v1614;
-                                if (v1612)
+                                const double v1628 = static_cast<double>(v1627);
+                                const double v1629 = (v1628 * input.m_config.m_arp.m_settings[v1419].m_interval);
+                                const double v1630 = (input.m_config.m_arp.m_settings[v1419].m_offset + v1629);
+                                const double v1631 = static_cast<double>(v1595);
+                                const double v1632 = (v1631 * input.m_config.m_arp.m_settings[v1419].m_pageInterval);
+                                const double v1633 = (v1630 + v1632);
+                                const double v1634 = (v1633 / 0x10000000000000p-51);
+                                const double v1635 = std::floor(v1634);
+                                const double v1636 = (0x10000000000000p-51 * v1635);
+                                const double v1637 = (v1615 - v1636);
+                                const bool v1638 = (1.0 < v1637);
+                                double v1640;
+                                if (v1638)
                                 {
-                                    const double v1613 = (0x10000000000000p-51 - v1611);
-                                    v1614 = v1613;
+                                    const double v1639 = (0x10000000000000p-51 - v1637);
+                                    v1640 = v1639;
                                 }
                                 else
                                 {
-                                    v1614 = v1611;
+                                    v1640 = v1637;
                                 }
 
-                                v1647 = v1614;
+                                v1679 = v1640;
                             }
                             else
                             {
-                                [[maybe_unused]] size_t loop_v1615;
-                                loop_v1615 = 0;
-                                for (std::size_t v1616 = 0; v1616 < 8; ++v1616)
+                                [[maybe_unused]] unsigned char loop_v1641;
+                                loop_v1641 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1642 = 0; v1642 < 8; ++v1642)
                                 {
-                                    const bool v1617 = (((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1616) & 1u) != 0) == true);
-                                    size_t v1619;
-                                    if (v1617)
+                                    const bool v1643 = (((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1642) & 1u) != 0) == true);
+                                    unsigned char v1647;
+                                    if (v1643)
                                     {
-                                        const size_t v1618 = CodegenInteger::Add<size_t>(loop_v1615, 1);
-                                        v1619 = v1618;
+                                        const size_t v1644 = static_cast<size_t>(loop_v1641);
+                                        const size_t v1645 = (static_cast<size_t>(v1644) + static_cast<size_t>(1));
+                                        const unsigned char v1646 = static_cast<unsigned char>((static_cast<unsigned long long>(v1645)) & 127ULL);
+                                        v1647 = v1646;
                                     }
                                     else
                                     {
-                                        v1619 = loop_v1615;
+                                        v1647 = loop_v1641;
                                     }
 
-                                    loop_v1615 = v1619;
+                                    loop_v1641 = v1647;
                                 }
 
-                                const bool v1620 = (input.m_config.m_arp.m_settings[v1399].m_retro == true);
-                                std::int64_t v1623;
-                                if (v1620)
+                                const size_t v1648 = static_cast<size_t>(loop_v1641);
+                                const bool v1649 = (input.m_config.m_arp.m_settings[v1419].m_retro == true);
+                                std::int64_t v1652;
+                                if (v1649)
                                 {
-                                    const std::int64_t v1621 = CodegenInteger::FromIndex(loop_v1615);
-                                    const std::int64_t v1622 = CodegenInteger::Subtract(v1621, v1576);
-                                    v1623 = v1622;
+                                    const std::int64_t v1650 = static_cast<std::int64_t>(v1648);
+                                    const std::int64_t v1651 = (static_cast<std::int64_t>(v1650) - static_cast<std::int64_t>(v1596));
+                                    v1652 = v1651;
                                 }
                                 else
                                 {
-                                    v1623 = v1576;
+                                    v1652 = v1596;
                                 }
 
-                                const double v1624 = static_cast<double>(v1623);
-                                const double v1625 = (v1624 * input.m_config.m_arp.m_settings[v1399].m_interval);
-                                const double v1626 = (input.m_config.m_arp.m_settings[v1399].m_offset + v1625);
-                                const double v1627 = static_cast<double>(v1575);
-                                const double v1628 = (v1627 * input.m_config.m_arp.m_settings[v1399].m_pageInterval);
-                                const double v1629 = (v1626 + v1628);
-                                [[maybe_unused]] size_t loop_v1630;
-                                loop_v1630 = 0;
-                                for (std::size_t v1631 = 0; v1631 < 8; ++v1631)
+                                const double v1653 = static_cast<double>(v1652);
+                                const double v1654 = (v1653 * input.m_config.m_arp.m_settings[v1419].m_interval);
+                                const double v1655 = (input.m_config.m_arp.m_settings[v1419].m_offset + v1654);
+                                const double v1656 = static_cast<double>(v1595);
+                                const double v1657 = (v1656 * input.m_config.m_arp.m_settings[v1419].m_pageInterval);
+                                const double v1658 = (v1655 + v1657);
+                                [[maybe_unused]] unsigned char loop_v1659;
+                                loop_v1659 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v1660 = 0; v1660 < 8; ++v1660)
                                 {
-                                    const bool v1632 = (((((input.m_config.m_arp.m_settings[v1399].m_rhythm.m_gate) >> v1631) & 1u) != 0) == true);
-                                    size_t v1634;
-                                    if (v1632)
+                                    const bool v1661 = (((((input.m_config.m_arp.m_settings[v1419].m_rhythm.m_gate) >> v1660) & 1u) != 0) == true);
+                                    unsigned char v1665;
+                                    if (v1661)
                                     {
-                                        const size_t v1633 = CodegenInteger::Add<size_t>(loop_v1630, 1);
-                                        v1634 = v1633;
+                                        const size_t v1662 = static_cast<size_t>(loop_v1659);
+                                        const size_t v1663 = (static_cast<size_t>(v1662) + static_cast<size_t>(1));
+                                        const unsigned char v1664 = static_cast<unsigned char>((static_cast<unsigned long long>(v1663)) & 127ULL);
+                                        v1665 = v1664;
                                     }
                                     else
                                     {
-                                        v1634 = loop_v1630;
+                                        v1665 = loop_v1659;
                                     }
 
-                                    loop_v1630 = v1634;
+                                    loop_v1659 = v1665;
                                 }
 
-                                const bool v1635 = (input.m_config.m_arp.m_settings[v1399].m_retro == true);
-                                std::int64_t v1638;
-                                if (v1635)
+                                const size_t v1666 = static_cast<size_t>(loop_v1659);
+                                const bool v1667 = (input.m_config.m_arp.m_settings[v1419].m_retro == true);
+                                std::int64_t v1670;
+                                if (v1667)
                                 {
-                                    const std::int64_t v1636 = CodegenInteger::FromIndex(loop_v1630);
-                                    const std::int64_t v1637 = CodegenInteger::Subtract(v1636, v1576);
-                                    v1638 = v1637;
+                                    const std::int64_t v1668 = static_cast<std::int64_t>(v1666);
+                                    const std::int64_t v1669 = (static_cast<std::int64_t>(v1668) - static_cast<std::int64_t>(v1596));
+                                    v1670 = v1669;
                                 }
                                 else
                                 {
-                                    v1638 = v1576;
+                                    v1670 = v1596;
                                 }
 
-                                const double v1639 = static_cast<double>(v1638);
-                                const double v1640 = (v1639 * input.m_config.m_arp.m_settings[v1399].m_interval);
-                                const double v1641 = (input.m_config.m_arp.m_settings[v1399].m_offset + v1640);
-                                const double v1642 = static_cast<double>(v1575);
-                                const double v1643 = (v1642 * input.m_config.m_arp.m_settings[v1399].m_pageInterval);
-                                const double v1644 = (v1641 + v1643);
-                                const double v1645 = std::floor(v1644);
-                                const double v1646 = (v1629 - v1645);
-                                v1647 = v1646;
+                                const double v1671 = static_cast<double>(v1670);
+                                const double v1672 = (v1671 * input.m_config.m_arp.m_settings[v1419].m_interval);
+                                const double v1673 = (input.m_config.m_arp.m_settings[v1419].m_offset + v1672);
+                                const double v1674 = static_cast<double>(v1595);
+                                const double v1675 = (v1674 * input.m_config.m_arp.m_settings[v1419].m_pageInterval);
+                                const double v1676 = (v1673 + v1675);
+                                const double v1677 = std::floor(v1676);
+                                const double v1678 = (v1658 - v1677);
+                                v1679 = v1678;
                             }
 
-                            const bool v1648 = (input.m_config.m_arp.m_settings[v1399].m_invert == true);
-                            double v1650;
-                            if (v1648)
+                            const bool v1680 = (input.m_config.m_arp.m_settings[v1419].m_invert == true);
+                            double v1682;
+                            if (v1680)
                             {
-                                const double v1649 = (1.0 - v1647);
-                                v1650 = v1649;
+                                const double v1681 = (1.0 - v1679);
+                                v1682 = v1681;
                             }
                             else
                             {
-                                v1650 = v1647;
+                                v1682 = v1679;
                             }
 
-                            const double v1651 = (input.m_config.m_arp.m_settings[v1399].m_max - input.m_config.m_arp.m_settings[v1399].m_min);
-                            const double v1652 = (v1650 * v1651);
-                            const double v1653 = (input.m_config.m_arp.m_settings[v1399].m_min + v1652);
-                            v1654 = v1653;
+                            const double v1683 = (input.m_config.m_arp.m_settings[v1419].m_max - input.m_config.m_arp.m_settings[v1419].m_min);
+                            const double v1684 = (v1682 * v1683);
+                            const double v1685 = (input.m_config.m_arp.m_settings[v1419].m_min + v1684);
+                            v1686 = v1685;
                         }
 
-                        const size_t v1655 = CodegenInteger::NatDiv(v1399, 3);
-                        [[maybe_unused]] const auto v1656 = SelectNonagonPitch::EvaluateFields(input.m_config.m_harmonic, v1399, loop_v1324, v1654);
-                        std::get<0>(std::get<0>(v1398[v1399])) = v105;
-                        std::get<1>(std::get<0>(v1398[v1399])) = loop_v1324;
-                        std::get<0>(std::get<2>(std::get<0>(v1398[v1399]))) = std::get<0>(v1371[v1357[v1655]]);
-                        std::get<1>(std::get<2>(std::get<0>(v1398[v1399]))) = std::get<1>(v1371[v1357[v1655]]);
-                        std::get<1>(v1398[v1399]) = v1654;
-                        std::get<0>(std::get<0>(std::get<2>(v1398[v1399])))[0] = v1656.m_selectedSection.m_high[0];
-                        std::get<0>(std::get<0>(std::get<2>(v1398[v1399])))[1] = v1656.m_selectedSection.m_high[1];
-                        std::get<0>(std::get<0>(std::get<2>(v1398[v1399])))[2] = v1656.m_selectedSection.m_high[2];
-                        std::get<1>(std::get<0>(std::get<2>(v1398[v1399])))[0] = v1656.m_selectedSection.m_total[0];
-                        std::get<1>(std::get<0>(std::get<2>(v1398[v1399])))[1] = v1656.m_selectedSection.m_total[1];
-                        std::get<1>(std::get<0>(std::get<2>(v1398[v1399])))[2] = v1656.m_selectedSection.m_total[2];
-                        std::get<0>(std::get<0>(std::get<1>(std::get<2>(v1398[v1399])))) = v1656.m_value.m_fraction.m_numerator;
-                        std::get<1>(std::get<0>(std::get<1>(std::get<2>(v1398[v1399])))) = v1656.m_value.m_fraction.m_denominator;
-                        std::get<1>(std::get<1>(std::get<2>(v1398[v1399]))) = v1656.m_value.m_octave;
-                        std::get<2>(std::get<1>(std::get<2>(v1398[v1399]))) = v1656.m_value.m_fractionOctaves;
+                        const size_t v1687 = (static_cast<size_t>(v1419) / static_cast<size_t>(3));
+                        [[maybe_unused]] const auto v1688 = SelectNonagonPitch::EvaluateFields(input.m_config.m_harmonic, v1419, loop_v1346, v1686);
+                        std::get<0>(std::get<0>(v1418[v1419])) = v95;
+                        std::get<1>(std::get<0>(v1418[v1419])) = loop_v1346;
+                        std::get<0>(std::get<2>(std::get<0>(v1418[v1419]))) = std::get<0>(v1393[v1379[v1687]]);
+                        std::get<1>(std::get<2>(std::get<0>(v1418[v1419]))) = std::get<1>(v1393[v1379[v1687]]);
+                        std::get<1>(v1418[v1419]) = v1686;
+                        std::get<0>(std::get<0>(std::get<2>(v1418[v1419])))[0] = v1688.m_selectedSection.m_high[0];
+                        std::get<0>(std::get<0>(std::get<2>(v1418[v1419])))[1] = v1688.m_selectedSection.m_high[1];
+                        std::get<0>(std::get<0>(std::get<2>(v1418[v1419])))[2] = v1688.m_selectedSection.m_high[2];
+                        std::get<1>(std::get<0>(std::get<2>(v1418[v1419])))[0] = v1688.m_selectedSection.m_total[0];
+                        std::get<1>(std::get<0>(std::get<2>(v1418[v1419])))[1] = v1688.m_selectedSection.m_total[1];
+                        std::get<1>(std::get<0>(std::get<2>(v1418[v1419])))[2] = v1688.m_selectedSection.m_total[2];
+                        std::get<0>(std::get<0>(std::get<1>(std::get<2>(v1418[v1419])))) = v1688.m_value.m_fraction.m_numerator;
+                        std::get<1>(std::get<0>(std::get<1>(std::get<2>(v1418[v1419])))) = v1688.m_value.m_fraction.m_denominator;
+                        std::get<1>(std::get<1>(std::get<2>(v1418[v1419]))) = v1688.m_value.m_octave;
+                        std::get<2>(std::get<1>(std::get<2>(v1418[v1419]))) = v1688.m_value.m_fractionOctaves;
                     }
 
-                    bool v1659;
-                    if (input.m_routing.m_unisonMaster[0].m_present)
+                    const size_t v1689 = (static_cast<size_t>(0) / static_cast<size_t>(3));
+                    bool v1692;
+                    if (input.m_routing.m_unisonMaster[v1689].m_present)
                     {
-                        v1659 = true;
+                        v1692 = true;
                     }
                     else
                     {
-                        v1659 = false;
+                        v1692 = false;
                     }
 
-                    if (v1659)
-                    {
-                    }
-                    else
-                    {
-                    }
-
-                    bool v1664;
-                    if (input.m_routing.m_unisonMaster[0].m_present)
-                    {
-                        v1664 = true;
-                    }
-                    else
-                    {
-                        v1664 = false;
-                    }
-
-                    if (v1664)
+                    if (v1692)
                     {
                     }
                     else
                     {
                     }
 
-                    bool v1669;
-                    if (input.m_routing.m_unisonMaster[0].m_present)
+                    const size_t v1695 = (static_cast<size_t>(1) / static_cast<size_t>(3));
+                    bool v1698;
+                    if (input.m_routing.m_unisonMaster[v1695].m_present)
                     {
-                        v1669 = true;
+                        v1698 = true;
                     }
                     else
                     {
-                        v1669 = false;
+                        v1698 = false;
                     }
 
-                    if (v1669)
-                    {
-                    }
-                    else
-                    {
-                    }
-
-                    bool v1674;
-                    if (input.m_routing.m_unisonMaster[1].m_present)
-                    {
-                        v1674 = true;
-                    }
-                    else
-                    {
-                        v1674 = false;
-                    }
-
-                    if (v1674)
+                    if (v1698)
                     {
                     }
                     else
                     {
                     }
 
-                    bool v1679;
-                    if (input.m_routing.m_unisonMaster[1].m_present)
-                    {
-                        v1679 = true;
-                    }
-                    else
-                    {
-                        v1679 = false;
-                    }
-
-                    if (v1679)
-                    {
-                    }
-                    else
-                    {
-                    }
-
-                    bool v1684;
-                    if (input.m_routing.m_unisonMaster[1].m_present)
-                    {
-                        v1684 = true;
-                    }
-                    else
-                    {
-                        v1684 = false;
-                    }
-
-                    if (v1684)
-                    {
-                    }
-                    else
-                    {
-                    }
-
-                    bool v1689;
-                    if (input.m_routing.m_unisonMaster[2].m_present)
-                    {
-                        v1689 = true;
-                    }
-                    else
-                    {
-                        v1689 = false;
-                    }
-
-                    if (v1689)
-                    {
-                    }
-                    else
-                    {
-                    }
-
-                    bool v1694;
-                    if (input.m_routing.m_unisonMaster[2].m_present)
-                    {
-                        v1694 = true;
-                    }
-                    else
-                    {
-                        v1694 = false;
-                    }
-
-                    if (v1694)
-                    {
-                    }
-                    else
-                    {
-                    }
-
-                    bool v1699;
-                    if (input.m_routing.m_unisonMaster[2].m_present)
-                    {
-                        v1699 = true;
-                    }
-                    else
-                    {
-                        v1699 = false;
-                    }
-
-                    if (v1699)
-                    {
-                    }
-                    else
-                    {
-                    }
-
-                    bool v1702;
-                    if (((((v983) >> input.m_voice) & 1u) != 0))
-                    {
-                        v1702 = true;
-                    }
-                    else
-                    {
-                        v1702 = false;
-                    }
-
+                    const size_t v1701 = (static_cast<size_t>(2) / static_cast<size_t>(3));
                     bool v1704;
-                    if (v1702)
+                    if (input.m_routing.m_unisonMaster[v1701].m_present)
                     {
-                        const bool v1703 = !((((input.m_routing.m_muted) >> input.m_voice) & 1u) != 0);
-                        v1704 = v1703;
+                        v1704 = true;
                     }
                     else
                     {
                         v1704 = false;
                     }
 
-                    const bool v1705 = (v1704 == true);
-                    bool v1709;
-                    double v1710;
-                    if (v1705)
+                    if (v1704)
                     {
-                        const double v1706 = static_cast<double>(v60);
-                        const double v1707 = (v1706 * v28);
-                        const double v1708 = (v1707 + input.m_duration);
-                        v1709 = true;
-                        v1710 = v1708;
                     }
                     else
                     {
-                        v1709 = false;
-                        v1710 = double{};
                     }
 
-                    v1711 = v1709;
-                    v1712 = v1710;
+                    const size_t v1707 = (static_cast<size_t>(3) / static_cast<size_t>(3));
+                    bool v1710;
+                    if (input.m_routing.m_unisonMaster[v1707].m_present)
+                    {
+                        v1710 = true;
+                    }
+                    else
+                    {
+                        v1710 = false;
+                    }
+
+                    if (v1710)
+                    {
+                    }
+                    else
+                    {
+                    }
+
+                    const size_t v1713 = (static_cast<size_t>(4) / static_cast<size_t>(3));
+                    bool v1716;
+                    if (input.m_routing.m_unisonMaster[v1713].m_present)
+                    {
+                        v1716 = true;
+                    }
+                    else
+                    {
+                        v1716 = false;
+                    }
+
+                    if (v1716)
+                    {
+                    }
+                    else
+                    {
+                    }
+
+                    const size_t v1719 = (static_cast<size_t>(5) / static_cast<size_t>(3));
+                    bool v1722;
+                    if (input.m_routing.m_unisonMaster[v1719].m_present)
+                    {
+                        v1722 = true;
+                    }
+                    else
+                    {
+                        v1722 = false;
+                    }
+
+                    if (v1722)
+                    {
+                    }
+                    else
+                    {
+                    }
+
+                    const size_t v1725 = (static_cast<size_t>(6) / static_cast<size_t>(3));
+                    bool v1728;
+                    if (input.m_routing.m_unisonMaster[v1725].m_present)
+                    {
+                        v1728 = true;
+                    }
+                    else
+                    {
+                        v1728 = false;
+                    }
+
+                    if (v1728)
+                    {
+                    }
+                    else
+                    {
+                    }
+
+                    const size_t v1731 = (static_cast<size_t>(7) / static_cast<size_t>(3));
+                    bool v1734;
+                    if (input.m_routing.m_unisonMaster[v1731].m_present)
+                    {
+                        v1734 = true;
+                    }
+                    else
+                    {
+                        v1734 = false;
+                    }
+
+                    if (v1734)
+                    {
+                    }
+                    else
+                    {
+                    }
+
+                    const size_t v1737 = (static_cast<size_t>(8) / static_cast<size_t>(3));
+                    bool v1740;
+                    if (input.m_routing.m_unisonMaster[v1737].m_present)
+                    {
+                        v1740 = true;
+                    }
+                    else
+                    {
+                        v1740 = false;
+                    }
+
+                    if (v1740)
+                    {
+                    }
+                    else
+                    {
+                    }
+
+                    bool v1743;
+                    if (((((v995) >> input.m_voice) & 1u) != 0))
+                    {
+                        v1743 = true;
+                    }
+                    else
+                    {
+                        v1743 = false;
+                    }
+
+                    bool v1745;
+                    if (v1743)
+                    {
+                        const bool v1744 = !((((input.m_routing.m_muted) >> input.m_voice) & 1u) != 0);
+                        v1745 = v1744;
+                    }
+                    else
+                    {
+                        v1745 = false;
+                    }
+
+                    const bool v1746 = (v1745 == true);
+                    bool v1750;
+                    double v1751;
+                    if (v1746)
+                    {
+                        const double v1747 = static_cast<double>(v58);
+                        const double v1748 = (v1747 * v28);
+                        const double v1749 = (v1748 + input.m_duration);
+                        v1750 = true;
+                        v1751 = v1749;
+                    }
+                    else
+                    {
+                        v1750 = false;
+                        v1751 = double{};
+                    }
+
+                    v1752 = v1750;
+                    v1753 = v1751;
                 }
                 else
                 {
-                    v1711 = false;
-                    v1712 = double{};
+                    v1752 = false;
+                    v1753 = double{};
                 }
 
-                v1713 = v1711;
-                v1714 = v1712;
+                v1754 = v1752;
+                v1755 = v1753;
             }
 
-            v1715 = v1713;
-            v1716 = v1714;
+            v1756 = v1754;
+            v1757 = v1755;
         }
         else
         {
-            v1715 = false;
-            v1716 = double{};
+            v1756 = false;
+            v1757 = double{};
         }
 
         Output output;
-        output.m_present = v1715;
-        output.m_value = v1716;
+        output.m_present = v1756;
+        output.m_value = v1757;
         return output;
     }
 

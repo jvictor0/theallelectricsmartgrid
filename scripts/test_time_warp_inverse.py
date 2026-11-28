@@ -60,11 +60,9 @@ def timestamp_boundary_trace():
 def main():
     for name in ("TimeWarpInverseRead.hpp", "TimeWarpInverseWrite.hpp"):
         code = (ROOT / "formal/PhaseTime/generated" / name).read_text()
-        checked_index = re.search(
-            r"CodegenInteger::(?:(?:Add|Subtract|FromFloat|ToIndex)\b|FromIndex\((?![0-9]+\)))", code
-        )
-        if checked_index:
-            raise AssertionError(f"{name} emitted a checked index operation: {checked_index[0]}")
+        integer_helper = re.search(r"CodegenInteger::\w+", code)
+        if integer_helper:
+            raise AssertionError(f"{name} emitted an unexpected integer helper: {integer_helper[0]}")
         if name == "TimeWarpInverseRead.hpp" and "std::isfinite(" in code:
             raise AssertionError(f"{name} emitted a numerical finiteness check")
         if name == "TimeWarpInverseWrite.hpp" and (

@@ -190,15 +190,19 @@ run_cmd liftTermElabM do
   unless code.contains " - " && !code.contains "CodegenInteger::Subtract" &&
       !code.contains "CodegenInteger::Add" do
     throwError "arp lookback must emit direct arithmetic"
-  for source in #[``DSP.Tests.rawSignedProduct, ``DSP.Tests.rawNaturalProduct] do
+  for source in #[``DSP.Tests.rawSignedSum, ``DSP.Tests.rawSignedDifference, ``DSP.Tests.rawSignedProduct,
+      ``DSP.Tests.rawSignedQuotient, ``DSP.Tests.rawSignedRemainder, ``DSP.Tests.rawSignedNegation,
+      ``DSP.Tests.rawSignedCast, ``DSP.Tests.rawNaturalSum, ``DSP.Tests.rawNaturalDifference,
+      ``DSP.Tests.rawNaturalProduct, ``DSP.Tests.rawNaturalQuotient, ``DSP.Tests.rawNaturalRemainder,
+      ``DSP.Tests.rawNaturalSuccessor, ``DSP.Tests.rawNaturalGcd, ``DSP.Tests.rawNaturalCast] do
     let mut rejected := false
     try
-      let _ ← DSP.Codegen.generateView source "UnprovedProduct"
+      let _ ← DSP.Codegen.generateView source "UnprovedIntegerArithmetic"
     catch error =>
-      unless (← error.toMessageData.toString).contains "integer multiplication requires a range proof" do
+      unless (← error.toMessageData.toString).contains "requires a range proof via Codegen.Index" do
         throw error
       rejected := true
-    unless rejected do throwError "codegen accepted unproved runtime multiplication in {source}"
+    unless rejected do throwError "codegen accepted unproved runtime integer arithmetic in {source}"
   let mut rejected := false
   try
     let _ ← DSP.Codegen.generateView ``DSP.Tests.unprovedRationalAddition "UnprovedRationalAddition"
@@ -295,7 +299,8 @@ def tableUpdate (input : TableInput) : StateM TableState TableReadings := do
         let rows := Vector.ofFn fun (slot : Fin 4) =>
           if input.rotate then
             let next := DSP.Codegen.Index.addNat slot.val 1 (by have := slot.isLt; omega)
-            state.table.rows.get ⟨next % 4, Nat.mod_lt _ (by decide)⟩ + input.base
+            let wrapped := DSP.Codegen.Index.modNat next 4 (by decide)
+            state.table.rows.get ⟨wrapped, Nat.mod_lt _ (by decide)⟩ + input.base
           else input.base + Float.ofNat slot.val
         ⟨rows, state.table.offset + 1⟩
       else { state.table with offset := state.table.offset + 1 }

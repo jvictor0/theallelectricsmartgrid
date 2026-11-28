@@ -245,13 +245,13 @@ struct NonagonInit
                 }
 
                 const bool v28 = (v27 == true);
-                bool v41;
-                size_t v42;
-                bool v43;
+                bool v44;
+                size_t v45;
+                bool v46;
                 if (v28)
                 {
-                    [[maybe_unused]] size_t loop_v29;
-                    loop_v29 = 0;
+                    [[maybe_unused]] unsigned char loop_v29;
+                    loop_v29 = static_cast<unsigned char>(0ULL);
                     for (std::size_t v30 = 0; v30 < 6; ++v30)
                     {
                         bool v37;
@@ -280,3120 +280,3067 @@ struct NonagonInit
                         }
 
                         const bool v38 = (v37 == true);
-                        size_t v40;
+                        unsigned char v42;
                         if (v38)
                         {
-                            const size_t v39 = CodegenInteger::Add<size_t>(loop_v29, 1);
-                            v40 = v39;
+                            const size_t v39 = static_cast<size_t>(loop_v29);
+                            const size_t v40 = (static_cast<size_t>(v39) + static_cast<size_t>(1));
+                            const unsigned char v41 = static_cast<unsigned char>((static_cast<unsigned long long>(v40)) & 127ULL);
+                            v42 = v41;
                         }
                         else
                         {
-                            v40 = loop_v29;
+                            v42 = loop_v29;
                         }
 
-                        loop_v29 = v40;
+                        loop_v29 = v42;
                     }
 
-                    v41 = true;
-                    v42 = input.m_matrix.m_operations[v3].m_target;
-                    v43 = ((((input.m_matrix.m_operations[v3].m_rhs) >> loop_v29) & 1u) != 0);
+                    const size_t v43 = static_cast<size_t>(loop_v29);
+                    v44 = true;
+                    v45 = input.m_matrix.m_operations[v3].m_target;
+                    v46 = ((((input.m_matrix.m_operations[v3].m_rhs) >> v43) & 1u) != 0);
                 }
                 else
                 {
-                    v41 = false;
-                    v42 = size_t{};
-                    v43 = bool{};
+                    v44 = false;
+                    v45 = size_t{};
+                    v46 = bool{};
                 }
 
-                std::get<0>(v2[v3]) = v41;
-                std::get<0>(std::get<1>(v2[v3])) = v42;
-                std::get<1>(std::get<1>(v2[v3])) = v43;
+                std::get<0>(v2[v3]) = v44;
+                std::get<0>(std::get<1>(v2[v3])) = v45;
+                std::get<1>(std::get<1>(v2[v3])) = v46;
             }
 
-            std::array<std::uint8_t, 3> v44;
-            for (std::size_t v45 = 0; v45 < 3; ++v45)
+            std::array<std::uint8_t, 3> v47;
+            for (std::size_t v48 = 0; v48 < 3; ++v48)
             {
-                [[maybe_unused]] size_t loop_v46;
-                loop_v46 = 0;
-                for (std::size_t v47 = 0; v47 < 6; ++v47)
+                [[maybe_unused]] unsigned char loop_v49;
+                loop_v49 = static_cast<unsigned char>(0ULL);
+                for (std::size_t v50 = 0; v50 < 6; ++v50)
                 {
-                    bool v51;
-                    if (std::get<0>(v2[v47]))
+                    bool v54;
+                    if (std::get<0>(v2[v50]))
                     {
-                        const bool v48 = (std::get<0>(std::get<1>(v2[v47])) == v45);
-                        bool v49;
-                        if (v48)
+                        const bool v51 = (std::get<0>(std::get<1>(v2[v50])) == v48);
+                        bool v52;
+                        if (v51)
                         {
-                            v49 = true;
+                            v52 = true;
                         }
                         else
                         {
-                            v49 = false;
+                            v52 = false;
                         }
 
-                        bool v50;
-                        if (v49)
+                        bool v53;
+                        if (v52)
                         {
-                            v50 = std::get<1>(std::get<1>(v2[v47]));
+                            v53 = std::get<1>(std::get<1>(v2[v50]));
                         }
                         else
                         {
-                            v50 = false;
+                            v53 = false;
                         }
 
-                        v51 = v50;
-                    }
-                    else
-                    {
-                        v51 = false;
-                    }
-
-                    const bool v52 = (v51 == true);
-                    size_t v54;
-                    if (v52)
-                    {
-                        const size_t v53 = CodegenInteger::Add<size_t>(loop_v46, 1);
                         v54 = v53;
                     }
                     else
                     {
-                        v54 = loop_v46;
+                        v54 = false;
                     }
 
-                    loop_v46 = v54;
+                    const bool v55 = (v54 == true);
+                    unsigned char v59;
+                    if (v55)
+                    {
+                        const size_t v56 = static_cast<size_t>(loop_v49);
+                        const size_t v57 = (static_cast<size_t>(v56) + static_cast<size_t>(1));
+                        const unsigned char v58 = static_cast<unsigned char>((static_cast<unsigned long long>(v57)) & 127ULL);
+                        v59 = v58;
+                    }
+                    else
+                    {
+                        v59 = loop_v49;
+                    }
+
+                    loop_v49 = v59;
                 }
 
-                const std::uint8_t v55 = static_cast<std::uint8_t>(loop_v46);
-                v44[v45] = v55;
+                const size_t v60 = static_cast<size_t>(loop_v49);
+                const std::uint8_t v61 = static_cast<std::uint8_t>(v60);
+                v47[v48] = v61;
             }
 
-            std::array<std::uint8_t, 3> v56;
-            for (std::size_t v57 = 0; v57 < 3; ++v57)
+            std::array<std::uint8_t, 3> v62;
+            for (std::size_t v63 = 0; v63 < 3; ++v63)
             {
-                [[maybe_unused]] size_t loop_v58;
-                loop_v58 = 0;
-                for (std::size_t v59 = 0; v59 < 6; ++v59)
+                [[maybe_unused]] unsigned char loop_v64;
+                loop_v64 = static_cast<unsigned char>(0ULL);
+                for (std::size_t v65 = 0; v65 < 6; ++v65)
                 {
-                    bool v62;
-                    if (std::get<0>(v2[v59]))
+                    bool v68;
+                    if (std::get<0>(v2[v65]))
                     {
-                        const bool v60 = (std::get<0>(std::get<1>(v2[v59])) == v57);
-                        bool v61;
-                        if (v60)
+                        const bool v66 = (std::get<0>(std::get<1>(v2[v65])) == v63);
+                        bool v67;
+                        if (v66)
                         {
-                            v61 = true;
+                            v67 = true;
                         }
                         else
                         {
-                            v61 = false;
+                            v67 = false;
                         }
 
-                        v62 = v61;
+                        v68 = v67;
                     }
                     else
                     {
-                        v62 = false;
+                        v68 = false;
                     }
 
-                    const bool v63 = (v62 == true);
-                    size_t v65;
-                    if (v63)
+                    const bool v69 = (v68 == true);
+                    unsigned char v73;
+                    if (v69)
                     {
-                        const size_t v64 = CodegenInteger::Add<size_t>(loop_v58, 1);
-                        v65 = v64;
+                        const size_t v70 = static_cast<size_t>(loop_v64);
+                        const size_t v71 = (static_cast<size_t>(v70) + static_cast<size_t>(1));
+                        const unsigned char v72 = static_cast<unsigned char>((static_cast<unsigned long long>(v71)) & 127ULL);
+                        v73 = v72;
                     }
                     else
                     {
-                        v65 = loop_v58;
+                        v73 = loop_v64;
                     }
 
-                    loop_v58 = v65;
+                    loop_v64 = v73;
                 }
 
-                const std::uint8_t v66 = static_cast<std::uint8_t>(loop_v58);
-                v56[v57] = v66;
+                const size_t v74 = static_cast<size_t>(loop_v64);
+                const std::uint8_t v75 = static_cast<std::uint8_t>(v74);
+                v62[v63] = v75;
             }
 
-            unsigned v69;
+            unsigned v78;
             if (std::get<0>(v2[0]))
             {
-                const bool v67 = (std::get<1>(std::get<1>(v2[0])) == true);
-                unsigned v68;
-                if (v67)
+                const bool v76 = (std::get<1>(std::get<1>(v2[0])) == true);
+                unsigned v77;
+                if (v76)
                 {
-                    v68 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[0]))];
+                    v77 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[0]))];
                 }
                 else
                 {
-                    v68 = 0u;
+                    v77 = 0u;
                 }
 
-                v69 = v68;
+                v78 = v77;
             }
             else
             {
-                v69 = 0u;
+                v78 = 0u;
             }
 
-            size_t v110;
-            size_t v111;
-            if (v69 == 0u)
+            size_t v119;
+            size_t v120;
+            if (v78 == 0u)
             {
-                v110 = 1;
-                v111 = 1;
+                v119 = 1;
+                v120 = 1;
             }
             else
             {
-                size_t v106;
-                size_t v107;
-                if (v69 == 1u)
+                size_t v115;
+                size_t v116;
+                if (v78 == 1u)
                 {
-                    v106 = 1;
-                    v107 = 1;
+                    v115 = 1;
+                    v116 = 1;
                 }
                 else
                 {
-                    size_t v102;
-                    size_t v103;
-                    if (v69 == 2u)
+                    size_t v111;
+                    size_t v112;
+                    if (v78 == 2u)
                     {
-                        v102 = 3;
-                        v103 = 2;
+                        v111 = 3;
+                        v112 = 2;
                     }
                     else
                     {
-                        size_t v98;
-                        size_t v99;
-                        if (v69 == 3u)
+                        size_t v107;
+                        size_t v108;
+                        if (v78 == 3u)
                         {
-                            v98 = 5;
-                            v99 = 4;
+                            v107 = 5;
+                            v108 = 4;
                         }
                         else
                         {
-                            size_t v94;
-                            size_t v95;
-                            if (v69 == 4u)
+                            size_t v103;
+                            size_t v104;
+                            if (v78 == 4u)
                             {
-                                v94 = 4;
-                                v95 = 3;
+                                v103 = 4;
+                                v104 = 3;
                             }
                             else
                             {
-                                size_t v90;
-                                size_t v91;
-                                if (v69 == 5u)
+                                size_t v99;
+                                size_t v100;
+                                if (v78 == 5u)
                                 {
-                                    v90 = 6;
-                                    v91 = 5;
+                                    v99 = 6;
+                                    v100 = 5;
                                 }
                                 else
                                 {
-                                    size_t v86;
-                                    size_t v87;
-                                    if (v69 == 6u)
+                                    size_t v95;
+                                    size_t v96;
+                                    if (v78 == 6u)
                                     {
-                                        v86 = 9;
-                                        v87 = 8;
+                                        v95 = 9;
+                                        v96 = 8;
                                     }
                                     else
                                     {
-                                        size_t v82;
-                                        size_t v83;
-                                        if (v69 == 7u)
+                                        size_t v91;
+                                        size_t v92;
+                                        if (v78 == 7u)
                                         {
-                                            v82 = 16;
-                                            v83 = 15;
+                                            v91 = 16;
+                                            v92 = 15;
                                         }
                                         else
                                         {
-                                            size_t v78;
-                                            size_t v79;
-                                            if (v69 == 8u)
+                                            size_t v87;
+                                            size_t v88;
+                                            if (v78 == 8u)
                                             {
-                                                v78 = 7;
-                                                v79 = 4;
+                                                v87 = 7;
+                                                v88 = 4;
                                             }
                                             else
                                             {
-                                                size_t v74;
-                                                size_t v75;
-                                                if (v69 == 9u)
+                                                size_t v83;
+                                                size_t v84;
+                                                if (v78 == 9u)
                                                 {
-                                                    v74 = 11;
-                                                    v75 = 8;
+                                                    v83 = 11;
+                                                    v84 = 8;
                                                 }
                                                 else
                                                 {
-                                                    size_t v70;
-                                                    size_t v71;
-                                                    if (v69 == 10u)
+                                                    size_t v79;
+                                                    size_t v80;
+                                                    if (v78 == 10u)
                                                     {
-                                                        v70 = 13;
-                                                        v71 = 8;
+                                                        v79 = 13;
+                                                        v80 = 8;
                                                     }
                                                     else
                                                     {
-                                                        v70 = 31;
-                                                        v71 = 16;
+                                                        v79 = 31;
+                                                        v80 = 16;
                                                     }
 
-                                                    v74 = v70;
-                                                    v75 = v71;
+                                                    v83 = v79;
+                                                    v84 = v80;
                                                 }
 
-                                                v78 = v74;
-                                                v79 = v75;
+                                                v87 = v83;
+                                                v88 = v84;
                                             }
 
-                                            v82 = v78;
-                                            v83 = v79;
+                                            v91 = v87;
+                                            v92 = v88;
                                         }
 
-                                        v86 = v82;
-                                        v87 = v83;
+                                        v95 = v91;
+                                        v96 = v92;
                                     }
 
-                                    v90 = v86;
-                                    v91 = v87;
+                                    v99 = v95;
+                                    v100 = v96;
                                 }
 
-                                v94 = v90;
-                                v95 = v91;
+                                v103 = v99;
+                                v104 = v100;
                             }
 
-                            v98 = v94;
-                            v99 = v95;
+                            v107 = v103;
+                            v108 = v104;
                         }
 
-                        v102 = v98;
-                        v103 = v99;
+                        v111 = v107;
+                        v112 = v108;
                     }
 
-                    v106 = v102;
-                    v107 = v103;
+                    v115 = v111;
+                    v116 = v112;
                 }
 
-                v110 = v106;
-                v111 = v107;
+                v119 = v115;
+                v120 = v116;
             }
 
-            unsigned v116;
+            unsigned v125;
             if (std::get<0>(v2[1]))
             {
-                const bool v114 = (std::get<1>(std::get<1>(v2[1])) == true);
-                unsigned v115;
-                if (v114)
+                const bool v123 = (std::get<1>(std::get<1>(v2[1])) == true);
+                unsigned v124;
+                if (v123)
                 {
-                    v115 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[1]))];
+                    v124 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[1]))];
                 }
                 else
                 {
-                    v115 = 0u;
+                    v124 = 0u;
                 }
 
-                v116 = v115;
+                v125 = v124;
             }
             else
             {
-                v116 = 0u;
+                v125 = 0u;
             }
 
-            size_t v157;
-            size_t v158;
-            if (v116 == 0u)
+            size_t v166;
+            size_t v167;
+            if (v125 == 0u)
             {
-                v157 = 1;
-                v158 = 1;
+                v166 = 1;
+                v167 = 1;
             }
             else
             {
-                size_t v153;
-                size_t v154;
-                if (v116 == 1u)
+                size_t v162;
+                size_t v163;
+                if (v125 == 1u)
                 {
-                    v153 = 1;
-                    v154 = 1;
+                    v162 = 1;
+                    v163 = 1;
                 }
                 else
                 {
-                    size_t v149;
-                    size_t v150;
-                    if (v116 == 2u)
+                    size_t v158;
+                    size_t v159;
+                    if (v125 == 2u)
                     {
-                        v149 = 3;
-                        v150 = 2;
+                        v158 = 3;
+                        v159 = 2;
                     }
                     else
                     {
-                        size_t v145;
-                        size_t v146;
-                        if (v116 == 3u)
+                        size_t v154;
+                        size_t v155;
+                        if (v125 == 3u)
                         {
-                            v145 = 5;
-                            v146 = 4;
+                            v154 = 5;
+                            v155 = 4;
                         }
                         else
                         {
-                            size_t v141;
-                            size_t v142;
-                            if (v116 == 4u)
+                            size_t v150;
+                            size_t v151;
+                            if (v125 == 4u)
                             {
-                                v141 = 4;
-                                v142 = 3;
+                                v150 = 4;
+                                v151 = 3;
                             }
                             else
                             {
-                                size_t v137;
-                                size_t v138;
-                                if (v116 == 5u)
+                                size_t v146;
+                                size_t v147;
+                                if (v125 == 5u)
                                 {
-                                    v137 = 6;
-                                    v138 = 5;
+                                    v146 = 6;
+                                    v147 = 5;
                                 }
                                 else
                                 {
-                                    size_t v133;
-                                    size_t v134;
-                                    if (v116 == 6u)
+                                    size_t v142;
+                                    size_t v143;
+                                    if (v125 == 6u)
                                     {
-                                        v133 = 9;
-                                        v134 = 8;
+                                        v142 = 9;
+                                        v143 = 8;
                                     }
                                     else
                                     {
-                                        size_t v129;
-                                        size_t v130;
-                                        if (v116 == 7u)
+                                        size_t v138;
+                                        size_t v139;
+                                        if (v125 == 7u)
                                         {
-                                            v129 = 16;
-                                            v130 = 15;
+                                            v138 = 16;
+                                            v139 = 15;
                                         }
                                         else
                                         {
-                                            size_t v125;
-                                            size_t v126;
-                                            if (v116 == 8u)
+                                            size_t v134;
+                                            size_t v135;
+                                            if (v125 == 8u)
                                             {
-                                                v125 = 7;
-                                                v126 = 4;
+                                                v134 = 7;
+                                                v135 = 4;
                                             }
                                             else
                                             {
-                                                size_t v121;
-                                                size_t v122;
-                                                if (v116 == 9u)
+                                                size_t v130;
+                                                size_t v131;
+                                                if (v125 == 9u)
                                                 {
-                                                    v121 = 11;
-                                                    v122 = 8;
+                                                    v130 = 11;
+                                                    v131 = 8;
                                                 }
                                                 else
                                                 {
-                                                    size_t v117;
-                                                    size_t v118;
-                                                    if (v116 == 10u)
+                                                    size_t v126;
+                                                    size_t v127;
+                                                    if (v125 == 10u)
                                                     {
-                                                        v117 = 13;
-                                                        v118 = 8;
+                                                        v126 = 13;
+                                                        v127 = 8;
                                                     }
                                                     else
                                                     {
-                                                        v117 = 31;
-                                                        v118 = 16;
+                                                        v126 = 31;
+                                                        v127 = 16;
                                                     }
 
-                                                    v121 = v117;
-                                                    v122 = v118;
+                                                    v130 = v126;
+                                                    v131 = v127;
                                                 }
 
-                                                v125 = v121;
-                                                v126 = v122;
+                                                v134 = v130;
+                                                v135 = v131;
                                             }
 
-                                            v129 = v125;
-                                            v130 = v126;
+                                            v138 = v134;
+                                            v139 = v135;
                                         }
 
-                                        v133 = v129;
-                                        v134 = v130;
+                                        v142 = v138;
+                                        v143 = v139;
                                     }
 
-                                    v137 = v133;
-                                    v138 = v134;
+                                    v146 = v142;
+                                    v147 = v143;
                                 }
 
-                                v141 = v137;
-                                v142 = v138;
+                                v150 = v146;
+                                v151 = v147;
                             }
 
-                            v145 = v141;
-                            v146 = v142;
+                            v154 = v150;
+                            v155 = v151;
                         }
 
-                        v149 = v145;
-                        v150 = v146;
+                        v158 = v154;
+                        v159 = v155;
                     }
 
-                    v153 = v149;
-                    v154 = v150;
+                    v162 = v158;
+                    v163 = v159;
                 }
 
-                v157 = v153;
-                v158 = v154;
+                v166 = v162;
+                v167 = v163;
             }
 
-            const size_t v161 = (static_cast<size_t>(v110) * static_cast<size_t>(v157));
-            const size_t v162 = (static_cast<size_t>(v111) * static_cast<size_t>(v158));
-            const size_t v163 = (v162 + v162);
-            unsigned v166;
+            const size_t v170 = (static_cast<size_t>(v119) * static_cast<size_t>(v166));
+            const size_t v171 = (static_cast<size_t>(v120) * static_cast<size_t>(v167));
+            const size_t v172 = (static_cast<size_t>(v171) + static_cast<size_t>(v171));
+            unsigned v175;
             if (std::get<0>(v2[0]))
             {
-                const bool v164 = (std::get<1>(std::get<1>(v2[0])) == true);
-                unsigned v165;
-                if (v164)
+                const bool v173 = (std::get<1>(std::get<1>(v2[0])) == true);
+                unsigned v174;
+                if (v173)
                 {
-                    v165 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[0]))];
+                    v174 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[0]))];
                 }
                 else
                 {
-                    v165 = 0u;
+                    v174 = 0u;
                 }
 
-                v166 = v165;
+                v175 = v174;
             }
             else
             {
-                v166 = 0u;
+                v175 = 0u;
             }
 
-            size_t v209;
-            if (v166 == 0u)
+            size_t v218;
+            if (v175 == 0u)
             {
-                v209 = 0;
+                v218 = 0;
             }
             else
             {
-                size_t v205;
-                if (v166 == 1u)
+                size_t v214;
+                if (v175 == 1u)
                 {
-                    v205 = 1;
+                    v214 = 1;
                 }
                 else
                 {
-                    size_t v201;
-                    if (v166 == 2u)
+                    size_t v210;
+                    if (v175 == 2u)
                     {
-                        v201 = 0;
+                        v210 = 0;
                     }
                     else
                     {
-                        size_t v197;
-                        if (v166 == 3u)
+                        size_t v206;
+                        if (v175 == 3u)
                         {
-                            v197 = 0;
+                            v206 = 0;
                         }
                         else
                         {
-                            size_t v193;
-                            if (v166 == 4u)
+                            size_t v202;
+                            if (v175 == 4u)
                             {
-                                v193 = 0;
+                                v202 = 0;
                             }
                             else
                             {
-                                size_t v189;
-                                if (v166 == 5u)
+                                size_t v198;
+                                if (v175 == 5u)
                                 {
-                                    v189 = 0;
+                                    v198 = 0;
                                 }
                                 else
                                 {
-                                    size_t v185;
-                                    if (v166 == 6u)
+                                    size_t v194;
+                                    if (v175 == 6u)
                                     {
-                                        v185 = 0;
+                                        v194 = 0;
                                     }
                                     else
                                     {
-                                        size_t v181;
-                                        if (v166 == 7u)
+                                        size_t v190;
+                                        if (v175 == 7u)
                                         {
-                                            v181 = 0;
+                                            v190 = 0;
                                         }
                                         else
                                         {
-                                            size_t v177;
-                                            if (v166 == 8u)
+                                            size_t v186;
+                                            if (v175 == 8u)
                                             {
-                                                v177 = 0;
+                                                v186 = 0;
                                             }
                                             else
                                             {
-                                                size_t v173;
-                                                if (v166 == 9u)
+                                                size_t v182;
+                                                if (v175 == 9u)
                                                 {
-                                                    v173 = 0;
+                                                    v182 = 0;
                                                 }
                                                 else
                                                 {
-                                                    size_t v169;
-                                                    if (v166 == 10u)
+                                                    size_t v178;
+                                                    if (v175 == 10u)
                                                     {
-                                                        v169 = 0;
+                                                        v178 = 0;
                                                     }
                                                     else
                                                     {
-                                                        v169 = 0;
+                                                        v178 = 0;
                                                     }
 
-                                                    v173 = v169;
+                                                    v182 = v178;
                                                 }
 
-                                                v177 = v173;
+                                                v186 = v182;
                                             }
 
-                                            v181 = v177;
+                                            v190 = v186;
                                         }
 
-                                        v185 = v181;
+                                        v194 = v190;
                                     }
 
-                                    v189 = v185;
+                                    v198 = v194;
                                 }
 
-                                v193 = v189;
+                                v202 = v198;
                             }
 
-                            v197 = v193;
+                            v206 = v202;
                         }
 
-                        v201 = v197;
+                        v210 = v206;
                     }
 
-                    v205 = v201;
+                    v214 = v210;
                 }
 
-                v209 = v205;
+                v218 = v214;
             }
 
-            unsigned v213;
+            unsigned v222;
             if (std::get<0>(v2[1]))
             {
-                const bool v211 = (std::get<1>(std::get<1>(v2[1])) == true);
-                unsigned v212;
-                if (v211)
+                const bool v220 = (std::get<1>(std::get<1>(v2[1])) == true);
+                unsigned v221;
+                if (v220)
                 {
-                    v212 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[1]))];
+                    v221 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[1]))];
                 }
                 else
                 {
-                    v212 = 0u;
+                    v221 = 0u;
                 }
 
-                v213 = v212;
+                v222 = v221;
             }
             else
             {
-                v213 = 0u;
+                v222 = 0u;
             }
 
-            size_t v256;
-            if (v213 == 0u)
+            size_t v265;
+            if (v222 == 0u)
             {
-                v256 = 0;
+                v265 = 0;
             }
             else
             {
-                size_t v252;
-                if (v213 == 1u)
+                size_t v261;
+                if (v222 == 1u)
                 {
-                    v252 = 1;
+                    v261 = 1;
                 }
                 else
                 {
-                    size_t v248;
-                    if (v213 == 2u)
+                    size_t v257;
+                    if (v222 == 2u)
                     {
-                        v248 = 0;
+                        v257 = 0;
                     }
                     else
                     {
-                        size_t v244;
-                        if (v213 == 3u)
+                        size_t v253;
+                        if (v222 == 3u)
                         {
-                            v244 = 0;
+                            v253 = 0;
                         }
                         else
                         {
-                            size_t v240;
-                            if (v213 == 4u)
+                            size_t v249;
+                            if (v222 == 4u)
                             {
-                                v240 = 0;
+                                v249 = 0;
                             }
                             else
                             {
-                                size_t v236;
-                                if (v213 == 5u)
+                                size_t v245;
+                                if (v222 == 5u)
                                 {
-                                    v236 = 0;
+                                    v245 = 0;
                                 }
                                 else
                                 {
-                                    size_t v232;
-                                    if (v213 == 6u)
+                                    size_t v241;
+                                    if (v222 == 6u)
                                     {
-                                        v232 = 0;
+                                        v241 = 0;
                                     }
                                     else
                                     {
-                                        size_t v228;
-                                        if (v213 == 7u)
+                                        size_t v237;
+                                        if (v222 == 7u)
                                         {
-                                            v228 = 0;
+                                            v237 = 0;
                                         }
                                         else
                                         {
-                                            size_t v224;
-                                            if (v213 == 8u)
+                                            size_t v233;
+                                            if (v222 == 8u)
                                             {
-                                                v224 = 0;
+                                                v233 = 0;
                                             }
                                             else
                                             {
-                                                size_t v220;
-                                                if (v213 == 9u)
+                                                size_t v229;
+                                                if (v222 == 9u)
                                                 {
-                                                    v220 = 0;
+                                                    v229 = 0;
                                                 }
                                                 else
                                                 {
-                                                    size_t v216;
-                                                    if (v213 == 10u)
+                                                    size_t v225;
+                                                    if (v222 == 10u)
                                                     {
-                                                        v216 = 0;
+                                                        v225 = 0;
                                                     }
                                                     else
                                                     {
-                                                        v216 = 0;
+                                                        v225 = 0;
                                                     }
 
-                                                    v220 = v216;
+                                                    v229 = v225;
                                                 }
 
-                                                v224 = v220;
+                                                v233 = v229;
                                             }
 
-                                            v228 = v224;
+                                            v237 = v233;
                                         }
 
-                                        v232 = v228;
+                                        v241 = v237;
                                     }
 
-                                    v236 = v232;
+                                    v245 = v241;
                                 }
 
-                                v240 = v236;
+                                v249 = v245;
                             }
 
-                            v244 = v240;
+                            v253 = v249;
                         }
 
-                        v248 = v244;
+                        v257 = v253;
                     }
 
-                    v252 = v248;
+                    v261 = v257;
                 }
 
-                v256 = v252;
+                v265 = v261;
             }
 
-            const size_t v258 = (v209 + v256);
-            unsigned v261;
+            const size_t v267 = (static_cast<size_t>(v218) + static_cast<size_t>(v265));
+            unsigned v270;
             if (std::get<0>(v2[0]))
             {
-                const bool v259 = (std::get<1>(std::get<1>(v2[0])) == true);
-                unsigned v260;
-                if (v259)
+                const bool v268 = (std::get<1>(std::get<1>(v2[0])) == true);
+                unsigned v269;
+                if (v268)
                 {
-                    v260 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[0]))];
+                    v269 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[0]))];
                 }
                 else
                 {
-                    v260 = 0u;
+                    v269 = 0u;
                 }
 
-                v261 = v260;
+                v270 = v269;
             }
             else
             {
-                v261 = 0u;
+                v270 = 0u;
             }
 
-            double v305;
-            if (v261 == 0u)
+            double v314;
+            if (v270 == 0u)
             {
-                v305 = 0.0;
+                v314 = 0.0;
             }
             else
             {
-                double v301;
-                if (v261 == 1u)
+                double v310;
+                if (v270 == 1u)
                 {
-                    v301 = 0.0;
+                    v310 = 0.0;
                 }
                 else
                 {
-                    double v297;
-                    if (v261 == 2u)
+                    double v306;
+                    if (v270 == 2u)
                     {
-                        v297 = 0x12b803473f7ad1p-53;
+                        v306 = 0x12b803473f7ad1p-53;
                     }
                     else
                     {
-                        double v293;
-                        if (v261 == 3u)
+                        double v302;
+                        if (v270 == 3u)
                         {
-                            v293 = 0x149a784bcd1b8bp-54;
+                            v302 = 0x149a784bcd1b8bp-54;
                         }
                         else
                         {
-                            double v289;
-                            if (v261 == 4u)
+                            double v298;
+                            if (v270 == 4u)
                             {
-                                v289 = 0x1a8ff971810a5ep-54;
+                                v298 = 0x1a8ff971810a5ep-54;
                             }
                             else
                             {
-                                double v285;
-                                if (v261 == 5u)
+                                double v294;
+                                if (v270 == 5u)
                                 {
-                                    v285 = 0x10d58e42b1da17p-54;
+                                    v294 = 0x10d58e42b1da17p-54;
                                 }
                                 else
                                 {
-                                    double v281;
-                                    if (v261 == 6u)
+                                    double v290;
+                                    if (v270 == 6u)
                                     {
-                                        v281 = 0x15c01a39fbd688p-55;
+                                        v290 = 0x15c01a39fbd688p-55;
                                     }
                                     else
                                     {
-                                        double v277;
-                                        if (v261 == 7u)
+                                        double v286;
+                                        if (v270 == 7u)
                                         {
-                                            v277 = 0x17d60496cfbb4cp-56;
+                                            v286 = 0x17d60496cfbb4cp-56;
                                         }
                                         else
                                         {
-                                            double v273;
-                                            if (v261 == 8u)
+                                            double v282;
+                                            if (v270 == 8u)
                                             {
-                                                v273 = 0x19d5d9fd5010b3p-53;
+                                                v282 = 0x19d5d9fd5010b3p-53;
                                             }
                                             else
                                             {
-                                                double v269;
-                                                if (v261 == 9u)
+                                                double v278;
+                                                if (v270 == 9u)
                                                 {
-                                                    v269 = 0x1d6753e032ea0fp-54;
+                                                    v278 = 0x1d6753e032ea0fp-54;
                                                 }
                                                 else
                                                 {
-                                                    double v265;
-                                                    if (v261 == 10u)
+                                                    double v274;
+                                                    if (v270 == 10u)
                                                     {
-                                                        v265 = 0x166a008e4788ccp-53;
+                                                        v274 = 0x166a008e4788ccp-53;
                                                     }
                                                     else
                                                     {
-                                                        v265 = 0x1e88c6b3626a73p-53;
+                                                        v274 = 0x1e88c6b3626a73p-53;
                                                     }
 
-                                                    v269 = v265;
+                                                    v278 = v274;
                                                 }
 
-                                                v273 = v269;
+                                                v282 = v278;
                                             }
 
-                                            v277 = v273;
+                                            v286 = v282;
                                         }
 
-                                        v281 = v277;
+                                        v290 = v286;
                                     }
 
-                                    v285 = v281;
+                                    v294 = v290;
                                 }
 
-                                v289 = v285;
+                                v298 = v294;
                             }
 
-                            v293 = v289;
+                            v302 = v298;
                         }
 
-                        v297 = v293;
+                        v306 = v302;
                     }
 
-                    v301 = v297;
+                    v310 = v306;
                 }
 
-                v305 = v301;
+                v314 = v310;
             }
 
-            unsigned v308;
+            unsigned v317;
             if (std::get<0>(v2[1]))
             {
-                const bool v306 = (std::get<1>(std::get<1>(v2[1])) == true);
-                unsigned v307;
-                if (v306)
+                const bool v315 = (std::get<1>(std::get<1>(v2[1])) == true);
+                unsigned v316;
+                if (v315)
                 {
-                    v307 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[1]))];
+                    v316 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[1]))];
                 }
                 else
                 {
-                    v307 = 0u;
+                    v316 = 0u;
                 }
 
-                v308 = v307;
+                v317 = v316;
             }
             else
             {
-                v308 = 0u;
+                v317 = 0u;
             }
 
-            double v352;
-            if (v308 == 0u)
+            double v361;
+            if (v317 == 0u)
             {
-                v352 = 0.0;
+                v361 = 0.0;
             }
             else
             {
-                double v348;
-                if (v308 == 1u)
+                double v357;
+                if (v317 == 1u)
                 {
-                    v348 = 0.0;
+                    v357 = 0.0;
                 }
                 else
                 {
-                    double v344;
-                    if (v308 == 2u)
+                    double v353;
+                    if (v317 == 2u)
                     {
-                        v344 = 0x12b803473f7ad1p-53;
+                        v353 = 0x12b803473f7ad1p-53;
                     }
                     else
                     {
-                        double v340;
-                        if (v308 == 3u)
+                        double v349;
+                        if (v317 == 3u)
                         {
-                            v340 = 0x149a784bcd1b8bp-54;
+                            v349 = 0x149a784bcd1b8bp-54;
                         }
                         else
                         {
-                            double v336;
-                            if (v308 == 4u)
+                            double v345;
+                            if (v317 == 4u)
                             {
-                                v336 = 0x1a8ff971810a5ep-54;
+                                v345 = 0x1a8ff971810a5ep-54;
                             }
                             else
                             {
-                                double v332;
-                                if (v308 == 5u)
+                                double v341;
+                                if (v317 == 5u)
                                 {
-                                    v332 = 0x10d58e42b1da17p-54;
+                                    v341 = 0x10d58e42b1da17p-54;
                                 }
                                 else
                                 {
-                                    double v328;
-                                    if (v308 == 6u)
+                                    double v337;
+                                    if (v317 == 6u)
                                     {
-                                        v328 = 0x15c01a39fbd688p-55;
+                                        v337 = 0x15c01a39fbd688p-55;
                                     }
                                     else
                                     {
-                                        double v324;
-                                        if (v308 == 7u)
+                                        double v333;
+                                        if (v317 == 7u)
                                         {
-                                            v324 = 0x17d60496cfbb4cp-56;
+                                            v333 = 0x17d60496cfbb4cp-56;
                                         }
                                         else
                                         {
-                                            double v320;
-                                            if (v308 == 8u)
+                                            double v329;
+                                            if (v317 == 8u)
                                             {
-                                                v320 = 0x19d5d9fd5010b3p-53;
+                                                v329 = 0x19d5d9fd5010b3p-53;
                                             }
                                             else
                                             {
-                                                double v316;
-                                                if (v308 == 9u)
+                                                double v325;
+                                                if (v317 == 9u)
                                                 {
-                                                    v316 = 0x1d6753e032ea0fp-54;
+                                                    v325 = 0x1d6753e032ea0fp-54;
                                                 }
                                                 else
                                                 {
-                                                    double v312;
-                                                    if (v308 == 10u)
+                                                    double v321;
+                                                    if (v317 == 10u)
                                                     {
-                                                        v312 = 0x166a008e4788ccp-53;
+                                                        v321 = 0x166a008e4788ccp-53;
                                                     }
                                                     else
                                                     {
-                                                        v312 = 0x1e88c6b3626a73p-53;
+                                                        v321 = 0x1e88c6b3626a73p-53;
                                                     }
 
-                                                    v316 = v312;
+                                                    v325 = v321;
                                                 }
 
-                                                v320 = v316;
+                                                v329 = v325;
                                             }
 
-                                            v324 = v320;
+                                            v333 = v329;
                                         }
 
-                                        v328 = v324;
+                                        v337 = v333;
                                     }
 
-                                    v332 = v328;
+                                    v341 = v337;
                                 }
 
-                                v336 = v332;
+                                v345 = v341;
                             }
 
-                            v340 = v336;
+                            v349 = v345;
                         }
 
-                        v344 = v340;
+                        v353 = v349;
                     }
 
-                    v348 = v344;
+                    v357 = v353;
                 }
 
-                v352 = v348;
+                v361 = v357;
             }
 
-            const double v353 = (v305 + v352);
-            const bool v354 = (v163 <= v161);
-            size_t v361;
-            size_t v362;
-            size_t v363;
-            double v364;
-            if (v354)
+            const double v362 = (v314 + v361);
+            const bool v363 = (v172 <= v170);
+            size_t v370;
+            size_t v371;
+            size_t v372;
+            double v373;
+            if (v363)
             {
-                const size_t v355 = (v258 + 1);
-                const bool v356 = (v161 == v163);
-                bool v357;
-                if (v356)
-                {
-                    v357 = true;
-                }
-                else
-                {
-                    v357 = false;
-                }
-
-                const bool v358 = (v357 == true);
-                double v360;
-                if (v358)
-                {
-                    v360 = 0.0;
-                }
-                else
-                {
-                    const double v359 = (v353 - 1.0);
-                    v360 = v359;
-                }
-
-                v361 = v161;
-                v362 = v163;
-                v363 = v355;
-                v364 = v360;
-            }
-            else
-            {
-                v361 = v161;
-                v362 = v162;
-                v363 = v258;
-                v364 = v353;
-            }
-
-            unsigned v367;
-            if (std::get<0>(v2[2]))
-            {
-                const bool v365 = (std::get<1>(std::get<1>(v2[2])) == true);
-                unsigned v366;
+                const size_t v364 = (static_cast<size_t>(v267) + static_cast<size_t>(1));
+                const bool v365 = (v170 == v172);
+                bool v366;
                 if (v365)
                 {
-                    v366 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[2]))];
+                    v366 = true;
                 }
                 else
                 {
-                    v366 = 0u;
+                    v366 = false;
                 }
 
-                v367 = v366;
-            }
-            else
-            {
-                v367 = 0u;
-            }
-
-            size_t v408;
-            size_t v409;
-            if (v367 == 0u)
-            {
-                v408 = 1;
-                v409 = 1;
-            }
-            else
-            {
-                size_t v404;
-                size_t v405;
-                if (v367 == 1u)
+                const bool v367 = (v366 == true);
+                double v369;
+                if (v367)
                 {
-                    v404 = 1;
-                    v405 = 1;
+                    v369 = 0.0;
                 }
                 else
                 {
-                    size_t v400;
-                    size_t v401;
-                    if (v367 == 2u)
-                    {
-                        v400 = 3;
-                        v401 = 2;
-                    }
-                    else
-                    {
-                        size_t v396;
-                        size_t v397;
-                        if (v367 == 3u)
-                        {
-                            v396 = 5;
-                            v397 = 4;
-                        }
-                        else
-                        {
-                            size_t v392;
-                            size_t v393;
-                            if (v367 == 4u)
-                            {
-                                v392 = 4;
-                                v393 = 3;
-                            }
-                            else
-                            {
-                                size_t v388;
-                                size_t v389;
-                                if (v367 == 5u)
-                                {
-                                    v388 = 6;
-                                    v389 = 5;
-                                }
-                                else
-                                {
-                                    size_t v384;
-                                    size_t v385;
-                                    if (v367 == 6u)
-                                    {
-                                        v384 = 9;
-                                        v385 = 8;
-                                    }
-                                    else
-                                    {
-                                        size_t v380;
-                                        size_t v381;
-                                        if (v367 == 7u)
-                                        {
-                                            v380 = 16;
-                                            v381 = 15;
-                                        }
-                                        else
-                                        {
-                                            size_t v376;
-                                            size_t v377;
-                                            if (v367 == 8u)
-                                            {
-                                                v376 = 7;
-                                                v377 = 4;
-                                            }
-                                            else
-                                            {
-                                                size_t v372;
-                                                size_t v373;
-                                                if (v367 == 9u)
-                                                {
-                                                    v372 = 11;
-                                                    v373 = 8;
-                                                }
-                                                else
-                                                {
-                                                    size_t v368;
-                                                    size_t v369;
-                                                    if (v367 == 10u)
-                                                    {
-                                                        v368 = 13;
-                                                        v369 = 8;
-                                                    }
-                                                    else
-                                                    {
-                                                        v368 = 31;
-                                                        v369 = 16;
-                                                    }
-
-                                                    v372 = v368;
-                                                    v373 = v369;
-                                                }
-
-                                                v376 = v372;
-                                                v377 = v373;
-                                            }
-
-                                            v380 = v376;
-                                            v381 = v377;
-                                        }
-
-                                        v384 = v380;
-                                        v385 = v381;
-                                    }
-
-                                    v388 = v384;
-                                    v389 = v385;
-                                }
-
-                                v392 = v388;
-                                v393 = v389;
-                            }
-
-                            v396 = v392;
-                            v397 = v393;
-                        }
-
-                        v400 = v396;
-                        v401 = v397;
-                    }
-
-                    v404 = v400;
-                    v405 = v401;
+                    const double v368 = (v362 - 1.0);
+                    v369 = v368;
                 }
 
-                v408 = v404;
-                v409 = v405;
-            }
-
-            unsigned v414;
-            if (std::get<0>(v2[3]))
-            {
-                const bool v412 = (std::get<1>(std::get<1>(v2[3])) == true);
-                unsigned v413;
-                if (v412)
-                {
-                    v413 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[3]))];
-                }
-                else
-                {
-                    v413 = 0u;
-                }
-
-                v414 = v413;
+                v370 = v170;
+                v371 = v172;
+                v372 = v364;
+                v373 = v369;
             }
             else
             {
-                v414 = 0u;
+                v370 = v170;
+                v371 = v171;
+                v372 = v267;
+                v373 = v362;
             }
 
-            size_t v455;
-            size_t v456;
-            if (v414 == 0u)
-            {
-                v455 = 1;
-                v456 = 1;
-            }
-            else
-            {
-                size_t v451;
-                size_t v452;
-                if (v414 == 1u)
-                {
-                    v451 = 1;
-                    v452 = 1;
-                }
-                else
-                {
-                    size_t v447;
-                    size_t v448;
-                    if (v414 == 2u)
-                    {
-                        v447 = 3;
-                        v448 = 2;
-                    }
-                    else
-                    {
-                        size_t v443;
-                        size_t v444;
-                        if (v414 == 3u)
-                        {
-                            v443 = 5;
-                            v444 = 4;
-                        }
-                        else
-                        {
-                            size_t v439;
-                            size_t v440;
-                            if (v414 == 4u)
-                            {
-                                v439 = 4;
-                                v440 = 3;
-                            }
-                            else
-                            {
-                                size_t v435;
-                                size_t v436;
-                                if (v414 == 5u)
-                                {
-                                    v435 = 6;
-                                    v436 = 5;
-                                }
-                                else
-                                {
-                                    size_t v431;
-                                    size_t v432;
-                                    if (v414 == 6u)
-                                    {
-                                        v431 = 9;
-                                        v432 = 8;
-                                    }
-                                    else
-                                    {
-                                        size_t v427;
-                                        size_t v428;
-                                        if (v414 == 7u)
-                                        {
-                                            v427 = 16;
-                                            v428 = 15;
-                                        }
-                                        else
-                                        {
-                                            size_t v423;
-                                            size_t v424;
-                                            if (v414 == 8u)
-                                            {
-                                                v423 = 7;
-                                                v424 = 4;
-                                            }
-                                            else
-                                            {
-                                                size_t v419;
-                                                size_t v420;
-                                                if (v414 == 9u)
-                                                {
-                                                    v419 = 11;
-                                                    v420 = 8;
-                                                }
-                                                else
-                                                {
-                                                    size_t v415;
-                                                    size_t v416;
-                                                    if (v414 == 10u)
-                                                    {
-                                                        v415 = 13;
-                                                        v416 = 8;
-                                                    }
-                                                    else
-                                                    {
-                                                        v415 = 31;
-                                                        v416 = 16;
-                                                    }
-
-                                                    v419 = v415;
-                                                    v420 = v416;
-                                                }
-
-                                                v423 = v419;
-                                                v424 = v420;
-                                            }
-
-                                            v427 = v423;
-                                            v428 = v424;
-                                        }
-
-                                        v431 = v427;
-                                        v432 = v428;
-                                    }
-
-                                    v435 = v431;
-                                    v436 = v432;
-                                }
-
-                                v439 = v435;
-                                v440 = v436;
-                            }
-
-                            v443 = v439;
-                            v444 = v440;
-                        }
-
-                        v447 = v443;
-                        v448 = v444;
-                    }
-
-                    v451 = v447;
-                    v452 = v448;
-                }
-
-                v455 = v451;
-                v456 = v452;
-            }
-
-            const size_t v459 = (static_cast<size_t>(v408) * static_cast<size_t>(v455));
-            const size_t v460 = (static_cast<size_t>(v409) * static_cast<size_t>(v456));
-            const size_t v461 = (v460 + v460);
-            unsigned v464;
+            unsigned v376;
             if (std::get<0>(v2[2]))
             {
-                const bool v462 = (std::get<1>(std::get<1>(v2[2])) == true);
-                unsigned v463;
-                if (v462)
+                const bool v374 = (std::get<1>(std::get<1>(v2[2])) == true);
+                unsigned v375;
+                if (v374)
                 {
-                    v463 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[2]))];
+                    v375 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[2]))];
                 }
                 else
                 {
-                    v463 = 0u;
+                    v375 = 0u;
                 }
 
-                v464 = v463;
+                v376 = v375;
             }
             else
             {
-                v464 = 0u;
+                v376 = 0u;
             }
 
-            size_t v507;
-            if (v464 == 0u)
+            size_t v417;
+            size_t v418;
+            if (v376 == 0u)
             {
-                v507 = 0;
+                v417 = 1;
+                v418 = 1;
             }
             else
             {
-                size_t v503;
-                if (v464 == 1u)
+                size_t v413;
+                size_t v414;
+                if (v376 == 1u)
                 {
-                    v503 = 1;
+                    v413 = 1;
+                    v414 = 1;
                 }
                 else
                 {
-                    size_t v499;
-                    if (v464 == 2u)
+                    size_t v409;
+                    size_t v410;
+                    if (v376 == 2u)
                     {
-                        v499 = 0;
+                        v409 = 3;
+                        v410 = 2;
                     }
                     else
                     {
-                        size_t v495;
-                        if (v464 == 3u)
+                        size_t v405;
+                        size_t v406;
+                        if (v376 == 3u)
                         {
-                            v495 = 0;
+                            v405 = 5;
+                            v406 = 4;
                         }
                         else
                         {
-                            size_t v491;
-                            if (v464 == 4u)
+                            size_t v401;
+                            size_t v402;
+                            if (v376 == 4u)
                             {
-                                v491 = 0;
+                                v401 = 4;
+                                v402 = 3;
                             }
                             else
                             {
-                                size_t v487;
-                                if (v464 == 5u)
+                                size_t v397;
+                                size_t v398;
+                                if (v376 == 5u)
                                 {
-                                    v487 = 0;
+                                    v397 = 6;
+                                    v398 = 5;
                                 }
                                 else
                                 {
-                                    size_t v483;
-                                    if (v464 == 6u)
+                                    size_t v393;
+                                    size_t v394;
+                                    if (v376 == 6u)
                                     {
-                                        v483 = 0;
+                                        v393 = 9;
+                                        v394 = 8;
                                     }
                                     else
                                     {
-                                        size_t v479;
-                                        if (v464 == 7u)
+                                        size_t v389;
+                                        size_t v390;
+                                        if (v376 == 7u)
                                         {
-                                            v479 = 0;
+                                            v389 = 16;
+                                            v390 = 15;
                                         }
                                         else
                                         {
-                                            size_t v475;
-                                            if (v464 == 8u)
+                                            size_t v385;
+                                            size_t v386;
+                                            if (v376 == 8u)
                                             {
-                                                v475 = 0;
+                                                v385 = 7;
+                                                v386 = 4;
                                             }
                                             else
                                             {
-                                                size_t v471;
-                                                if (v464 == 9u)
+                                                size_t v381;
+                                                size_t v382;
+                                                if (v376 == 9u)
                                                 {
-                                                    v471 = 0;
+                                                    v381 = 11;
+                                                    v382 = 8;
                                                 }
                                                 else
                                                 {
-                                                    size_t v467;
-                                                    if (v464 == 10u)
+                                                    size_t v377;
+                                                    size_t v378;
+                                                    if (v376 == 10u)
                                                     {
-                                                        v467 = 0;
+                                                        v377 = 13;
+                                                        v378 = 8;
                                                     }
                                                     else
                                                     {
-                                                        v467 = 0;
+                                                        v377 = 31;
+                                                        v378 = 16;
                                                     }
 
-                                                    v471 = v467;
+                                                    v381 = v377;
+                                                    v382 = v378;
                                                 }
 
-                                                v475 = v471;
+                                                v385 = v381;
+                                                v386 = v382;
                                             }
 
-                                            v479 = v475;
+                                            v389 = v385;
+                                            v390 = v386;
                                         }
 
-                                        v483 = v479;
+                                        v393 = v389;
+                                        v394 = v390;
                                     }
 
-                                    v487 = v483;
+                                    v397 = v393;
+                                    v398 = v394;
                                 }
 
-                                v491 = v487;
+                                v401 = v397;
+                                v402 = v398;
                             }
 
-                            v495 = v491;
+                            v405 = v401;
+                            v406 = v402;
                         }
 
-                        v499 = v495;
+                        v409 = v405;
+                        v410 = v406;
                     }
 
-                    v503 = v499;
+                    v413 = v409;
+                    v414 = v410;
                 }
 
-                v507 = v503;
+                v417 = v413;
+                v418 = v414;
             }
 
-            unsigned v511;
+            unsigned v423;
             if (std::get<0>(v2[3]))
             {
-                const bool v509 = (std::get<1>(std::get<1>(v2[3])) == true);
-                unsigned v510;
-                if (v509)
+                const bool v421 = (std::get<1>(std::get<1>(v2[3])) == true);
+                unsigned v422;
+                if (v421)
                 {
-                    v510 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[3]))];
+                    v422 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[3]))];
                 }
                 else
                 {
-                    v510 = 0u;
+                    v422 = 0u;
                 }
 
-                v511 = v510;
+                v423 = v422;
             }
             else
             {
-                v511 = 0u;
+                v423 = 0u;
             }
 
-            size_t v554;
-            if (v511 == 0u)
+            size_t v464;
+            size_t v465;
+            if (v423 == 0u)
             {
-                v554 = 0;
+                v464 = 1;
+                v465 = 1;
             }
             else
             {
-                size_t v550;
-                if (v511 == 1u)
+                size_t v460;
+                size_t v461;
+                if (v423 == 1u)
                 {
-                    v550 = 1;
+                    v460 = 1;
+                    v461 = 1;
                 }
                 else
                 {
-                    size_t v546;
-                    if (v511 == 2u)
+                    size_t v456;
+                    size_t v457;
+                    if (v423 == 2u)
                     {
-                        v546 = 0;
+                        v456 = 3;
+                        v457 = 2;
                     }
                     else
                     {
-                        size_t v542;
-                        if (v511 == 3u)
+                        size_t v452;
+                        size_t v453;
+                        if (v423 == 3u)
                         {
-                            v542 = 0;
+                            v452 = 5;
+                            v453 = 4;
                         }
                         else
                         {
-                            size_t v538;
-                            if (v511 == 4u)
+                            size_t v448;
+                            size_t v449;
+                            if (v423 == 4u)
                             {
-                                v538 = 0;
+                                v448 = 4;
+                                v449 = 3;
                             }
                             else
                             {
-                                size_t v534;
-                                if (v511 == 5u)
+                                size_t v444;
+                                size_t v445;
+                                if (v423 == 5u)
                                 {
-                                    v534 = 0;
+                                    v444 = 6;
+                                    v445 = 5;
                                 }
                                 else
                                 {
-                                    size_t v530;
-                                    if (v511 == 6u)
+                                    size_t v440;
+                                    size_t v441;
+                                    if (v423 == 6u)
                                     {
-                                        v530 = 0;
+                                        v440 = 9;
+                                        v441 = 8;
                                     }
                                     else
                                     {
-                                        size_t v526;
-                                        if (v511 == 7u)
+                                        size_t v436;
+                                        size_t v437;
+                                        if (v423 == 7u)
                                         {
-                                            v526 = 0;
+                                            v436 = 16;
+                                            v437 = 15;
                                         }
                                         else
                                         {
-                                            size_t v522;
-                                            if (v511 == 8u)
+                                            size_t v432;
+                                            size_t v433;
+                                            if (v423 == 8u)
                                             {
-                                                v522 = 0;
+                                                v432 = 7;
+                                                v433 = 4;
                                             }
                                             else
                                             {
-                                                size_t v518;
-                                                if (v511 == 9u)
+                                                size_t v428;
+                                                size_t v429;
+                                                if (v423 == 9u)
                                                 {
-                                                    v518 = 0;
+                                                    v428 = 11;
+                                                    v429 = 8;
                                                 }
                                                 else
                                                 {
-                                                    size_t v514;
-                                                    if (v511 == 10u)
+                                                    size_t v424;
+                                                    size_t v425;
+                                                    if (v423 == 10u)
                                                     {
-                                                        v514 = 0;
+                                                        v424 = 13;
+                                                        v425 = 8;
                                                     }
                                                     else
                                                     {
-                                                        v514 = 0;
+                                                        v424 = 31;
+                                                        v425 = 16;
                                                     }
 
-                                                    v518 = v514;
+                                                    v428 = v424;
+                                                    v429 = v425;
                                                 }
 
-                                                v522 = v518;
+                                                v432 = v428;
+                                                v433 = v429;
                                             }
 
-                                            v526 = v522;
+                                            v436 = v432;
+                                            v437 = v433;
                                         }
 
-                                        v530 = v526;
+                                        v440 = v436;
+                                        v441 = v437;
                                     }
 
-                                    v534 = v530;
+                                    v444 = v440;
+                                    v445 = v441;
                                 }
 
-                                v538 = v534;
+                                v448 = v444;
+                                v449 = v445;
                             }
 
-                            v542 = v538;
+                            v452 = v448;
+                            v453 = v449;
                         }
 
-                        v546 = v542;
+                        v456 = v452;
+                        v457 = v453;
                     }
 
-                    v550 = v546;
+                    v460 = v456;
+                    v461 = v457;
                 }
 
-                v554 = v550;
+                v464 = v460;
+                v465 = v461;
             }
 
-            const size_t v556 = (v507 + v554);
-            unsigned v559;
+            const size_t v468 = (static_cast<size_t>(v417) * static_cast<size_t>(v464));
+            const size_t v469 = (static_cast<size_t>(v418) * static_cast<size_t>(v465));
+            const size_t v470 = (static_cast<size_t>(v469) + static_cast<size_t>(v469));
+            unsigned v473;
             if (std::get<0>(v2[2]))
             {
-                const bool v557 = (std::get<1>(std::get<1>(v2[2])) == true);
-                unsigned v558;
-                if (v557)
+                const bool v471 = (std::get<1>(std::get<1>(v2[2])) == true);
+                unsigned v472;
+                if (v471)
                 {
-                    v558 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[2]))];
+                    v472 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[2]))];
                 }
                 else
                 {
-                    v558 = 0u;
+                    v472 = 0u;
                 }
 
-                v559 = v558;
+                v473 = v472;
             }
             else
             {
-                v559 = 0u;
+                v473 = 0u;
             }
 
-            double v603;
-            if (v559 == 0u)
+            size_t v516;
+            if (v473 == 0u)
             {
-                v603 = 0.0;
+                v516 = 0;
             }
             else
             {
-                double v599;
-                if (v559 == 1u)
+                size_t v512;
+                if (v473 == 1u)
                 {
-                    v599 = 0.0;
+                    v512 = 1;
                 }
                 else
                 {
-                    double v595;
-                    if (v559 == 2u)
+                    size_t v508;
+                    if (v473 == 2u)
                     {
-                        v595 = 0x12b803473f7ad1p-53;
+                        v508 = 0;
                     }
                     else
                     {
-                        double v591;
-                        if (v559 == 3u)
+                        size_t v504;
+                        if (v473 == 3u)
                         {
-                            v591 = 0x149a784bcd1b8bp-54;
+                            v504 = 0;
                         }
                         else
                         {
-                            double v587;
-                            if (v559 == 4u)
+                            size_t v500;
+                            if (v473 == 4u)
                             {
-                                v587 = 0x1a8ff971810a5ep-54;
+                                v500 = 0;
                             }
                             else
                             {
-                                double v583;
-                                if (v559 == 5u)
+                                size_t v496;
+                                if (v473 == 5u)
                                 {
-                                    v583 = 0x10d58e42b1da17p-54;
+                                    v496 = 0;
                                 }
                                 else
                                 {
-                                    double v579;
-                                    if (v559 == 6u)
+                                    size_t v492;
+                                    if (v473 == 6u)
                                     {
-                                        v579 = 0x15c01a39fbd688p-55;
+                                        v492 = 0;
                                     }
                                     else
                                     {
-                                        double v575;
-                                        if (v559 == 7u)
+                                        size_t v488;
+                                        if (v473 == 7u)
                                         {
-                                            v575 = 0x17d60496cfbb4cp-56;
+                                            v488 = 0;
                                         }
                                         else
                                         {
-                                            double v571;
-                                            if (v559 == 8u)
+                                            size_t v484;
+                                            if (v473 == 8u)
                                             {
-                                                v571 = 0x19d5d9fd5010b3p-53;
+                                                v484 = 0;
                                             }
                                             else
                                             {
-                                                double v567;
-                                                if (v559 == 9u)
+                                                size_t v480;
+                                                if (v473 == 9u)
                                                 {
-                                                    v567 = 0x1d6753e032ea0fp-54;
+                                                    v480 = 0;
                                                 }
                                                 else
                                                 {
-                                                    double v563;
-                                                    if (v559 == 10u)
+                                                    size_t v476;
+                                                    if (v473 == 10u)
                                                     {
-                                                        v563 = 0x166a008e4788ccp-53;
+                                                        v476 = 0;
                                                     }
                                                     else
                                                     {
-                                                        v563 = 0x1e88c6b3626a73p-53;
+                                                        v476 = 0;
                                                     }
 
-                                                    v567 = v563;
+                                                    v480 = v476;
                                                 }
 
-                                                v571 = v567;
+                                                v484 = v480;
                                             }
 
-                                            v575 = v571;
+                                            v488 = v484;
                                         }
 
-                                        v579 = v575;
+                                        v492 = v488;
                                     }
 
-                                    v583 = v579;
+                                    v496 = v492;
                                 }
 
-                                v587 = v583;
+                                v500 = v496;
                             }
 
-                            v591 = v587;
+                            v504 = v500;
                         }
 
-                        v595 = v591;
+                        v508 = v504;
                     }
 
-                    v599 = v595;
+                    v512 = v508;
                 }
 
-                v603 = v599;
+                v516 = v512;
             }
 
-            unsigned v606;
+            unsigned v520;
             if (std::get<0>(v2[3]))
             {
-                const bool v604 = (std::get<1>(std::get<1>(v2[3])) == true);
-                unsigned v605;
-                if (v604)
+                const bool v518 = (std::get<1>(std::get<1>(v2[3])) == true);
+                unsigned v519;
+                if (v518)
                 {
-                    v605 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[3]))];
+                    v519 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[3]))];
                 }
                 else
                 {
-                    v605 = 0u;
+                    v519 = 0u;
                 }
 
-                v606 = v605;
+                v520 = v519;
             }
             else
             {
-                v606 = 0u;
+                v520 = 0u;
             }
 
-            double v650;
-            if (v606 == 0u)
+            size_t v563;
+            if (v520 == 0u)
             {
-                v650 = 0.0;
+                v563 = 0;
             }
             else
             {
-                double v646;
-                if (v606 == 1u)
+                size_t v559;
+                if (v520 == 1u)
                 {
-                    v646 = 0.0;
+                    v559 = 1;
                 }
                 else
                 {
-                    double v642;
-                    if (v606 == 2u)
+                    size_t v555;
+                    if (v520 == 2u)
                     {
-                        v642 = 0x12b803473f7ad1p-53;
+                        v555 = 0;
                     }
                     else
                     {
-                        double v638;
-                        if (v606 == 3u)
+                        size_t v551;
+                        if (v520 == 3u)
                         {
-                            v638 = 0x149a784bcd1b8bp-54;
+                            v551 = 0;
                         }
                         else
                         {
-                            double v634;
-                            if (v606 == 4u)
+                            size_t v547;
+                            if (v520 == 4u)
                             {
-                                v634 = 0x1a8ff971810a5ep-54;
+                                v547 = 0;
                             }
                             else
                             {
-                                double v630;
-                                if (v606 == 5u)
+                                size_t v543;
+                                if (v520 == 5u)
                                 {
-                                    v630 = 0x10d58e42b1da17p-54;
+                                    v543 = 0;
                                 }
                                 else
                                 {
-                                    double v626;
-                                    if (v606 == 6u)
+                                    size_t v539;
+                                    if (v520 == 6u)
                                     {
-                                        v626 = 0x15c01a39fbd688p-55;
+                                        v539 = 0;
                                     }
                                     else
                                     {
-                                        double v622;
-                                        if (v606 == 7u)
+                                        size_t v535;
+                                        if (v520 == 7u)
                                         {
-                                            v622 = 0x17d60496cfbb4cp-56;
+                                            v535 = 0;
                                         }
                                         else
                                         {
-                                            double v618;
-                                            if (v606 == 8u)
+                                            size_t v531;
+                                            if (v520 == 8u)
                                             {
-                                                v618 = 0x19d5d9fd5010b3p-53;
+                                                v531 = 0;
                                             }
                                             else
                                             {
-                                                double v614;
-                                                if (v606 == 9u)
+                                                size_t v527;
+                                                if (v520 == 9u)
                                                 {
-                                                    v614 = 0x1d6753e032ea0fp-54;
+                                                    v527 = 0;
                                                 }
                                                 else
                                                 {
-                                                    double v610;
-                                                    if (v606 == 10u)
+                                                    size_t v523;
+                                                    if (v520 == 10u)
                                                     {
-                                                        v610 = 0x166a008e4788ccp-53;
+                                                        v523 = 0;
                                                     }
                                                     else
                                                     {
-                                                        v610 = 0x1e88c6b3626a73p-53;
+                                                        v523 = 0;
                                                     }
 
-                                                    v614 = v610;
+                                                    v527 = v523;
                                                 }
 
-                                                v618 = v614;
+                                                v531 = v527;
                                             }
 
-                                            v622 = v618;
+                                            v535 = v531;
                                         }
 
-                                        v626 = v622;
+                                        v539 = v535;
                                     }
 
-                                    v630 = v626;
+                                    v543 = v539;
                                 }
 
-                                v634 = v630;
+                                v547 = v543;
                             }
 
-                            v638 = v634;
+                            v551 = v547;
                         }
 
-                        v642 = v638;
+                        v555 = v551;
                     }
 
-                    v646 = v642;
+                    v559 = v555;
                 }
 
-                v650 = v646;
+                v563 = v559;
             }
 
-            const double v651 = (v603 + v650);
-            const bool v652 = (v461 <= v459);
-            size_t v659;
-            size_t v660;
-            size_t v661;
-            double v662;
-            if (v652)
+            const size_t v565 = (static_cast<size_t>(v516) + static_cast<size_t>(v563));
+            unsigned v568;
+            if (std::get<0>(v2[2]))
             {
-                const size_t v653 = (v556 + 1);
-                const bool v654 = (v459 == v461);
-                bool v655;
-                if (v654)
+                const bool v566 = (std::get<1>(std::get<1>(v2[2])) == true);
+                unsigned v567;
+                if (v566)
                 {
-                    v655 = true;
+                    v567 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[2]))];
                 }
                 else
                 {
-                    v655 = false;
+                    v567 = 0u;
                 }
 
-                const bool v656 = (v655 == true);
-                double v658;
-                if (v656)
-                {
-                    v658 = 0.0;
-                }
-                else
-                {
-                    const double v657 = (v651 - 1.0);
-                    v658 = v657;
-                }
-
-                v659 = v459;
-                v660 = v461;
-                v661 = v653;
-                v662 = v658;
+                v568 = v567;
             }
             else
             {
-                v659 = v459;
-                v660 = v460;
-                v661 = v556;
-                v662 = v651;
+                v568 = 0u;
             }
 
-            unsigned v665;
-            if (std::get<0>(v2[4]))
+            double v612;
+            if (v568 == 0u)
             {
-                const bool v663 = (std::get<1>(std::get<1>(v2[4])) == true);
-                unsigned v664;
+                v612 = 0.0;
+            }
+            else
+            {
+                double v608;
+                if (v568 == 1u)
+                {
+                    v608 = 0.0;
+                }
+                else
+                {
+                    double v604;
+                    if (v568 == 2u)
+                    {
+                        v604 = 0x12b803473f7ad1p-53;
+                    }
+                    else
+                    {
+                        double v600;
+                        if (v568 == 3u)
+                        {
+                            v600 = 0x149a784bcd1b8bp-54;
+                        }
+                        else
+                        {
+                            double v596;
+                            if (v568 == 4u)
+                            {
+                                v596 = 0x1a8ff971810a5ep-54;
+                            }
+                            else
+                            {
+                                double v592;
+                                if (v568 == 5u)
+                                {
+                                    v592 = 0x10d58e42b1da17p-54;
+                                }
+                                else
+                                {
+                                    double v588;
+                                    if (v568 == 6u)
+                                    {
+                                        v588 = 0x15c01a39fbd688p-55;
+                                    }
+                                    else
+                                    {
+                                        double v584;
+                                        if (v568 == 7u)
+                                        {
+                                            v584 = 0x17d60496cfbb4cp-56;
+                                        }
+                                        else
+                                        {
+                                            double v580;
+                                            if (v568 == 8u)
+                                            {
+                                                v580 = 0x19d5d9fd5010b3p-53;
+                                            }
+                                            else
+                                            {
+                                                double v576;
+                                                if (v568 == 9u)
+                                                {
+                                                    v576 = 0x1d6753e032ea0fp-54;
+                                                }
+                                                else
+                                                {
+                                                    double v572;
+                                                    if (v568 == 10u)
+                                                    {
+                                                        v572 = 0x166a008e4788ccp-53;
+                                                    }
+                                                    else
+                                                    {
+                                                        v572 = 0x1e88c6b3626a73p-53;
+                                                    }
+
+                                                    v576 = v572;
+                                                }
+
+                                                v580 = v576;
+                                            }
+
+                                            v584 = v580;
+                                        }
+
+                                        v588 = v584;
+                                    }
+
+                                    v592 = v588;
+                                }
+
+                                v596 = v592;
+                            }
+
+                            v600 = v596;
+                        }
+
+                        v604 = v600;
+                    }
+
+                    v608 = v604;
+                }
+
+                v612 = v608;
+            }
+
+            unsigned v615;
+            if (std::get<0>(v2[3]))
+            {
+                const bool v613 = (std::get<1>(std::get<1>(v2[3])) == true);
+                unsigned v614;
+                if (v613)
+                {
+                    v614 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[3]))];
+                }
+                else
+                {
+                    v614 = 0u;
+                }
+
+                v615 = v614;
+            }
+            else
+            {
+                v615 = 0u;
+            }
+
+            double v659;
+            if (v615 == 0u)
+            {
+                v659 = 0.0;
+            }
+            else
+            {
+                double v655;
+                if (v615 == 1u)
+                {
+                    v655 = 0.0;
+                }
+                else
+                {
+                    double v651;
+                    if (v615 == 2u)
+                    {
+                        v651 = 0x12b803473f7ad1p-53;
+                    }
+                    else
+                    {
+                        double v647;
+                        if (v615 == 3u)
+                        {
+                            v647 = 0x149a784bcd1b8bp-54;
+                        }
+                        else
+                        {
+                            double v643;
+                            if (v615 == 4u)
+                            {
+                                v643 = 0x1a8ff971810a5ep-54;
+                            }
+                            else
+                            {
+                                double v639;
+                                if (v615 == 5u)
+                                {
+                                    v639 = 0x10d58e42b1da17p-54;
+                                }
+                                else
+                                {
+                                    double v635;
+                                    if (v615 == 6u)
+                                    {
+                                        v635 = 0x15c01a39fbd688p-55;
+                                    }
+                                    else
+                                    {
+                                        double v631;
+                                        if (v615 == 7u)
+                                        {
+                                            v631 = 0x17d60496cfbb4cp-56;
+                                        }
+                                        else
+                                        {
+                                            double v627;
+                                            if (v615 == 8u)
+                                            {
+                                                v627 = 0x19d5d9fd5010b3p-53;
+                                            }
+                                            else
+                                            {
+                                                double v623;
+                                                if (v615 == 9u)
+                                                {
+                                                    v623 = 0x1d6753e032ea0fp-54;
+                                                }
+                                                else
+                                                {
+                                                    double v619;
+                                                    if (v615 == 10u)
+                                                    {
+                                                        v619 = 0x166a008e4788ccp-53;
+                                                    }
+                                                    else
+                                                    {
+                                                        v619 = 0x1e88c6b3626a73p-53;
+                                                    }
+
+                                                    v623 = v619;
+                                                }
+
+                                                v627 = v623;
+                                            }
+
+                                            v631 = v627;
+                                        }
+
+                                        v635 = v631;
+                                    }
+
+                                    v639 = v635;
+                                }
+
+                                v643 = v639;
+                            }
+
+                            v647 = v643;
+                        }
+
+                        v651 = v647;
+                    }
+
+                    v655 = v651;
+                }
+
+                v659 = v655;
+            }
+
+            const double v660 = (v612 + v659);
+            const bool v661 = (v470 <= v468);
+            size_t v668;
+            size_t v669;
+            size_t v670;
+            double v671;
+            if (v661)
+            {
+                const size_t v662 = (static_cast<size_t>(v565) + static_cast<size_t>(1));
+                const bool v663 = (v468 == v470);
+                bool v664;
                 if (v663)
                 {
-                    v664 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[4]))];
+                    v664 = true;
                 }
                 else
                 {
-                    v664 = 0u;
+                    v664 = false;
                 }
 
-                v665 = v664;
-            }
-            else
-            {
-                v665 = 0u;
-            }
-
-            size_t v706;
-            size_t v707;
-            if (v665 == 0u)
-            {
-                v706 = 1;
-                v707 = 1;
-            }
-            else
-            {
-                size_t v702;
-                size_t v703;
-                if (v665 == 1u)
+                const bool v665 = (v664 == true);
+                double v667;
+                if (v665)
                 {
-                    v702 = 1;
-                    v703 = 1;
+                    v667 = 0.0;
                 }
                 else
                 {
-                    size_t v698;
-                    size_t v699;
-                    if (v665 == 2u)
-                    {
-                        v698 = 3;
-                        v699 = 2;
-                    }
-                    else
-                    {
-                        size_t v694;
-                        size_t v695;
-                        if (v665 == 3u)
-                        {
-                            v694 = 5;
-                            v695 = 4;
-                        }
-                        else
-                        {
-                            size_t v690;
-                            size_t v691;
-                            if (v665 == 4u)
-                            {
-                                v690 = 4;
-                                v691 = 3;
-                            }
-                            else
-                            {
-                                size_t v686;
-                                size_t v687;
-                                if (v665 == 5u)
-                                {
-                                    v686 = 6;
-                                    v687 = 5;
-                                }
-                                else
-                                {
-                                    size_t v682;
-                                    size_t v683;
-                                    if (v665 == 6u)
-                                    {
-                                        v682 = 9;
-                                        v683 = 8;
-                                    }
-                                    else
-                                    {
-                                        size_t v678;
-                                        size_t v679;
-                                        if (v665 == 7u)
-                                        {
-                                            v678 = 16;
-                                            v679 = 15;
-                                        }
-                                        else
-                                        {
-                                            size_t v674;
-                                            size_t v675;
-                                            if (v665 == 8u)
-                                            {
-                                                v674 = 7;
-                                                v675 = 4;
-                                            }
-                                            else
-                                            {
-                                                size_t v670;
-                                                size_t v671;
-                                                if (v665 == 9u)
-                                                {
-                                                    v670 = 11;
-                                                    v671 = 8;
-                                                }
-                                                else
-                                                {
-                                                    size_t v666;
-                                                    size_t v667;
-                                                    if (v665 == 10u)
-                                                    {
-                                                        v666 = 13;
-                                                        v667 = 8;
-                                                    }
-                                                    else
-                                                    {
-                                                        v666 = 31;
-                                                        v667 = 16;
-                                                    }
-
-                                                    v670 = v666;
-                                                    v671 = v667;
-                                                }
-
-                                                v674 = v670;
-                                                v675 = v671;
-                                            }
-
-                                            v678 = v674;
-                                            v679 = v675;
-                                        }
-
-                                        v682 = v678;
-                                        v683 = v679;
-                                    }
-
-                                    v686 = v682;
-                                    v687 = v683;
-                                }
-
-                                v690 = v686;
-                                v691 = v687;
-                            }
-
-                            v694 = v690;
-                            v695 = v691;
-                        }
-
-                        v698 = v694;
-                        v699 = v695;
-                    }
-
-                    v702 = v698;
-                    v703 = v699;
+                    const double v666 = (v660 - 1.0);
+                    v667 = v666;
                 }
 
-                v706 = v702;
-                v707 = v703;
-            }
-
-            unsigned v712;
-            if (std::get<0>(v2[5]))
-            {
-                const bool v710 = (std::get<1>(std::get<1>(v2[5])) == true);
-                unsigned v711;
-                if (v710)
-                {
-                    v711 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[5]))];
-                }
-                else
-                {
-                    v711 = 0u;
-                }
-
-                v712 = v711;
+                v668 = v468;
+                v669 = v470;
+                v670 = v662;
+                v671 = v667;
             }
             else
             {
-                v712 = 0u;
+                v668 = v468;
+                v669 = v469;
+                v670 = v565;
+                v671 = v660;
             }
 
-            size_t v753;
-            size_t v754;
-            if (v712 == 0u)
-            {
-                v753 = 1;
-                v754 = 1;
-            }
-            else
-            {
-                size_t v749;
-                size_t v750;
-                if (v712 == 1u)
-                {
-                    v749 = 1;
-                    v750 = 1;
-                }
-                else
-                {
-                    size_t v745;
-                    size_t v746;
-                    if (v712 == 2u)
-                    {
-                        v745 = 3;
-                        v746 = 2;
-                    }
-                    else
-                    {
-                        size_t v741;
-                        size_t v742;
-                        if (v712 == 3u)
-                        {
-                            v741 = 5;
-                            v742 = 4;
-                        }
-                        else
-                        {
-                            size_t v737;
-                            size_t v738;
-                            if (v712 == 4u)
-                            {
-                                v737 = 4;
-                                v738 = 3;
-                            }
-                            else
-                            {
-                                size_t v733;
-                                size_t v734;
-                                if (v712 == 5u)
-                                {
-                                    v733 = 6;
-                                    v734 = 5;
-                                }
-                                else
-                                {
-                                    size_t v729;
-                                    size_t v730;
-                                    if (v712 == 6u)
-                                    {
-                                        v729 = 9;
-                                        v730 = 8;
-                                    }
-                                    else
-                                    {
-                                        size_t v725;
-                                        size_t v726;
-                                        if (v712 == 7u)
-                                        {
-                                            v725 = 16;
-                                            v726 = 15;
-                                        }
-                                        else
-                                        {
-                                            size_t v721;
-                                            size_t v722;
-                                            if (v712 == 8u)
-                                            {
-                                                v721 = 7;
-                                                v722 = 4;
-                                            }
-                                            else
-                                            {
-                                                size_t v717;
-                                                size_t v718;
-                                                if (v712 == 9u)
-                                                {
-                                                    v717 = 11;
-                                                    v718 = 8;
-                                                }
-                                                else
-                                                {
-                                                    size_t v713;
-                                                    size_t v714;
-                                                    if (v712 == 10u)
-                                                    {
-                                                        v713 = 13;
-                                                        v714 = 8;
-                                                    }
-                                                    else
-                                                    {
-                                                        v713 = 31;
-                                                        v714 = 16;
-                                                    }
-
-                                                    v717 = v713;
-                                                    v718 = v714;
-                                                }
-
-                                                v721 = v717;
-                                                v722 = v718;
-                                            }
-
-                                            v725 = v721;
-                                            v726 = v722;
-                                        }
-
-                                        v729 = v725;
-                                        v730 = v726;
-                                    }
-
-                                    v733 = v729;
-                                    v734 = v730;
-                                }
-
-                                v737 = v733;
-                                v738 = v734;
-                            }
-
-                            v741 = v737;
-                            v742 = v738;
-                        }
-
-                        v745 = v741;
-                        v746 = v742;
-                    }
-
-                    v749 = v745;
-                    v750 = v746;
-                }
-
-                v753 = v749;
-                v754 = v750;
-            }
-
-            const size_t v757 = (static_cast<size_t>(v706) * static_cast<size_t>(v753));
-            const size_t v758 = (static_cast<size_t>(v707) * static_cast<size_t>(v754));
-            const size_t v759 = (v758 + v758);
-            unsigned v762;
+            unsigned v674;
             if (std::get<0>(v2[4]))
             {
-                const bool v760 = (std::get<1>(std::get<1>(v2[4])) == true);
-                unsigned v761;
-                if (v760)
+                const bool v672 = (std::get<1>(std::get<1>(v2[4])) == true);
+                unsigned v673;
+                if (v672)
                 {
-                    v761 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[4]))];
+                    v673 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[4]))];
                 }
                 else
                 {
-                    v761 = 0u;
+                    v673 = 0u;
                 }
 
-                v762 = v761;
+                v674 = v673;
             }
             else
             {
-                v762 = 0u;
+                v674 = 0u;
             }
 
-            size_t v805;
-            if (v762 == 0u)
+            size_t v715;
+            size_t v716;
+            if (v674 == 0u)
             {
-                v805 = 0;
+                v715 = 1;
+                v716 = 1;
             }
             else
             {
-                size_t v801;
-                if (v762 == 1u)
+                size_t v711;
+                size_t v712;
+                if (v674 == 1u)
                 {
-                    v801 = 1;
+                    v711 = 1;
+                    v712 = 1;
                 }
                 else
                 {
-                    size_t v797;
-                    if (v762 == 2u)
+                    size_t v707;
+                    size_t v708;
+                    if (v674 == 2u)
                     {
-                        v797 = 0;
+                        v707 = 3;
+                        v708 = 2;
                     }
                     else
                     {
-                        size_t v793;
-                        if (v762 == 3u)
+                        size_t v703;
+                        size_t v704;
+                        if (v674 == 3u)
                         {
-                            v793 = 0;
+                            v703 = 5;
+                            v704 = 4;
                         }
                         else
                         {
-                            size_t v789;
-                            if (v762 == 4u)
+                            size_t v699;
+                            size_t v700;
+                            if (v674 == 4u)
                             {
-                                v789 = 0;
+                                v699 = 4;
+                                v700 = 3;
                             }
                             else
                             {
-                                size_t v785;
-                                if (v762 == 5u)
+                                size_t v695;
+                                size_t v696;
+                                if (v674 == 5u)
                                 {
-                                    v785 = 0;
+                                    v695 = 6;
+                                    v696 = 5;
                                 }
                                 else
                                 {
-                                    size_t v781;
-                                    if (v762 == 6u)
+                                    size_t v691;
+                                    size_t v692;
+                                    if (v674 == 6u)
                                     {
-                                        v781 = 0;
+                                        v691 = 9;
+                                        v692 = 8;
                                     }
                                     else
                                     {
-                                        size_t v777;
-                                        if (v762 == 7u)
+                                        size_t v687;
+                                        size_t v688;
+                                        if (v674 == 7u)
                                         {
-                                            v777 = 0;
+                                            v687 = 16;
+                                            v688 = 15;
                                         }
                                         else
                                         {
-                                            size_t v773;
-                                            if (v762 == 8u)
+                                            size_t v683;
+                                            size_t v684;
+                                            if (v674 == 8u)
                                             {
-                                                v773 = 0;
+                                                v683 = 7;
+                                                v684 = 4;
                                             }
                                             else
                                             {
-                                                size_t v769;
-                                                if (v762 == 9u)
+                                                size_t v679;
+                                                size_t v680;
+                                                if (v674 == 9u)
                                                 {
-                                                    v769 = 0;
+                                                    v679 = 11;
+                                                    v680 = 8;
                                                 }
                                                 else
                                                 {
-                                                    size_t v765;
-                                                    if (v762 == 10u)
+                                                    size_t v675;
+                                                    size_t v676;
+                                                    if (v674 == 10u)
                                                     {
-                                                        v765 = 0;
+                                                        v675 = 13;
+                                                        v676 = 8;
                                                     }
                                                     else
                                                     {
-                                                        v765 = 0;
+                                                        v675 = 31;
+                                                        v676 = 16;
                                                     }
 
-                                                    v769 = v765;
+                                                    v679 = v675;
+                                                    v680 = v676;
                                                 }
 
-                                                v773 = v769;
+                                                v683 = v679;
+                                                v684 = v680;
                                             }
 
-                                            v777 = v773;
+                                            v687 = v683;
+                                            v688 = v684;
                                         }
 
-                                        v781 = v777;
+                                        v691 = v687;
+                                        v692 = v688;
                                     }
 
-                                    v785 = v781;
+                                    v695 = v691;
+                                    v696 = v692;
                                 }
 
-                                v789 = v785;
+                                v699 = v695;
+                                v700 = v696;
                             }
 
-                            v793 = v789;
+                            v703 = v699;
+                            v704 = v700;
                         }
 
-                        v797 = v793;
+                        v707 = v703;
+                        v708 = v704;
                     }
 
-                    v801 = v797;
+                    v711 = v707;
+                    v712 = v708;
                 }
 
-                v805 = v801;
+                v715 = v711;
+                v716 = v712;
             }
 
-            unsigned v809;
+            unsigned v721;
             if (std::get<0>(v2[5]))
             {
-                const bool v807 = (std::get<1>(std::get<1>(v2[5])) == true);
-                unsigned v808;
-                if (v807)
+                const bool v719 = (std::get<1>(std::get<1>(v2[5])) == true);
+                unsigned v720;
+                if (v719)
                 {
-                    v808 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[5]))];
+                    v720 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[5]))];
                 }
                 else
                 {
-                    v808 = 0u;
+                    v720 = 0u;
                 }
 
-                v809 = v808;
+                v721 = v720;
             }
             else
             {
-                v809 = 0u;
+                v721 = 0u;
             }
 
-            size_t v852;
-            if (v809 == 0u)
+            size_t v762;
+            size_t v763;
+            if (v721 == 0u)
             {
-                v852 = 0;
+                v762 = 1;
+                v763 = 1;
             }
             else
             {
-                size_t v848;
-                if (v809 == 1u)
+                size_t v758;
+                size_t v759;
+                if (v721 == 1u)
                 {
-                    v848 = 1;
+                    v758 = 1;
+                    v759 = 1;
                 }
                 else
                 {
-                    size_t v844;
-                    if (v809 == 2u)
+                    size_t v754;
+                    size_t v755;
+                    if (v721 == 2u)
                     {
-                        v844 = 0;
+                        v754 = 3;
+                        v755 = 2;
                     }
                     else
                     {
-                        size_t v840;
-                        if (v809 == 3u)
+                        size_t v750;
+                        size_t v751;
+                        if (v721 == 3u)
                         {
-                            v840 = 0;
+                            v750 = 5;
+                            v751 = 4;
                         }
                         else
                         {
-                            size_t v836;
-                            if (v809 == 4u)
+                            size_t v746;
+                            size_t v747;
+                            if (v721 == 4u)
                             {
-                                v836 = 0;
+                                v746 = 4;
+                                v747 = 3;
                             }
                             else
                             {
-                                size_t v832;
-                                if (v809 == 5u)
+                                size_t v742;
+                                size_t v743;
+                                if (v721 == 5u)
                                 {
-                                    v832 = 0;
+                                    v742 = 6;
+                                    v743 = 5;
                                 }
                                 else
                                 {
-                                    size_t v828;
-                                    if (v809 == 6u)
+                                    size_t v738;
+                                    size_t v739;
+                                    if (v721 == 6u)
                                     {
-                                        v828 = 0;
+                                        v738 = 9;
+                                        v739 = 8;
                                     }
                                     else
                                     {
-                                        size_t v824;
-                                        if (v809 == 7u)
+                                        size_t v734;
+                                        size_t v735;
+                                        if (v721 == 7u)
                                         {
-                                            v824 = 0;
+                                            v734 = 16;
+                                            v735 = 15;
                                         }
                                         else
                                         {
-                                            size_t v820;
-                                            if (v809 == 8u)
+                                            size_t v730;
+                                            size_t v731;
+                                            if (v721 == 8u)
                                             {
-                                                v820 = 0;
+                                                v730 = 7;
+                                                v731 = 4;
                                             }
                                             else
                                             {
-                                                size_t v816;
-                                                if (v809 == 9u)
+                                                size_t v726;
+                                                size_t v727;
+                                                if (v721 == 9u)
                                                 {
-                                                    v816 = 0;
+                                                    v726 = 11;
+                                                    v727 = 8;
                                                 }
                                                 else
                                                 {
-                                                    size_t v812;
-                                                    if (v809 == 10u)
+                                                    size_t v722;
+                                                    size_t v723;
+                                                    if (v721 == 10u)
                                                     {
-                                                        v812 = 0;
+                                                        v722 = 13;
+                                                        v723 = 8;
                                                     }
                                                     else
                                                     {
-                                                        v812 = 0;
+                                                        v722 = 31;
+                                                        v723 = 16;
                                                     }
 
-                                                    v816 = v812;
+                                                    v726 = v722;
+                                                    v727 = v723;
                                                 }
 
-                                                v820 = v816;
+                                                v730 = v726;
+                                                v731 = v727;
                                             }
 
-                                            v824 = v820;
+                                            v734 = v730;
+                                            v735 = v731;
                                         }
 
-                                        v828 = v824;
+                                        v738 = v734;
+                                        v739 = v735;
                                     }
 
-                                    v832 = v828;
+                                    v742 = v738;
+                                    v743 = v739;
                                 }
 
-                                v836 = v832;
+                                v746 = v742;
+                                v747 = v743;
                             }
 
-                            v840 = v836;
+                            v750 = v746;
+                            v751 = v747;
                         }
 
-                        v844 = v840;
+                        v754 = v750;
+                        v755 = v751;
                     }
 
-                    v848 = v844;
+                    v758 = v754;
+                    v759 = v755;
                 }
 
-                v852 = v848;
+                v762 = v758;
+                v763 = v759;
             }
 
-            const size_t v854 = (v805 + v852);
-            unsigned v857;
+            const size_t v766 = (static_cast<size_t>(v715) * static_cast<size_t>(v762));
+            const size_t v767 = (static_cast<size_t>(v716) * static_cast<size_t>(v763));
+            const size_t v768 = (static_cast<size_t>(v767) + static_cast<size_t>(v767));
+            unsigned v771;
             if (std::get<0>(v2[4]))
             {
-                const bool v855 = (std::get<1>(std::get<1>(v2[4])) == true);
-                unsigned v856;
-                if (v855)
+                const bool v769 = (std::get<1>(std::get<1>(v2[4])) == true);
+                unsigned v770;
+                if (v769)
                 {
-                    v856 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[4]))];
+                    v770 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[4]))];
                 }
                 else
                 {
-                    v856 = 0u;
+                    v770 = 0u;
                 }
 
-                v857 = v856;
+                v771 = v770;
             }
             else
             {
-                v857 = 0u;
+                v771 = 0u;
             }
 
-            double v901;
-            if (v857 == 0u)
+            size_t v814;
+            if (v771 == 0u)
             {
-                v901 = 0.0;
+                v814 = 0;
             }
             else
             {
-                double v897;
-                if (v857 == 1u)
+                size_t v810;
+                if (v771 == 1u)
                 {
-                    v897 = 0.0;
+                    v810 = 1;
                 }
                 else
                 {
-                    double v893;
-                    if (v857 == 2u)
+                    size_t v806;
+                    if (v771 == 2u)
                     {
-                        v893 = 0x12b803473f7ad1p-53;
+                        v806 = 0;
                     }
                     else
                     {
-                        double v889;
-                        if (v857 == 3u)
+                        size_t v802;
+                        if (v771 == 3u)
                         {
-                            v889 = 0x149a784bcd1b8bp-54;
+                            v802 = 0;
                         }
                         else
                         {
-                            double v885;
-                            if (v857 == 4u)
+                            size_t v798;
+                            if (v771 == 4u)
                             {
-                                v885 = 0x1a8ff971810a5ep-54;
+                                v798 = 0;
                             }
                             else
                             {
-                                double v881;
-                                if (v857 == 5u)
+                                size_t v794;
+                                if (v771 == 5u)
                                 {
-                                    v881 = 0x10d58e42b1da17p-54;
+                                    v794 = 0;
                                 }
                                 else
                                 {
-                                    double v877;
-                                    if (v857 == 6u)
+                                    size_t v790;
+                                    if (v771 == 6u)
                                     {
-                                        v877 = 0x15c01a39fbd688p-55;
+                                        v790 = 0;
                                     }
                                     else
                                     {
-                                        double v873;
-                                        if (v857 == 7u)
+                                        size_t v786;
+                                        if (v771 == 7u)
                                         {
-                                            v873 = 0x17d60496cfbb4cp-56;
+                                            v786 = 0;
                                         }
                                         else
                                         {
-                                            double v869;
-                                            if (v857 == 8u)
+                                            size_t v782;
+                                            if (v771 == 8u)
                                             {
-                                                v869 = 0x19d5d9fd5010b3p-53;
+                                                v782 = 0;
                                             }
                                             else
                                             {
-                                                double v865;
-                                                if (v857 == 9u)
+                                                size_t v778;
+                                                if (v771 == 9u)
                                                 {
-                                                    v865 = 0x1d6753e032ea0fp-54;
+                                                    v778 = 0;
                                                 }
                                                 else
                                                 {
-                                                    double v861;
-                                                    if (v857 == 10u)
+                                                    size_t v774;
+                                                    if (v771 == 10u)
                                                     {
-                                                        v861 = 0x166a008e4788ccp-53;
+                                                        v774 = 0;
                                                     }
                                                     else
                                                     {
-                                                        v861 = 0x1e88c6b3626a73p-53;
+                                                        v774 = 0;
                                                     }
 
-                                                    v865 = v861;
+                                                    v778 = v774;
                                                 }
 
-                                                v869 = v865;
+                                                v782 = v778;
                                             }
 
-                                            v873 = v869;
+                                            v786 = v782;
                                         }
 
-                                        v877 = v873;
+                                        v790 = v786;
                                     }
 
-                                    v881 = v877;
+                                    v794 = v790;
                                 }
 
-                                v885 = v881;
+                                v798 = v794;
                             }
 
-                            v889 = v885;
+                            v802 = v798;
                         }
 
-                        v893 = v889;
+                        v806 = v802;
                     }
 
-                    v897 = v893;
+                    v810 = v806;
                 }
 
-                v901 = v897;
+                v814 = v810;
             }
 
-            unsigned v904;
+            unsigned v818;
             if (std::get<0>(v2[5]))
             {
-                const bool v902 = (std::get<1>(std::get<1>(v2[5])) == true);
-                unsigned v903;
-                if (v902)
+                const bool v816 = (std::get<1>(std::get<1>(v2[5])) == true);
+                unsigned v817;
+                if (v816)
                 {
-                    v903 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[5]))];
+                    v817 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[5]))];
                 }
                 else
                 {
-                    v903 = 0u;
+                    v817 = 0u;
                 }
 
-                v904 = v903;
+                v818 = v817;
             }
             else
             {
-                v904 = 0u;
+                v818 = 0u;
             }
 
-            double v948;
-            if (v904 == 0u)
+            size_t v861;
+            if (v818 == 0u)
             {
-                v948 = 0.0;
+                v861 = 0;
             }
             else
             {
-                double v944;
-                if (v904 == 1u)
+                size_t v857;
+                if (v818 == 1u)
                 {
-                    v944 = 0.0;
+                    v857 = 1;
                 }
                 else
                 {
-                    double v940;
-                    if (v904 == 2u)
+                    size_t v853;
+                    if (v818 == 2u)
                     {
-                        v940 = 0x12b803473f7ad1p-53;
+                        v853 = 0;
                     }
                     else
                     {
-                        double v936;
-                        if (v904 == 3u)
+                        size_t v849;
+                        if (v818 == 3u)
                         {
-                            v936 = 0x149a784bcd1b8bp-54;
+                            v849 = 0;
                         }
                         else
                         {
-                            double v932;
-                            if (v904 == 4u)
+                            size_t v845;
+                            if (v818 == 4u)
                             {
-                                v932 = 0x1a8ff971810a5ep-54;
+                                v845 = 0;
                             }
                             else
                             {
-                                double v928;
-                                if (v904 == 5u)
+                                size_t v841;
+                                if (v818 == 5u)
                                 {
-                                    v928 = 0x10d58e42b1da17p-54;
+                                    v841 = 0;
                                 }
                                 else
                                 {
-                                    double v924;
-                                    if (v904 == 6u)
+                                    size_t v837;
+                                    if (v818 == 6u)
                                     {
-                                        v924 = 0x15c01a39fbd688p-55;
+                                        v837 = 0;
                                     }
                                     else
                                     {
-                                        double v920;
-                                        if (v904 == 7u)
+                                        size_t v833;
+                                        if (v818 == 7u)
                                         {
-                                            v920 = 0x17d60496cfbb4cp-56;
+                                            v833 = 0;
                                         }
                                         else
                                         {
-                                            double v916;
-                                            if (v904 == 8u)
+                                            size_t v829;
+                                            if (v818 == 8u)
                                             {
-                                                v916 = 0x19d5d9fd5010b3p-53;
+                                                v829 = 0;
                                             }
                                             else
                                             {
-                                                double v912;
-                                                if (v904 == 9u)
+                                                size_t v825;
+                                                if (v818 == 9u)
                                                 {
-                                                    v912 = 0x1d6753e032ea0fp-54;
+                                                    v825 = 0;
                                                 }
                                                 else
                                                 {
-                                                    double v908;
-                                                    if (v904 == 10u)
+                                                    size_t v821;
+                                                    if (v818 == 10u)
                                                     {
-                                                        v908 = 0x166a008e4788ccp-53;
+                                                        v821 = 0;
                                                     }
                                                     else
                                                     {
-                                                        v908 = 0x1e88c6b3626a73p-53;
+                                                        v821 = 0;
                                                     }
 
-                                                    v912 = v908;
+                                                    v825 = v821;
                                                 }
 
-                                                v916 = v912;
+                                                v829 = v825;
                                             }
 
-                                            v920 = v916;
+                                            v833 = v829;
                                         }
 
-                                        v924 = v920;
+                                        v837 = v833;
                                     }
 
-                                    v928 = v924;
+                                    v841 = v837;
                                 }
 
-                                v932 = v928;
+                                v845 = v841;
                             }
 
-                            v936 = v932;
+                            v849 = v845;
                         }
 
-                        v940 = v936;
+                        v853 = v849;
                     }
 
-                    v944 = v940;
+                    v857 = v853;
                 }
 
-                v948 = v944;
+                v861 = v857;
             }
 
-            const double v949 = (v901 + v948);
-            const bool v950 = (v759 <= v757);
-            size_t v957;
-            size_t v958;
-            size_t v959;
-            double v960;
-            if (v950)
+            const size_t v863 = (static_cast<size_t>(v814) + static_cast<size_t>(v861));
+            unsigned v866;
+            if (std::get<0>(v2[4]))
             {
-                const size_t v951 = (v854 + 1);
-                const bool v952 = (v757 == v759);
-                bool v953;
-                if (v952)
+                const bool v864 = (std::get<1>(std::get<1>(v2[4])) == true);
+                unsigned v865;
+                if (v864)
                 {
-                    v953 = true;
+                    v865 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[4]))];
                 }
                 else
                 {
-                    v953 = false;
+                    v865 = 0u;
                 }
 
-                const bool v954 = (v953 == true);
-                double v956;
-                if (v954)
-                {
-                    v956 = 0.0;
-                }
-                else
-                {
-                    const double v955 = (v949 - 1.0);
-                    v956 = v955;
-                }
-
-                v957 = v757;
-                v958 = v759;
-                v959 = v951;
-                v960 = v956;
+                v866 = v865;
             }
             else
             {
-                v957 = v757;
-                v958 = v758;
-                v959 = v854;
-                v960 = v949;
+                v866 = 0u;
             }
 
-            const size_t v961 = (static_cast<size_t>(v361) * static_cast<size_t>(v659));
-            const size_t v962 = (static_cast<size_t>(v362) * static_cast<size_t>(v660));
-            const size_t v963 = (v962 + v962);
-            const bool v966 = (v963 <= v961);
-            size_t v973;
-            size_t v974;
-            if (v966)
+            double v910;
+            if (v866 == 0u)
             {
-                const bool v968 = (v961 == v963);
-                bool v969;
-                if (v968)
-                {
-                    v969 = true;
-                }
-                else
-                {
-                    v969 = false;
-                }
-
-                const bool v970 = (v969 == true);
-                if (v970)
-                {
-                }
-                else
-                {
-                }
-
-                v973 = v961;
-                v974 = v963;
+                v910 = 0.0;
             }
             else
             {
-                v973 = v961;
-                v974 = v962;
+                double v906;
+                if (v866 == 1u)
+                {
+                    v906 = 0.0;
+                }
+                else
+                {
+                    double v902;
+                    if (v866 == 2u)
+                    {
+                        v902 = 0x12b803473f7ad1p-53;
+                    }
+                    else
+                    {
+                        double v898;
+                        if (v866 == 3u)
+                        {
+                            v898 = 0x149a784bcd1b8bp-54;
+                        }
+                        else
+                        {
+                            double v894;
+                            if (v866 == 4u)
+                            {
+                                v894 = 0x1a8ff971810a5ep-54;
+                            }
+                            else
+                            {
+                                double v890;
+                                if (v866 == 5u)
+                                {
+                                    v890 = 0x10d58e42b1da17p-54;
+                                }
+                                else
+                                {
+                                    double v886;
+                                    if (v866 == 6u)
+                                    {
+                                        v886 = 0x15c01a39fbd688p-55;
+                                    }
+                                    else
+                                    {
+                                        double v882;
+                                        if (v866 == 7u)
+                                        {
+                                            v882 = 0x17d60496cfbb4cp-56;
+                                        }
+                                        else
+                                        {
+                                            double v878;
+                                            if (v866 == 8u)
+                                            {
+                                                v878 = 0x19d5d9fd5010b3p-53;
+                                            }
+                                            else
+                                            {
+                                                double v874;
+                                                if (v866 == 9u)
+                                                {
+                                                    v874 = 0x1d6753e032ea0fp-54;
+                                                }
+                                                else
+                                                {
+                                                    double v870;
+                                                    if (v866 == 10u)
+                                                    {
+                                                        v870 = 0x166a008e4788ccp-53;
+                                                    }
+                                                    else
+                                                    {
+                                                        v870 = 0x1e88c6b3626a73p-53;
+                                                    }
+
+                                                    v874 = v870;
+                                                }
+
+                                                v878 = v874;
+                                            }
+
+                                            v882 = v878;
+                                        }
+
+                                        v886 = v882;
+                                    }
+
+                                    v890 = v886;
+                                }
+
+                                v894 = v890;
+                            }
+
+                            v898 = v894;
+                        }
+
+                        v902 = v898;
+                    }
+
+                    v906 = v902;
+                }
+
+                v910 = v906;
             }
 
-            const size_t v977 = (static_cast<size_t>(v973) * static_cast<size_t>(v957));
-            const size_t v978 = (static_cast<size_t>(v974) * static_cast<size_t>(v958));
-            const size_t v979 = (v978 + v978);
-            const size_t v980 = (static_cast<size_t>(v361) * static_cast<size_t>(v659));
-            const size_t v981 = (static_cast<size_t>(v362) * static_cast<size_t>(v660));
-            const size_t v982 = (v981 + v981);
-            const size_t v983 = (v363 + v661);
-            const bool v985 = (v982 <= v980);
-            size_t v994;
-            if (v985)
+            unsigned v913;
+            if (std::get<0>(v2[5]))
             {
-                const size_t v986 = (v983 + 1);
-                const bool v987 = (v980 == v982);
-                bool v988;
-                if (v987)
+                const bool v911 = (std::get<1>(std::get<1>(v2[5])) == true);
+                unsigned v912;
+                if (v911)
                 {
-                    v988 = true;
+                    v912 = input.m_matrix.m_intervals[std::get<0>(std::get<1>(v2[5]))];
                 }
                 else
                 {
-                    v988 = false;
+                    v912 = 0u;
                 }
 
-                const bool v989 = (v988 == true);
-                if (v989)
-                {
-                }
-                else
-                {
-                }
-
-                v994 = v986;
+                v913 = v912;
             }
             else
             {
-                v994 = v983;
+                v913 = 0u;
             }
 
-            const size_t v996 = (v994 + v959);
-            const size_t v997 = (static_cast<size_t>(v361) * static_cast<size_t>(v659));
-            const size_t v998 = (static_cast<size_t>(v362) * static_cast<size_t>(v660));
-            const size_t v999 = (v998 + v998);
-            const double v1001 = (v364 + v662);
-            const bool v1002 = (v999 <= v997);
-            double v1012;
-            if (v1002)
+            double v957;
+            if (v913 == 0u)
             {
-                const bool v1004 = (v997 == v999);
-                bool v1005;
-                if (v1004)
-                {
-                    v1005 = true;
-                }
-                else
-                {
-                    v1005 = false;
-                }
-
-                const bool v1006 = (v1005 == true);
-                double v1008;
-                if (v1006)
-                {
-                    v1008 = 0.0;
-                }
-                else
-                {
-                    const double v1007 = (v1001 - 1.0);
-                    v1008 = v1007;
-                }
-
-                v1012 = v1008;
+                v957 = 0.0;
             }
             else
             {
-                v1012 = v1001;
+                double v953;
+                if (v913 == 1u)
+                {
+                    v953 = 0.0;
+                }
+                else
+                {
+                    double v949;
+                    if (v913 == 2u)
+                    {
+                        v949 = 0x12b803473f7ad1p-53;
+                    }
+                    else
+                    {
+                        double v945;
+                        if (v913 == 3u)
+                        {
+                            v945 = 0x149a784bcd1b8bp-54;
+                        }
+                        else
+                        {
+                            double v941;
+                            if (v913 == 4u)
+                            {
+                                v941 = 0x1a8ff971810a5ep-54;
+                            }
+                            else
+                            {
+                                double v937;
+                                if (v913 == 5u)
+                                {
+                                    v937 = 0x10d58e42b1da17p-54;
+                                }
+                                else
+                                {
+                                    double v933;
+                                    if (v913 == 6u)
+                                    {
+                                        v933 = 0x15c01a39fbd688p-55;
+                                    }
+                                    else
+                                    {
+                                        double v929;
+                                        if (v913 == 7u)
+                                        {
+                                            v929 = 0x17d60496cfbb4cp-56;
+                                        }
+                                        else
+                                        {
+                                            double v925;
+                                            if (v913 == 8u)
+                                            {
+                                                v925 = 0x19d5d9fd5010b3p-53;
+                                            }
+                                            else
+                                            {
+                                                double v921;
+                                                if (v913 == 9u)
+                                                {
+                                                    v921 = 0x1d6753e032ea0fp-54;
+                                                }
+                                                else
+                                                {
+                                                    double v917;
+                                                    if (v913 == 10u)
+                                                    {
+                                                        v917 = 0x166a008e4788ccp-53;
+                                                    }
+                                                    else
+                                                    {
+                                                        v917 = 0x1e88c6b3626a73p-53;
+                                                    }
+
+                                                    v921 = v917;
+                                                }
+
+                                                v925 = v921;
+                                            }
+
+                                            v929 = v925;
+                                        }
+
+                                        v933 = v929;
+                                    }
+
+                                    v937 = v933;
+                                }
+
+                                v941 = v937;
+                            }
+
+                            v945 = v941;
+                        }
+
+                        v949 = v945;
+                    }
+
+                    v953 = v949;
+                }
+
+                v957 = v953;
             }
 
-            const double v1013 = (v1012 + v960);
-            const bool v1014 = (v979 <= v977);
-            size_t v1021;
-            size_t v1022;
-            size_t v1023;
-            double v1024;
-            if (v1014)
+            const double v958 = (v910 + v957);
+            const bool v959 = (v768 <= v766);
+            size_t v966;
+            size_t v967;
+            size_t v968;
+            double v969;
+            if (v959)
             {
-                const size_t v1015 = (v996 + 1);
-                const bool v1016 = (v977 == v979);
-                bool v1017;
-                if (v1016)
+                const size_t v960 = (static_cast<size_t>(v863) + static_cast<size_t>(1));
+                const bool v961 = (v766 == v768);
+                bool v962;
+                if (v961)
                 {
-                    v1017 = true;
+                    v962 = true;
                 }
                 else
                 {
-                    v1017 = false;
+                    v962 = false;
                 }
 
-                const bool v1018 = (v1017 == true);
-                double v1020;
-                if (v1018)
+                const bool v963 = (v962 == true);
+                double v965;
+                if (v963)
                 {
-                    v1020 = 0.0;
+                    v965 = 0.0;
                 }
                 else
                 {
-                    const double v1019 = (v1013 - 1.0);
-                    v1020 = v1019;
+                    const double v964 = (v958 - 1.0);
+                    v965 = v964;
                 }
 
-                v1021 = v977;
-                v1022 = v979;
-                v1023 = v1015;
-                v1024 = v1020;
+                v966 = v766;
+                v967 = v768;
+                v968 = v960;
+                v969 = v965;
             }
             else
             {
-                v1021 = v977;
-                v1022 = v978;
-                v1023 = v996;
-                v1024 = v1013;
+                v966 = v766;
+                v967 = v767;
+                v968 = v863;
+                v969 = v958;
             }
 
-            std::get<0>(std::get<0>(v0[v1]))[0] = v44[0];
-            std::get<0>(std::get<0>(v0[v1]))[1] = v44[1];
-            std::get<0>(std::get<0>(v0[v1]))[2] = v44[2];
-            std::get<1>(std::get<0>(v0[v1]))[0] = v56[0];
-            std::get<1>(std::get<0>(v0[v1]))[1] = v56[1];
-            std::get<1>(std::get<0>(v0[v1]))[2] = v56[2];
-            std::get<0>(std::get<0>(std::get<1>(v0[v1]))) = v1021;
-            std::get<1>(std::get<0>(std::get<1>(v0[v1]))) = v1022;
-            std::get<1>(std::get<1>(v0[v1])) = v1023;
-            std::get<2>(std::get<1>(v0[v1])) = v1024;
+            const size_t v970 = (static_cast<size_t>(v370) * static_cast<size_t>(v668));
+            const size_t v971 = (static_cast<size_t>(v371) * static_cast<size_t>(v669));
+            const size_t v972 = (static_cast<size_t>(v971) + static_cast<size_t>(v971));
+            const bool v975 = (v972 <= v970);
+            size_t v982;
+            size_t v983;
+            if (v975)
+            {
+                const bool v977 = (v970 == v972);
+                bool v978;
+                if (v977)
+                {
+                    v978 = true;
+                }
+                else
+                {
+                    v978 = false;
+                }
+
+                const bool v979 = (v978 == true);
+                if (v979)
+                {
+                }
+                else
+                {
+                }
+
+                v982 = v970;
+                v983 = v972;
+            }
+            else
+            {
+                v982 = v970;
+                v983 = v971;
+            }
+
+            const size_t v986 = (static_cast<size_t>(v982) * static_cast<size_t>(v966));
+            const size_t v987 = (static_cast<size_t>(v983) * static_cast<size_t>(v967));
+            const size_t v988 = (static_cast<size_t>(v987) + static_cast<size_t>(v987));
+            const size_t v989 = (static_cast<size_t>(v370) * static_cast<size_t>(v668));
+            const size_t v990 = (static_cast<size_t>(v371) * static_cast<size_t>(v669));
+            const size_t v991 = (static_cast<size_t>(v990) + static_cast<size_t>(v990));
+            const size_t v992 = (static_cast<size_t>(v372) + static_cast<size_t>(v670));
+            const bool v994 = (v991 <= v989);
+            size_t v1003;
+            if (v994)
+            {
+                const size_t v995 = (static_cast<size_t>(v992) + static_cast<size_t>(1));
+                const bool v996 = (v989 == v991);
+                bool v997;
+                if (v996)
+                {
+                    v997 = true;
+                }
+                else
+                {
+                    v997 = false;
+                }
+
+                const bool v998 = (v997 == true);
+                if (v998)
+                {
+                }
+                else
+                {
+                }
+
+                v1003 = v995;
+            }
+            else
+            {
+                v1003 = v992;
+            }
+
+            const size_t v1005 = (static_cast<size_t>(v1003) + static_cast<size_t>(v968));
+            const size_t v1006 = (static_cast<size_t>(v370) * static_cast<size_t>(v668));
+            const size_t v1007 = (static_cast<size_t>(v371) * static_cast<size_t>(v669));
+            const size_t v1008 = (static_cast<size_t>(v1007) + static_cast<size_t>(v1007));
+            const double v1010 = (v373 + v671);
+            const bool v1011 = (v1008 <= v1006);
+            double v1021;
+            if (v1011)
+            {
+                const bool v1013 = (v1006 == v1008);
+                bool v1014;
+                if (v1013)
+                {
+                    v1014 = true;
+                }
+                else
+                {
+                    v1014 = false;
+                }
+
+                const bool v1015 = (v1014 == true);
+                double v1017;
+                if (v1015)
+                {
+                    v1017 = 0.0;
+                }
+                else
+                {
+                    const double v1016 = (v1010 - 1.0);
+                    v1017 = v1016;
+                }
+
+                v1021 = v1017;
+            }
+            else
+            {
+                v1021 = v1010;
+            }
+
+            const double v1022 = (v1021 + v969);
+            const bool v1023 = (v988 <= v986);
+            size_t v1030;
+            size_t v1031;
+            size_t v1032;
+            double v1033;
+            if (v1023)
+            {
+                const size_t v1024 = (static_cast<size_t>(v1005) + static_cast<size_t>(1));
+                const bool v1025 = (v986 == v988);
+                bool v1026;
+                if (v1025)
+                {
+                    v1026 = true;
+                }
+                else
+                {
+                    v1026 = false;
+                }
+
+                const bool v1027 = (v1026 == true);
+                double v1029;
+                if (v1027)
+                {
+                    v1029 = 0.0;
+                }
+                else
+                {
+                    const double v1028 = (v1022 - 1.0);
+                    v1029 = v1028;
+                }
+
+                v1030 = v986;
+                v1031 = v988;
+                v1032 = v1024;
+                v1033 = v1029;
+            }
+            else
+            {
+                v1030 = v986;
+                v1031 = v987;
+                v1032 = v1005;
+                v1033 = v1022;
+            }
+
+            std::get<0>(std::get<0>(v0[v1]))[0] = v47[0];
+            std::get<0>(std::get<0>(v0[v1]))[1] = v47[1];
+            std::get<0>(std::get<0>(v0[v1]))[2] = v47[2];
+            std::get<1>(std::get<0>(v0[v1]))[0] = v62[0];
+            std::get<1>(std::get<0>(v0[v1]))[1] = v62[1];
+            std::get<1>(std::get<0>(v0[v1]))[2] = v62[2];
+            std::get<0>(std::get<0>(std::get<1>(v0[v1]))) = v1030;
+            std::get<1>(std::get<0>(std::get<1>(v0[v1]))) = v1031;
+            std::get<1>(std::get<1>(v0[v1])) = v1032;
+            std::get<2>(std::get<1>(v0[v1])) = v1033;
         }
 
-        std::array<size_t, 64> v1025;
-        for (std::size_t v1026 = 0; v1026 < 64; ++v1026)
+        const size_t v1034 = (static_cast<size_t>(0) / static_cast<size_t>(3));
+        const size_t v1035 = (static_cast<size_t>(1) / static_cast<size_t>(3));
+        const size_t v1036 = (static_cast<size_t>(2) / static_cast<size_t>(3));
+        const size_t v1037 = (static_cast<size_t>(3) / static_cast<size_t>(3));
+        const size_t v1038 = (static_cast<size_t>(4) / static_cast<size_t>(3));
+        const size_t v1039 = (static_cast<size_t>(5) / static_cast<size_t>(3));
+        const size_t v1040 = (static_cast<size_t>(6) / static_cast<size_t>(3));
+        const size_t v1041 = (static_cast<size_t>(7) / static_cast<size_t>(3));
+        const size_t v1042 = (static_cast<size_t>(8) / static_cast<size_t>(3));
+        std::array<size_t, 64> v1043;
+        for (std::size_t v1044 = 0; v1044 < 64; ++v1044)
         {
-            v1025[v1026] = v1026;
+            v1043[v1044] = v1044;
         }
 
-        [[maybe_unused]] std::array<size_t, 64> loop_v1027;
-        loop_v1027 = v1025;
-        for (std::size_t v1028 = 0; v1028 < 64; ++v1028)
+        [[maybe_unused]] std::array<size_t, 64> loop_v1045;
+        loop_v1045 = v1043;
+        for (std::size_t v1046 = 0; v1046 < 64; ++v1046)
         {
-            [[maybe_unused]] unsigned char loop_v1029;
-            loop_v1029 = static_cast<unsigned char>(0ULL);
-            for (std::size_t v1030 = 0; v1030 < 64; ++v1030)
+            [[maybe_unused]] unsigned char loop_v1047;
+            loop_v1047 = static_cast<unsigned char>(0ULL);
+            for (std::size_t v1048 = 0; v1048 < 64; ++v1048)
             {
-                const bool v1031 = (v1030 < v1028);
-                bool v1059;
-                if (v1031)
+                const bool v1049 = (v1048 < v1046);
+                bool v1077;
+                if (v1049)
                 {
-                    const std::int64_t v1032 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1028])));
-                    const std::int64_t v1033 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1030])));
-                    const bool v1034 = (v1032 == v1033);
-                    bool v1035;
-                    if (v1034)
+                    const std::int64_t v1050 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1046])));
+                    const std::int64_t v1051 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1048])));
+                    const bool v1052 = (v1050 == v1051);
+                    bool v1053;
+                    if (v1052)
                     {
-                        v1035 = true;
+                        v1053 = true;
                     }
                     else
                     {
-                        v1035 = false;
+                        v1053 = false;
                     }
 
-                    bool v1044;
-                    if (v1035)
+                    bool v1062;
+                    if (v1053)
                     {
-                        const size_t v1036 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(v0[v1028])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(v0[v1030])))));
-                        const size_t v1037 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(v0[v1030])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(v0[v1028])))));
-                        const bool v1038 = (v1036 < v1037);
-                        bool v1039;
-                        if (v1038)
-                        {
-                            v1039 = true;
-                        }
-                        else
-                        {
-                            v1039 = false;
-                        }
-
-                        v1044 = v1039;
-                    }
-                    else
-                    {
-                        const std::int64_t v1040 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1028])));
-                        const std::int64_t v1041 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1030])));
-                        const bool v1042 = (v1040 < v1041);
-                        bool v1043;
-                        if (v1042)
-                        {
-                            v1043 = true;
-                        }
-                        else
-                        {
-                            v1043 = false;
-                        }
-
-                        v1044 = v1043;
-                    }
-
-                    const bool v1045 = !v1044;
-                    v1059 = v1045;
-                }
-                else
-                {
-                    const std::int64_t v1046 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1030])));
-                    const std::int64_t v1047 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1028])));
-                    const bool v1048 = (v1046 == v1047);
-                    bool v1049;
-                    if (v1048)
-                    {
-                        v1049 = true;
-                    }
-                    else
-                    {
-                        v1049 = false;
-                    }
-
-                    bool v1058;
-                    if (v1049)
-                    {
-                        const size_t v1050 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(v0[v1030])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(v0[v1028])))));
-                        const size_t v1051 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(v0[v1028])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(v0[v1030])))));
-                        const bool v1052 = (v1050 < v1051);
-                        bool v1053;
-                        if (v1052)
-                        {
-                            v1053 = true;
-                        }
-                        else
-                        {
-                            v1053 = false;
-                        }
-
-                        v1058 = v1053;
-                    }
-                    else
-                    {
-                        const std::int64_t v1054 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1030])));
-                        const std::int64_t v1055 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1028])));
+                        const size_t v1054 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(v0[v1046])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(v0[v1048])))));
+                        const size_t v1055 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(v0[v1048])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(v0[v1046])))));
                         const bool v1056 = (v1054 < v1055);
                         bool v1057;
                         if (v1056)
@@ -3405,105 +3352,158 @@ struct NonagonInit
                             v1057 = false;
                         }
 
-                        v1058 = v1057;
+                        v1062 = v1057;
+                    }
+                    else
+                    {
+                        const std::int64_t v1058 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1046])));
+                        const std::int64_t v1059 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1048])));
+                        const bool v1060 = (v1058 < v1059);
+                        bool v1061;
+                        if (v1060)
+                        {
+                            v1061 = true;
+                        }
+                        else
+                        {
+                            v1061 = false;
+                        }
+
+                        v1062 = v1061;
                     }
 
-                    v1059 = v1058;
-                }
-
-                const bool v1060 = (v1059 == true);
-                unsigned char v1064;
-                if (v1060)
-                {
-                    const size_t v1061 = static_cast<size_t>(loop_v1029);
-                    const size_t v1062 = (v1061 + 1);
-                    const unsigned char v1063 = static_cast<unsigned char>((static_cast<unsigned long long>(v1062)) & 127ULL);
-                    v1064 = v1063;
+                    const bool v1063 = !v1062;
+                    v1077 = v1063;
                 }
                 else
                 {
-                    v1064 = loop_v1029;
+                    const std::int64_t v1064 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1048])));
+                    const std::int64_t v1065 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1046])));
+                    const bool v1066 = (v1064 == v1065);
+                    bool v1067;
+                    if (v1066)
+                    {
+                        v1067 = true;
+                    }
+                    else
+                    {
+                        v1067 = false;
+                    }
+
+                    bool v1076;
+                    if (v1067)
+                    {
+                        const size_t v1068 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(v0[v1048])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(v0[v1046])))));
+                        const size_t v1069 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(v0[v1046])))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(v0[v1048])))));
+                        const bool v1070 = (v1068 < v1069);
+                        bool v1071;
+                        if (v1070)
+                        {
+                            v1071 = true;
+                        }
+                        else
+                        {
+                            v1071 = false;
+                        }
+
+                        v1076 = v1071;
+                    }
+                    else
+                    {
+                        const std::int64_t v1072 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1048])));
+                        const std::int64_t v1073 = static_cast<std::int64_t>(std::get<1>(std::get<1>(v0[v1046])));
+                        const bool v1074 = (v1072 < v1073);
+                        bool v1075;
+                        if (v1074)
+                        {
+                            v1075 = true;
+                        }
+                        else
+                        {
+                            v1075 = false;
+                        }
+
+                        v1076 = v1075;
+                    }
+
+                    v1077 = v1076;
                 }
 
-                loop_v1029 = v1064;
+                const bool v1078 = (v1077 == true);
+                unsigned char v1082;
+                if (v1078)
+                {
+                    const size_t v1079 = static_cast<size_t>(loop_v1047);
+                    const size_t v1080 = (static_cast<size_t>(v1079) + static_cast<size_t>(1));
+                    const unsigned char v1081 = static_cast<unsigned char>((static_cast<unsigned long long>(v1080)) & 127ULL);
+                    v1082 = v1081;
+                }
+                else
+                {
+                    v1082 = loop_v1047;
+                }
+
+                loop_v1047 = v1082;
             }
 
-            const size_t v1065 = static_cast<size_t>(loop_v1029);
-            loop_v1027[v1065] = v1028;
+            const size_t v1083 = static_cast<size_t>(loop_v1047);
+            loop_v1045[v1083] = v1046;
         }
 
-        const std::uint8_t v1066 = static_cast<std::uint8_t>(0);
-        const std::uint8_t v1067 = static_cast<std::uint8_t>(0);
-        const std::uint8_t v1068 = static_cast<std::uint8_t>(0);
-        const std::uint8_t v1069 = static_cast<std::uint8_t>(0);
-        const std::uint8_t v1070 = static_cast<std::uint8_t>(0);
-        const std::uint8_t v1071 = static_cast<std::uint8_t>(0);
-        const std::int64_t v1072 = CodegenInteger::FromIndex(0);
-        const std::int64_t v1073 = CodegenInteger::FromIndex(0);
-        const std::uint8_t v1074 = static_cast<std::uint8_t>(0);
-        const std::uint8_t v1075 = static_cast<std::uint8_t>(0);
-        const std::uint8_t v1076 = static_cast<std::uint8_t>(0);
-        const std::uint8_t v1077 = static_cast<std::uint8_t>(0);
-        const std::uint8_t v1078 = static_cast<std::uint8_t>(0);
-        const std::uint8_t v1079 = static_cast<std::uint8_t>(0);
-        const std::int64_t v1080 = CodegenInteger::FromIndex(0);
-        const std::int64_t v1081 = CodegenInteger::FromIndex(0);
-        const std::uint8_t v1082 = static_cast<std::uint8_t>(0);
-        const std::uint8_t v1083 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1084 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1085 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1086 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1087 = static_cast<std::uint8_t>(0);
-        const std::int64_t v1088 = CodegenInteger::FromIndex(0);
-        const std::int64_t v1089 = CodegenInteger::FromIndex(0);
+        const std::uint8_t v1088 = static_cast<std::uint8_t>(0);
+        const std::uint8_t v1089 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1090 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1091 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1092 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1093 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1094 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1095 = static_cast<std::uint8_t>(0);
-        const std::int64_t v1096 = CodegenInteger::FromIndex(0);
-        const std::int64_t v1097 = CodegenInteger::FromIndex(0);
+        const std::uint8_t v1096 = static_cast<std::uint8_t>(0);
+        const std::uint8_t v1097 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1098 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1099 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1100 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1101 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1102 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1103 = static_cast<std::uint8_t>(0);
-        const std::int64_t v1104 = CodegenInteger::FromIndex(0);
-        const std::int64_t v1105 = CodegenInteger::FromIndex(0);
+        const std::uint8_t v1104 = static_cast<std::uint8_t>(0);
+        const std::uint8_t v1105 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1106 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1107 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1108 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1109 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1110 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1111 = static_cast<std::uint8_t>(0);
-        const std::int64_t v1112 = CodegenInteger::FromIndex(0);
-        const std::int64_t v1113 = CodegenInteger::FromIndex(0);
+        const std::uint8_t v1112 = static_cast<std::uint8_t>(0);
+        const std::uint8_t v1113 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1114 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1115 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1116 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1117 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1118 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1119 = static_cast<std::uint8_t>(0);
-        const std::int64_t v1120 = CodegenInteger::FromIndex(0);
-        const std::int64_t v1121 = CodegenInteger::FromIndex(0);
+        const std::uint8_t v1120 = static_cast<std::uint8_t>(0);
+        const std::uint8_t v1121 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1122 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1123 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1124 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1125 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1126 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1127 = static_cast<std::uint8_t>(0);
-        const std::int64_t v1128 = CodegenInteger::FromIndex(0);
-        const std::int64_t v1129 = CodegenInteger::FromIndex(0);
+        const std::uint8_t v1128 = static_cast<std::uint8_t>(0);
+        const std::uint8_t v1129 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1130 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1131 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1132 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1133 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1134 = static_cast<std::uint8_t>(0);
         const std::uint8_t v1135 = static_cast<std::uint8_t>(0);
-        const std::int64_t v1136 = CodegenInteger::FromIndex(0);
-        const std::int64_t v1137 = CodegenInteger::FromIndex(0);
+        const std::uint8_t v1136 = static_cast<std::uint8_t>(0);
+        const std::uint8_t v1137 = static_cast<std::uint8_t>(0);
         Output output;
         output.m_logic.m_fst.m_operations[0].m_inputs[0] = input.m_matrix.m_operations[0].m_inputs[0];
         output.m_logic.m_fst.m_operations[0].m_inputs[1] = input.m_matrix.m_operations[0].m_inputs[1];
@@ -3566,141 +3566,141 @@ struct NonagonInit
         output.m_logic.m_fst.m_laneChooser[2].m_baseStrategy = input.m_matrix.m_laneChooser[2].m_baseStrategy;
         output.m_logic.m_fst.m_laneChooser[2].m_strategy = input.m_matrix.m_laneChooser[2].m_strategy;
         output.m_logic.m_snd.m_entries = v0;
-        output.m_logic.m_snd.m_chooser[0].m_lens = input.m_matrix.m_laneChooser[0].m_lens;
-        output.m_logic.m_snd.m_chooser[0].m_baseStrategy = input.m_matrix.m_laneChooser[0].m_baseStrategy;
-        output.m_logic.m_snd.m_chooser[0].m_strategy = input.m_matrix.m_laneChooser[0].m_strategy;
-        output.m_logic.m_snd.m_chooser[1].m_lens = input.m_matrix.m_laneChooser[0].m_lens;
-        output.m_logic.m_snd.m_chooser[1].m_baseStrategy = input.m_matrix.m_laneChooser[0].m_baseStrategy;
-        output.m_logic.m_snd.m_chooser[1].m_strategy = input.m_matrix.m_laneChooser[0].m_strategy;
-        output.m_logic.m_snd.m_chooser[2].m_lens = input.m_matrix.m_laneChooser[0].m_lens;
-        output.m_logic.m_snd.m_chooser[2].m_baseStrategy = input.m_matrix.m_laneChooser[0].m_baseStrategy;
-        output.m_logic.m_snd.m_chooser[2].m_strategy = input.m_matrix.m_laneChooser[0].m_strategy;
-        output.m_logic.m_snd.m_chooser[3].m_lens = input.m_matrix.m_laneChooser[1].m_lens;
-        output.m_logic.m_snd.m_chooser[3].m_baseStrategy = input.m_matrix.m_laneChooser[1].m_baseStrategy;
-        output.m_logic.m_snd.m_chooser[3].m_strategy = input.m_matrix.m_laneChooser[1].m_strategy;
-        output.m_logic.m_snd.m_chooser[4].m_lens = input.m_matrix.m_laneChooser[1].m_lens;
-        output.m_logic.m_snd.m_chooser[4].m_baseStrategy = input.m_matrix.m_laneChooser[1].m_baseStrategy;
-        output.m_logic.m_snd.m_chooser[4].m_strategy = input.m_matrix.m_laneChooser[1].m_strategy;
-        output.m_logic.m_snd.m_chooser[5].m_lens = input.m_matrix.m_laneChooser[1].m_lens;
-        output.m_logic.m_snd.m_chooser[5].m_baseStrategy = input.m_matrix.m_laneChooser[1].m_baseStrategy;
-        output.m_logic.m_snd.m_chooser[5].m_strategy = input.m_matrix.m_laneChooser[1].m_strategy;
-        output.m_logic.m_snd.m_chooser[6].m_lens = input.m_matrix.m_laneChooser[2].m_lens;
-        output.m_logic.m_snd.m_chooser[6].m_baseStrategy = input.m_matrix.m_laneChooser[2].m_baseStrategy;
-        output.m_logic.m_snd.m_chooser[6].m_strategy = input.m_matrix.m_laneChooser[2].m_strategy;
-        output.m_logic.m_snd.m_chooser[7].m_lens = input.m_matrix.m_laneChooser[2].m_lens;
-        output.m_logic.m_snd.m_chooser[7].m_baseStrategy = input.m_matrix.m_laneChooser[2].m_baseStrategy;
-        output.m_logic.m_snd.m_chooser[7].m_strategy = input.m_matrix.m_laneChooser[2].m_strategy;
-        output.m_logic.m_snd.m_chooser[8].m_lens = input.m_matrix.m_laneChooser[2].m_lens;
-        output.m_logic.m_snd.m_chooser[8].m_baseStrategy = input.m_matrix.m_laneChooser[2].m_baseStrategy;
-        output.m_logic.m_snd.m_chooser[8].m_strategy = input.m_matrix.m_laneChooser[2].m_strategy;
-        output.m_logic.m_snd.m_pitchOrder = loop_v1027;
-        output.m_heldNote[0].m_pitch.m_selectedSection.m_high[0] = v1066;
-        output.m_heldNote[0].m_pitch.m_selectedSection.m_high[1] = v1067;
-        output.m_heldNote[0].m_pitch.m_selectedSection.m_high[2] = v1068;
-        output.m_heldNote[0].m_pitch.m_selectedSection.m_total[0] = v1069;
-        output.m_heldNote[0].m_pitch.m_selectedSection.m_total[1] = v1070;
-        output.m_heldNote[0].m_pitch.m_selectedSection.m_total[2] = v1071;
+        output.m_logic.m_snd.m_chooser[0].m_lens = input.m_matrix.m_laneChooser[v1034].m_lens;
+        output.m_logic.m_snd.m_chooser[0].m_baseStrategy = input.m_matrix.m_laneChooser[v1034].m_baseStrategy;
+        output.m_logic.m_snd.m_chooser[0].m_strategy = input.m_matrix.m_laneChooser[v1034].m_strategy;
+        output.m_logic.m_snd.m_chooser[1].m_lens = input.m_matrix.m_laneChooser[v1035].m_lens;
+        output.m_logic.m_snd.m_chooser[1].m_baseStrategy = input.m_matrix.m_laneChooser[v1035].m_baseStrategy;
+        output.m_logic.m_snd.m_chooser[1].m_strategy = input.m_matrix.m_laneChooser[v1035].m_strategy;
+        output.m_logic.m_snd.m_chooser[2].m_lens = input.m_matrix.m_laneChooser[v1036].m_lens;
+        output.m_logic.m_snd.m_chooser[2].m_baseStrategy = input.m_matrix.m_laneChooser[v1036].m_baseStrategy;
+        output.m_logic.m_snd.m_chooser[2].m_strategy = input.m_matrix.m_laneChooser[v1036].m_strategy;
+        output.m_logic.m_snd.m_chooser[3].m_lens = input.m_matrix.m_laneChooser[v1037].m_lens;
+        output.m_logic.m_snd.m_chooser[3].m_baseStrategy = input.m_matrix.m_laneChooser[v1037].m_baseStrategy;
+        output.m_logic.m_snd.m_chooser[3].m_strategy = input.m_matrix.m_laneChooser[v1037].m_strategy;
+        output.m_logic.m_snd.m_chooser[4].m_lens = input.m_matrix.m_laneChooser[v1038].m_lens;
+        output.m_logic.m_snd.m_chooser[4].m_baseStrategy = input.m_matrix.m_laneChooser[v1038].m_baseStrategy;
+        output.m_logic.m_snd.m_chooser[4].m_strategy = input.m_matrix.m_laneChooser[v1038].m_strategy;
+        output.m_logic.m_snd.m_chooser[5].m_lens = input.m_matrix.m_laneChooser[v1039].m_lens;
+        output.m_logic.m_snd.m_chooser[5].m_baseStrategy = input.m_matrix.m_laneChooser[v1039].m_baseStrategy;
+        output.m_logic.m_snd.m_chooser[5].m_strategy = input.m_matrix.m_laneChooser[v1039].m_strategy;
+        output.m_logic.m_snd.m_chooser[6].m_lens = input.m_matrix.m_laneChooser[v1040].m_lens;
+        output.m_logic.m_snd.m_chooser[6].m_baseStrategy = input.m_matrix.m_laneChooser[v1040].m_baseStrategy;
+        output.m_logic.m_snd.m_chooser[6].m_strategy = input.m_matrix.m_laneChooser[v1040].m_strategy;
+        output.m_logic.m_snd.m_chooser[7].m_lens = input.m_matrix.m_laneChooser[v1041].m_lens;
+        output.m_logic.m_snd.m_chooser[7].m_baseStrategy = input.m_matrix.m_laneChooser[v1041].m_baseStrategy;
+        output.m_logic.m_snd.m_chooser[7].m_strategy = input.m_matrix.m_laneChooser[v1041].m_strategy;
+        output.m_logic.m_snd.m_chooser[8].m_lens = input.m_matrix.m_laneChooser[v1042].m_lens;
+        output.m_logic.m_snd.m_chooser[8].m_baseStrategy = input.m_matrix.m_laneChooser[v1042].m_baseStrategy;
+        output.m_logic.m_snd.m_chooser[8].m_strategy = input.m_matrix.m_laneChooser[v1042].m_strategy;
+        output.m_logic.m_snd.m_pitchOrder = loop_v1045;
+        output.m_heldNote[0].m_pitch.m_selectedSection.m_high[0] = v1084;
+        output.m_heldNote[0].m_pitch.m_selectedSection.m_high[1] = v1085;
+        output.m_heldNote[0].m_pitch.m_selectedSection.m_high[2] = v1086;
+        output.m_heldNote[0].m_pitch.m_selectedSection.m_total[0] = v1087;
+        output.m_heldNote[0].m_pitch.m_selectedSection.m_total[1] = v1088;
+        output.m_heldNote[0].m_pitch.m_selectedSection.m_total[2] = v1089;
         output.m_heldNote[0].m_pitch.m_value.m_fraction.m_numerator = 1;
         output.m_heldNote[0].m_pitch.m_value.m_fraction.m_denominator = 1;
-        output.m_heldNote[0].m_pitch.m_value.m_octave = v1072;
+        output.m_heldNote[0].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[0].m_pitch.m_value.m_fractionOctaves = 0.0;
-        output.m_heldNote[0].m_octave = v1073;
+        output.m_heldNote[0].m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[0].m_sourceVoice = 0;
-        output.m_heldNote[1].m_pitch.m_selectedSection.m_high[0] = v1074;
-        output.m_heldNote[1].m_pitch.m_selectedSection.m_high[1] = v1075;
-        output.m_heldNote[1].m_pitch.m_selectedSection.m_high[2] = v1076;
-        output.m_heldNote[1].m_pitch.m_selectedSection.m_total[0] = v1077;
-        output.m_heldNote[1].m_pitch.m_selectedSection.m_total[1] = v1078;
-        output.m_heldNote[1].m_pitch.m_selectedSection.m_total[2] = v1079;
+        output.m_heldNote[1].m_pitch.m_selectedSection.m_high[0] = v1090;
+        output.m_heldNote[1].m_pitch.m_selectedSection.m_high[1] = v1091;
+        output.m_heldNote[1].m_pitch.m_selectedSection.m_high[2] = v1092;
+        output.m_heldNote[1].m_pitch.m_selectedSection.m_total[0] = v1093;
+        output.m_heldNote[1].m_pitch.m_selectedSection.m_total[1] = v1094;
+        output.m_heldNote[1].m_pitch.m_selectedSection.m_total[2] = v1095;
         output.m_heldNote[1].m_pitch.m_value.m_fraction.m_numerator = 1;
         output.m_heldNote[1].m_pitch.m_value.m_fraction.m_denominator = 1;
-        output.m_heldNote[1].m_pitch.m_value.m_octave = v1080;
+        output.m_heldNote[1].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[1].m_pitch.m_value.m_fractionOctaves = 0.0;
-        output.m_heldNote[1].m_octave = v1081;
+        output.m_heldNote[1].m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[1].m_sourceVoice = 1;
-        output.m_heldNote[2].m_pitch.m_selectedSection.m_high[0] = v1082;
-        output.m_heldNote[2].m_pitch.m_selectedSection.m_high[1] = v1083;
-        output.m_heldNote[2].m_pitch.m_selectedSection.m_high[2] = v1084;
-        output.m_heldNote[2].m_pitch.m_selectedSection.m_total[0] = v1085;
-        output.m_heldNote[2].m_pitch.m_selectedSection.m_total[1] = v1086;
-        output.m_heldNote[2].m_pitch.m_selectedSection.m_total[2] = v1087;
+        output.m_heldNote[2].m_pitch.m_selectedSection.m_high[0] = v1096;
+        output.m_heldNote[2].m_pitch.m_selectedSection.m_high[1] = v1097;
+        output.m_heldNote[2].m_pitch.m_selectedSection.m_high[2] = v1098;
+        output.m_heldNote[2].m_pitch.m_selectedSection.m_total[0] = v1099;
+        output.m_heldNote[2].m_pitch.m_selectedSection.m_total[1] = v1100;
+        output.m_heldNote[2].m_pitch.m_selectedSection.m_total[2] = v1101;
         output.m_heldNote[2].m_pitch.m_value.m_fraction.m_numerator = 1;
         output.m_heldNote[2].m_pitch.m_value.m_fraction.m_denominator = 1;
-        output.m_heldNote[2].m_pitch.m_value.m_octave = v1088;
+        output.m_heldNote[2].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[2].m_pitch.m_value.m_fractionOctaves = 0.0;
-        output.m_heldNote[2].m_octave = v1089;
+        output.m_heldNote[2].m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[2].m_sourceVoice = 2;
-        output.m_heldNote[3].m_pitch.m_selectedSection.m_high[0] = v1090;
-        output.m_heldNote[3].m_pitch.m_selectedSection.m_high[1] = v1091;
-        output.m_heldNote[3].m_pitch.m_selectedSection.m_high[2] = v1092;
-        output.m_heldNote[3].m_pitch.m_selectedSection.m_total[0] = v1093;
-        output.m_heldNote[3].m_pitch.m_selectedSection.m_total[1] = v1094;
-        output.m_heldNote[3].m_pitch.m_selectedSection.m_total[2] = v1095;
+        output.m_heldNote[3].m_pitch.m_selectedSection.m_high[0] = v1102;
+        output.m_heldNote[3].m_pitch.m_selectedSection.m_high[1] = v1103;
+        output.m_heldNote[3].m_pitch.m_selectedSection.m_high[2] = v1104;
+        output.m_heldNote[3].m_pitch.m_selectedSection.m_total[0] = v1105;
+        output.m_heldNote[3].m_pitch.m_selectedSection.m_total[1] = v1106;
+        output.m_heldNote[3].m_pitch.m_selectedSection.m_total[2] = v1107;
         output.m_heldNote[3].m_pitch.m_value.m_fraction.m_numerator = 1;
         output.m_heldNote[3].m_pitch.m_value.m_fraction.m_denominator = 1;
-        output.m_heldNote[3].m_pitch.m_value.m_octave = v1096;
+        output.m_heldNote[3].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[3].m_pitch.m_value.m_fractionOctaves = 0.0;
-        output.m_heldNote[3].m_octave = v1097;
+        output.m_heldNote[3].m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[3].m_sourceVoice = 3;
-        output.m_heldNote[4].m_pitch.m_selectedSection.m_high[0] = v1098;
-        output.m_heldNote[4].m_pitch.m_selectedSection.m_high[1] = v1099;
-        output.m_heldNote[4].m_pitch.m_selectedSection.m_high[2] = v1100;
-        output.m_heldNote[4].m_pitch.m_selectedSection.m_total[0] = v1101;
-        output.m_heldNote[4].m_pitch.m_selectedSection.m_total[1] = v1102;
-        output.m_heldNote[4].m_pitch.m_selectedSection.m_total[2] = v1103;
+        output.m_heldNote[4].m_pitch.m_selectedSection.m_high[0] = v1108;
+        output.m_heldNote[4].m_pitch.m_selectedSection.m_high[1] = v1109;
+        output.m_heldNote[4].m_pitch.m_selectedSection.m_high[2] = v1110;
+        output.m_heldNote[4].m_pitch.m_selectedSection.m_total[0] = v1111;
+        output.m_heldNote[4].m_pitch.m_selectedSection.m_total[1] = v1112;
+        output.m_heldNote[4].m_pitch.m_selectedSection.m_total[2] = v1113;
         output.m_heldNote[4].m_pitch.m_value.m_fraction.m_numerator = 1;
         output.m_heldNote[4].m_pitch.m_value.m_fraction.m_denominator = 1;
-        output.m_heldNote[4].m_pitch.m_value.m_octave = v1104;
+        output.m_heldNote[4].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[4].m_pitch.m_value.m_fractionOctaves = 0.0;
-        output.m_heldNote[4].m_octave = v1105;
+        output.m_heldNote[4].m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[4].m_sourceVoice = 4;
-        output.m_heldNote[5].m_pitch.m_selectedSection.m_high[0] = v1106;
-        output.m_heldNote[5].m_pitch.m_selectedSection.m_high[1] = v1107;
-        output.m_heldNote[5].m_pitch.m_selectedSection.m_high[2] = v1108;
-        output.m_heldNote[5].m_pitch.m_selectedSection.m_total[0] = v1109;
-        output.m_heldNote[5].m_pitch.m_selectedSection.m_total[1] = v1110;
-        output.m_heldNote[5].m_pitch.m_selectedSection.m_total[2] = v1111;
+        output.m_heldNote[5].m_pitch.m_selectedSection.m_high[0] = v1114;
+        output.m_heldNote[5].m_pitch.m_selectedSection.m_high[1] = v1115;
+        output.m_heldNote[5].m_pitch.m_selectedSection.m_high[2] = v1116;
+        output.m_heldNote[5].m_pitch.m_selectedSection.m_total[0] = v1117;
+        output.m_heldNote[5].m_pitch.m_selectedSection.m_total[1] = v1118;
+        output.m_heldNote[5].m_pitch.m_selectedSection.m_total[2] = v1119;
         output.m_heldNote[5].m_pitch.m_value.m_fraction.m_numerator = 1;
         output.m_heldNote[5].m_pitch.m_value.m_fraction.m_denominator = 1;
-        output.m_heldNote[5].m_pitch.m_value.m_octave = v1112;
+        output.m_heldNote[5].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[5].m_pitch.m_value.m_fractionOctaves = 0.0;
-        output.m_heldNote[5].m_octave = v1113;
+        output.m_heldNote[5].m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[5].m_sourceVoice = 5;
-        output.m_heldNote[6].m_pitch.m_selectedSection.m_high[0] = v1114;
-        output.m_heldNote[6].m_pitch.m_selectedSection.m_high[1] = v1115;
-        output.m_heldNote[6].m_pitch.m_selectedSection.m_high[2] = v1116;
-        output.m_heldNote[6].m_pitch.m_selectedSection.m_total[0] = v1117;
-        output.m_heldNote[6].m_pitch.m_selectedSection.m_total[1] = v1118;
-        output.m_heldNote[6].m_pitch.m_selectedSection.m_total[2] = v1119;
+        output.m_heldNote[6].m_pitch.m_selectedSection.m_high[0] = v1120;
+        output.m_heldNote[6].m_pitch.m_selectedSection.m_high[1] = v1121;
+        output.m_heldNote[6].m_pitch.m_selectedSection.m_high[2] = v1122;
+        output.m_heldNote[6].m_pitch.m_selectedSection.m_total[0] = v1123;
+        output.m_heldNote[6].m_pitch.m_selectedSection.m_total[1] = v1124;
+        output.m_heldNote[6].m_pitch.m_selectedSection.m_total[2] = v1125;
         output.m_heldNote[6].m_pitch.m_value.m_fraction.m_numerator = 1;
         output.m_heldNote[6].m_pitch.m_value.m_fraction.m_denominator = 1;
-        output.m_heldNote[6].m_pitch.m_value.m_octave = v1120;
+        output.m_heldNote[6].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[6].m_pitch.m_value.m_fractionOctaves = 0.0;
-        output.m_heldNote[6].m_octave = v1121;
+        output.m_heldNote[6].m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[6].m_sourceVoice = 6;
-        output.m_heldNote[7].m_pitch.m_selectedSection.m_high[0] = v1122;
-        output.m_heldNote[7].m_pitch.m_selectedSection.m_high[1] = v1123;
-        output.m_heldNote[7].m_pitch.m_selectedSection.m_high[2] = v1124;
-        output.m_heldNote[7].m_pitch.m_selectedSection.m_total[0] = v1125;
-        output.m_heldNote[7].m_pitch.m_selectedSection.m_total[1] = v1126;
-        output.m_heldNote[7].m_pitch.m_selectedSection.m_total[2] = v1127;
+        output.m_heldNote[7].m_pitch.m_selectedSection.m_high[0] = v1126;
+        output.m_heldNote[7].m_pitch.m_selectedSection.m_high[1] = v1127;
+        output.m_heldNote[7].m_pitch.m_selectedSection.m_high[2] = v1128;
+        output.m_heldNote[7].m_pitch.m_selectedSection.m_total[0] = v1129;
+        output.m_heldNote[7].m_pitch.m_selectedSection.m_total[1] = v1130;
+        output.m_heldNote[7].m_pitch.m_selectedSection.m_total[2] = v1131;
         output.m_heldNote[7].m_pitch.m_value.m_fraction.m_numerator = 1;
         output.m_heldNote[7].m_pitch.m_value.m_fraction.m_denominator = 1;
-        output.m_heldNote[7].m_pitch.m_value.m_octave = v1128;
+        output.m_heldNote[7].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[7].m_pitch.m_value.m_fractionOctaves = 0.0;
-        output.m_heldNote[7].m_octave = v1129;
+        output.m_heldNote[7].m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[7].m_sourceVoice = 7;
-        output.m_heldNote[8].m_pitch.m_selectedSection.m_high[0] = v1130;
-        output.m_heldNote[8].m_pitch.m_selectedSection.m_high[1] = v1131;
-        output.m_heldNote[8].m_pitch.m_selectedSection.m_high[2] = v1132;
-        output.m_heldNote[8].m_pitch.m_selectedSection.m_total[0] = v1133;
-        output.m_heldNote[8].m_pitch.m_selectedSection.m_total[1] = v1134;
-        output.m_heldNote[8].m_pitch.m_selectedSection.m_total[2] = v1135;
+        output.m_heldNote[8].m_pitch.m_selectedSection.m_high[0] = v1132;
+        output.m_heldNote[8].m_pitch.m_selectedSection.m_high[1] = v1133;
+        output.m_heldNote[8].m_pitch.m_selectedSection.m_high[2] = v1134;
+        output.m_heldNote[8].m_pitch.m_selectedSection.m_total[0] = v1135;
+        output.m_heldNote[8].m_pitch.m_selectedSection.m_total[1] = v1136;
+        output.m_heldNote[8].m_pitch.m_selectedSection.m_total[2] = v1137;
         output.m_heldNote[8].m_pitch.m_value.m_fraction.m_numerator = 1;
         output.m_heldNote[8].m_pitch.m_value.m_fraction.m_denominator = 1;
-        output.m_heldNote[8].m_pitch.m_value.m_octave = v1136;
+        output.m_heldNote[8].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[8].m_pitch.m_value.m_fractionOctaves = 0.0;
-        output.m_heldNote[8].m_octave = v1137;
+        output.m_heldNote[8].m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[8].m_sourceVoice = 8;
         output.m_gateBounds[0].m_present = false;
         output.m_gateBounds[0].m_value.m_start = double{};
