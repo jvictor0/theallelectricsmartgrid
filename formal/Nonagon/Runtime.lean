@@ -109,12 +109,27 @@ structure RankInput where
   harmonic : HarmonicSheaf (PitchProduct Float 6)
   lens : Lens
   slice : TimeSlice
-  rank : Fin 64
 
-def pitchAtRank (input : RankInput) : Float :=
-  (rankedSection input.harmonic input.lens input.slice (fun _ => input.rank.val)).value.toPitch.volts
+structure RankedPitches where
+  pitches : Vector Float32 64
+  numPitches : Fin 65
 
-def rankedPitch := pitchAtRank
+/-- Collect one lens class in its cached stable order. -/
+def rankedPitches (input : RankInput) : StateM RankedPitches Unit := do
+  let representative := canonicalize input.lens input.slice
+  set ({ pitches := Vector.ofFn fun _ => 0, numPitches := 0 } : RankedPitches)
+  Fin.foldlM 64 (fun _ slot => do
+    let index := input.harmonic.pitchOrder.get slot
+    if (canonicalize input.lens ⟨index⟩).toNat == representative.toNat then
+      let count ← DSP.focus (·.numPitches) (fun state numPitches => { state with numPitches }) get
+      if room : count.val < 64 then
+        let value := (input.harmonic.entries.get index).value.toPitch.volts.toFloat32
+        DSP.focus (·.pitches) (fun state pitches => { state with pitches })
+          (modify (·.set count.val value room))
+        DSP.focus (·.numPitches) (fun state numPitches => { state with numPitches })
+          (set (DSP.Codegen.Index.addFin count.val 1 65 (by omega)))
+    ) ()
+
 def readNote := note
 def readIndicators := indicators
 def voiceAt := voice

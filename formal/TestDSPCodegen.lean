@@ -161,7 +161,7 @@ end DSP.Tests
 #generate_cpp_view DSP.Tests.arpLookback as ArpLookback to "build/lean/codegen-test/fixtures/ArpLookback.hpp"
 open Lean Elab Command in
 run_cmd liftTermElabM do
-  for name in #["NonagonInit", "NonagonProcess", "NonagonRecovery", "NonagonPlayback", "SelectNonagonPitch", "NonagonNote", "NonagonVoicePoint", "NonagonRankedPitch"] do
+  for name in #["NonagonInit", "NonagonProcess", "NonagonRecovery", "NonagonPlayback", "SelectNonagonPitch", "NonagonNote", "NonagonVoicePoint", "NonagonRankedPitches"] do
     let code ← IO.FS.readFile s!"build/lean/generated/{name}.hpp"
     if code.contains "std::log" then
       throwError "cached pitch coordinates must eliminate runtime logarithms in {name}"

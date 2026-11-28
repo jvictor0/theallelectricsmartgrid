@@ -4,7 +4,7 @@
 #include "NonagonArpUIState.hpp"
 #include "ThreadId.hpp"
 #include "NonagonVoicePoint.hpp"
-#include "NonagonRankedPitch.hpp"
+#include "NonagonRankedPitches.hpp"
 #include <algorithm>
 #include <atomic>
 #include <deque>
@@ -292,11 +292,18 @@ struct TheNonagonUIState
                           {point.m_motive.m_fst, point.m_motive.m_snd});
     }
 
-    float PitchAtRank(HarmonicSheaf::Lens lens, HarmonicSheaf::BitVector slice, size_t rank) const
+    void ReadRankedPitches(HarmonicSheaf::Lens lens, HarmonicSheaf::BitVector slice,
+        NonagonRankedPitches::State& pitches) const
     {
         assert(m_hasSnapshot);
-        return static_cast<float>(NonagonRankedPitch::EvaluateFields(
-            m_generatedView.m_config.m_harmonic, lens.m_bits, slice.m_bits, rank));
+        struct Query
+        {
+            const decltype(NonagonVoicePoint::Input{}.m_config.m_harmonic)& m_harmonic;
+            uint8_t m_lens;
+            uint8_t m_slice;
+        };
+
+        NonagonRankedPitches::Process(pitches, Query{m_generatedView.m_config.m_harmonic, lens.m_bits, slice.m_bits});
     }
 
     bool Changed() const

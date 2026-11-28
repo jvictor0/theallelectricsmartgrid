@@ -64,7 +64,7 @@ set_option maxHeartbeats 5000000 in
 set_option maxHeartbeats 5000000 in
 #generate_cpp_view_callable Nonagon.Runtime.voiceAt as NonagonVoicePoint to "build/lean/generated/NonagonVoicePoint.hpp"
 
-#generate_cpp_view_callable Nonagon.Runtime.rankedPitch as NonagonRankedPitch to "build/lean/generated/NonagonRankedPitch.hpp"
+#generate_cpp_state Nonagon.Runtime.rankedPitches borrow_input as NonagonRankedPitches to "build/lean/generated/NonagonRankedPitches.hpp"
 
 #generate_cpp_preparation_generic DSP.SmoothRandomLFO.prepare as SmoothRandomLFOPrepareGeneric to "build/lean/generated/SmoothRandomLFOPrepareGeneric.hpp"
 #generate_cpp_function_generic DSP.SmoothRandomLFO.evaluate as SmoothRandomLFOCubicGeneric method Evaluate to "build/lean/generated/SmoothRandomLFOCubicGeneric.hpp"

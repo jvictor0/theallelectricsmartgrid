@@ -20,11 +20,8 @@ struct SequencerMelodyVisualizerComponent : public SmartGridOneMainVisualizerCom
     static_assert(x_maxSteps <= TheNonagonUIState::Sequence::x_maxSize,
         "The visible window must fit in the sequence cache.");
 
-    struct PitchSlice
+    struct PitchSlice : NonagonRankedPitches::State
     {
-        std::array<float, HarmonicSheaf::x_numBasePoints> m_pitches{};
-        size_t m_numPitches = 0;
-
         float InterpolatePercentile(float choice) const
         {
             assert(m_numPitches > 0);
@@ -370,11 +367,7 @@ struct SequencerMelodyVisualizerComponent : public SmartGridOneMainVisualizerCom
                     continue;
                 }
 
-                pitches.m_numPitches = size_t{1} << (TheoryOfTimeBase::x_numLoops - frame.m_lens.CountSetBits());
-                for (size_t rank = 0; rank < pitches.m_numPitches; ++rank)
-                {
-                    pitches.m_pitches[rank] = state.PitchAtRank(frame.m_lens, timeSlice, rank);
-                }
+                state.ReadRankedPitches(frame.m_lens, timeSlice, pitches);
             }
         }
     }

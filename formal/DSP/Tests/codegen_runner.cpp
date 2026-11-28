@@ -40,6 +40,7 @@
 #include "NonagonProcess.hpp"
 #include "NonagonInit.hpp"
 #include "NonagonPlayback.hpp"
+#include "NonagonRankedPitches.hpp"
 
 // The standalone generated AHD has unused branch outputs. Limit the warning
 // suppression to that header so the application adapter is checked strictly.
@@ -391,6 +392,37 @@ void VerifyEnumTable()
     input.m_key = 0;
     const auto first = EnumTable::Evaluate(input);
     assert(first.m_enabled == 0 && first.m_count == 0);
+}
+
+void VerifyNonagonRankedPitches()
+{
+    NonagonRankedPitches::Input input{};
+    for (size_t index = 0; index < 64; ++index)
+    {
+        input.m_harmonic.m_pitchOrder[index] = 63 - index;
+        std::get<2>(std::get<1>(input.m_harmonic.m_entries[index])) = static_cast<double>(index / 2) / 64.0;
+    }
+
+    NonagonRankedPitches::State pitches{};
+    input.m_slice = 45u;
+    for (auto lens : {0u, 1u, 21u, 63u})
+    {
+        input.m_lens = static_cast<unsigned char>(lens);
+        NonagonRankedPitches::Process(pitches, input);
+        size_t expected = 0;
+        for (size_t order = 0; order < 64; ++order)
+        {
+            const auto index = input.m_harmonic.m_pitchOrder[order];
+            if ((index & lens) == (input.m_slice & lens))
+            {
+                assert(pitches.m_pitches[expected] == static_cast<float>(index / 2) / 64.0f);
+                ++expected;
+            }
+        }
+
+        assert(pitches.m_numPitches == expected);
+    }
+
 }
 
 void VerifyNonagonProcess()
@@ -1096,6 +1128,7 @@ int main()
     VerifyClockCrossings();
     VerifyRationalAndSelector();
     VerifyNonagonProcess();
+    VerifyNonagonRankedPitches();
     VerifyNonagonSampleControls();
     VerifyEnumTable();
     VerifyHarmonicRank();
