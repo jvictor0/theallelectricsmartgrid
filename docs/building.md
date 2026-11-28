@@ -152,8 +152,9 @@ using Lean's output flags. For files written by Lean programs, pass a
 
 The queue runs one submission at a time, including all steps of a Lean Make
 target. The worker reuses its private Studio build workspace and shared caches.
-It starts Lake with 16 workers and passes one thread to project compiler
-invocations. The native watcher samples the process group from source sync
+It starts Lake with 16 workers and gives each project Lean compiler four threads.
+Veil needs a worker to record proof results while elaboration waits for them.
+The native watcher samples the process group from source sync
 through build completion. It defaults to a 128 GiB budget and retries once at
 160 GiB after a job-budget stop if system pressure is normal. Set
 `SMARTGRID_LEAN_MEMORY_MIB` for a different initial budget. The watcher pauses

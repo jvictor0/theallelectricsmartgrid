@@ -47,7 +47,7 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(outputs, {output})
         with patch.object(worker.os, "access", return_value=True), patch.object(worker.subprocess, "call") as call:
             worker.run_lake(["env", "lean", str(scratch)])
-        self.assertEqual(call.call_args.args[0][1:], ["lean", str(scratch), "--", "--threads=1"])
+        self.assertEqual(call.call_args.args[0][1:], ["lean", str(scratch), "--", "--threads=4"])
 
     def test_lake_program_can_return_a_scratch_file(self):
         request = worker.SCRATCH / "survey" / "checks.json"
@@ -78,7 +78,7 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(worker.run_lake(args), 0)
         prepare, run = call.call_args_list
         self.assertEqual(prepare.args[0][1:], ["--dir", ".", "-v", "setup-file", script])
-        self.assertEqual(run.args[0][1:7], ["--dir", ".", "-v", "env", "lean", "--threads=1"])
+        self.assertEqual(run.args[0][1:7], ["--dir", ".", "-v", "env", "lean", "--threads=4"])
         self.assertEqual(run.args[0][-4:], ["--run", script, "-o", "program-arg"])
         self.assertEqual(lean_studio.inputs_and_outputs(args)[1], set())
 

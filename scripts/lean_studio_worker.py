@@ -28,6 +28,7 @@ ROOT = Path.home() / STUDIO_PATH
 MAX_MEMORY_MIB = 160 * 1024
 DEFAULT_MEMORY_MIB = 128 * 1024
 MIB = 1024 * 1024
+LEAN_COMPILER_THREADS_ARG = "--threads=4"
 SCRATCH = Path("build/lean/scratch")
 GENERATED = Path("build/lean/generated")
 FORMAL_OUTPUTS = {
@@ -521,12 +522,13 @@ def run_lake(args):
     if command[:1] == ["check"]:
         if len(command) != 2:
             raise ValueError("Usage: scripts/lean.sh check <file.lean>")
-        command = ["lean", command[1], "--", "--threads=1", "-DwarningAsError=true", "-DautoImplicit=false"]
+        command = ["lean", command[1], "--", LEAN_COMPILER_THREADS_ARG,
+                   "-DwarningAsError=true", "-DautoImplicit=false"]
     elif command[:1] == ["lean"]:
         if "--" not in command:
             command = [*command, "--"]
         compiler_args = command.index("--") + 1
-        command = [*command[:compiler_args], "--threads=1", *command[compiler_args:]]
+        command = [*command[:compiler_args], LEAN_COMPILER_THREADS_ARG, *command[compiler_args:]]
     elif command[:2] == ["env", "lean"]:
         lean = command[2:]
         if "--run" in lean:
@@ -538,13 +540,14 @@ def run_lake(args):
                     code = subprocess.call([*lake, "setup-file", lean[run_index + 1]], env=env, stdout=setup)
                     if code:
                         return code
-                    return subprocess.call([*lake, "env", "lean", "--threads=1", "--setup", setup.name, *lean], env=env)
+                    return subprocess.call([*lake, "env", "lean", LEAN_COMPILER_THREADS_ARG,
+                                            "--setup", setup.name, *lean], env=env)
         files = [arg for arg in lean if arg.endswith(".lean") and not arg.startswith("-")]
         if len(files) == 1 and "--run" not in lean:
             lean.remove(files[0])
-            command = ["lean", files[0], "--", "--threads=1", *lean]
+            command = ["lean", files[0], "--", LEAN_COMPILER_THREADS_ARG, *lean]
         else:
-            command = ["env", "lean", "--threads=1", *lean]
+            command = ["env", "lean", LEAN_COMPILER_THREADS_ARG, *lean]
     return subprocess.call([*lake, *command], env=env)
 
 
