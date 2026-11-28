@@ -48,6 +48,7 @@ def onAnyChange {S : Type} (config : NonagonConfig S) (change : TriggerChange) :
     { trigger := fun lane => change.fires (voiceInTrio trio lane)
       release := fun lane => change.release (voiceInTrio trio lane)
       holdFactor := holdFactor trio
-      voiceCellCrossed := change.voiceCellCrossed trio }, bounds)
+      voiceCellCrossed := change.voiceCellCrossed trio
+      subsampleTrigger := 0 }, bounds)
 
 end Nonagon

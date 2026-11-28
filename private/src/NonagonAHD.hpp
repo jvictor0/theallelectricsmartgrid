@@ -20,7 +20,6 @@ struct NonagonEnvelopeContext
     const decltype(NonagonProcess::Input{}.m_settings.m_routing)& m_routing;
     const decltype(NonagonProcess::Output{}.m_change)& m_change;
     const decltype(NonagonProcess::Output{}.m_controls)& m_controls;
-    double m_phase;
 
     struct VoiceInput
     {
@@ -28,14 +27,13 @@ struct NonagonEnvelopeContext
         const decltype(NonagonProcess::Input{}.m_settings.m_routing)& m_routing;
         const decltype(NonagonProcess::Output{}.m_change)& m_change;
         const decltype(NonagonProcess::Output{}.m_controls)& m_controls;
-        double m_phase;
         size_t m_voice;
         decltype(NonagonPlayback::Input{}.m_settings) m_settings;
     };
 
     VoiceInput ForVoice(size_t voice, const AHD::Input& envelope) const
     {
-        return {m_config, m_routing, m_change, m_controls, m_phase, voice,
+        return {m_config, m_routing, m_change, m_controls, voice,
                 {envelope.m_attackIncrement, envelope.m_holdLoops,
                  envelope.m_decayIncrement, envelope.m_releaseFactor}};
     }

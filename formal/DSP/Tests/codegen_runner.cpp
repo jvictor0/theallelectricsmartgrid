@@ -443,6 +443,7 @@ void VerifyNonagonProcess()
     const auto forward = NonagonProcess::Process(state, input);
     assert(forward.m_change.m_present && (forward.m_change.m_value.m_noteStarted & 1u));
     assert(forward.m_controls.m_gate & 1u);
+    assert(std::abs(forward.m_controls.m_ahd[0].m_events.m_subsampleTrigger - 1.0 / 192.0) < 1e-12);
     assert(state.m_heldNote[0].m_pitch.m_value.m_octave == 1);
 
     input.m_anyChange = false;
@@ -451,6 +452,7 @@ void VerifyNonagonProcess()
     assert(!steady.m_change.m_present);
     assert(steady.m_controls.m_ahd[0].m_deltas.m_deltaPhase == -1.0 / 96.0);
     assert(!(steady.m_controls.m_ahd[0].m_events.m_trigger & 1u));
+    assert(steady.m_controls.m_ahd[0].m_events.m_subsampleTrigger == 0.0);
     assert(state.m_heldNote[0].m_pitch.m_value.m_octave == 1);
 
     input.m_anyChange = true;
@@ -461,6 +463,7 @@ void VerifyNonagonProcess()
     assert(backward.m_change.m_present && (backward.m_change.m_value.m_noteStarted & 1u));
     assert(!(backward.m_controls.m_ahd[0].m_events.m_trigger & 1u));
     assert(backward.m_controls.m_ahd[0].m_events.m_voiceCellCrossed);
+    assert(std::abs(backward.m_controls.m_ahd[0].m_events.m_subsampleTrigger + 1.0 / 192.0) < 1e-12);
     assert(state.m_heldNote[0].m_pitch.m_value.m_octave == 0);
 
     using PlaybackInput = NonagonPlayback::Input;
@@ -479,7 +482,6 @@ void VerifyNonagonProcess()
         const decltype(settings.m_routing)& m_routing;
         const Change& m_change;
         const Controls& m_controls;
-        double m_phase;
         size_t m_voice;
         decltype(PlaybackInput{}.m_settings) m_settings;
     };
@@ -511,7 +513,7 @@ void VerifyNonagonProcess()
             const auto packet = NonagonProcess::Process(state, input);
             const PlaybackView sample{
                 {time, settings.m_arp, state.m_logic.m_snd}, settings.m_routing, packet.m_change,
-                packet.m_controls, phase, 0, {24.0, holdLoops, 24.0, 1.0}};
+                packet.m_controls, 0, {24.0, holdLoops, 24.0, 1.0}};
             return NonagonPlayback::Process(envelope, sample).m_level;
         };
 
@@ -532,6 +534,53 @@ void VerifyNonagonProcess()
         {
             assert(std::abs(playback(1, 1, 1.0 / 6.0 + 1.0 / 48.0, false) - 0.5) < 1e-12);
         }
+    }
+
+    {
+        auto sampled = input;
+        auto& sampledSettings = sampled.m_settings;
+        auto& sampledTime = sampled.m_change.m_time;
+        sampledTime.m_period.fill(1);
+        sampledSettings.m_arp.m_clock[0].m_value = 5;
+        sampledSettings.m_arp.m_reset[0].m_present = false;
+        sampledSettings.m_arp.m_settings[0].m_rhythm.m_size = 2;
+        sampledSettings.m_arp.m_settings[0].m_rhythm.m_gate = 2u;
+        auto sampledState = NonagonInit::Evaluate(sampledSettings);
+        NonagonPlayback::State envelope{};
+        envelope.m_holdFactor = 1.0;
+        double previousPhase = 0.0;
+        auto playback = [&](int64_t previousTick, int64_t tick, double phase)
+        {
+            sampled.m_change.m_previousTick.m_value = previousTick;
+            sampled.m_change.m_currentTick = tick;
+            sampled.m_anyChange = previousTick != tick;
+            sampled.m_sample.m_modulatedPhase = phase;
+            sampled.m_sample.m_deltas.m_deltaPhase = phase - previousPhase;
+            previousPhase = phase;
+            const auto packet = NonagonProcess::Process(sampledState, sampled);
+            const PlaybackView sample{
+                {sampledTime, sampledSettings.m_arp, sampledState.m_logic.m_snd},
+                sampledSettings.m_routing, packet.m_change, packet.m_controls, 0,
+                {4.0, 0.0, 4.0, 1.0}};
+            return NonagonPlayback::Process(envelope, sample).m_level;
+        };
+
+        assert(playback(-1, 0, 0.0) == 0.0);
+        for (int phase = 3; phase <= 126; phase += 3)
+        {
+            assert(playback(0, 0, phase / 128.0) == 0.0);
+        }
+
+        assert(playback(0, 1, 129.0 / 128.0) == 1.0 / 32.0);
+        assert(playback(1, 1, 132.0 / 128.0) == 1.0 / 8.0);
+        assert(playback(1, 1, 130.0 / 128.0) == 1.0 / 16.0);
+        assert(playback(1, 0, 127.0 / 128.0) == 0.0);
+        for (int phase = 124; phase >= 99; phase -= 3)
+        {
+            assert(playback(0, 0, phase / 128.0) == 0.0);
+        }
+
+        assert(playback(0, 0, 99.0 / 128.0) == 0.0);
     }
 
     input.m_anyChange = true;

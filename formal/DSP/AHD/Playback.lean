@@ -46,6 +46,8 @@ structure Sample (R : Type) where
   trigger : Bool
   undoTrigger : Bool
   releaseRequested : Bool
+  /-- Signed phase from the crossed boundary to this sample. -/
+  subsampleTrigger : R
 
 structure Output (R : Type) where
   level : R
@@ -145,8 +147,24 @@ def retime (before after : Curve R) (e : Envelope R) : Envelope R :=
     else if before.decayEnd ≤ after.decayEnd && after.decayEnd ≤ before.decayEnd then e
     else atCoordinate (after.decayEnd + (p - before.decayEnd))
 
-/-- Cross reverse boundaries before the sample's travel and forward boundaries
-after it. The query's offsets are relative to that crossing's sample position. -/
+def advance (c : Curve R) (delta : R) (e : Envelope R) : Envelope R :=
+  if delta < 0 || 0 < delta then travel c delta e else e
+
+/-- The segment after the crossing. Synthetic transport events can report an
+edge outside the sample's travel. In that case, use the arriving sample for
+forward events and the departing sample for backward events. -/
+def Sample.afterCrossing (i : Sample R) : R :=
+  let delta := i.deltas.deltaPhase
+  let after := i.subsampleTrigger
+  if i.backwardCrossing then
+    if delta ≤ after ∧ after ≤ 0 then after else delta
+  else if i.forwardCrossing then
+    if 0 ≤ after ∧ after ≤ delta then after else 0
+  else 0
+
+/-- Advance to the accepted boundary, apply the crossing there, and carry the
+remaining phase into the new cell. Recovery offsets are relative to the
+boundary. Only the final level is emitted. -/
 def step (i : Sample R) (query : Recovery R) (s : Memory R) : Memory R × Output R :=
   let curve := i.settings.curve s.holdFactor
   let e := match s.lastCurve with
@@ -155,15 +173,19 @@ def step (i : Sample R) (query : Recovery R) (s : Memory R) : Memory R × Output
   let (e, holdFactor, curve) :=
     if !i.trigger && (i.releaseRequested || isStage e.mode releasing) then
       (release curve (i.deltas.releaseDelta * i.settings.releaseFactor) e, s.holdFactor, curve)
-    else
-      let e := if i.backwardCrossing then backwardCell curve query i.undoTrigger e else e
-      let e := if i.deltas.deltaPhase < 0 || 0 < i.deltas.deltaPhase then
-        travel curve i.deltas.deltaPhase e else e
+    else if i.backwardCrossing || i.forwardCrossing || i.trigger then
+      let after := i.afterCrossing
+      let atEdge := advance curve (i.deltas.deltaPhase - after) e
       if i.trigger then
         let captured := i.settings.curve i.holdFactor
-        (atCoordinate (e.level curve / captured.attackIncrement), i.holdFactor, captured)
-      else if i.forwardCrossing then (forwardCell curve query false e, s.holdFactor, curve)
-      else (e, s.holdFactor, curve)
+        let attack := atCoordinate (atEdge.level curve / captured.attackIncrement)
+        (advance captured after attack, i.holdFactor, captured)
+      else
+        let atEdge := if i.backwardCrossing then backwardCell curve query i.undoTrigger atEdge
+          else if i.forwardCrossing then forwardCell curve query false atEdge
+          else atEdge
+        (advance curve after atEdge, s.holdFactor, curve)
+    else (advance curve i.deltas.deltaPhase e, s.holdFactor, curve)
   let y := e.level curve
   let idle := if isStage e.mode known then
     below e.coordinate 0 || atMost curve.decayEnd e.coordinate else atMost y 0

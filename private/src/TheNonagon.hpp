@@ -110,7 +110,7 @@ struct TheNonagonInternal
     std::array<AHDControl<x_voicesPerTrio>, x_numTrios> m_ahdControl{};
     NonagonEnvelopeContext m_envelopes{
         {m_nativeInput.m_change.m_time, m_nativeInput.m_settings.m_arp, m_sequencer.m_logic.m_snd},
-        m_nativeInput.m_settings.m_routing, m_packet.m_change, m_packet.m_controls, 0.0};
+        m_nativeInput.m_settings.m_routing, m_packet.m_change, m_packet.m_controls};
 
     struct Output
     {
@@ -399,7 +399,6 @@ struct TheNonagonInternal
             {m_theoryOfTime.GetModulatedGlobalPhaseIncrement(), m_theoryOfTime.GetUnmodulatedGlobalPhaseIncrement()},
             input.m_running, clock.m_running};
         m_packet = NonagonProcess::Process(m_sequencer, m_nativeInput);
-        m_envelopes.m_phase = clock.m_modulatedPhase;
         PublishControls();
         PublishOutputs();
     }

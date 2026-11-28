@@ -159,7 +159,6 @@ structure PlaybackInput (R S : Type) where
   routing : TriggerConfig
   change : Option (NonagonChange R)
   controls : SampleControls R
-  phase : R
   voice : Voice
   settings : DSP.AHD.Playback.Settings R
 
@@ -178,16 +177,14 @@ def playback {R S : Type} [SelectorMath R] [SelectorMath S] [OfNat R 0] [OfNat R
   let query := fun direction duration => do
     let edge ← crossing
     let entered := input.change.bind fun change => (change.enteredCellTrigger trio).map (· lane)
-    let endpoint ← recoveryEndpoint ⟨input.config, input.routing, edge, input.voice, direction, duration, entered⟩
-    let boundary := phaseAtTick input.config.time edge.tick.val
-    let observed := if backward then input.phase - control.deltas.deltaPhase else input.phase
-    some (endpoint + (boundary - observed))
+    recoveryEndpoint ⟨input.config, input.routing, edge, input.voice, direction, duration, entered⟩
   let memory := if input.change.any (·.rebased) then
     { memory with envelope := { memory.envelope with previous := none, next := none } }
   else memory
   DSP.AHD.Playback.step
     ⟨input.settings, control.deltas, control.events.holdFactor, forward, backward,
-      control.events.trigger lane, undo, control.events.release lane⟩ query memory
+      control.events.trigger lane, undo, control.events.release lane,
+      control.events.subsampleTrigger⟩ query memory
 
 def processPlayback {R S : Type} [SelectorMath R] [SelectorMath S] [OfNat R 0] [OfNat R 1]
     (input : PlaybackInput R S) : StateM (DSP.AHD.Playback.Memory R) (DSP.AHD.Playback.Output R) := do

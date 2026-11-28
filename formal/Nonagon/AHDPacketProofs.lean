@@ -28,7 +28,6 @@ theorem playback_matches_veil {S : Type} [SelectorMath S] (input : PlaybackInput
     (curve : input.settings.curve factor = t.curve)
     (live : ∀ y, s.envelope ≠ .releasing y)
     (unrebased : input.change.any (·.rebased) = false)
-    (phase : input.phase = s.phase + delta)
     (width : phaseAtTick input.config.time (voiceCellWidth input.config (trioOf input.voice)).toInt =
       t.cellWidth)
     (actions : SampleActions t (routedOracle input.config input.routing input.voice)
@@ -41,6 +40,7 @@ theorem playback_matches_veil {S : Type} [SelectorMath S] (input : PlaybackInput
     let cached := input.change.bind fun change => (change.enteredCellTrigger trio).map (· lane)
     PacketBoundary (voiceCellWidth input.config trio) f s crossing cached forward backward →
     control.deltas.deltaPhase = delta →
+    control.events.subsampleTrigger = (if backward then delta else 0) →
     control.events.trigger lane = (forward && f (s.cell + 1)) →
     (backward = true → input.change.any (fun change => change.noteStarted input.voice) = f s.cell) →
     control.events.release lane = false →
@@ -48,7 +48,7 @@ theorem playback_matches_veil {S : Type} [SelectorMath S] (input : PlaybackInput
     let result := playback input (playbackMemory t factor s)
     result.1 = playbackMemory t factor next ∧ result.2.level = next.level t := by
   dsimp only
-  intro boundary signed trigger undo release capture
+  intro boundary signed subsample trigger undo release capture
   let trio := trioOf input.voice
   let lane : Fin 3 := ⟨input.voice.val % 3, Nat.mod_lt _ (by decide)⟩
   let control := input.controls.ahd trio
@@ -58,11 +58,7 @@ theorem playback_matches_veil {S : Type} [SelectorMath S] (input : PlaybackInput
   let eval (edgeAt : Option VoiceCellCrossing) (entered : Option Bool) :
       Playback.Recovery ℝ := fun direction duration => do
     let edge ← edgeAt
-    let endpoint ← recoveryEndpoint ⟨input.config, input.routing, edge, input.voice, direction, duration, entered⟩
-    let origin := phaseAtTick input.config.time edge.tick.val
-    let observed := if edgeAt.any (fun e => e.direction == .backward) then
-      input.phase - control.deltas.deltaPhase else input.phase
-    some (endpoint + (origin - observed))
+    recoveryEndpoint ⟨input.config, input.routing, edge, input.voice, direction, duration, entered⟩
   let query := eval crossing cached
   have boundary' : PacketBoundary (voiceCellWidth input.config trio) f s crossing cached forward backward :=
     boundary
@@ -82,6 +78,7 @@ theorem playback_matches_veil {S : Type} [SelectorMath S] (input : PlaybackInput
   have queryEq : SameRecovery t query (sampleForecast t f s delta forward backward) := by
     have duration (edgeAt : Option VoiceCellCrossing) (entered : Option Bool) (up down : Bool)
         (h : PacketBoundary (voiceCellWidth input.config trio) f s edgeAt entered up down)
+        (steps : SampleActions t f s delta up down next)
         (direction : Bool) (d : ℝ) (positive : 0 < d) (bound : d ≤ t.cellWidth)
         (strict : direction = true → d < t.cellWidth) :
         eval edgeAt entered direction d = sampleForecast t f s delta up down direction d := by
@@ -89,44 +86,50 @@ theorem playback_matches_veil {S : Type} [SelectorMath S] (input : PlaybackInput
           (crossed : edgeAt = some edge) (dirAt : edge.direction = dir)
           (tick : edge.tick.val = anchor * (voiceCellWidth input.config trio).toInt)
           (room : dir = .forward → ClockTick.Fits (arpHistory + 1) edge.tick.val)
-          (hit : dir = .backward → entered = some (f (anchor - 1))) :
+          (hit : dir = .backward → entered = some (f (anchor - 1)))
+          (atPhase : t.cellPhase anchor =
+            (if dir == .backward then s.phase else s.phase + delta)) :
           eval edgeAt entered direction d =
             relativeForecast t f (anchor + if dir == .forward then 0 else -1)
               (if dir == .backward then s.phase else s.phase + delta) direction d := by
-        have observed : input.phase - control.deltas.deltaPhase = s.phase := by
-          change control.deltas.deltaPhase = delta at signed
-          rw [phase, signed, add_sub_cancel_right]
+        have origin : phaseAtTick input.config.time edge.tick.val = t.cellPhase anchor := by
+          rw [tick, Timing.cellPhase, ← width]
+          simp only [phaseAtTick, Int.cast_mul]
+          ring
         have recovery := recoveryEndpoint_oneCell
           (⟨input.config, input.routing, edge, input.voice, direction, d, entered⟩ : AHDRecoveryInput ℝ S)
           t anchor (if dir == .backward then s.phase else s.phase + delta) tick width positive bound strict
           (fun h => room (dirAt.symm.trans h)) (fun h => hit (dirAt.symm.trans h))
         unfold eval
         rw [crossed]
-        simp only [Bind.bind, Option.bind, Option.any_some, dirAt]
-        rw [observed, phase]
+        change recoveryEndpoint ⟨input.config, input.routing, edge, input.voice, direction, d, entered⟩ = _
         rw [dirAt] at recovery
         cases found : recoveryEndpoint (⟨input.config, input.routing, edge, input.voice, direction, d, entered⟩ :
-          AHDRecoveryInput ℝ S) <;> rw [found] at recovery <;> exact recovery
+          AHDRecoveryInput ℝ S) <;>
+          simpa only [found, Option.map_none, Option.map_some, origin, atPhase, sub_self, add_zero] using recovery
       cases h with
       | none cached => rfl
       | forward edge cached dir tick room =>
-        have result := aux (some edge) entered edge .forward (s.cell + 1) rfl dir tick (fun _ => room) (by intro h; cases h)
+        have result := aux (some edge) entered edge .forward (s.cell + 1) rfl dir tick
+          (fun _ => room) (by intro h; cases h) (by simpa using steps.forwardEndpoint.symm)
         simpa only [show (CellDirection.forward == CellDirection.backward) = false by decide,
           show (CellDirection.forward == CellDirection.forward) = true by decide, Bool.false_eq_true,
           ↓reduceIte, add_zero, sampleForecast] using result
       | backward edge dir tick =>
-        have result := aux (some edge) (some (f (s.cell - 1))) edge .backward s.cell rfl dir tick (by intro h; cases h) (fun _ => rfl)
+        have result := aux (some edge) (some (f (s.cell - 1))) edge .backward s.cell rfl dir tick
+          (by intro h; cases h) (fun _ => rfl) (by simpa using steps.backwardEndpoint.symm)
         simpa only [show (CellDirection.backward == CellDirection.backward) = true by decide,
           show (CellDirection.backward == CellDirection.forward) = false by decide, Bool.false_eq_true,
           ↓reduceIte, ← sub_eq_add_neg, sampleForecast] using result
-    exact ⟨duration _ _ _ _ boundary' false _ t.decayEnd_pos fits (by intro h; cases h),
-      duration _ _ _ _ boundary' false _ t.attackEnd_pos
+    exact ⟨duration _ _ _ _ boundary' actions false _ t.decayEnd_pos fits (by intro h; cases h),
+      duration _ _ _ _ boundary' actions false _ t.attackEnd_pos
         (t.holdEnd_ge_attackEnd.trans (t.decayEnd_gt_holdEnd.le.trans fits)) (by intro h; cases h),
-      duration _ _ _ _ boundary' true _ (t.attackEnd_pos.trans_le t.holdEnd_ge_attackEnd)
+      duration _ _ _ _ boundary' actions true _ (t.attackEnd_pos.trans_le t.holdEnd_ge_attackEnd)
         (t.decayEnd_gt_holdEnd.le.trans fits) (fun _ => t.decayEnd_gt_holdEnd.trans_le fits)⟩
   have packet : playback input (playbackMemory t factor s) =
       Playback.step ⟨input.settings, ⟨delta, control.deltas.releaseDelta⟩, control.events.holdFactor,
-        forward, backward, forward && f (s.cell + 1), backward && f s.cell, false⟩
+        forward, backward, forward && f (s.cell + 1), backward && f s.cell, false,
+        if backward then delta else 0⟩
         query (playbackMemory t factor s) := by
     unfold playback
     change Playback.step
@@ -134,12 +137,13 @@ theorem playback_matches_veil {S : Type} [SelectorMath S] (input : PlaybackInput
         crossing.any (fun e => e.direction == .forward), crossing.any (fun e => e.direction == .backward),
         control.events.trigger lane,
         crossing.any (fun e => e.direction == .backward) &&
-          input.change.any (fun c => c.noteStarted input.voice), control.events.release lane⟩
+          input.change.any (fun c => c.noteStarted input.voice), control.events.release lane,
+        control.events.subsampleTrigger⟩
       query _ = _
     simp only [unrebased, Bool.false_eq_true, ↓reduceIte, flags.1, flags.2, undo']
     change control.events.trigger lane = _ at trigger
     change control.events.release lane = _ at release
-    rw [trigger, release]
+    rw [trigger, release, subsample]
     have deltas : control.deltas = ⟨delta, control.deltas.releaseDelta⟩ := by
       change control.deltas.deltaPhase = delta at signed
       cases h : control.deltas with
@@ -202,7 +206,7 @@ theorem process_playback_matches_veil
     SampleActions t f s sample.deltas.deltaPhase (edge.direction == .forward)
       (edge.direction == .backward) next →
     let input : PlaybackInput ℝ ℝ := ⟨config, settings.routing, processed.1.change, processed.1.controls,
-      sample.modulatedPhase, voice, envelopeSettings⟩
+      voice, envelopeSettings⟩
     let result := (processPlayback input).run (playbackMemory t t.cellWidth s)
     result.2 = playbackMemory t t.cellWidth next ∧ result.1.level = next.level t := by
   let processed := (process settings true change sample).run state
@@ -267,16 +271,16 @@ theorem process_playback_matches_veil
     change edge.tick.val - w.toInt = _
     change edge.tick.val = anchor * w.toInt at aligned
     rw [aligned, sub_mul, one_mul]
-  obtain ⟨atEdge, fires, cached, trigger, hold⟩ :=
+  obtain ⟨atEdge, fires, cached, trigger, hold, subsample⟩ :=
     process_crossing_routing settings change sample state travel travelAt running clock room voice edge crossing
   rw [routedOracle_at config settings.routing voice anchor tick tickAt] at fires trigger hold
   rw [routedOracle_at config settings.routing voice (anchor - 1) entered enteredAt] at cached
   let input : PlaybackInput ℝ ℝ := ⟨config, settings.routing, processed.1.change, processed.1.controls,
-    sample.modulatedPhase, voice, envelopeSettings⟩
+    voice, envelopeSettings⟩
   change (playback input (playbackMemory t t.cellWidth s)).1 = playbackMemory t t.cellWidth next ∧
     (playback input (playbackMemory t t.cellWidth s)).2.level = next.level t
   have steady : input.change.any (·.rebased) = false := unrebased
-  apply playback_matches_veil input t s next _ _ _ _ fits curve live steady phase phaseWidth actions
+  apply playback_matches_veil input t s next _ _ _ _ fits curve live steady phaseWidth actions
   · change PacketBoundary w f s (_ : Option VoiceCellCrossing) _ _ _
     rw [atEdge, cached]
     cases dir : edge.direction
@@ -290,6 +294,22 @@ theorem process_playback_matches_veil
       rw [anchorAt]
       exact .backward edge.forgetHistory dir h
   · rfl
+  · change (processed.1.controls.ahd (trioOf voice)).events.subsampleTrigger = _
+    rw [subsample]
+    have origin : phaseAtTick change.time edge.tick.val = t.cellPhase anchor := by
+      rw [aligned, Timing.cellPhase, ← phaseWidth]
+      simp only [phaseAtTick, Int.cast_mul]
+      ring
+    rw [origin, phase]
+    cases dir : edge.direction
+    · have a : SampleActions t f s sample.deltas.deltaPhase true false next := by
+        simpa only [dir, ff, fb] using actions
+      simp only [anchor, dir, ff, fb, Bool.false_eq_true, ↓reduceIte,
+        a.forwardEndpoint, sub_self]
+    · have a : SampleActions t f s sample.deltas.deltaPhase false true next := by
+        simpa only [dir, bf, bb] using actions
+      simp only [anchor, dir, bf, bb, Bool.false_eq_true, ↓reduceIte,
+        ← a.backwardEndpoint, add_sub_cancel_left]
   · change _ = ((edge.direction == .forward) && f (s.cell + 1))
     rw [trigger]
     cases dir : edge.direction

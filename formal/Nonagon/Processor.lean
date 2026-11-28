@@ -886,7 +886,7 @@ private def halfCellGate {R : Type} [IntCast R] [NatCast R] [Add R] [Div R] [OfN
 
 /-- Accept settings and publish the events belonging to this sample. -/
 private def processChange {R S : Type} [SelectorMath S] [IntervalLog S]
-    [IntCast R] [NatCast R] [Add R] [Div R] [OfNat R 1] [OfNat R 2]
+    [IntCast R] [NatCast R] [Add R] [Sub R] [Div R] [OfNat R 0] [OfNat R 1] [OfNat R 2]
     (settings : NonagonSettings S) (change : TimeChange) (sample : SampleTime R) :
     StateM (NonagonState R S) (NonagonChange R) := do
   DSP.focus (·.logic) (fun s logic => { s with logic })
@@ -931,7 +931,9 @@ private def processChange {R S : Type} [SelectorMath S] [IntervalLog S]
         release := fun _ => false
         holdFactor := if (List.finRange 3).any trigger then
           phaseAtTick change.time ((widths.get trio).val : Int) else 1
-        voiceCellCrossed := (crossings.get trio).isSome }
+        voiceCellCrossed := (crossings.get trio).isSome
+        subsampleTrigger := ((crossings.get trio).map fun edge =>
+          sample.modulatedPhase - phaseAtTick change.time edge.tick.val).getD 0 }
     noteStarted := fun voice => (updates.get voice).isSome
     crossings := fun trio => (crossings.get trio).map VoiceCellCrossing.forgetHistory
     enteredCellTrigger := fun trio =>
@@ -941,7 +943,7 @@ private def processChange {R S : Type} [SelectorMath S] [IntervalLog S]
 
 /-- Attach phase deltas and update gates and envelope releases from the current phase.
 An absent event packet produces no trigger or crossing pulse. -/
-def processSample {R : Type} [OfNat R 1] [LE R] [LT R] [DecidableLE R] [DecidableLT R]
+def processSample {R : Type} [OfNat R 0] [OfNat R 1] [LE R] [LT R] [DecidableLE R] [DecidableLT R]
     (bounds : GateBounds R) (sample : SampleTime R) (muted : Voice → Bool)
     (events : Option (Trio → Events R 3)) : SampleControls R :=
   let gates := Vector.ofFn fun voice =>
@@ -951,14 +953,14 @@ def processSample {R : Type} [OfNat R 1] [LE R] [LT R] [DecidableLE R] [Decidabl
       let release := fun lane =>
         let voice := voiceInTrio trio lane
         !sample.clockRunning || (!gates.get voice && (!sample.transportRunning || muted voice))
-      let trioEvents := (events.map (· trio)).getD ⟨fun _ => false, fun _ => false, 1, false⟩
+      let trioEvents := (events.map (· trio)).getD ⟨fun _ => false, fun _ => false, 1, false, 0⟩
       ({ trioEvents with release := fun lane => trioEvents.release lane || release lane } : Events R 3)
         |>.withDeltas sample.deltas }
 
 /-- Run the change path when Theory of Time signals a change, then produce
 controls from the resulting state on every sample. -/
 def process {R S : Type} [SelectorMath S] [IntervalLog S]
-    [IntCast R] [NatCast R] [Add R] [Div R] [OfNat R 1] [OfNat R 2]
+    [IntCast R] [NatCast R] [Add R] [Sub R] [Div R] [OfNat R 0] [OfNat R 1] [OfNat R 2]
     [LE R] [LT R] [DecidableLE R] [DecidableLT R]
     (settings : NonagonSettings S) (anyChange : Bool) (timeChange : TimeChange) (sample : SampleTime R) :
     StateM (NonagonState R S) (ProcessOutput R) := do
@@ -977,7 +979,7 @@ theorem voiceInTrio_lane (voice : Voice) :
 /-- The active change path emits the accepted crossing, routes its forward
 trigger with the accepted config, and caches the entered reverse cell's route. -/
 theorem process_crossing_routing {R : Type} [SelectorMath R] [IntervalLog R]
-    [OfNat R 1] [OfNat R 2]
+    [OfNat R 0] [OfNat R 1] [OfNat R 2]
     (settings : NonagonSettings R) (change : TimeChange) (sample : SampleTime R)
     (state : NonagonState R R) (travel : TickSpan change.time.history)
     (travelAt : change.travel = some travel)
@@ -1005,7 +1007,9 @@ theorem process_crossing_routing {R : Type} [SelectorMath R] [IntervalLog R]
       (if edge.direction == .backward then some enteredFires else none) ∧
     (result.1.controls.ahd trio).events.trigger lane = ((edge.direction == .forward) && fires) ∧
     (fires = true → edge.direction = .forward →
-      (result.1.controls.ahd trio).events.holdFactor = phaseAtTick change.time width.toInt) := by
+      (result.1.controls.ahd trio).events.holdFactor = phaseAtTick change.time width.toInt) ∧
+    (result.1.controls.ahd trio).events.subsampleTrigger =
+      sample.modulatedPhase - phaseAtTick change.time edge.tick.val := by
   let accepted := { state with logic :=
     ((updateConfig settings.matrix sample.transportRunning change.ticked).run state.logic).2 }
   let config := accepted.evaluationConfig settings change.time
@@ -1142,10 +1146,16 @@ theorem process_crossing_routing {R : Type} [SelectorMath R] [IntervalLog R]
       ((widths.get trio).val : Int) else 1) = _
     rw [yes, if_pos rfl, widthsAt]
     rfl
-  exact ⟨edgeAt, noteAt, cacheAt, triggered, factor⟩
+  have subsample : control.events.subsampleTrigger =
+      sample.modulatedPhase - phaseAtTick change.time edge.tick.val := by
+    change ((crossings.get trio).map fun edge =>
+      sample.modulatedPhase - phaseAtTick change.time edge.tick.val).getD 0 = _
+    rw [crosses]
+    rfl
+  exact ⟨edgeAt, noteAt, cacheAt, triggered, factor, subsample⟩
 
 theorem process_active_release {R : Type} [SelectorMath R] [IntervalLog R]
-    [OfNat R 1] [OfNat R 2]
+    [OfNat R 0] [OfNat R 1] [OfNat R 2]
     (settings : NonagonSettings R) (change : TimeChange) (sample : SampleTime R)
     (state : NonagonState R R) (voice : Voice)
     (running : sample.transportRunning = true) (clock : sample.clockRunning = true)

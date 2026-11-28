@@ -227,7 +227,8 @@ theorem step_backward_crossing (t : Timing) (f : VoiceTick → Bool) (s : State)
     (settings : Playback.Settings ℝ) (factor delta : ℝ) (positive : 0 < delta)
     (curve : settings.curve factor = t.curve)
     (live : ∀ y, s.envelope ≠ .releasing y) :
-    let i : Playback.Sample ℝ := ⟨settings, ⟨-delta, 0⟩, factor, false, true, false, f s.cell, false⟩
+    let i : Playback.Sample ℝ :=
+      ⟨settings, ⟨-delta, 0⟩, factor, false, true, false, f s.cell, false, -delta⟩
     let next := backwardTick t (backwardCell t f s) delta
     (Playback.step i (relativeForecast t f (s.cell - 1) s.phase) (playbackMemory t factor s)).1 =
       playbackMemory t factor next := by
@@ -235,9 +236,9 @@ theorem step_backward_crossing (t : Timing) (f : VoiceTick → Bool) (s : State)
     cases h : s.envelope
     all_goals first | rfl | exact False.elim (live _ h)
   have neg : -delta < 0 := neg_neg_of_pos positive
-  simp only [Playback.step, playbackMemory, curve, retime_same, active, Bool.or_false,
-    Bool.not_false, Bool.and_false, Bool.false_eq_true, ↓reduceIte, neg, Bool.true_or,
-    decide_true]
+  simp only [Playback.step, Playback.Sample.afterCrossing, Playback.advance, playbackMemory, curve,
+    retime_same, active, Bool.or_false, Bool.not_false, Bool.and_false, Bool.false_eq_true,
+    ↓reduceIte, ite_self, sub_self, lt_irrefl, decide_false, neg, Bool.true_or, decide_true]
   rw [relative_backwardCell]
   exact congrArg (fun envelope => (⟨envelope, factor, some t.curve⟩ : Playback.Memory ℝ))
     (relative_backwardTick t (backwardCell t f s) positive)

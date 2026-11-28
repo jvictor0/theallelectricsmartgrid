@@ -45,6 +45,8 @@ structure Events (R : Type) (n : Nat) where
   release : Fin n → Bool
   holdFactor : R
   voiceCellCrossed : Bool
+  /-- Signed phase from the crossed boundary to the end of the sample. -/
+  subsampleTrigger : R
 
 structure Control (R : Type) (n : Nat) where
   events : Events R n
