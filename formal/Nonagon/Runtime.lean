@@ -105,6 +105,16 @@ def voice (input : VoiceQuery) : VoicePreview :=
   let point := voicePoint input.config input.voice input.tick
   ⟨point.time, point.choice, point.pitch, motiveAt input.config input.voice input.tick point.time.clock⟩
 
+structure WindowQuery where
+  time : TimeConfig
+  arp : ArpConfig Float
+  lens : Lens
+  visible : Voice → Bool
+  tick : WindowTick
+
+def window (input : WindowQuery) : ViewWindow :=
+  windowAt input.tick (viewPeriod input.time input.arp input.lens input.visible)
+
 structure RankInput where
   harmonic : HarmonicSheaf (PitchProduct Float 6)
   lens : Lens

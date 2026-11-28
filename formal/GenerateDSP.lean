@@ -62,6 +62,8 @@ set_option maxHeartbeats 5000000 in
 set_option maxHeartbeats 5000000 in
 #generate_cpp_view_callable Nonagon.Runtime.readIndicators as NonagonIndicators to "build/lean/generated/NonagonIndicators.hpp"
 set_option maxHeartbeats 5000000 in
+#generate_cpp_view Nonagon.Runtime.window as NonagonMelodyWindow to "build/lean/generated/NonagonMelodyWindow.hpp"
+set_option maxHeartbeats 5000000 in
 #generate_cpp_view_callable Nonagon.Runtime.voiceAt as NonagonVoicePoint to "build/lean/generated/NonagonVoicePoint.hpp"
 
 #generate_cpp_state Nonagon.Runtime.rankedPitches borrow_input as NonagonRankedPitches to "build/lean/generated/NonagonRankedPitches.hpp"

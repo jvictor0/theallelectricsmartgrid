@@ -54,6 +54,8 @@
 #pragma GCC diagnostic pop
 #endif
 #include "NonagonAHD.hpp"
+#include "NonagonMelodyWindow.hpp"
+#include "NonagonVoicePoint.hpp"
 #include "EnumTable.hpp"
 #include "HarmonicRank.hpp"
 #include "MatrixSection.hpp"
@@ -423,6 +425,57 @@ void VerifyNonagonRankedPitches()
         assert(pitches.m_numPitches == expected);
     }
 
+}
+
+void VerifyNonagonMelodyWindow()
+{
+    NonagonVoicePoint::Input view{};
+    auto& config = view.m_config;
+    config.m_time.m_period.fill(1);
+    config.m_time.m_period[5] = 6;
+    for (auto& rhythm : config.m_time.m_rhythm)
+    {
+        rhythm.m_gates.m_size = 2;
+        rhythm.m_gates.m_gate = 1u;
+    }
+
+    auto& arp = config.m_arp;
+    arp.m_clock[0].m_present = true;
+    arp.m_clock[0].m_value = 0;
+    arp.m_reset[0].m_present = true;
+    arp.m_reset[0].m_value = 5;
+    arp.m_settings[0].m_rhythm.m_size = 4;
+    struct Query
+    {
+        const decltype(config.m_time)& m_time;
+        const decltype(config.m_arp)& m_arp;
+        uint8_t m_lens;
+        uint16_t m_visible;
+        int64_t m_tick;
+    };
+
+    auto check = [&](uint16_t visible, int64_t start, int64_t end, size_t period)
+    {
+        const auto window = NonagonMelodyWindow::Evaluate(Query{config.m_time, config.m_arp, 1u, visible, -1});
+        assert(window.m_start == start && window.m_endExclusive == end);
+        assert(window.m_alignedPeriod.m_present == (period != 0));
+        if (period != 0)
+        {
+            assert(window.m_alignedPeriod.m_value == period);
+        }
+    };
+
+    check(1u, -6, 0, 6);
+    arp.m_reset[0].m_present = false;
+    arp.m_settings[0].m_pageInterval = 1.0;
+    check(1u, -2, 0, 2);
+
+    config.m_time.m_period[0] = 128;
+    check(0u, -256, 0, 256);
+    config.m_time.m_period[0] = 1ULL << 62;
+    arp.m_settings[0].m_pageInterval = 0.0;
+    arp.m_settings[0].m_rhythm.m_size = 8;
+    check(1u, -129, 127, 0);
 }
 
 void VerifyNonagonProcess()
@@ -1129,6 +1182,7 @@ int main()
     VerifyRationalAndSelector();
     VerifyNonagonProcess();
     VerifyNonagonRankedPitches();
+    VerifyNonagonMelodyWindow();
     VerifyNonagonSampleControls();
     VerifyEnumTable();
     VerifyHarmonicRank();

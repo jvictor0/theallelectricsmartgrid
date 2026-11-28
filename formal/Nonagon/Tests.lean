@@ -117,10 +117,11 @@ private def tiedPercentile : SectionWithValue (Pitch Float) :=
           single.pitch.selectedSection.total axis)
 
 -- The reset truncates the arp rhythm, so the aligned view uses the reset period.
-#guard (viewPeriod testConfig 1 #[0]).map Subtype.val == some 6
-#guard windowAt (-1) (viewPeriod testConfig 1 #[0]) == ⟨-6, 6⟩
+#guard (viewPeriod testTime testArp 1 (· == 0)).map Subtype.val == some 6
+#guard let period := viewPeriod testTime testArp 1 (· == 0)
+  windowAt ⟨-1, by decide⟩ period == ⟨-6, 0, period⟩
 #guard (sampleWindow (melodies testConfig 0) ⟨-2, 3⟩).map (·.time.tick) == #[-2, -1, 0]
-#guard windowAt (-1) none == ⟨-129, 256⟩
+#guard windowAt ⟨-1, by decide⟩ none == ⟨-129, 127, none⟩
 
 private def pagedArp : ArpConfig Float :=
   { testArp with
@@ -128,8 +129,8 @@ private def pagedArp : ArpConfig Float :=
     settings := fun voice => { testArp.settings voice with pageInterval := 1 } }
 
 -- A page interval without a reset drops the arp contribution to the view period.
-#guard (arpPeriod testTime pagedArp #[0]).isNone
-#guard (viewPeriod { testConfig with arp := pagedArp } 1 #[0]).map Subtype.val == some 2
+#guard (arpPeriod testTime pagedArp (· == 0)).isNone
+#guard (viewPeriod testTime pagedArp 1 (· == 0)).map Subtype.val == some 2
 
 #guard let playhead := playheadAt testTime (-1 / 4 : Rat)
   playhead.tick == -2 && playhead.fraction == 1 / 2

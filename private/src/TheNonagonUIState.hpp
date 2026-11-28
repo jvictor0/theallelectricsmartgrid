@@ -5,6 +5,7 @@
 #include "ThreadId.hpp"
 #include "NonagonVoicePoint.hpp"
 #include "NonagonRankedPitches.hpp"
+#include "NonagonMelodyWindow.hpp"
 #include <algorithm>
 #include <atomic>
 #include <deque>
@@ -290,6 +291,22 @@ struct TheNonagonUIState
                            point.m_time.m_clock.m_position, static_cast<int64_t>(point.m_time.m_clock.m_reset)},
                           static_cast<float>(point.m_choice), pitch,
                           {point.m_motive.m_fst, point.m_motive.m_snd});
+    }
+
+    NonagonMelodyWindow::Output GetMelodyWindow(int64_t tick, HarmonicSheaf::Lens lens, uint16_t visible) const
+    {
+        assert(m_hasSnapshot);
+        struct Query
+        {
+            const decltype(NonagonVoicePoint::Input{}.m_config.m_time)& m_time;
+            const decltype(NonagonVoicePoint::Input{}.m_config.m_arp)& m_arp;
+            uint8_t m_lens;
+            uint16_t m_visible;
+            int64_t m_tick;
+        };
+
+        const auto& config = m_generatedView.m_config;
+        return NonagonMelodyWindow::Evaluate(Query{config.m_time, config.m_arp, lens.m_bits, visible, tick});
     }
 
     void ReadRankedPitches(HarmonicSheaf::Lens lens, HarmonicSheaf::BitVector slice,
