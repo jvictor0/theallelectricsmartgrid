@@ -11,14 +11,14 @@ namespace
 struct NonagonSnapshotRig
 {
     std::unique_ptr<SmartGridOneContext> m_context;
-    std::unique_ptr<TheNonagonSmartGrid> m_grid;
     TheNonagonInternal::UIState m_ui;
+    std::unique_ptr<TheNonagonSmartGrid> m_grid;
 
     NonagonSnapshotRig()
     {
         GlobalEnv::ResetPerTest();
         m_context = std::make_unique<SmartGridOneContext>();
-        m_grid = std::make_unique<TheNonagonSmartGrid>(true, m_context.get());
+        m_grid = std::make_unique<TheNonagonSmartGrid>(true, m_context.get(), m_ui);
         auto& input = m_grid->m_state;
         auto& nonagon = m_grid->m_nonagon;
         input.m_running = true;
@@ -51,7 +51,7 @@ struct NonagonSnapshotRig
 
     void Publish()
     {
-        m_grid->PopulateUIState(&m_ui);
+        m_grid->PopulateUIState();
     }
 };
 }

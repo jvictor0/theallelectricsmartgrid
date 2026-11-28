@@ -219,6 +219,14 @@ struct HarmonicSheaf
         static_assert(std::atomic<Section>::is_always_lock_free, "std::atomic<Section> must be lock-free on this platform");
         std::array<Section, x_numBasePoints> m_snapshot{};
 
+        SheafUIState()
+        {
+            for (auto& section : m_sections)
+            {
+                section.store(Section{});
+            }
+        }
+
         bool Changed() const
         {
             for (size_t i = 0; i < x_numBasePoints; ++i)

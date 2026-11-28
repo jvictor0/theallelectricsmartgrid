@@ -39,6 +39,7 @@ void Tap(SmartGrid::Grid& grid, int x, int y)
 struct RhythmUIRig
 {
     std::unique_ptr<SmartGridOneContext> m_context;
+    TheNonagonInternal::UIState m_ui;
     std::unique_ptr<TheNonagonSmartGrid> m_nonagon;
 
     RhythmUIRig()
@@ -46,7 +47,7 @@ struct RhythmUIRig
         GlobalEnv::Init();
         GlobalEnv::ResetPerTest();
         m_context = std::make_unique<SmartGridOneContext>();
-        m_nonagon = std::make_unique<TheNonagonSmartGrid>(true, m_context.get());
+        m_nonagon = std::make_unique<TheNonagonSmartGrid>(true, m_context.get(), m_ui);
     }
 
     TheoryOfTimeRhythm& Rhythm(size_t loop)

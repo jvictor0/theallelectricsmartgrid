@@ -160,7 +160,7 @@ DOCTEST_TEST_CASE("encoder visualizers: Sheafy UI publishes held outputs includi
     const float expected[3][3] = {{0, 0.25f, 0.5f}, {0.25f, 0.5f, 0.75f}, {0.5f, 0.75f, 0}};
     for (int publication = 0; publication < 2; ++publication)
     {
-        nonagon.PopulateUIState(&ui);
+        nonagon.PopulateUIState();
         for (size_t voice = 0; voice < 9; ++voice)
         {
             for (size_t axis = 0; axis < 3; ++axis)

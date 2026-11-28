@@ -99,6 +99,7 @@ int64_t Wrap(int64_t index, int64_t length)
 struct FrontendRig
 {
     std::unique_ptr<SmartGridOneContext> m_context;
+    TheNonagonInternal::UIState m_ui;
     std::unique_ptr<TheNonagonSmartGrid> m_frontend;
     std::array<ExpectedRow, x_bits> m_rows;
     std::array<std::array<bool, x_bits>, x_lanes> m_coMutes{};
@@ -113,7 +114,7 @@ struct FrontendRig
     {
         GlobalEnv::ResetPerTest();
         m_context = std::make_unique<SmartGridOneContext>();
-        m_frontend = std::make_unique<TheNonagonSmartGrid>(true, m_context.get());
+        m_frontend = std::make_unique<TheNonagonSmartGrid>(true, m_context.get(), m_ui);
         m_frontend->m_state.m_running = true;
         m_frontend->m_state.m_theoryOfTimeInput.m_freq = 1.0 / 2048.0;
         for (size_t lane = 0; lane < x_lanes; ++lane)
@@ -439,20 +440,19 @@ struct FrontendRig
 
     void CheckGrid()
     {
-        TheNonagonInternal::UIState ui;
-        m_frontend->PopulateUIState(&ui);
-        auto& engine = m_frontend->m_nonagon;
+        m_frontend->PopulateUIState();
+        const auto& matrix = m_ui.m_lameJuisUIState;
         for (size_t trio = 0; trio < x_lanes; ++trio)
         {
             DOCTEST_CAPTURE(trio);
-            const auto lens = engine.m_display.m_lens[trio].load();
-            const auto slice = engine.m_display.m_slice.load();
+            const auto lens = matrix.GetLensForLane(trio).m_bits;
+            const auto slice = matrix.m_currentTimeSlice.load();
             uint64_t cells = 0;
             for (uint8_t x = 0; x < 8; ++x)
             {
                 for (uint8_t y = 0; y < 8; ++y)
                 {
-                    const auto cell = engine.GetCellInfo(trio, x, y);
+                    const auto cell = m_frontend->GetCellInfo(trio, x, y);
                     const auto point = cell.m_baseTimeSlice.m_bits;
                     DOCTEST_REQUIRE((cells & (uint64_t{1} << point)) == 0);
                     cells |= uint64_t{1} << point;

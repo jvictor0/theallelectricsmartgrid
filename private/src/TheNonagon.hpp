@@ -59,6 +59,14 @@ struct TheNonagonInternal
         std::atomic<float> m_extraTimbre[x_numVoices][x_numExtraTimbres]{};
         const NonagonNoteWriter* m_noteWriter = nullptr;
 
+        UIState()
+        {
+            for (auto& gate : m_gate)
+            {
+                gate.store(false);
+            }
+        }
+
         int GetLoopMultiplier(int trioIndex)
         {
             return m_loopMultiplier[trioIndex].load();
@@ -113,12 +121,7 @@ struct TheNonagonInternal
         std::array<std::array<std::atomic<bool>, x_numTimeBits>, x_numTimeBits> m_participant{};
         std::array<std::atomic<size_t>, x_numTimeBits> m_activeCount{};
         std::array<std::array<std::atomic<unsigned char>, x_numTimeBits>, x_numTrios> m_reachable{};
-        std::array<std::atomic<bool>, x_numVoices> m_gate{};
         std::array<std::atomic<int>, x_numVoices> m_arpSlot{};
-        std::array<std::atomic<unsigned char>, x_numTrios> m_lens{};
-        std::array<std::atomic<HarmonicSheaf::Section>, 64> m_sections{};
-        std::array<std::atomic<HarmonicSheaf::Section>, x_numVoices> m_heldSections{};
-        std::atomic<unsigned char> m_slice{0};
 
         GridDisplay()
         {
@@ -134,22 +137,10 @@ struct TheNonagonInternal
 
             for (size_t trio = 0; trio < x_numTrios; ++trio)
             {
-                m_lens[trio].store(0);
                 for (auto& row : m_reachable[trio])
                 {
                     row.store(0);
                 }
-            }
-
-            for (size_t voice = 0; voice < x_numVoices; ++voice)
-            {
-                m_gate[voice].store(false);
-                m_heldSections[voice].store(HarmonicSheaf::Section{});
-            }
-
-            for (auto& section : m_sections)
-            {
-                section.store(HarmonicSheaf::Section{});
             }
 
             for (auto& slot : m_arpSlot)
@@ -374,34 +365,36 @@ struct TheNonagonInternal
         const auto bit = static_cast<unsigned char>(1u << (voice % x_voicesPerTrio));
         mask = triggered ? static_cast<unsigned char>(mask | bit) : static_cast<unsigned char>(mask & ~bit);
     }
-
-    NonagonSheafGrid::CellInfo GetCellInfo(size_t trio, uint8_t x, uint8_t y)
-    {
-        HarmonicSheaf::Lens lens(m_display.m_lens[trio].load());
-        NonagonSheafGrid::TimeSliceXYConverter converter;
-        converter.SetLens(lens);
-        NonagonSheafGrid::CellInfo result;
-        result.m_baseTimeSlice = converter.Convert(x, y);
-        result.m_isCurrentSlice = lens.Equivalent(HarmonicSheaf::BitVector(m_display.m_slice.load()), result.m_baseTimeSlice);
-        result.m_localHarmonicPosition = m_display.m_sections[result.m_baseTimeSlice.m_bits].load();
-        for (size_t lane = 0; lane < x_voicesPerTrio; ++lane)
-        {
-            result.m_isPlaying[lane] =
-                m_display.m_heldSections[trio * x_voicesPerTrio + lane].load() == result.m_localHarmonicPosition;
-        }
-
-        return result;
-    }
 };
 
 struct TheNonagonSmartGrid
 {
-    TheNonagonInternal::Input m_state;    
+    TheNonagonInternal::Input m_state;
     TheNonagonInternal m_nonagon;
+    TheNonagonInternal::UIState& m_uiState;
     SmartGrid::GridHolder m_gridHolder;
 
     ScenedStateSaver m_stateSaver;
     SmartGridOneContext* m_context;
+
+    NonagonSheafGrid::CellInfo GetCellInfo(size_t trio, uint8_t x, uint8_t y) const
+    {
+        const auto& matrix = m_uiState.m_lameJuisUIState;
+        const auto lens = matrix.GetLensForLane(trio);
+        NonagonSheafGrid::TimeSliceXYConverter converter;
+        converter.SetLens(lens);
+        NonagonSheafGrid::CellInfo result;
+        result.m_baseTimeSlice = converter.Convert(x, y);
+        result.m_isCurrentSlice = lens.Equivalent(HarmonicSheaf::BitVector(matrix.m_currentTimeSlice.load()), result.m_baseTimeSlice);
+        result.m_localHarmonicPosition = matrix.m_harmonicSheafState.GetSection(result.m_baseTimeSlice);
+        for (size_t lane = 0; lane < TheNonagonInternal::x_voicesPerTrio; ++lane)
+        {
+            result.m_isPlaying[lane] =
+                matrix.m_currentPitchSection[trio][lane].load() == result.m_localHarmonicPosition;
+        }
+
+        return result;
+    }
 
     JSON ToJSON(JsonArena& a)
     {
@@ -600,7 +593,7 @@ struct TheNonagonSmartGrid
             SmartGrid::Color::Grey,
             TrioColor(t),
             muteState,
-            IndicatorFlash{&m_nonagon.m_display.m_gate[voiceIx]},
+            IndicatorFlash{&m_uiState.m_gate[voiceIx]},
             false,
             true,
             SmartGrid::StateCell<bool, IndicatorFlash>::Mode::Toggle);
@@ -1058,7 +1051,7 @@ struct TheNonagonSmartGrid
         virtual SmartGrid::Color GetColor() override
         {
             size_t outputId = static_cast<size_t>(m_trio);
-            NonagonSheafGrid::CellInfo cellInfo = m_owner->m_nonagon.GetCellInfo(outputId, static_cast<uint8_t>(m_x), static_cast<uint8_t>(m_y));
+            NonagonSheafGrid::CellInfo cellInfo = m_owner->GetCellInfo(outputId, static_cast<uint8_t>(m_x), static_cast<uint8_t>(m_y));
 
             size_t rotateOffset = cellInfo.m_localHarmonicPosition.RotateAvoidOffset(outputId);
             SmartGrid::Color baseColor = SmartGrid::Color(
@@ -1077,7 +1070,7 @@ struct TheNonagonSmartGrid
                 for (size_t i = 0; i < TheNonagonInternal::x_voicesPerTrio; ++i)
                 {
                     size_t voiceIndex = outputId * TheNonagonInternal::x_voicesPerTrio + i;
-                    if (cellInfo.m_isPlaying[i] && m_owner->m_nonagon.m_display.m_gate[voiceIndex].load())
+                    if (cellInfo.m_isPlaying[i] && m_owner->m_uiState.m_gate[voiceIndex].load())
                     {
                         return baseColor;
                     }
@@ -1344,8 +1337,9 @@ struct TheNonagonSmartGrid
 
     SmartGrid::MessageOutBuffer* m_messageOutBuffer;
     
-    TheNonagonSmartGrid(bool isStandalone, SmartGridOneContext* context)
-        : m_stateSaver(context)
+    TheNonagonSmartGrid(bool isStandalone, SmartGridOneContext* context, TheNonagonInternal::UIState& uiState)
+        : m_uiState(uiState)
+        , m_stateSaver(context)
         , m_context(context)
         , m_activeTrio(nullptr)
         , m_isStandalone(isStandalone)
@@ -1463,11 +1457,11 @@ struct TheNonagonSmartGrid
         }
     }
 
-    void PopulateUIState(TheNonagonInternal::UIState* uiState)
+    void PopulateUIState()
     {
         double phase = m_nonagon.m_theoryOfTime.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated);
         m_nonagon.m_noteWriter.SetCurPosition(static_cast<float>(phase - std::floor(phase)));
-        m_nonagon.m_theoryOfTime.PopulateUIState(&uiState->m_theoryOfTimeUIState);
+        m_nonagon.m_theoryOfTime.PopulateUIState(&m_uiState.m_theoryOfTimeUIState);
         if (!m_nonagon.m_initialized)
         {
             return;
@@ -1478,10 +1472,9 @@ struct TheNonagonSmartGrid
         const auto indicators = NonagonIndicators::EvaluateFields(
             native.m_change.m_time, native.m_settings.m_arp, sequencer, native.m_change.m_currentTick);
         auto& display = m_nonagon.m_display;
-        auto& matrix = uiState->m_lameJuisUIState;
-        auto& arpUI = uiState->m_indexArpUIState;
+        auto& matrix = m_uiState.m_lameJuisUIState;
+        auto& arpUI = m_uiState.m_indexArpUIState;
         auto& harmonic = matrix.m_harmonicSheafState;
-        display.m_slice.store(indicators.m_slice);
         matrix.m_currentTimeSlice.store(indicators.m_slice);
         for (size_t row = 0; row < indicators.m_rows.size(); ++row)
         {
@@ -1501,9 +1494,8 @@ struct TheNonagonSmartGrid
             const auto& reset = arpConfig.m_reset[trio];
             arpUI.m_clockSelect[trio].store(clock.m_present ? static_cast<int>(clock.m_value) : -1);
             arpUI.m_resetSelect[trio].store(reset.m_present ? static_cast<int>(reset.m_value) : -1);
-            uiState->SetLoopMultiplier(trio, static_cast<int>(indicators.m_cellRatios[trio]));
+            m_uiState.SetLoopMultiplier(trio, static_cast<int>(indicators.m_cellRatios[trio]));
             matrix.m_dimensions[trio].store(indicators.m_dimensions[trio]);
-            display.m_lens[trio].store(sequencer.m_logic.m_fst.m_laneChooser[trio].m_lens);
             for (size_t row = 0; row < indicators.m_rows.size(); ++row)
             {
                 display.m_reachable[trio][row].store(indicators.m_reachable[trio][row]);
@@ -1519,18 +1511,16 @@ struct TheNonagonSmartGrid
             const auto& total = std::get<1>(counts);
             std::copy_n(high.begin(), high.size(), section.m_high);
             std::copy_n(total.begin(), total.size(), section.m_total);
-            display.m_sections[index].store(section);
             harmonic.m_sectionState.m_sections[index].store(section);
         }
 
-        uiState->PublishExactPitches(sheaf);
+        m_uiState.PublishExactPitches(sheaf);
         for (size_t i = 0; i < TheNonagonInternal::x_numVoices; ++i)
         {
             const size_t trio = i / TheNonagonInternal::x_voicesPerTrio;
             const size_t lane = i % TheNonagonInternal::x_voicesPerTrio;
             const auto& held = sequencer.m_heldNote[i];
             const auto heldSection = TheNonagonInternal::DisplaySection(held.m_pitch.m_selectedSection);
-            display.m_heldSections[i].store(heldSection);
             matrix.m_currentPitchSection[trio][lane].store(heldSection);
             const auto& chooser = sheaf.m_chooser[i];
             auto& chooserUI = harmonic.m_voiceChooserState[i];
@@ -1556,18 +1546,17 @@ struct TheNonagonSmartGrid
 
             const auto& arpSlot = indicators.m_arpSlots[i];
             display.m_arpSlot[i].store(arpSlot.m_present ? static_cast<int>(arpSlot.m_value) : -1);
-            display.m_gate[i].store(m_nonagon.m_output.m_gate[i]);
-            uiState->SetGate(i, m_nonagon.m_output.m_gate[i]);
-            uiState->SetMuted(i, m_state.m_trigLogic.m_mute[i]);
+            m_uiState.SetGate(i, m_nonagon.m_output.m_gate[i]);
+            m_uiState.SetMuted(i, m_state.m_trigLogic.m_mute[i]);
             float cyclesPerSample = PhaseUtils::VOctToNatural(m_nonagon.m_output.m_voltPerOct[i], SampleTimer::x_samplePeriod);
-            uiState->SetCyclesPerSamplePitch(i, cyclesPerSample);
+            m_uiState.SetCyclesPerSamplePitch(i, cyclesPerSample);
             for (size_t axis = 0; axis < TheNonagonInternal::x_numExtraTimbres; ++axis)
             {
-                uiState->m_extraTimbre[i][axis].store(m_nonagon.m_output.m_extraTimbre[i][axis]);
+                m_uiState.m_extraTimbre[i][axis].store(m_nonagon.m_output.m_extraTimbre[i][axis]);
             }
         }
 
-        uiState->FinishPublication();
+        m_uiState.FinishPublication();
     }
 
     void ProcessSample()
@@ -1576,8 +1565,8 @@ struct TheNonagonSmartGrid
         m_nonagon.Process(m_state);
     }
 
-    void ProcessFrame(TheNonagonInternal::UIState* uiState)
+    void ProcessFrame()
     {
-        PopulateUIState(uiState);
+        PopulateUIState();
     }
 };

@@ -63,6 +63,7 @@ struct TheNonagonSquiggleBoyInternal
 
     SquiggleBoyWithEncoderBank::Input m_squiggleBoyState;
     PhaseUtils::ExpParam m_notePitchRatio[SquiggleBoy::x_numVoices];
+    UIState m_uiState;
     TheNonagonSmartGrid m_nonagon;
 
     // Incoming blend and fader messages glide m_blendFactor and m_faders to their new
@@ -72,7 +73,6 @@ struct TheNonagonSquiggleBoyInternal
     SettlingSlew m_faderSlew[SquiggleBoyWithEncoderBank::x_numFaders];
     OPLowPassFilterGeneric<float, 3> m_sheafyModulatorSlew[SquiggleBoy::x_numVoices];
 
-    UIState m_uiState;
 
     TheNonagonSmartGrid::Trio m_activeTrio;
 
@@ -604,7 +604,7 @@ struct TheNonagonSquiggleBoyInternal
     void ProcessFrame()
     {
         m_squiggleBoy.ProcessFrame();
-        m_nonagon.ProcessFrame(&m_uiState.m_nonagonUIState);
+        m_nonagon.ProcessFrame();
         PopulateUIState();
         HandleStateInterchange();
     }
@@ -661,7 +661,7 @@ struct TheNonagonSquiggleBoyInternal
         , m_sceneStateRight(nullptr)
         , m_activeTrioState(nullptr)
         , m_squiggleBoy(&m_context, &m_stateSaver)
-        , m_nonagon(false, &m_context)
+        , m_nonagon(false, &m_context, m_uiState.m_nonagonUIState)
         , m_activeTrio(TheNonagonSmartGrid::Trio::Water)
         , m_timer(0)
         , m_clockMode(ClockMode::Internal)
