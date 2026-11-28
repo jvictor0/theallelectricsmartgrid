@@ -43,7 +43,6 @@ struct NonagonNote
             } m_pitch;
 
             std::int64_t m_octave;
-            size_t m_sourceVoice;
         } m_note;
 
     };

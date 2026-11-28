@@ -85,7 +85,6 @@ struct NonagonInit
             } m_pitch;
 
             std::int64_t m_octave;
-            size_t m_sourceVoice;
         };
 
         std::array<m_heldNote_Element, 9> m_heldNote;
@@ -3605,7 +3604,6 @@ struct NonagonInit
         output.m_heldNote[0].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[0].m_pitch.m_value.m_fractionOctaves = 0.0;
         output.m_heldNote[0].m_octave = static_cast<std::int64_t>(0LL);
-        output.m_heldNote[0].m_sourceVoice = 0;
         output.m_heldNote[1].m_pitch.m_selectedSection.m_high[0] = v1090;
         output.m_heldNote[1].m_pitch.m_selectedSection.m_high[1] = v1091;
         output.m_heldNote[1].m_pitch.m_selectedSection.m_high[2] = v1092;
@@ -3617,7 +3615,6 @@ struct NonagonInit
         output.m_heldNote[1].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[1].m_pitch.m_value.m_fractionOctaves = 0.0;
         output.m_heldNote[1].m_octave = static_cast<std::int64_t>(0LL);
-        output.m_heldNote[1].m_sourceVoice = 1;
         output.m_heldNote[2].m_pitch.m_selectedSection.m_high[0] = v1096;
         output.m_heldNote[2].m_pitch.m_selectedSection.m_high[1] = v1097;
         output.m_heldNote[2].m_pitch.m_selectedSection.m_high[2] = v1098;
@@ -3629,7 +3626,6 @@ struct NonagonInit
         output.m_heldNote[2].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[2].m_pitch.m_value.m_fractionOctaves = 0.0;
         output.m_heldNote[2].m_octave = static_cast<std::int64_t>(0LL);
-        output.m_heldNote[2].m_sourceVoice = 2;
         output.m_heldNote[3].m_pitch.m_selectedSection.m_high[0] = v1102;
         output.m_heldNote[3].m_pitch.m_selectedSection.m_high[1] = v1103;
         output.m_heldNote[3].m_pitch.m_selectedSection.m_high[2] = v1104;
@@ -3641,7 +3637,6 @@ struct NonagonInit
         output.m_heldNote[3].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[3].m_pitch.m_value.m_fractionOctaves = 0.0;
         output.m_heldNote[3].m_octave = static_cast<std::int64_t>(0LL);
-        output.m_heldNote[3].m_sourceVoice = 3;
         output.m_heldNote[4].m_pitch.m_selectedSection.m_high[0] = v1108;
         output.m_heldNote[4].m_pitch.m_selectedSection.m_high[1] = v1109;
         output.m_heldNote[4].m_pitch.m_selectedSection.m_high[2] = v1110;
@@ -3653,7 +3648,6 @@ struct NonagonInit
         output.m_heldNote[4].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[4].m_pitch.m_value.m_fractionOctaves = 0.0;
         output.m_heldNote[4].m_octave = static_cast<std::int64_t>(0LL);
-        output.m_heldNote[4].m_sourceVoice = 4;
         output.m_heldNote[5].m_pitch.m_selectedSection.m_high[0] = v1114;
         output.m_heldNote[5].m_pitch.m_selectedSection.m_high[1] = v1115;
         output.m_heldNote[5].m_pitch.m_selectedSection.m_high[2] = v1116;
@@ -3665,7 +3659,6 @@ struct NonagonInit
         output.m_heldNote[5].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[5].m_pitch.m_value.m_fractionOctaves = 0.0;
         output.m_heldNote[5].m_octave = static_cast<std::int64_t>(0LL);
-        output.m_heldNote[5].m_sourceVoice = 5;
         output.m_heldNote[6].m_pitch.m_selectedSection.m_high[0] = v1120;
         output.m_heldNote[6].m_pitch.m_selectedSection.m_high[1] = v1121;
         output.m_heldNote[6].m_pitch.m_selectedSection.m_high[2] = v1122;
@@ -3677,7 +3670,6 @@ struct NonagonInit
         output.m_heldNote[6].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[6].m_pitch.m_value.m_fractionOctaves = 0.0;
         output.m_heldNote[6].m_octave = static_cast<std::int64_t>(0LL);
-        output.m_heldNote[6].m_sourceVoice = 6;
         output.m_heldNote[7].m_pitch.m_selectedSection.m_high[0] = v1126;
         output.m_heldNote[7].m_pitch.m_selectedSection.m_high[1] = v1127;
         output.m_heldNote[7].m_pitch.m_selectedSection.m_high[2] = v1128;
@@ -3689,7 +3681,6 @@ struct NonagonInit
         output.m_heldNote[7].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[7].m_pitch.m_value.m_fractionOctaves = 0.0;
         output.m_heldNote[7].m_octave = static_cast<std::int64_t>(0LL);
-        output.m_heldNote[7].m_sourceVoice = 7;
         output.m_heldNote[8].m_pitch.m_selectedSection.m_high[0] = v1132;
         output.m_heldNote[8].m_pitch.m_selectedSection.m_high[1] = v1133;
         output.m_heldNote[8].m_pitch.m_selectedSection.m_high[2] = v1134;
@@ -3701,7 +3692,6 @@ struct NonagonInit
         output.m_heldNote[8].m_pitch.m_value.m_octave = static_cast<std::int64_t>(0LL);
         output.m_heldNote[8].m_pitch.m_value.m_fractionOctaves = 0.0;
         output.m_heldNote[8].m_octave = static_cast<std::int64_t>(0LL);
-        output.m_heldNote[8].m_sourceVoice = 8;
         output.m_gateBounds[0].m_present = false;
         output.m_gateBounds[0].m_value.m_start = double{};
         output.m_gateBounds[0].m_value.m_endExclusive = double{};

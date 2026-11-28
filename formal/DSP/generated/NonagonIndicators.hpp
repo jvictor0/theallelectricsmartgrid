@@ -146,7 +146,6 @@ struct NonagonIndicators
                 } m_pitch;
 
                 std::int64_t m_octave;
-                size_t m_sourceVoice;
             };
 
             std::array<m_heldNote_Element, 9> m_heldNote;

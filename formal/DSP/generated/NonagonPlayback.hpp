@@ -186,7 +186,6 @@ struct NonagonPlayback
                 };
 
                 std::array<m_enteredCellTrigger_Element, 3> m_enteredCellTrigger{};
-                unsigned char m_rowGates;
                 bool m_rebased;
             } m_value;
 
