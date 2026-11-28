@@ -83,9 +83,9 @@ struct TheoryOfTime : public TheoryOfTimeBase
 
     using UIState = TheoryOfTimeBaseUIState;
 
-    void PopulateUIState(UIState* uiState, const Input& input)
+    void PopulateUIState(UIState* uiState)
     {
-        TheoryOfTimeBase::PopulateUIState(*uiState, input);
+        TheoryOfTimeBase::PopulateUIState(*uiState);
         // This scope reconstructs musical phase from a continuous coordinate and the recorded displacement.
         //
         m_scopeWriter.SetPeriodicAtVoice(0,

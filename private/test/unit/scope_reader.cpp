@@ -491,7 +491,7 @@ DOCTEST_TEST_CASE("ScopeReader: Theory of Time publishes fractional periodic pos
                 SampleTimer::s_instance->m_sample++;
             }
 
-            time.PopulateUIState(&ui, input);
+            time.PopulateUIState(&ui);
             writer->Publish();
             writer->AcceptSamples();
             DOCTEST_CHECK(writer->GetAcceptedMarkers(0, 0).m_startIndexIndex == 0);

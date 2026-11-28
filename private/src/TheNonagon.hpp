@@ -282,7 +282,7 @@ struct TheNonagonInternal
         }
     }
 
-    void SetAcceptedTime(const TheoryOfTime::Input& input)
+    void SetAcceptedTime()
     {
         const auto& clock = m_theoryOfTime.m_sample;
         auto& change = m_nativeInput.m_change;
@@ -290,7 +290,7 @@ struct TheNonagonInternal
         {
             change.m_time.m_period[loop] = static_cast<size_t>(clock.m_loops[loop].m_periodTicks);
             auto& rhythm = change.m_time.m_rhythm[loop];
-            const auto& source = input.m_rhythm[loop];
+            const auto& source = clock.m_loops[loop].m_rhythm;
             rhythm.m_gates.m_size = static_cast<size_t>(std::clamp(source.m_size, 1,
                 static_cast<int>(TheoryOfTimeRhythm::x_maxSize)));
             rhythm.m_gates.m_gate = Pack<unsigned short>(source.m_gate);
@@ -385,7 +385,7 @@ struct TheNonagonInternal
         if (m_nativeInput.m_anyChange)
         {
             SetSettings(input);
-            SetAcceptedTime(input.m_theoryOfTimeInput);
+            SetAcceptedTime();
         }
 
         if (!m_initialized)
@@ -1503,7 +1503,7 @@ struct TheNonagonSmartGrid
     {
         double phase = m_nonagon.m_theoryOfTime.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated);
         m_nonagon.m_noteWriter.SetCurPosition(static_cast<float>(phase - std::floor(phase)));
-        m_nonagon.m_theoryOfTime.PopulateUIState(&uiState->m_theoryOfTimeUIState, m_state.m_theoryOfTimeInput);
+        m_nonagon.m_theoryOfTime.PopulateUIState(&uiState->m_theoryOfTimeUIState);
         if (!m_nonagon.m_initialized)
         {
             return;

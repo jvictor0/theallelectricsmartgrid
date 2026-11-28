@@ -30,6 +30,7 @@ struct TimeLoop
     };
 
     Input m_input;
+    TheoryOfTimeRhythm m_rhythm;
     int64_t m_cycleRatio = 1;
     int64_t m_periodTicks = 1;
 
@@ -298,25 +299,22 @@ struct TheoryOfTimeBase
             ComputeGlobalTickPosition(sample.m_modulatedPhase, globalPeriodTicks);
     }
 
+    // Each loop accepts its rhythm at its modulated crossing. Stopped edits
+    // are accepted for preview while all gates stay closed.
+    //
     static void SetGates(Sample& sample, const Input& input)
     {
-        if (sample.m_running)
+        for (size_t i = 0; i < x_numLoops; ++i)
         {
-            for (size_t i = 0; i < x_numLoops; ++i)
+            TimeLoop& loop = sample.m_loops[i];
+            if (sample.m_running && !loop.m_modulatedCycleCrossed)
             {
-                if (sample.m_loops[i].m_modulatedCycleCrossed)
-                {
-                    int64_t loopCyclePosition = GetLoopCyclePosition(sample, i, input.m_rhythm[i].m_resetLoopIndex);
-                    sample.m_loops[i].m_gate = input.m_rhythm[i].GateAt(loopCyclePosition);
-                }
+                continue;
             }
-        }
-        else
-        {
-            for (size_t i = 0; i < x_numLoops; ++i)
-            {
-                sample.m_loops[i].m_gate = false;
-            }
+
+            loop.m_rhythm = input.m_rhythm[i];
+            loop.m_gate = sample.m_running
+                && loop.m_rhythm.GateAt(GetLoopCyclePosition(sample, i, loop.m_rhythm.m_resetLoopIndex));
         }
     }
 
@@ -404,5 +402,5 @@ struct TheoryOfTimeBase
         m_unmodulatedPhaseClock.Update(sample.m_unmodulatedPhase, true, GetUnmodulatedGlobalPhaseIncrement());
     }
 
-    void PopulateUIState(TheoryOfTimeBaseUIState& uiState, const Input& input) const;
+    void PopulateUIState(TheoryOfTimeBaseUIState& uiState) const;
 };

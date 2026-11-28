@@ -193,7 +193,11 @@ struct FrontendRig
         {
             DOCTEST_CAPTURE(bit);
             const auto& loop = sample.m_loops[bit];
-            const auto& rhythm = request.m_rhythm[bit];
+            const auto& rhythm = ticks[bit] ? request.m_rhythm[bit] : previous.m_loops[bit].m_rhythm;
+            DOCTEST_REQUIRE(loop.m_rhythm.m_size == rhythm.m_size);
+            DOCTEST_REQUIRE(loop.m_rhythm.m_resetLoopIndex == rhythm.m_resetLoopIndex);
+            DOCTEST_REQUIRE(std::equal(std::begin(loop.m_rhythm.m_gate), std::end(loop.m_rhythm.m_gate),
+                std::begin(rhythm.m_gate)));
             DOCTEST_REQUIRE(loop.m_cycleRatio == ratios[bit]);
             DOCTEST_REQUIRE(loop.m_periodTicks == common / ratios[bit]);
             DOCTEST_REQUIRE(loop.m_modulatedCycleCrossed == ticks[bit]);
@@ -219,13 +223,13 @@ struct FrontendRig
     uint8_t SliceAt(int64_t tick) const
     {
         const auto& clock = m_frontend->m_nonagon.m_theoryOfTime.m_sample;
-        const auto& rhythms = m_frontend->m_state.m_theoryOfTimeInput.m_rhythm;
         uint8_t bits = 0;
         for (size_t bit = 0; bit < x_bits; ++bit)
         {
-            const auto width = clock.m_loops[bit].m_periodTicks;
+            const auto& loop = clock.m_loops[bit];
+            const auto width = loop.m_periodTicks;
             auto index = PhaseUtils::FloorDiv(tick, width);
-            const int reset = rhythms[bit].m_resetLoopIndex;
+            const int reset = loop.m_rhythm.m_resetLoopIndex;
             if (reset >= 0)
             {
                 const auto resetWidth = clock.m_loops[reset].m_periodTicks;
@@ -235,7 +239,7 @@ struct FrontendRig
                 }
             }
 
-            if (rhythms[bit].GateAt(index))
+            if (loop.m_rhythm.GateAt(index))
             {
                 bits |= static_cast<uint8_t>(1u << bit);
             }

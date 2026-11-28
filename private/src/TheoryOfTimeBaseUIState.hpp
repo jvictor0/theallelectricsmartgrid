@@ -86,12 +86,12 @@ struct TheoryOfTimeBaseUIState
     }
 };
 
-inline void TheoryOfTimeBase::PopulateUIState(TheoryOfTimeBaseUIState& uiState, const TheoryOfTimeBase::Input& input) const
+inline void TheoryOfTimeBase::PopulateUIState(TheoryOfTimeBaseUIState& uiState) const
 {
     for (int64_t i = 0; i < TheoryOfTimeBase::x_numLoops; ++i)
     {
         uiState.m_periodTicks[i].store(GetPeriodTicks(i));
-        input.m_rhythm[i].PopulateUIState(uiState.m_rhythm[i]);
+        GetLoop(i).m_rhythm.PopulateUIState(uiState.m_rhythm[i]);
     }
 
     uiState.m_globalPhase.store(GetPhase(x_globalLoop, PhaseDomain::Modulated));

@@ -37,7 +37,6 @@ DOCTEST_TEST_CASE("AbsoluteTime: Nonagon publishes global deltas and the selecte
     auto clock = FlatClock(0.0);
     clock.m_input[0].m_parentMult = 7;
     clock.m_input[4].m_parentMult = 3;
-    input.m_theoryOfTimeInput.m_rhythm = clock.m_rhythm;
     input.m_running = true;
     input.m_arpInput.m_clockSelect[0] = 4;
     std::fill_n(input.m_lameJuisInput.m_laneInput[0].m_coMuteInput.m_coMutes,
@@ -191,7 +190,7 @@ DOCTEST_TEST_CASE("AbsoluteTime: time warp scope keeps an unwarped period throug
 
     DOCTEST_REQUIRE(reversed);
     TheoryOfTime::UIState ui;
-    time.PopulateUIState(&ui, input);
+    time.PopulateUIState(&ui);
     writer.Publish();
     writer.AcceptSamples();
     size_t scope = static_cast<size_t>(SmartGridOne::MonoScopes::TheoryOfTime);
@@ -231,7 +230,6 @@ DOCTEST_TEST_CASE("WholeTick: a gate uses the width captured at its trigger")
     auto clock = FlatClock(0.0);
     clock.m_input[0].m_parentMult = 7;
     clock.m_input[4].m_parentMult = 3;
-    input.m_theoryOfTimeInput.m_rhythm = clock.m_rhythm;
     input.m_running = true;
     input.m_arpInput.m_clockSelect[0] = 4;
     input.m_trigLogic.m_trigOnSubTrigger[0] = true;
@@ -263,7 +261,6 @@ DOCTEST_TEST_CASE("WholeTick: a voice-cell crossing reaches AHD between contribu
     auto clock = FlatClock(0.0);
     clock.m_input[0].m_parentMult = 7;
     clock.m_input[4].m_parentMult = 3;
-    input.m_theoryOfTimeInput.m_rhythm = clock.m_rhythm;
     input.m_running = true;
     for (size_t trio = 0; trio < TheNonagonInternal::x_numTrios; ++trio)
     {
@@ -308,7 +305,6 @@ DOCTEST_TEST_CASE("WholeTick: Nonagon arp clocks tick even when gate values repe
     TheNonagonInternal::Input input;
     auto clock = FlatClock(0.0);
     clock.m_rhythm[5].m_gate[1] = true;
-    input.m_theoryOfTimeInput.m_rhythm = clock.m_rhythm;
     input.m_running = true;
     input.m_arpInput.m_clockSelect[0] = 5;
     input.m_trigLogic.m_trigOnSubTrigger[0] = true;
@@ -324,4 +320,57 @@ DOCTEST_TEST_CASE("WholeTick: Nonagon arp clocks tick even when gate values repe
     nonagon->ProcessAcceptedTime(input);
     DOCTEST_CHECK(nonagon->m_theoryOfTime.GetLoop(5).m_gate);
     DOCTEST_CHECK(nonagon->m_ahdControl[0].m_trig[0]);
+}
+
+DOCTEST_TEST_CASE("WholeTick: Nonagon uses the slow rhythm until its own tick accepts the edit")
+{
+    GlobalEnv::ResetPerTest();
+    auto nonagon = std::make_unique<TheNonagonInternal>();
+    TheNonagonInternal::Input input;
+    static_cast<TheoryOfTimeBase::Input&>(input.m_theoryOfTimeInput) = FlatClock(0.0);
+    auto& clock = input.m_theoryOfTimeInput;
+    clock.m_input[0].m_parentMult = 4;
+    auto& slowRhythm = clock.m_rhythm[4];
+    slowRhythm.m_size = 1;
+    input.m_running = true;
+    input.m_arpInput.m_clockSelect[0] = 0;
+    input.m_arpInput.m_input[0].m_rhythmLength = 1;
+    input.m_arpInput.m_input[0].m_rhythm[0] = true;
+    input.m_trigLogic.m_trigOnSubTrigger[0] = true;
+    input.m_trigLogic.m_trigOnPitchChanged[0] = false;
+    for (auto& operation : input.m_lameJuisInput.m_operationInput)
+    {
+        std::fill_n(operation.m_elements, TheNonagonInternal::x_numTimeBits,
+            LogicMatrixSettings::MatrixSwitch::Muted);
+    }
+
+    input.m_lameJuisInput.m_operationInput[0].m_elements[4] = LogicMatrixSettings::MatrixSwitch::Normal;
+    input.m_lameJuisInput.m_accumulatorInput[0].m_interval = LogicMatrixSettings::Interval::Octave;
+    input.m_lameJuisInput.m_laneInput[0].m_chooserInput.m_strategy = HarmonicSheaf::SectionChoiceStrategy::Lowest;
+
+    auto sample = [&](double phase)
+    {
+        clock.m_unmodulatedPhase = phase;
+        Step(nonagon->m_theoryOfTime, clock);
+        nonagon->ProcessAcceptedTime(input);
+        DOCTEST_CHECK(nonagon->m_ahdControl[0].m_trig[0]);
+    };
+
+    sample(0.0);
+    DOCTEST_REQUIRE(nonagon->m_theoryOfTime.GetLoop(4).m_gate);
+    DOCTEST_REQUIRE(nonagon->m_output.m_voltPerOct[0] == 1.0f);
+    sample(0.25);
+    slowRhythm.m_gate[0] = false;
+    for (double phase : {0.5, 0.75})
+    {
+        sample(phase);
+        DOCTEST_CHECK_FALSE(nonagon->m_theoryOfTime.CrossedCycleBoundary(4, PhaseDomain::Modulated));
+        DOCTEST_CHECK(nonagon->m_theoryOfTime.GetLoop(4).m_gate);
+        DOCTEST_CHECK(nonagon->m_output.m_voltPerOct[0] == 1.0f);
+    }
+
+    sample(1.0);
+    DOCTEST_CHECK(nonagon->m_theoryOfTime.CrossedCycleBoundary(4, PhaseDomain::Modulated));
+    DOCTEST_CHECK_FALSE(nonagon->m_theoryOfTime.GetLoop(4).m_gate);
+    DOCTEST_CHECK(nonagon->m_output.m_voltPerOct[0] == 0.0f);
 }

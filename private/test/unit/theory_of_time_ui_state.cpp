@@ -91,7 +91,7 @@ DOCTEST_TEST_CASE("SequencerUI: time points reconstruct six rhythm bits at absol
     TheNonagonUIState preview;
     auto& ui = preview.m_theoryOfTimeUIState;
     preview.FinishPublication();
-    time.PopulateUIState(ui, input);
+    time.PopulateUIState(ui);
     preview.Snapshot();
     DOCTEST_REQUIRE(ui.GetGlobalPeriodTicks() == 4);
     for (const auto& example : x_examples)
@@ -106,12 +106,30 @@ DOCTEST_TEST_CASE("SequencerUI: time points reconstruct six rhythm bits at absol
     }
 
     input.m_rhythm[0].m_gate[1] = true;
-    time.PopulateUIState(ui, input);
+    PrepareSnapshotClock(time, input);
+    time.PopulateUIState(ui);
+    DOCTEST_CHECK_FALSE(ui.Changed());
+    DOCTEST_CHECK(PreviewTimePoint(preview, 1, 0, 5).m_timeSlice.m_bits == 62);
+
+    input.m_unmodulatedPhase = 0.25;
+    PrepareSnapshotClock(time, input);
+    time.PopulateUIState(ui);
     DOCTEST_CHECK(ui.Changed());
     DOCTEST_CHECK(PreviewTimePoint(preview, 1, 0, 5).m_timeSlice.m_bits == 62);
     preview.Snapshot();
     DOCTEST_CHECK_FALSE(ui.Changed());
     DOCTEST_CHECK(PreviewTimePoint(preview, 1, 0, 5).m_timeSlice.m_bits == 63);
+
+    input.m_running = false;
+    PrepareSnapshotClock(time, input);
+    input.m_rhythm[0].m_gate[1] = false;
+    PrepareSnapshotClock(time, input);
+    DOCTEST_CHECK_FALSE(time.AnyChange());
+    DOCTEST_CHECK_FALSE(time.GetLoop(0).m_gate);
+    time.PopulateUIState(ui);
+    DOCTEST_CHECK(ui.Changed());
+    preview.Snapshot();
+    DOCTEST_CHECK(PreviewTimePoint(preview, 1, 0, 5).m_timeSlice.m_bits == 62);
 }
 
 DOCTEST_TEST_CASE("SequencerUI: live modulated phase and ticks retain absolute position without invalidating snapshots")
@@ -125,7 +143,7 @@ DOCTEST_TEST_CASE("SequencerUI: live modulated phase and ticks retain absolute p
     DOCTEST_CHECK(ui.m_globalPhase.load() == 0.0);
     DOCTEST_CHECK(ui.m_globalTickPosition.load() == 0);
     PrepareSnapshotClock(time, input);
-    time.PopulateUIState(ui, input);
+    time.PopulateUIState(ui);
     ui.Snapshot();
     DOCTEST_REQUIRE(ui.GetGlobalPeriodTicks() == 4);
     DOCTEST_CHECK(ui.m_globalPhase.load() == doctest::Approx(-0.375));
@@ -134,7 +152,7 @@ DOCTEST_TEST_CASE("SequencerUI: live modulated phase and ticks retain absolute p
 
     input.m_unmodulatedPhase = 0.3125;
     PrepareSnapshotClock(time, input);
-    time.PopulateUIState(ui, input);
+    time.PopulateUIState(ui);
     DOCTEST_CHECK(ui.m_globalPhase.load() == doctest::Approx(-0.3125));
     DOCTEST_CHECK(ui.m_globalTickPosition.load() == -2);
     DOCTEST_CHECK_FALSE(ui.Changed());
@@ -142,7 +160,7 @@ DOCTEST_TEST_CASE("SequencerUI: live modulated phase and ticks retain absolute p
     input.m_unmodulatedPhase = 1073741824.25;
     input.m_phaseOffset = 0.5;
     PrepareSnapshotClock(time, input);
-    time.PopulateUIState(ui, input);
+    time.PopulateUIState(ui);
     DOCTEST_CHECK(ui.m_globalPhase.load() == doctest::Approx(1073741824.75));
     DOCTEST_CHECK(ui.m_globalTickPosition.load() == 4294967299LL);
     DOCTEST_CHECK_FALSE(ui.Changed());
@@ -165,7 +183,7 @@ DOCTEST_TEST_CASE("SequencerUI: reset inference completes the divisibility squar
     TheNonagonUIState preview;
     auto& ui = preview.m_theoryOfTimeUIState;
     preview.FinishPublication();
-    time.PopulateUIState(ui, input);
+    time.PopulateUIState(ui);
     preview.Snapshot();
 
     DOCTEST_REQUIRE(ui.GetGlobalPeriodTicks() == 6);
@@ -189,20 +207,20 @@ DOCTEST_TEST_CASE("SequencerUI: pending topology does not replace accepted snaps
     input.m_unmodulatedPhase = 0.125;
     PrepareSnapshotClock(time, input);
     TheoryOfTimeBaseUIState ui;
-    time.PopulateUIState(ui, input);
+    time.PopulateUIState(ui);
     ui.Snapshot();
     DOCTEST_REQUIRE(ui.GetGlobalPeriodTicks() == 4);
 
     input.m_input[0].m_parentMult = 3;
     input.m_unmodulatedPhase = 0.25;
     PrepareSnapshotClock(time, input);
-    time.PopulateUIState(ui, input);
+    time.PopulateUIState(ui);
     DOCTEST_CHECK_FALSE(ui.Changed());
     DOCTEST_CHECK(ui.GetGlobalPeriodTicks() == 4);
 
     input.m_unmodulatedPhase = 1.125;
     PrepareSnapshotClock(time, input);
-    time.PopulateUIState(ui, input);
+    time.PopulateUIState(ui);
     DOCTEST_CHECK(ui.Changed());
     DOCTEST_CHECK(ui.GetGlobalPeriodTicks() == 4);
     ui.Snapshot();
