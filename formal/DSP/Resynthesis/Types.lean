@@ -1,4 +1,5 @@
 import DSP.ComplexValue
+import DSP.Codegen.Index
 import Mathlib.Data.ZMod.Basic
 
 namespace DSP.Resynthesis
@@ -16,13 +17,19 @@ abbrev ActiveBin (n : ℕ) := Fin (n / 2 - 1)
 namespace ActiveBin
 
 def coefficient {n : ℕ} (bin : ActiveBin n) : Fin (n / 2) :=
-  ⟨bin.val + 1, by have h := bin.isLt; omega⟩
+  Codegen.Index.addFin bin.val 1 (n / 2) (by have h := bin.isLt; omega)
 
 def above {n : ℕ} (bin : ActiveBin n) : Option (ActiveBin n) :=
-  if h : bin.val + 1 < n / 2 - 1 then some ⟨bin.val + 1, h⟩ else none
+  let next := bin.coefficient.val
+  if h : next < n / 2 - 1 then some ⟨next, h⟩ else none
 
 def below {n : ℕ} (bin : ActiveBin n) : Option (ActiveBin n) :=
-  if h : 0 < bin.val then some ⟨bin.val - 1, by have hb := bin.isLt; omega⟩ else none
+  if h : 0 < bin.val then
+    some ⟨Codegen.Index.subNat bin.val 1 h, by
+      have hb := bin.isLt
+      change bin.val - 1 < n / 2 - 1
+      omega⟩
+  else none
 
 end ActiveBin
 

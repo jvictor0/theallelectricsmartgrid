@@ -159,7 +159,28 @@ def accumulateShifted [Add R] [Mul R] [Div R] (widen : R → P) (natSample : Nat
       let phase ← phase lane osc root
       let rootPhase := phase * scale
       let target := if Nat.beq root.val visit.bin.val then rootTarget
-        else rootTarget - Int.ofNat root.coefficient.val + Int.ofNat visit.bin.coefficient.val
+        else
+          have rootBound : root.coefficient.val < 2048 := root.coefficient.isLt
+          have binBound : visit.bin.coefficient.val < 2048 := visit.bin.coefficient.isLt
+          have clampBound : 1 ≤ rootTarget ∧ rootTarget < 4096 :=
+            clampShiftedBin_bounds 4096 rounded (by decide)
+          let rootIndex := Codegen.Index.ofNat root.coefficient.val (by
+            change Codegen.Index.Fits (root.coefficient.val : Int)
+            unfold Codegen.Index.Fits
+            omega)
+          let binIndex := Codegen.Index.ofNat visit.bin.coefficient.val (by
+            change Codegen.Index.Fits (visit.bin.coefficient.val : Int)
+            unfold Codegen.Index.Fits
+            omega)
+          let offset := Codegen.Index.sub rootTarget rootIndex (by
+            change Codegen.Index.Fits (rootTarget - (root.coefficient.val : Int))
+            unfold Codegen.Index.Fits
+            omega)
+          Codegen.Index.add offset binIndex (by
+            change Codegen.Index.Fits
+              (rootTarget - (root.coefficient.val : Int) + (visit.bin.coefficient.val : Int))
+            unfold Codegen.Index.Fits
+            omega)
       let angle := if Nat.beq root.val visit.bin.val then rootPhase
         else followerPhase rootPhase visit.link.delta
       match acceptedBinWith (n := 4096) widen natSample natPhase rootOmega target with

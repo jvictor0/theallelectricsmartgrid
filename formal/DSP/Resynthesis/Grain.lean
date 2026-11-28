@@ -154,16 +154,24 @@ def accumulateDry (math : GrainMath R P) (gain : R) (magnitude : BinTable R n)
 
 def clampShiftedBin (n : ℕ) (rounded : Int) : Int := min (max 1 rounded) (Int.ofNat n - 1)
 
+theorem clampShiftedBin_bounds (n : Nat) (rounded : Int) (enough : 2 ≤ n) :
+    1 ≤ clampShiftedBin n rounded ∧ clampShiftedBin n rounded < (n : Int) := by
+  have lowerBound : (2 : Int) ≤ (n : Int) := by exact_mod_cast enough
+  change 1 ≤ min (max 1 rounded) ((n : Int) - 1) ∧ min (max 1 rounded) ((n : Int) - 1) < (n : Int)
+  exact ⟨le_min (le_max_left _ _) (by omega), (min_le_right _ _).trans_lt (by omega)⟩
+
 def shiftedBin (math : GrainMath R P) (omega : P) : Int :=
   clampShiftedBin n (math.phaseRound (omega * math.natPhase n))
 
 def acceptedBinWith (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P)
     (omega : P) (target : Int) : Option (ActiveBin n) :=
   if h : 0 < target ∧ target < Int.ofNat (n / 2) then
-    let bin : ActiveBin n := ⟨target.toNat - 1, by
-      have cast : (target.toNat : Int) = target := Int.toNat_of_nonneg (Int.le_of_lt h.1)
-      have upper : target.toNat < n / 2 := Int.ofNat_lt.mp (cast ▸ h.2)
-      have positive : 0 < target.toNat := Int.lt_toNat.mpr h.1
+    let index := Codegen.Index.toNat target h.1.le
+    have positive : 0 < index := Int.lt_toNat.mpr h.1
+    let bin : ActiveBin n := ⟨Codegen.Index.subNat index 1 positive, by
+      have cast : (index : Int) = target := Int.toNat_of_nonneg h.1.le
+      have upper : index < n / 2 := Int.ofNat_lt.mp (cast ▸ h.2)
+      change index - 1 < n / 2 - 1
       omega⟩
     let center := widen (natSample bin.coefficient.val / natSample n)
     let difference := omega - center

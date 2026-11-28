@@ -65,7 +65,7 @@ theorem hannToneStep_sinusoid {n m : ℕ} [NeZero n] [NeZero m] {Q RNG : Type}
   have middle : band 1 = root := by
     apply Fin.ext
     change bin - 2 + 1 = root.val
-    dsimp [bin, ActiveBin.coefficient]
+    dsimp [bin, ActiveBin.coefficient, Codegen.Index.addFin]
     change 1 < root.val + 1 at inputLow
     omega
   have rootPos : 0 < root.val := by change 1 < root.val + 1 at inputLow; omega
@@ -89,7 +89,7 @@ theorem hannToneStep_sinusoid {n m : ℕ} [NeZero n] [NeZero m] {Q RNG : Type}
     omega
   have above : root.above = some right := by
     have good : root.val + 1 < n / 2 - 1 := rightVal ▸ right.isLt
-    simp only [ActiveBin.above, dif_pos good, Option.some.injEq]
+    simp only [ActiveBin.above, ActiveBin.coefficient, Codegen.Index.addFin_val, dif_pos good, Option.some.injEq]
     exact Fin.ext rightVal.symm
   have below : root.below = some left := by
     simp only [ActiveBin.below, dif_pos rootPos, Option.some.injEq]

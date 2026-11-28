@@ -246,7 +246,7 @@ def interiorBand {n : ℕ} (center : ℕ) (lo : 1 < center) (hi : center + 1 < n
 theorem interiorBand_coefficient {n center : ℕ} (lo : 1 < center)
     (hi : center + 1 < n / 2) (i : Fin 3) :
     (interiorBand center lo hi i).coefficient.val = center - 1 + i.val := by
-  unfold interiorBand ActiveBin.coefficient
+  unfold interiorBand ActiveBin.coefficient Codegen.Index.addFin
   dsimp only
   omega
 
@@ -330,7 +330,7 @@ theorem synthesizeSpectrum_shifted_hann {n : ℕ} (controls : Controls ℝ)
   · rw [dif_pos positive]
     let key : ActiveBin n := ⟨k.val - 1, by have := k.isLt; omega⟩
     have keyVal : key.coefficient.val = k.val := by
-      simp only [key, ActiveBin.coefficient, Fin.val_mk]
+      simp only [key, ActiveBin.coefficient, Codegen.Index.addFin_val, Fin.val_mk]
       omega
     have mapped (i : Fin 3) :
         let link := graph.link.get (src i)
@@ -506,7 +506,7 @@ theorem synthesizeSpectrum_unity_hann {n : ℕ} (controls : Controls ℝ)
   · rw [dif_pos positive]
     let key : ActiveBin n := ⟨k.val - 1, by have := k.isLt; omega⟩
     have keyVal : key.coefficient.val = k.val := by
-      simp only [key, ActiveBin.coefficient, Fin.val_mk]
+      simp only [key, ActiveBin.coefficient, Codegen.Index.addFin_val, Fin.val_mk]
       omega
     change (accumulateDry exactMath 1 magnitude (phase 0) start).get key = _
     rw [accumulateDry_exact_get]

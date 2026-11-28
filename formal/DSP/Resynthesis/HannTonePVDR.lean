@@ -364,7 +364,7 @@ theorem analyze_hann_tone {queue : Queue ℝ Q n} (law : QueueMaximum queue)
       result.2.link.get right = ⟨center, input.phase.get right - input.phase.get center, false⟩ ∧
       ∀ bin, bin ≠ left → bin ≠ center → bin ≠ right → (result.2.link.get bin).small = true := by
   have rightVal : right.val = center.val + 1 := by
-    unfold ActiveBin.above at above
+    dsimp only [ActiveBin.above] at above
     split at above
     · have equal := Option.some.inj above
       exact (congrArg Fin.val equal).symm
