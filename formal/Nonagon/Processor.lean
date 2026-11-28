@@ -1176,4 +1176,47 @@ theorem clockStopped_spec {R S : Type} [Field R] [LinearOrder R]
     change (Vector.ofFn fun _ : Voice => (none : Option (HalfCellGate R))).get voice = none
     simp [Vector.get]
 
+/-- The sequencer retains the same sheaf that fresh evaluation of its accepted
+matrix would produce. -/
+def NonagonState.harmonicCacheCorrect {R S : Type} [SelectorMath S] [IntervalLog S]
+    (state : NonagonState R S) : Prop :=
+  state.logic.2 = evaluateSheaf state.logic.1
+
+theorem init_harmonicCacheCorrect {R S : Type} [SelectorMath S] [IntervalLog S]
+    (matrix : LogicMatrixConfig) : (init (R := R) (S := S) matrix).harmonicCacheCorrect := rfl
+
+private theorem process_logic {R S : Type} [SelectorMath S] [IntervalLog S]
+    [IntCast R] [NatCast R] [Add R] [Div R] [OfNat R 1] [OfNat R 2]
+    [LE R] [LT R] [DecidableLE R] [DecidableLT R]
+    (settings : NonagonSettings S) (anyChange : Bool) (change : TimeChange)
+    (sample : SampleTime R) (state : NonagonState R S) :
+    ((process settings anyChange change sample).run state).2.logic =
+      if anyChange then ((updateConfig settings.matrix sample.transportRunning change.ticked).run state.logic).2
+      else state.logic := by
+  cases anyChange <;> rfl
+
+theorem process_harmonicCacheCorrect {R S : Type} [SelectorMath S] [IntervalLog S]
+    [IntCast R] [NatCast R] [Add R] [Div R] [OfNat R 1] [OfNat R 2]
+    [LE R] [LT R] [DecidableLE R] [DecidableLT R]
+    (settings : NonagonSettings S) (anyChange : Bool) (change : TimeChange)
+    (sample : SampleTime R) (state : NonagonState R S) (correct : state.harmonicCacheCorrect) :
+    ((process settings anyChange change sample).run state).2.harmonicCacheCorrect := by
+  unfold NonagonState.harmonicCacheCorrect at correct ⊢
+  rw [process_logic]
+  cases anyChange with
+  | false => exact correct
+  | true =>
+    have update := updateConfig_matches_evaluate settings.matrix sample.transportRunning
+      change.ticked state.logic.1 state.logic.2 correct
+    change (((updateConfig settings.matrix sample.transportRunning change.ticked).run state.logic).2).2 =
+      evaluateSheaf (((updateConfig settings.matrix sample.transportRunning change.ticked).run state.logic).2).1
+    rw [← Prod.eta state.logic, update]
+
+theorem NonagonState.harmonicCache_logCorrect {R : Type} (state : NonagonState R ℝ)
+    (correct : state.harmonicCacheCorrect) (i : Fin 64) :
+    (state.logic.2.entries.get i).value.logCorrect := by
+  change state.logic.2 = evaluateSheaf state.logic.1 at correct
+  rw [correct]
+  exact evaluateSheaf_logCorrect state.logic.1 i
+
 end Nonagon

@@ -246,6 +246,22 @@ theorem Pitch.less_iff_orderKey {R : Type} (left right : Pitch R) :
     exact ⟨higher left right, fun ordered =>
       (lt_or_gt_of_ne equal).resolve_right (fun h => (not_lt_of_gt (higher right left h)) ordered)⟩
 
+theorem Pitch.same_iff_orderKey {R : Type} (left right : Pitch R) :
+    left.same right = true ↔ left.orderKey = right.orderKey := by
+  by_cases equal : left.octave = right.octave
+  · have ld : (0 : Rat) < left.fraction.denominator := by exact_mod_cast left.fraction.positive
+    have rd : (0 : Rat) < right.fraction.denominator := by exact_mod_cast right.fraction.positive
+    simp only [Pitch.same, equal, beq_self_eq_true, Bool.true_and, beq_iff_eq,
+      Pitch.orderKey, add_left_cancel_iff, div_eq_div_iff ld.ne' rd.ne', PitchFraction.cross, Index.mulNat]
+    norm_cast
+  · have different : (left.octave == right.octave) = false := beq_eq_false_iff_ne.mpr equal
+    have distinct : left.orderKey ≠ right.orderKey := by
+      rcases lt_or_gt_of_ne equal with lt | gt
+      · exact ne_of_lt ((Pitch.less_iff_orderKey _ _).mp (by simp [Pitch.less, different, lt]))
+      · have reversed : (right.octave == left.octave) = false := beq_eq_false_iff_ne.mpr (Ne.symm equal)
+        exact ne_of_gt ((Pitch.less_iff_orderKey _ _).mp (by simp [Pitch.less, reversed, gt]))
+    simp [Pitch.same, different, distinct]
+
 def Pitch.volts {R : Type} [IntCast R] [Add R] (pitch : Pitch R) : R :=
   (pitch.octave : R) + pitch.fractionOctaves
 

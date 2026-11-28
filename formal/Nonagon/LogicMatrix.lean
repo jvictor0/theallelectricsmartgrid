@@ -187,6 +187,51 @@ private def sheafChanged (accepted next : LogicMatrixConfig) : Bool :=
   let intervalsChanged := (List.finRange 3).any fun axis => accepted.intervals axis != next.intervals axis
   operationsChanged || intervalsChanged
 
+private theorem finRange_any_eq_false_at {n : Nat} {p : Fin n → Bool}
+    (h : (List.finRange n).any p = false) (i : Fin n) : p i = false := by
+  apply Bool.eq_false_iff.mpr
+  intro yes
+  have found : (List.finRange n).any p = true :=
+    List.any_eq_true.mpr ⟨i, List.mem_finRange i, yes⟩
+  rw [h] at found
+  contradiction
+
+private theorem eq_of_unchanged {A : Type} [BEq A] [LawfulBEq A] {a b : A}
+    (h : (a != b) = false) : a = b := by
+  apply beq_iff_eq.mp
+  cases eq : (a == b) <;> simp_all [bne]
+
+private theorem operation_eq_of_unchanged (before after : LogicOperation)
+    (h : operationChanged before after = false) : before = after := by
+  simp only [operationChanged, Bool.or_eq_false_iff, and_assoc] at h
+  have target : before.target = after.target := Fin.ext (eq_of_unchanged h.1)
+  have inputs : before.inputs = after.inputs := funext fun loop =>
+    eq_of_unchanged (finRange_any_eq_false_at h.2.1 loop)
+  have rhs : before.rhs = after.rhs := funext fun slot =>
+    eq_of_unchanged (finRange_any_eq_false_at h.2.2 slot)
+  cases before
+  cases after
+  cases inputs
+  cases rhs
+  cases target
+  rfl
+
+/-- The retained entries depend on the operations and intervals. A chooser edit
+can change the selected lens or strategy without invalidating the pitch order. -/
+private theorem evaluateEntries_eq_of_unchanged {R : Type} [SelectorMath R] [IntervalLog R]
+    (before after : LogicMatrixConfig) (h : sheafChanged before after = false) :
+    evaluateEntries (R := R) before = evaluateEntries after := by
+  simp only [sheafChanged, Bool.or_eq_false_iff] at h
+  have operations : before.operations = after.operations := funext fun row =>
+    operation_eq_of_unchanged _ _ (finRange_any_eq_false_at h.1 row)
+  have intervals : before.intervals = after.intervals := funext fun axis =>
+    eq_of_unchanged (finRange_any_eq_false_at h.2 axis)
+  cases before
+  cases after
+  cases operations
+  cases intervals
+  rfl
+
 private def rebuildCache {R : Type} [SelectorMath R] [IntervalLog R] (next : LogicMatrixConfig) :
     StateM (LogicMatrixConfig × HarmonicSheaf (PitchProduct R 6)) Unit :=
   DSP.focus Prod.snd (fun s sheaf => (s.1, sheaf)) do
@@ -204,6 +249,30 @@ def updateConfig {R : Type} [SelectorMath R] [IntervalLog R]
     ((next, sheafChanged accepted next),
       (next, { cached with chooser := fun voice => next.laneChooser (trioOf voice) }))
   if rebuild then rebuildCache next
+
+/-- A cache initialized by `evaluateSheaf` stays equal to a fresh evaluation of
+the accepted configuration, including the chooser and the stable pitch order. -/
+theorem updateConfig_matches_evaluate {R : Type} [SelectorMath R] [IntervalLog R]
+    (requested : LogicMatrixConfig) (running : Bool) (ticked : Loop → Bool)
+    (accepted : LogicMatrixConfig) (cached : HarmonicSheaf (PitchProduct R 6))
+    (correct : cached = evaluateSheaf accepted) :
+    let next := acceptConfig accepted requested running ticked
+    (updateConfig requested running ticked).run (accepted, cached) =
+      ((), (next, evaluateSheaf next)) := by
+  let next := acceptConfig accepted requested running ticked
+  change (if sheafChanged accepted next then rebuildCache next else pure ()).run
+    (next, { cached with chooser := fun voice => next.laneChooser (trioOf voice) }) = _
+  by_cases rebuild : sheafChanged accepted next = true
+  · rw [if_pos rebuild]
+    rfl
+  · rw [if_neg rebuild, correct]
+    have entries : evaluateEntries (R := R) accepted = evaluateEntries next :=
+      evaluateEntries_eq_of_unchanged accepted next (Bool.eq_false_iff.mpr rebuild)
+    let assemble (values : Vector (SectionPitch R) 64) : HarmonicSheaf (PitchProduct R 6) :=
+      ⟨values, fun voice => next.laneChooser (trioOf voice), pitchOrder values⟩
+    change ((), (next, assemble (evaluateEntries accepted))) =
+      ((), (next, assemble (evaluateEntries next)))
+    rw [entries]
 
 /-- A regular config update preserves the correspondence between entries and their proved order. -/
 theorem updateConfig_order {R : Type} [SelectorMath R] [IntervalLog R]
