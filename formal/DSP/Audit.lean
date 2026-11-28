@@ -1,6 +1,7 @@
 import DSP
 import Nonagon.AHDPacketProofs
 import Nonagon.AHDSnappedRecovery
+import Nonagon.Runtime
 import Lean.Util.CollectAxioms
 
 /-! Check the public correctness results and all transitive dependencies of
