@@ -1,7 +1,8 @@
+import DSP.AHD
 import DSP.Codegen.Index
 import DSP.StateFocus
-import Nonagon.AHDController
 import Nonagon.LogicMatrix
+import Nonagon.Trigger
 import Mathlib.Data.Rat.Floor
 import Mathlib.Tactic.Linarith
 
@@ -66,10 +67,23 @@ structure SampleTime (R : Type) where
   /-- The clock may still run while an open gate keeps it alive after transport stops. -/
   clockRunning : Bool
 
+structure HalfCellGate (R : Type) where
+  start : R
+  endExclusive : R
+  deriving DecidableEq
+
+abbrev GateBounds (R : Type) := Voice → Option (HalfCellGate R)
+
+def HalfCellGate.contains {R : Type} [LE R] [LT R] [DecidableLE R] [DecidableLT R]
+    (gate : HalfCellGate R) (phase : R) : Bool :=
+  decide (gate.start ≤ phase ∧ phase < gate.endExclusive)
+
+def phaseAtTick {R : Type} [IntCast R] [NatCast R] [Div R] (time : TimeConfig) (tick : GlobalTick) : R :=
+  (tick : R) / ((time.period globalLoop).val : R)
+
 structure VoiceNote (R : Type) where
   pitch : SectionWithValue (Pitch R)
   octave : Int
-  sourceVoice : Voice
 
 def VoiceNote.voltsPerOctave {R : Type} [IntCast R] [Add R] (note : VoiceNote R) : R :=
   note.pitch.value.volts + (note.octave : R)
@@ -119,7 +133,6 @@ structure NonagonChange (R : Type) where
   crossings : Trio → Option VoiceCellCrossing
   /-- Routed forward triggers at the start of a cell entered in reverse. -/
   enteredCellTrigger : Trio → Option (Fin 3 → Bool)
-  rowGates : Fin 6 → Bool
   rebased : Bool
 
 structure SampleControls (R : Type) where
@@ -130,12 +143,9 @@ structure ProcessOutput (R : Type) where
   change : Option (NonagonChange R)
   controls : SampleControls R
 
-def SampleControls.anyGate {R : Type} (output : SampleControls R) : Bool :=
-  (List.finRange 9).any output.gate
-
 def init {R S : Type} [SelectorMath S] [IntervalLog S] (matrix : LogicMatrixConfig) : NonagonState R S :=
   { logic := (matrix, evaluateSheaf matrix)
-    heldNote := fun voice => ⟨⟨.empty, .unison⟩, 0, voice⟩
+    heldNote := fun _ => ⟨⟨.empty, .unison⟩, 0⟩
     gateBounds := fun _ => none }
 
 def NonagonState.evaluationConfig {R S : Type} (state : NonagonState R S)
@@ -517,9 +527,9 @@ private theorem forwardBoundary_routing {R : Type} [SelectorMath R]
   exact triggerInputAtTicks_eq_of_div _ _ _ _ _ _ _
     (fun loop => extend _ _ (before.trans pred.symm) loop) (fun loop => extend _ _ after loop)
 
-private def noteAt {R : Type} (settings : NonagonSettings R) (voice source : Voice) (point : VoicePoint R) :
+private def noteAt {R : Type} (settings : NonagonSettings R) (voice : Voice) (point : VoicePoint R) :
     VoiceNote R :=
-  ⟨point.pitch, settings.octaveOffset voice, source⟩
+  ⟨point.pitch, settings.octaveOffset voice⟩
 
 private def forwardNotes {R : Type} [SelectorMath R]
     (config : NonagonConfig R) (settings : NonagonSettings R)
@@ -533,7 +543,7 @@ private def forwardNotes {R : Type} [SelectorMath R]
   Vector.ofFn fun voice =>
     if routed.fires voice && (crossings (trioOf voice)).isSome then
       let source := routed.sourceVoice voice
-      some (noteAt settings voice source (current.get source))
+      some (noteAt settings voice (current.get source))
     else none
 
 def VoiceCellCrossing.previousCellTick {history reserve : Nat} (crossing : VoiceCellCrossing history)
@@ -728,7 +738,7 @@ private def backwardChange {R : Type} [SelectorMath R]
     if output.fires voice then
       let source := output.sourceVoice voice
       let previous ← pointsAt slot false
-      some (noteAt settings voice source (previous.get source))
+      some (noteAt settings voice (previous.get source))
     else none
   let gates := Vector.ofFn fun trio => do
     let slot := reverseBoundarySlot trio true
@@ -791,7 +801,7 @@ private theorem backwardChange_spec {R : Type} [SelectorMath R]
     if output.fires voice then
       let source := output.sourceVoice voice
       let previous ← pointsAt slot false
-      some (noteAt settings voice source (previous.get source))
+      some (noteAt settings voice (previous.get source))
     else none
   let gates := Vector.ofFn fun trio => do
     let slot := reverseBoundarySlot trio true
@@ -858,7 +868,7 @@ private theorem backwardChange_spec {R : Type} [SelectorMath R]
         if output.fires voice then
           let source := output.sourceVoice voice
           let previous ← pointsAt slot false
-          some (noteAt settings voice source (previous.get source))
+          some (noteAt settings voice (previous.get source))
         else none) from Vector.getElem_ofFn voice.isLt]
     have present : boundaries.get (reverseBoundarySlot (trioOf voice) false) = some tick :=
       boundarySlot false
@@ -923,7 +933,6 @@ private def processChange {R S : Type} [SelectorMath S] [IntervalLog S]
       else state.gateBounds voice
   let held := Vector.ofFn fun voice => (updates.get voice).getD (state.heldNote voice)
   set { state with heldNote := held.get, gateBounds := bounds.get }
-  let slice := timeSliceAt change.time (change.currentTick.weaken (Nat.le_add_left ..))
   return {
     events := fun trio =>
       let trigger := fun lane => forward && (updates.get (voiceInTrio trio lane)).isSome
@@ -938,7 +947,6 @@ private def processChange {R S : Type} [SelectorMath S] [IntervalLog S]
     crossings := fun trio => (crossings.get trio).map VoiceCellCrossing.forgetHistory
     enteredCellTrigger := fun trio =>
       (backwardsGateSource.get trio).map fun (_, routed) lane => routed.fires (voiceInTrio trio lane)
-    rowGates := fun row => ((state.logic.1.operations row).evaluate slice).any Prod.snd
     rebased := change.rebased }
 
 /-- Attach phase deltas and update gates and envelope releases from the current phase.
@@ -1069,7 +1077,7 @@ theorem process_crossing_routing {R : Type} [SelectorMath R] [IntervalLog R]
                 (triggerInputAtTicks config true change.ticked (travel.previous.weaken (Nat.le_add_left ..))
                   (travel.current.weaken (Nat.le_add_left ..)))
               let source := result.sourceVoice voice
-              some (noteAt settings voice source
+              some (noteAt settings voice
                 ((voicePointsAt config (travel.current.weaken (Nat.le_add_left ..))).get source))
             else none) := Vector.getElem_ofFn voice.isLt
       rw [evaluate]

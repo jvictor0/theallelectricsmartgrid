@@ -1,7 +1,6 @@
 import Nonagon.LogicMatrix
 import Nonagon.MelodyView
 import Nonagon.Trigger
-import Nonagon.AHDController
 import Nonagon.AHDPlayback
 import Mathlib.Data.Rat.Floor
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
@@ -300,15 +299,6 @@ private def cellRouting : TriggerConfig :=
     (change.travel.bind (voiceCellCrossing first)).map (·.tick.val) == some 12 &&
     (change.travel.bind (voiceCellCrossing second)).map (·.tick.val) == some 12
 
--- Forward triggers update their gate; release and cell crossings travel independently.
-#guard let change :=
-    TriggerChange.forward 2 (forwardTriggersAt cellTest cellRouting (clockTick 1) (clockTick 2)) (· == 1) (· == 0)
-  let previous : GateBounds Rat := fun _ => some ⟨0, 1 / 2⟩
-  let ((events, bounds), _) := (onAnyChange (R := Rat) cellTest change).run previous
-  (events 0).trigger 0 && !(events 0).trigger 1 && (events 0).release 1 &&
-    (events 0).voiceCellCrossed && (events 0).holdFactor == 1 / 6 &&
-    bounds 0 == some ⟨1 / 3, 5 / 12⟩ && bounds 1 == previous 1
-
 private def processorMatrix : LogicMatrixConfig where
   operations := fun row =>
     ⟨fun loop => if row == 0 && loop == 0 then .normal else .muted, (· == 1), 0⟩
@@ -381,6 +371,8 @@ private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192�
     forward.change.any (·.noteStarted 0) && (forwardState.heldNote 0).voltsPerOctave == 1 && first.gate 0 &&
     (forwardState.heldNote 0).timbre 0 == 1 && (state.heldNote 0).timbre 0 == 0 &&
     (first.ahd 0).events.trigger 0 && (first.ahd 0).events.holdFactor == 1 / 6 &&
+    (first.ahd 0).events.voiceCellCrossed && forwardState.gateBounds 0 == some ⟨1 / 3, 5 / 12⟩ &&
+    forwardState.gateBounds 1 == processorStart.gateBounds 1 &&
     steady.change.isNone && (steadyState.heldNote 0).voltsPerOctave == 1 &&
     steadyState.gateBounds 0 == forwardState.gateBounds 0 &&
     !(steady.controls.ahd 0).events.trigger 0 && !(steady.controls.ahd 0).events.voiceCellCrossed &&

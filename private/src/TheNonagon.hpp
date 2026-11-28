@@ -46,23 +46,8 @@ struct TheNonagonInternal
         NonagonArpSettings m_arpInput;
         TrioOctaveSwitches::Input m_trioOctaveSwitchesInput;
 
-        float m_extraTimbre[x_numTrios][x_numExtraTimbres];
-        bool m_running;
-        bool m_shift;
-        
-        Input()
-            : m_running(false)
-            , m_shift(false)
-        {
-            for (size_t i = 0; i < x_numTrios; ++i)
-            {
-                for (size_t j = 0; j < x_numExtraTimbres; ++j)
-                {
-                    m_extraTimbre[i][j] = 0;
-                }
-
-            }
-        }
+        bool m_running = false;
+        bool m_shift = false;
     };
 
     struct UIState : public TheNonagonUIState
