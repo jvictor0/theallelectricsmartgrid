@@ -160,6 +160,7 @@ struct NonagonPlayback
                     unsigned char m_release;
                     double m_holdFactor;
                     bool m_voiceCellCrossed;
+                    double m_subsampleTrigger;
                 };
 
                 std::array<m_events_Element, 3> m_events;
@@ -200,6 +201,7 @@ struct NonagonPlayback
                     unsigned char m_release;
                     double m_holdFactor;
                     bool m_voiceCellCrossed;
+                    double m_subsampleTrigger;
                 } m_events;
 
                 struct
@@ -213,7 +215,6 @@ struct NonagonPlayback
             std::array<m_ahd_Element, 3> m_ahd;
         } m_controls;
 
-        double m_phase;
         size_t m_voice;
         struct
         {
@@ -904,16 +905,16 @@ struct NonagonPlayback
         }
 
         const bool v162 = (v161 == true);
-        size_t v765;
-        double v766;
-        bool v767;
-        double v768;
-        bool v769;
-        double v770;
-        double v771;
-        double v772;
-        double v773;
-        double v774;
+        size_t v878;
+        double v879;
+        bool v880;
+        double v881;
+        bool v882;
+        double v883;
+        double v884;
+        double v885;
+        double v886;
+        double v887;
         if (v162)
         {
             const bool v163 = (v151 == 1);
@@ -1268,2469 +1269,3211 @@ struct NonagonPlayback
                 v244 = v242;
             }
 
-            v765 = 4;
-            v766 = v244;
-            v767 = false;
-            v768 = double{};
-            v769 = false;
-            v770 = double{};
-            v771 = v6;
-            v772 = v32;
-            v773 = v36;
-            v774 = v38;
+            v878 = 4;
+            v879 = v244;
+            v880 = false;
+            v881 = double{};
+            v882 = false;
+            v883 = double{};
+            v884 = v6;
+            v885 = v32;
+            v886 = v36;
+            v887 = v38;
         }
         else
         {
-            const bool v245 = (v23 == true);
-            size_t v535;
-            double v536;
-            bool v537;
-            double v538;
-            bool v539;
-            double v540;
+            bool v245;
+            if (v23)
+            {
+                v245 = true;
+            }
+            else
+            {
+                v245 = v20;
+            }
+
+            bool v246;
             if (v245)
             {
-                const bool v246 = (v151 == 4);
-                bool v247;
-                if (v246)
-                {
-                    v247 = true;
-                }
-                else
-                {
-                    v247 = false;
-                }
+                v246 = true;
+            }
+            else
+            {
+                v246 = ((((input.m_controls.m_ahd[v13].m_events.m_trigger) >> v14) & 1u) != 0);
+            }
 
-                const bool v248 = (v247 == true);
-                size_t v529;
-                double v530;
-                bool v531;
-                double v532;
-                bool v533;
-                double v534;
+            const bool v247 = (v246 == true);
+            size_t v868;
+            double v869;
+            bool v870;
+            double v871;
+            bool v872;
+            double v873;
+            double v874;
+            double v875;
+            double v876;
+            double v877;
+            if (v247)
+            {
+                const bool v248 = (v23 == true);
+                double v259;
                 if (v248)
                 {
-                    v529 = v151;
-                    v530 = v152;
-                    v531 = v153;
-                    v532 = v154;
-                    v533 = v155;
-                    v534 = v156;
-                }
-                else
-                {
-                    const bool v249 = (v25 == true);
-                    size_t v523;
-                    double v524;
-                    bool v525;
-                    double v526;
-                    bool v527;
-                    double v528;
+                    const bool v249 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase <= input.m_controls.m_ahd[v13].m_events.m_subsampleTrigger);
+                    double v252;
                     if (v249)
                     {
-                        const bool v250 = (v151 == 1);
-                        bool v251;
+                        const bool v250 = (input.m_controls.m_ahd[v13].m_events.m_subsampleTrigger <= 0.0);
+                        double v251;
                         if (v250)
                         {
-                            v251 = true;
+                            v251 = input.m_controls.m_ahd[v13].m_events.m_subsampleTrigger;
                         }
                         else
                         {
-                            v251 = false;
+                            v251 = input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase;
                         }
 
-                        const bool v252 = (v251 == true);
-                        double v285;
-                        if (v252)
+                        v252 = v251;
+                    }
+                    else
+                    {
+                        v252 = input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase;
+                    }
+
+                    v259 = v252;
+                }
+                else
+                {
+                    const bool v253 = (v20 == true);
+                    double v258;
+                    if (v253)
+                    {
+                        const bool v254 = (0.0 <= input.m_controls.m_ahd[v13].m_events.m_subsampleTrigger);
+                        double v257;
+                        if (v254)
                         {
-                            const bool v253 = (v152 <= v32);
-                            double v260;
-                            if (v253)
+                            const bool v255 = (input.m_controls.m_ahd[v13].m_events.m_subsampleTrigger <= input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
+                            double v256;
+                            if (v255)
                             {
-                                const double v254 = (v152 * input.m_settings.m_attackIncrement);
-                                v260 = v254;
+                                v256 = input.m_controls.m_ahd[v13].m_events.m_subsampleTrigger;
                             }
                             else
                             {
-                                const bool v255 = (v152 <= v36);
-                                double v259;
-                                if (v255)
-                                {
-                                    v259 = 1.0;
-                                }
-                                else
-                                {
-                                    const double v256 = (v152 - v36);
-                                    const double v257 = (v256 * input.m_settings.m_decayIncrement);
-                                    const double v258 = (1.0 - v257);
-                                    v259 = v258;
-                                }
-
-                                v260 = v259;
+                                v256 = 0.0;
                             }
 
-                            const bool v261 = (v260 < 0.0);
-                            double v270;
-                            if (v261)
-                            {
-                                v270 = 0.0;
-                            }
-                            else
-                            {
-                                const bool v262 = (v152 <= v32);
-                                double v269;
-                                if (v262)
-                                {
-                                    const double v263 = (v152 * input.m_settings.m_attackIncrement);
-                                    v269 = v263;
-                                }
-                                else
-                                {
-                                    const bool v264 = (v152 <= v36);
-                                    double v268;
-                                    if (v264)
-                                    {
-                                        v268 = 1.0;
-                                    }
-                                    else
-                                    {
-                                        const double v265 = (v152 - v36);
-                                        const double v266 = (v265 * input.m_settings.m_decayIncrement);
-                                        const double v267 = (1.0 - v266);
-                                        v268 = v267;
-                                    }
-
-                                    v269 = v268;
-                                }
-
-                                v270 = v269;
-                            }
-
-                            const bool v271 = (1.0 < v270);
-                            double v272;
-                            if (v271)
-                            {
-                                v272 = 1.0;
-                            }
-                            else
-                            {
-                                v272 = v270;
-                            }
-
-                            v285 = v272;
+                            v257 = v256;
                         }
                         else
                         {
-                            const bool v273 = (v151 == 3);
-                            bool v274;
-                            if (v273)
-                            {
-                                v274 = true;
-                            }
-                            else
-                            {
-                                v274 = false;
-                            }
+                            v257 = 0.0;
+                        }
 
-                            const bool v275 = (v274 == true);
-                            double v284;
+                        v258 = v257;
+                    }
+                    else
+                    {
+                        v258 = 0.0;
+                    }
+
+                    v259 = v258;
+                }
+
+                const double v260 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v259);
+                const bool v261 = (v260 < 0.0);
+                bool v262;
+                if (v261)
+                {
+                    v262 = true;
+                }
+                else
+                {
+                    v262 = false;
+                }
+
+                bool v266;
+                if (v262)
+                {
+                    v266 = true;
+                }
+                else
+                {
+                    const double v263 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v259);
+                    const bool v264 = (0.0 < v263);
+                    bool v265;
+                    if (v264)
+                    {
+                        v265 = true;
+                    }
+                    else
+                    {
+                        v265 = false;
+                    }
+
+                    v266 = v265;
+                }
+
+                const bool v267 = (v266 == true);
+                size_t v352;
+                double v353;
+                bool v354;
+                double v355;
+                bool v356;
+                double v357;
+                if (v267)
+                {
+                    const bool v268 = (v151 == 1);
+                    bool v269;
+                    if (v268)
+                    {
+                        v269 = true;
+                    }
+                    else
+                    {
+                        v269 = false;
+                    }
+
+                    const bool v270 = (v269 == true);
+                    size_t v346;
+                    double v347;
+                    bool v348;
+                    double v349;
+                    bool v350;
+                    double v351;
+                    if (v270)
+                    {
+                        const double v271 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v259);
+                        const double v272 = (v152 + v271);
+                        v346 = 1;
+                        v347 = v272;
+                        v348 = false;
+                        v349 = double{};
+                        v350 = false;
+                        v351 = double{};
+                    }
+                    else
+                    {
+                        const bool v273 = (v151 == 2);
+                        bool v274;
+                        if (v273)
+                        {
+                            v274 = true;
+                        }
+                        else
+                        {
+                            v274 = false;
+                        }
+
+                        bool v277;
+                        if (v274)
+                        {
+                            v277 = true;
+                        }
+                        else
+                        {
+                            const bool v275 = (v151 == 3);
+                            bool v276;
                             if (v275)
                             {
-                                v284 = 1.0;
+                                v276 = true;
                             }
                             else
                             {
-                                const bool v276 = (v151 == 4);
-                                bool v277;
-                                if (v276)
-                                {
-                                    v277 = true;
-                                }
-                                else
-                                {
-                                    v277 = false;
-                                }
-
-                                const bool v278 = (v277 == true);
-                                double v283;
-                                if (v278)
-                                {
-                                    const bool v279 = (v152 < 0.0);
-                                    double v280;
-                                    if (v279)
-                                    {
-                                        v280 = 0.0;
-                                    }
-                                    else
-                                    {
-                                        v280 = v152;
-                                    }
-
-                                    const bool v281 = (1.0 < v280);
-                                    double v282;
-                                    if (v281)
-                                    {
-                                        v282 = 1.0;
-                                    }
-                                    else
-                                    {
-                                        v282 = v280;
-                                    }
-
-                                    v283 = v282;
-                                }
-                                else
-                                {
-                                    v283 = 0.0;
-                                }
-
-                                v284 = v283;
+                                v276 = false;
                             }
 
-                            v285 = v284;
+                            v277 = v276;
                         }
 
-                        const bool v286 = (v285 <= 0.0);
-                        size_t v442;
-                        double v443;
-                        bool v444;
-                        double v445;
-                        bool v446;
-                        double v447;
-                        if (v286)
+                        const bool v278 = (v277 == true);
+                        size_t v340;
+                        double v341;
+                        bool v342;
+                        double v343;
+                        bool v344;
+                        double v345;
+                        if (v278)
                         {
-                            const bool v287 = (2 == 2);
-                            bool v288;
-                            if (v287)
+                            const bool v279 = (v151 == 3);
+                            bool v280;
+                            if (v279)
                             {
-                                v288 = true;
+                                v280 = true;
                             }
                             else
                             {
-                                v288 = false;
+                                v280 = false;
                             }
 
-                            const bool v289 = (v288 == true);
-                            size_t v355;
-                            bool v356;
-                            double v357;
-                            bool v358;
-                            double v359;
-                            if (v289)
+                            const double v281 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v259);
+                            const bool v282 = (0.0 < v281);
+                            bool v283;
+                            if (v282)
                             {
-                                bool v307;
-                                double v308;
-                                if (v15)
+                                v283 = true;
+                            }
+                            else
+                            {
+                                v283 = false;
+                            }
+
+                            const bool v284 = (v283 == true);
+                            bool v285;
+                            double v286;
+                            if (v284)
+                            {
+                                v285 = v155;
+                                v286 = v156;
+                            }
+                            else
+                            {
+                                v285 = v153;
+                                v286 = v154;
+                            }
+
+                            size_t v334;
+                            double v335;
+                            bool v336;
+                            double v337;
+                            bool v338;
+                            double v339;
+                            if (v285)
+                            {
+                                const bool v287 = (v283 == true);
+                                bool v300;
+                                if (v287)
                                 {
-                                    bool v292;
+                                    const bool v288 = (0.0 <= v286);
+                                    bool v289;
+                                    if (v288)
+                                    {
+                                        v289 = true;
+                                    }
+                                    else
+                                    {
+                                        v289 = false;
+                                    }
+
                                     bool v293;
-                                    if (input.m_change.m_present)
+                                    if (v289)
                                     {
-                                        bool v290;
-                                        bool v291;
-                                        if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                        const double v290 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v259);
+                                        const bool v291 = (v286 <= v290);
+                                        bool v292;
+                                        if (v291)
                                         {
-                                            v290 = true;
-                                            v291 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                            v292 = true;
                                         }
                                         else
                                         {
-                                            v290 = false;
-                                            v291 = bool{};
+                                            v292 = false;
                                         }
 
-                                        v292 = v290;
-                                        v293 = v291;
+                                        v293 = v292;
                                     }
                                     else
                                     {
-                                        v292 = false;
-                                        v293 = bool{};
+                                        v293 = false;
                                     }
 
-                                    decltype(NonagonRecovery::Input::m_crossing) v294;
-                                    v294.m_tick = v16;
-                                    v294.m_direction = v17;
-                                    decltype(NonagonRecovery::Input::m_enteredCellTrigger) v295;
-                                    v295.m_present = v292;
-                                    v295.m_value = v293;
-                                    [[maybe_unused]] const auto v296 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v294, input.m_voice, false, v38, v295);
-                                    bool v305;
-                                    double v306;
-                                    if (v296.m_present)
-                                    {
-                                        const double v297 = static_cast<double>(v16);
-                                        const double v298 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                        const double v299 = (v297 / v298);
-                                        const bool v300 = (v23 == true);
-                                        double v302;
-                                        if (v300)
-                                        {
-                                            const double v301 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                            v302 = v301;
-                                        }
-                                        else
-                                        {
-                                            v302 = input.m_phase;
-                                        }
-
-                                        const double v303 = (v299 - v302);
-                                        const double v304 = (v296.m_value + v303);
-                                        v305 = true;
-                                        v306 = v304;
-                                    }
-                                    else
-                                    {
-                                        v305 = false;
-                                        v306 = double{};
-                                    }
-
-                                    v307 = v305;
-                                    v308 = v306;
+                                    v300 = v293;
                                 }
                                 else
                                 {
-                                    v307 = false;
-                                    v308 = double{};
+                                    const double v294 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v259);
+                                    const bool v295 = (v294 <= v286);
+                                    bool v296;
+                                    if (v295)
+                                    {
+                                        v296 = true;
+                                    }
+                                    else
+                                    {
+                                        v296 = false;
+                                    }
+
+                                    bool v299;
+                                    if (v296)
+                                    {
+                                        const bool v297 = (v286 <= 0.0);
+                                        bool v298;
+                                        if (v297)
+                                        {
+                                            v298 = true;
+                                        }
+                                        else
+                                        {
+                                            v298 = false;
+                                        }
+
+                                        v299 = v298;
+                                    }
+                                    else
+                                    {
+                                        v299 = false;
+                                    }
+
+                                    v300 = v299;
                                 }
 
-                                v355 = 2;
-                                v356 = v307;
-                                v357 = v308;
-                                v358 = false;
-                                v359 = double{};
+                                bool v303;
+                                if (v300)
+                                {
+                                    const bool v301 = !v283;
+                                    bool v302;
+                                    if (v301)
+                                    {
+                                        v302 = true;
+                                    }
+                                    else
+                                    {
+                                        v302 = v280;
+                                    }
+
+                                    v303 = v302;
+                                }
+                                else
+                                {
+                                    v303 = false;
+                                }
+
+                                const bool v304 = (v303 == true);
+                                size_t v320;
+                                double v321;
+                                bool v322;
+                                double v323;
+                                bool v324;
+                                double v325;
+                                if (v304)
+                                {
+                                    const bool v305 = (v283 == true);
+                                    double v308;
+                                    if (v305)
+                                    {
+                                        v308 = v36;
+                                    }
+                                    else
+                                    {
+                                        const bool v306 = (v280 == true);
+                                        double v307;
+                                        if (v306)
+                                        {
+                                            v307 = v32;
+                                        }
+                                        else
+                                        {
+                                            v307 = v38;
+                                        }
+
+                                        v308 = v307;
+                                    }
+
+                                    const double v309 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v259);
+                                    const double v310 = (v309 - v286);
+                                    const double v311 = (v308 + v310);
+                                    v320 = 1;
+                                    v321 = v311;
+                                    v322 = false;
+                                    v323 = double{};
+                                    v324 = false;
+                                    v325 = double{};
+                                }
+                                else
+                                {
+                                    bool v314;
+                                    double v315;
+                                    if (v153)
+                                    {
+                                        const double v312 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v259);
+                                        const double v313 = (v154 - v312);
+                                        v314 = true;
+                                        v315 = v313;
+                                    }
+                                    else
+                                    {
+                                        v314 = false;
+                                        v315 = double{};
+                                    }
+
+                                    bool v318;
+                                    double v319;
+                                    if (v155)
+                                    {
+                                        const double v316 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v259);
+                                        const double v317 = (v156 - v316);
+                                        v318 = true;
+                                        v319 = v317;
+                                    }
+                                    else
+                                    {
+                                        v318 = false;
+                                        v319 = double{};
+                                    }
+
+                                    v320 = v151;
+                                    v321 = v152;
+                                    v322 = v314;
+                                    v323 = v315;
+                                    v324 = v318;
+                                    v325 = v319;
+                                }
+
+                                v334 = v320;
+                                v335 = v321;
+                                v336 = v322;
+                                v337 = v323;
+                                v338 = v324;
+                                v339 = v325;
                             }
                             else
                             {
-                                const bool v309 = (2 == 3);
-                                bool v310;
-                                if (v309)
+                                bool v328;
+                                double v329;
+                                if (v153)
                                 {
-                                    v310 = true;
+                                    const double v326 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v259);
+                                    const double v327 = (v154 - v326);
+                                    v328 = true;
+                                    v329 = v327;
                                 }
                                 else
                                 {
-                                    v310 = false;
+                                    v328 = false;
+                                    v329 = double{};
                                 }
 
-                                const bool v311 = (v310 == true);
-                                size_t v350;
-                                bool v351;
-                                double v352;
-                                bool v353;
-                                double v354;
-                                if (v311)
+                                bool v332;
+                                double v333;
+                                if (v155)
                                 {
-                                    bool v329;
-                                    double v330;
-                                    if (v15)
-                                    {
-                                        bool v314;
-                                        bool v315;
-                                        if (input.m_change.m_present)
-                                        {
-                                            bool v312;
-                                            bool v313;
-                                            if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
-                                            {
-                                                v312 = true;
-                                                v313 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
-                                            }
-                                            else
-                                            {
-                                                v312 = false;
-                                                v313 = bool{};
-                                            }
-
-                                            v314 = v312;
-                                            v315 = v313;
-                                        }
-                                        else
-                                        {
-                                            v314 = false;
-                                            v315 = bool{};
-                                        }
-
-                                        decltype(NonagonRecovery::Input::m_crossing) v316;
-                                        v316.m_tick = v16;
-                                        v316.m_direction = v17;
-                                        decltype(NonagonRecovery::Input::m_enteredCellTrigger) v317;
-                                        v317.m_present = v314;
-                                        v317.m_value = v315;
-                                        [[maybe_unused]] const auto v318 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v316, input.m_voice, false, v32, v317);
-                                        bool v327;
-                                        double v328;
-                                        if (v318.m_present)
-                                        {
-                                            const double v319 = static_cast<double>(v16);
-                                            const double v320 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                            const double v321 = (v319 / v320);
-                                            const bool v322 = (v23 == true);
-                                            double v324;
-                                            if (v322)
-                                            {
-                                                const double v323 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                                v324 = v323;
-                                            }
-                                            else
-                                            {
-                                                v324 = input.m_phase;
-                                            }
-
-                                            const double v325 = (v321 - v324);
-                                            const double v326 = (v318.m_value + v325);
-                                            v327 = true;
-                                            v328 = v326;
-                                        }
-                                        else
-                                        {
-                                            v327 = false;
-                                            v328 = double{};
-                                        }
-
-                                        v329 = v327;
-                                        v330 = v328;
-                                    }
-                                    else
-                                    {
-                                        v329 = false;
-                                        v330 = double{};
-                                    }
-
-                                    bool v348;
-                                    double v349;
-                                    if (v15)
-                                    {
-                                        bool v333;
-                                        bool v334;
-                                        if (input.m_change.m_present)
-                                        {
-                                            bool v331;
-                                            bool v332;
-                                            if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
-                                            {
-                                                v331 = true;
-                                                v332 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
-                                            }
-                                            else
-                                            {
-                                                v331 = false;
-                                                v332 = bool{};
-                                            }
-
-                                            v333 = v331;
-                                            v334 = v332;
-                                        }
-                                        else
-                                        {
-                                            v333 = false;
-                                            v334 = bool{};
-                                        }
-
-                                        decltype(NonagonRecovery::Input::m_crossing) v335;
-                                        v335.m_tick = v16;
-                                        v335.m_direction = v17;
-                                        decltype(NonagonRecovery::Input::m_enteredCellTrigger) v336;
-                                        v336.m_present = v333;
-                                        v336.m_value = v334;
-                                        [[maybe_unused]] const auto v337 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v335, input.m_voice, true, v36, v336);
-                                        bool v346;
-                                        double v347;
-                                        if (v337.m_present)
-                                        {
-                                            const double v338 = static_cast<double>(v16);
-                                            const double v339 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                            const double v340 = (v338 / v339);
-                                            const bool v341 = (v23 == true);
-                                            double v343;
-                                            if (v341)
-                                            {
-                                                const double v342 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                                v343 = v342;
-                                            }
-                                            else
-                                            {
-                                                v343 = input.m_phase;
-                                            }
-
-                                            const double v344 = (v340 - v343);
-                                            const double v345 = (v337.m_value + v344);
-                                            v346 = true;
-                                            v347 = v345;
-                                        }
-                                        else
-                                        {
-                                            v346 = false;
-                                            v347 = double{};
-                                        }
-
-                                        v348 = v346;
-                                        v349 = v347;
-                                    }
-                                    else
-                                    {
-                                        v348 = false;
-                                        v349 = double{};
-                                    }
-
-                                    v350 = 3;
-                                    v351 = v329;
-                                    v352 = v330;
-                                    v353 = v348;
-                                    v354 = v349;
+                                    const double v330 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v259);
+                                    const double v331 = (v156 - v330);
+                                    v332 = true;
+                                    v333 = v331;
                                 }
                                 else
                                 {
-                                    v350 = 2;
-                                    v351 = false;
-                                    v352 = double{};
-                                    v353 = false;
-                                    v354 = double{};
+                                    v332 = false;
+                                    v333 = double{};
                                 }
 
-                                v355 = v350;
-                                v356 = v351;
-                                v357 = v352;
-                                v358 = v353;
-                                v359 = v354;
+                                v334 = v151;
+                                v335 = v152;
+                                v336 = v328;
+                                v337 = v329;
+                                v338 = v332;
+                                v339 = v333;
                             }
 
-                            v442 = v355;
-                            v443 = 0.0;
-                            v444 = v356;
-                            v445 = v357;
-                            v446 = v358;
-                            v447 = v359;
+                            v340 = v334;
+                            v341 = v335;
+                            v342 = v336;
+                            v343 = v337;
+                            v344 = v338;
+                            v345 = v339;
                         }
                         else
                         {
-                            const bool v360 = (1.0 <= v285);
-                            size_t v436;
-                            double v437;
-                            bool v438;
-                            double v439;
-                            bool v440;
-                            double v441;
-                            if (v360)
-                            {
-                                const bool v361 = (3 == 2);
-                                bool v362;
-                                if (v361)
-                                {
-                                    v362 = true;
-                                }
-                                else
-                                {
-                                    v362 = false;
-                                }
-
-                                const bool v363 = (v362 == true);
-                                size_t v428;
-                                bool v429;
-                                double v430;
-                                bool v431;
-                                double v432;
-                                if (v363)
-                                {
-                                    bool v381;
-                                    double v382;
-                                    if (v15)
-                                    {
-                                        bool v366;
-                                        bool v367;
-                                        if (input.m_change.m_present)
-                                        {
-                                            bool v364;
-                                            bool v365;
-                                            if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
-                                            {
-                                                v364 = true;
-                                                v365 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
-                                            }
-                                            else
-                                            {
-                                                v364 = false;
-                                                v365 = bool{};
-                                            }
-
-                                            v366 = v364;
-                                            v367 = v365;
-                                        }
-                                        else
-                                        {
-                                            v366 = false;
-                                            v367 = bool{};
-                                        }
-
-                                        decltype(NonagonRecovery::Input::m_crossing) v368;
-                                        v368.m_tick = v16;
-                                        v368.m_direction = v17;
-                                        decltype(NonagonRecovery::Input::m_enteredCellTrigger) v369;
-                                        v369.m_present = v366;
-                                        v369.m_value = v367;
-                                        [[maybe_unused]] const auto v370 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v368, input.m_voice, false, v38, v369);
-                                        bool v379;
-                                        double v380;
-                                        if (v370.m_present)
-                                        {
-                                            const double v371 = static_cast<double>(v16);
-                                            const double v372 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                            const double v373 = (v371 / v372);
-                                            const bool v374 = (v23 == true);
-                                            double v376;
-                                            if (v374)
-                                            {
-                                                const double v375 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                                v376 = v375;
-                                            }
-                                            else
-                                            {
-                                                v376 = input.m_phase;
-                                            }
-
-                                            const double v377 = (v373 - v376);
-                                            const double v378 = (v370.m_value + v377);
-                                            v379 = true;
-                                            v380 = v378;
-                                        }
-                                        else
-                                        {
-                                            v379 = false;
-                                            v380 = double{};
-                                        }
-
-                                        v381 = v379;
-                                        v382 = v380;
-                                    }
-                                    else
-                                    {
-                                        v381 = false;
-                                        v382 = double{};
-                                    }
-
-                                    v428 = 2;
-                                    v429 = v381;
-                                    v430 = v382;
-                                    v431 = false;
-                                    v432 = double{};
-                                }
-                                else
-                                {
-                                    const bool v383 = (3 == 3);
-                                    bool v384;
-                                    if (v383)
-                                    {
-                                        v384 = true;
-                                    }
-                                    else
-                                    {
-                                        v384 = false;
-                                    }
-
-                                    const bool v385 = (v384 == true);
-                                    bool v424;
-                                    double v425;
-                                    bool v426;
-                                    double v427;
-                                    if (v385)
-                                    {
-                                        bool v403;
-                                        double v404;
-                                        if (v15)
-                                        {
-                                            bool v388;
-                                            bool v389;
-                                            if (input.m_change.m_present)
-                                            {
-                                                bool v386;
-                                                bool v387;
-                                                if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
-                                                {
-                                                    v386 = true;
-                                                    v387 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
-                                                }
-                                                else
-                                                {
-                                                    v386 = false;
-                                                    v387 = bool{};
-                                                }
-
-                                                v388 = v386;
-                                                v389 = v387;
-                                            }
-                                            else
-                                            {
-                                                v388 = false;
-                                                v389 = bool{};
-                                            }
-
-                                            decltype(NonagonRecovery::Input::m_crossing) v390;
-                                            v390.m_tick = v16;
-                                            v390.m_direction = v17;
-                                            decltype(NonagonRecovery::Input::m_enteredCellTrigger) v391;
-                                            v391.m_present = v388;
-                                            v391.m_value = v389;
-                                            [[maybe_unused]] const auto v392 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v390, input.m_voice, false, v32, v391);
-                                            bool v401;
-                                            double v402;
-                                            if (v392.m_present)
-                                            {
-                                                const double v393 = static_cast<double>(v16);
-                                                const double v394 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                                const double v395 = (v393 / v394);
-                                                const bool v396 = (v23 == true);
-                                                double v398;
-                                                if (v396)
-                                                {
-                                                    const double v397 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                                    v398 = v397;
-                                                }
-                                                else
-                                                {
-                                                    v398 = input.m_phase;
-                                                }
-
-                                                const double v399 = (v395 - v398);
-                                                const double v400 = (v392.m_value + v399);
-                                                v401 = true;
-                                                v402 = v400;
-                                            }
-                                            else
-                                            {
-                                                v401 = false;
-                                                v402 = double{};
-                                            }
-
-                                            v403 = v401;
-                                            v404 = v402;
-                                        }
-                                        else
-                                        {
-                                            v403 = false;
-                                            v404 = double{};
-                                        }
-
-                                        bool v422;
-                                        double v423;
-                                        if (v15)
-                                        {
-                                            bool v407;
-                                            bool v408;
-                                            if (input.m_change.m_present)
-                                            {
-                                                bool v405;
-                                                bool v406;
-                                                if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
-                                                {
-                                                    v405 = true;
-                                                    v406 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
-                                                }
-                                                else
-                                                {
-                                                    v405 = false;
-                                                    v406 = bool{};
-                                                }
-
-                                                v407 = v405;
-                                                v408 = v406;
-                                            }
-                                            else
-                                            {
-                                                v407 = false;
-                                                v408 = bool{};
-                                            }
-
-                                            decltype(NonagonRecovery::Input::m_crossing) v409;
-                                            v409.m_tick = v16;
-                                            v409.m_direction = v17;
-                                            decltype(NonagonRecovery::Input::m_enteredCellTrigger) v410;
-                                            v410.m_present = v407;
-                                            v410.m_value = v408;
-                                            [[maybe_unused]] const auto v411 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v409, input.m_voice, true, v36, v410);
-                                            bool v420;
-                                            double v421;
-                                            if (v411.m_present)
-                                            {
-                                                const double v412 = static_cast<double>(v16);
-                                                const double v413 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                                const double v414 = (v412 / v413);
-                                                const bool v415 = (v23 == true);
-                                                double v417;
-                                                if (v415)
-                                                {
-                                                    const double v416 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                                    v417 = v416;
-                                                }
-                                                else
-                                                {
-                                                    v417 = input.m_phase;
-                                                }
-
-                                                const double v418 = (v414 - v417);
-                                                const double v419 = (v411.m_value + v418);
-                                                v420 = true;
-                                                v421 = v419;
-                                            }
-                                            else
-                                            {
-                                                v420 = false;
-                                                v421 = double{};
-                                            }
-
-                                            v422 = v420;
-                                            v423 = v421;
-                                        }
-                                        else
-                                        {
-                                            v422 = false;
-                                            v423 = double{};
-                                        }
-
-                                        v424 = v403;
-                                        v425 = v404;
-                                        v426 = v422;
-                                        v427 = v423;
-                                    }
-                                    else
-                                    {
-                                        v424 = false;
-                                        v425 = double{};
-                                        v426 = false;
-                                        v427 = double{};
-                                    }
-
-                                    v428 = 3;
-                                    v429 = v424;
-                                    v430 = v425;
-                                    v431 = v426;
-                                    v432 = v427;
-                                }
-
-                                v436 = v428;
-                                v437 = 0.0;
-                                v438 = v429;
-                                v439 = v430;
-                                v440 = v431;
-                                v441 = v432;
-                            }
-                            else
-                            {
-                                const double v433 = (1.0 - v285);
-                                const double v434 = (v433 / input.m_settings.m_decayIncrement);
-                                const double v435 = (v36 + v434);
-                                v436 = 1;
-                                v437 = v435;
-                                v438 = false;
-                                v439 = double{};
-                                v440 = false;
-                                v441 = double{};
-                            }
-
-                            v442 = v436;
-                            v443 = v437;
-                            v444 = v438;
-                            v445 = v439;
-                            v446 = v440;
-                            v447 = v441;
+                            v340 = v151;
+                            v341 = v152;
+                            v342 = v153;
+                            v343 = v154;
+                            v344 = v155;
+                            v345 = v156;
                         }
 
-                        v523 = v442;
-                        v524 = v443;
-                        v525 = v444;
-                        v526 = v445;
-                        v527 = v446;
-                        v528 = v447;
+                        v346 = v340;
+                        v347 = v341;
+                        v348 = v342;
+                        v349 = v343;
+                        v350 = v344;
+                        v351 = v345;
+                    }
+
+                    v352 = v346;
+                    v353 = v347;
+                    v354 = v348;
+                    v355 = v349;
+                    v356 = v350;
+                    v357 = v351;
+                }
+                else
+                {
+                    v352 = v151;
+                    v353 = v152;
+                    v354 = v153;
+                    v355 = v154;
+                    v356 = v155;
+                    v357 = v156;
+                }
+
+                const bool v358 = (((((input.m_controls.m_ahd[v13].m_events.m_trigger) >> v14) & 1u) != 0) == true);
+                size_t v771;
+                double v772;
+                bool v773;
+                double v774;
+                bool v775;
+                double v776;
+                double v777;
+                double v778;
+                double v779;
+                double v780;
+                if (v358)
+                {
+                    const double v359 = (1.0 / input.m_settings.m_attackIncrement);
+                    const double v360 = (input.m_settings.m_holdLoops * input.m_controls.m_ahd[v13].m_events.m_holdFactor);
+                    const bool v361 = (0.0 < v360);
+                    double v362;
+                    if (v361)
+                    {
+                        v362 = v360;
                     }
                     else
                     {
-                        const bool v448 = (v151 == 2);
-                        bool v449;
-                        if (v448)
+                        v362 = 0.0;
+                    }
+
+                    const double v363 = (v359 + v362);
+                    const double v364 = (1.0 / input.m_settings.m_decayIncrement);
+                    const double v365 = (v363 + v364);
+                    const bool v366 = (v352 == 1);
+                    bool v367;
+                    if (v366)
+                    {
+                        v367 = true;
+                    }
+                    else
+                    {
+                        v367 = false;
+                    }
+
+                    const bool v368 = (v367 == true);
+                    double v401;
+                    if (v368)
+                    {
+                        const bool v369 = (v353 <= v32);
+                        double v376;
+                        if (v369)
                         {
-                            v449 = true;
+                            const double v370 = (v353 * input.m_settings.m_attackIncrement);
+                            v376 = v370;
                         }
                         else
                         {
-                            v449 = false;
-                        }
-
-                        const bool v450 = (v449 == true);
-                        size_t v517;
-                        double v518;
-                        bool v519;
-                        double v520;
-                        bool v521;
-                        double v522;
-                        if (v450)
-                        {
-                            bool v468;
-                            double v469;
-                            if (v15)
+                            const bool v371 = (v353 <= v36);
+                            double v375;
+                            if (v371)
                             {
-                                bool v453;
-                                bool v454;
-                                if (input.m_change.m_present)
-                                {
-                                    bool v451;
-                                    bool v452;
-                                    if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
-                                    {
-                                        v451 = true;
-                                        v452 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
-                                    }
-                                    else
-                                    {
-                                        v451 = false;
-                                        v452 = bool{};
-                                    }
-
-                                    v453 = v451;
-                                    v454 = v452;
-                                }
-                                else
-                                {
-                                    v453 = false;
-                                    v454 = bool{};
-                                }
-
-                                decltype(NonagonRecovery::Input::m_crossing) v455;
-                                v455.m_tick = v16;
-                                v455.m_direction = v17;
-                                decltype(NonagonRecovery::Input::m_enteredCellTrigger) v456;
-                                v456.m_present = v453;
-                                v456.m_value = v454;
-                                [[maybe_unused]] const auto v457 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v455, input.m_voice, false, v38, v456);
-                                bool v466;
-                                double v467;
-                                if (v457.m_present)
-                                {
-                                    const double v458 = static_cast<double>(v16);
-                                    const double v459 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                    const double v460 = (v458 / v459);
-                                    const bool v461 = (v23 == true);
-                                    double v463;
-                                    if (v461)
-                                    {
-                                        const double v462 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                        v463 = v462;
-                                    }
-                                    else
-                                    {
-                                        v463 = input.m_phase;
-                                    }
-
-                                    const double v464 = (v460 - v463);
-                                    const double v465 = (v457.m_value + v464);
-                                    v466 = true;
-                                    v467 = v465;
-                                }
-                                else
-                                {
-                                    v466 = false;
-                                    v467 = double{};
-                                }
-
-                                v468 = v466;
-                                v469 = v467;
+                                v375 = 1.0;
                             }
                             else
                             {
-                                v468 = false;
-                                v469 = double{};
+                                const double v372 = (v353 - v36);
+                                const double v373 = (v372 * input.m_settings.m_decayIncrement);
+                                const double v374 = (1.0 - v373);
+                                v375 = v374;
                             }
 
-                            v517 = 2;
-                            v518 = 0.0;
-                            v519 = v468;
-                            v520 = v469;
-                            v521 = false;
-                            v522 = double{};
+                            v376 = v375;
+                        }
+
+                        const bool v377 = (v376 < 0.0);
+                        double v386;
+                        if (v377)
+                        {
+                            v386 = 0.0;
                         }
                         else
                         {
-                            const bool v470 = (v151 == 3);
-                            bool v471;
-                            if (v470)
+                            const bool v378 = (v353 <= v32);
+                            double v385;
+                            if (v378)
                             {
-                                v471 = true;
+                                const double v379 = (v353 * input.m_settings.m_attackIncrement);
+                                v385 = v379;
                             }
                             else
                             {
-                                v471 = false;
-                            }
-
-                            const bool v472 = (v471 == true);
-                            size_t v511;
-                            double v512;
-                            bool v513;
-                            double v514;
-                            bool v515;
-                            double v516;
-                            if (v472)
-                            {
-                                bool v490;
-                                double v491;
-                                if (v15)
+                                const bool v380 = (v353 <= v36);
+                                double v384;
+                                if (v380)
                                 {
-                                    bool v475;
-                                    bool v476;
-                                    if (input.m_change.m_present)
-                                    {
-                                        bool v473;
-                                        bool v474;
-                                        if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
-                                        {
-                                            v473 = true;
-                                            v474 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
-                                        }
-                                        else
-                                        {
-                                            v473 = false;
-                                            v474 = bool{};
-                                        }
-
-                                        v475 = v473;
-                                        v476 = v474;
-                                    }
-                                    else
-                                    {
-                                        v475 = false;
-                                        v476 = bool{};
-                                    }
-
-                                    decltype(NonagonRecovery::Input::m_crossing) v477;
-                                    v477.m_tick = v16;
-                                    v477.m_direction = v17;
-                                    decltype(NonagonRecovery::Input::m_enteredCellTrigger) v478;
-                                    v478.m_present = v475;
-                                    v478.m_value = v476;
-                                    [[maybe_unused]] const auto v479 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v477, input.m_voice, false, v32, v478);
-                                    bool v488;
-                                    double v489;
-                                    if (v479.m_present)
-                                    {
-                                        const double v480 = static_cast<double>(v16);
-                                        const double v481 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                        const double v482 = (v480 / v481);
-                                        const bool v483 = (v23 == true);
-                                        double v485;
-                                        if (v483)
-                                        {
-                                            const double v484 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                            v485 = v484;
-                                        }
-                                        else
-                                        {
-                                            v485 = input.m_phase;
-                                        }
-
-                                        const double v486 = (v482 - v485);
-                                        const double v487 = (v479.m_value + v486);
-                                        v488 = true;
-                                        v489 = v487;
-                                    }
-                                    else
-                                    {
-                                        v488 = false;
-                                        v489 = double{};
-                                    }
-
-                                    v490 = v488;
-                                    v491 = v489;
+                                    v384 = 1.0;
                                 }
                                 else
                                 {
-                                    v490 = false;
-                                    v491 = double{};
+                                    const double v381 = (v353 - v36);
+                                    const double v382 = (v381 * input.m_settings.m_decayIncrement);
+                                    const double v383 = (1.0 - v382);
+                                    v384 = v383;
                                 }
 
-                                bool v509;
-                                double v510;
-                                if (v15)
-                                {
-                                    bool v494;
-                                    bool v495;
-                                    if (input.m_change.m_present)
-                                    {
-                                        bool v492;
-                                        bool v493;
-                                        if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
-                                        {
-                                            v492 = true;
-                                            v493 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
-                                        }
-                                        else
-                                        {
-                                            v492 = false;
-                                            v493 = bool{};
-                                        }
+                                v385 = v384;
+                            }
 
-                                        v494 = v492;
-                                        v495 = v493;
+                            v386 = v385;
+                        }
+
+                        const bool v387 = (1.0 < v386);
+                        double v388;
+                        if (v387)
+                        {
+                            v388 = 1.0;
+                        }
+                        else
+                        {
+                            v388 = v386;
+                        }
+
+                        v401 = v388;
+                    }
+                    else
+                    {
+                        const bool v389 = (v352 == 3);
+                        bool v390;
+                        if (v389)
+                        {
+                            v390 = true;
+                        }
+                        else
+                        {
+                            v390 = false;
+                        }
+
+                        const bool v391 = (v390 == true);
+                        double v400;
+                        if (v391)
+                        {
+                            v400 = 1.0;
+                        }
+                        else
+                        {
+                            const bool v392 = (v352 == 4);
+                            bool v393;
+                            if (v392)
+                            {
+                                v393 = true;
+                            }
+                            else
+                            {
+                                v393 = false;
+                            }
+
+                            const bool v394 = (v393 == true);
+                            double v399;
+                            if (v394)
+                            {
+                                const bool v395 = (v353 < 0.0);
+                                double v396;
+                                if (v395)
+                                {
+                                    v396 = 0.0;
+                                }
+                                else
+                                {
+                                    v396 = v353;
+                                }
+
+                                const bool v397 = (1.0 < v396);
+                                double v398;
+                                if (v397)
+                                {
+                                    v398 = 1.0;
+                                }
+                                else
+                                {
+                                    v398 = v396;
+                                }
+
+                                v399 = v398;
+                            }
+                            else
+                            {
+                                v399 = 0.0;
+                            }
+
+                            v400 = v399;
+                        }
+
+                        v401 = v400;
+                    }
+
+                    const double v402 = (v401 / input.m_settings.m_attackIncrement);
+                    const bool v403 = (v259 < 0.0);
+                    bool v404;
+                    if (v403)
+                    {
+                        v404 = true;
+                    }
+                    else
+                    {
+                        v404 = false;
+                    }
+
+                    bool v407;
+                    if (v404)
+                    {
+                        v407 = true;
+                    }
+                    else
+                    {
+                        const bool v405 = (0.0 < v259);
+                        bool v406;
+                        if (v405)
+                        {
+                            v406 = true;
+                        }
+                        else
+                        {
+                            v406 = false;
+                        }
+
+                        v407 = v406;
+                    }
+
+                    const bool v408 = (v407 == true);
+                    double v425;
+                    if (v408)
+                    {
+                        const bool v409 = (1 == 1);
+                        bool v410;
+                        if (v409)
+                        {
+                            v410 = true;
+                        }
+                        else
+                        {
+                            v410 = false;
+                        }
+
+                        const bool v411 = (v410 == true);
+                        double v424;
+                        if (v411)
+                        {
+                            const double v412 = (v402 + v259);
+                            v424 = v412;
+                        }
+                        else
+                        {
+                            const bool v413 = (1 == 2);
+                            bool v414;
+                            if (v413)
+                            {
+                                v414 = true;
+                            }
+                            else
+                            {
+                                v414 = false;
+                            }
+
+                            bool v417;
+                            if (v414)
+                            {
+                                v417 = true;
+                            }
+                            else
+                            {
+                                const bool v415 = (1 == 3);
+                                bool v416;
+                                if (v415)
+                                {
+                                    v416 = true;
+                                }
+                                else
+                                {
+                                    v416 = false;
+                                }
+
+                                v417 = v416;
+                            }
+
+                            const bool v418 = (v417 == true);
+                            if (v418)
+                            {
+                                const bool v419 = (1 == 3);
+                                if (v419)
+                                {
+                                }
+                                else
+                                {
+                                }
+
+                                const bool v421 = (0.0 < v259);
+                                bool v422;
+                                if (v421)
+                                {
+                                    v422 = true;
+                                }
+                                else
+                                {
+                                    v422 = false;
+                                }
+
+                                const bool v423 = (v422 == true);
+                                if (v423)
+                                {
+                                }
+                                else
+                                {
+                                }
+
+                            }
+                            else
+                            {
+                            }
+
+                            v424 = v402;
+                        }
+
+                        v425 = v424;
+                    }
+                    else
+                    {
+                        v425 = v402;
+                    }
+
+                    v771 = 1;
+                    v772 = v425;
+                    v773 = false;
+                    v774 = double{};
+                    v775 = false;
+                    v776 = double{};
+                    v777 = input.m_controls.m_ahd[v13].m_events.m_holdFactor;
+                    v778 = v359;
+                    v779 = v363;
+                    v780 = v365;
+                }
+                else
+                {
+                    const bool v426 = (v23 == true);
+                    size_t v678;
+                    double v679;
+                    bool v680;
+                    double v681;
+                    bool v682;
+                    double v683;
+                    if (v426)
+                    {
+                        const bool v427 = (v352 == 4);
+                        bool v428;
+                        if (v427)
+                        {
+                            v428 = true;
+                        }
+                        else
+                        {
+                            v428 = false;
+                        }
+
+                        const bool v429 = (v428 == true);
+                        size_t v620;
+                        double v621;
+                        bool v622;
+                        double v623;
+                        bool v624;
+                        double v625;
+                        if (v429)
+                        {
+                            v620 = v352;
+                            v621 = v353;
+                            v622 = v354;
+                            v623 = v355;
+                            v624 = v356;
+                            v625 = v357;
+                        }
+                        else
+                        {
+                            const bool v430 = (v25 == true);
+                            size_t v614;
+                            double v615;
+                            bool v616;
+                            double v617;
+                            bool v618;
+                            double v619;
+                            if (v430)
+                            {
+                                const bool v431 = (v352 == 1);
+                                bool v432;
+                                if (v431)
+                                {
+                                    v432 = true;
+                                }
+                                else
+                                {
+                                    v432 = false;
+                                }
+
+                                const bool v433 = (v432 == true);
+                                double v466;
+                                if (v433)
+                                {
+                                    const bool v434 = (v353 <= v32);
+                                    double v441;
+                                    if (v434)
+                                    {
+                                        const double v435 = (v353 * input.m_settings.m_attackIncrement);
+                                        v441 = v435;
                                     }
                                     else
                                     {
-                                        v494 = false;
-                                        v495 = bool{};
+                                        const bool v436 = (v353 <= v36);
+                                        double v440;
+                                        if (v436)
+                                        {
+                                            v440 = 1.0;
+                                        }
+                                        else
+                                        {
+                                            const double v437 = (v353 - v36);
+                                            const double v438 = (v437 * input.m_settings.m_decayIncrement);
+                                            const double v439 = (1.0 - v438);
+                                            v440 = v439;
+                                        }
+
+                                        v441 = v440;
                                     }
 
-                                    decltype(NonagonRecovery::Input::m_crossing) v496;
-                                    v496.m_tick = v16;
-                                    v496.m_direction = v17;
-                                    decltype(NonagonRecovery::Input::m_enteredCellTrigger) v497;
-                                    v497.m_present = v494;
-                                    v497.m_value = v495;
-                                    [[maybe_unused]] const auto v498 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v496, input.m_voice, true, v36, v497);
+                                    const bool v442 = (v441 < 0.0);
+                                    double v451;
+                                    if (v442)
+                                    {
+                                        v451 = 0.0;
+                                    }
+                                    else
+                                    {
+                                        const bool v443 = (v353 <= v32);
+                                        double v450;
+                                        if (v443)
+                                        {
+                                            const double v444 = (v353 * input.m_settings.m_attackIncrement);
+                                            v450 = v444;
+                                        }
+                                        else
+                                        {
+                                            const bool v445 = (v353 <= v36);
+                                            double v449;
+                                            if (v445)
+                                            {
+                                                v449 = 1.0;
+                                            }
+                                            else
+                                            {
+                                                const double v446 = (v353 - v36);
+                                                const double v447 = (v446 * input.m_settings.m_decayIncrement);
+                                                const double v448 = (1.0 - v447);
+                                                v449 = v448;
+                                            }
+
+                                            v450 = v449;
+                                        }
+
+                                        v451 = v450;
+                                    }
+
+                                    const bool v452 = (1.0 < v451);
+                                    double v453;
+                                    if (v452)
+                                    {
+                                        v453 = 1.0;
+                                    }
+                                    else
+                                    {
+                                        v453 = v451;
+                                    }
+
+                                    v466 = v453;
+                                }
+                                else
+                                {
+                                    const bool v454 = (v352 == 3);
+                                    bool v455;
+                                    if (v454)
+                                    {
+                                        v455 = true;
+                                    }
+                                    else
+                                    {
+                                        v455 = false;
+                                    }
+
+                                    const bool v456 = (v455 == true);
+                                    double v465;
+                                    if (v456)
+                                    {
+                                        v465 = 1.0;
+                                    }
+                                    else
+                                    {
+                                        const bool v457 = (v352 == 4);
+                                        bool v458;
+                                        if (v457)
+                                        {
+                                            v458 = true;
+                                        }
+                                        else
+                                        {
+                                            v458 = false;
+                                        }
+
+                                        const bool v459 = (v458 == true);
+                                        double v464;
+                                        if (v459)
+                                        {
+                                            const bool v460 = (v353 < 0.0);
+                                            double v461;
+                                            if (v460)
+                                            {
+                                                v461 = 0.0;
+                                            }
+                                            else
+                                            {
+                                                v461 = v353;
+                                            }
+
+                                            const bool v462 = (1.0 < v461);
+                                            double v463;
+                                            if (v462)
+                                            {
+                                                v463 = 1.0;
+                                            }
+                                            else
+                                            {
+                                                v463 = v461;
+                                            }
+
+                                            v464 = v463;
+                                        }
+                                        else
+                                        {
+                                            v464 = 0.0;
+                                        }
+
+                                        v465 = v464;
+                                    }
+
+                                    v466 = v465;
+                                }
+
+                                const bool v467 = (v466 <= 0.0);
+                                size_t v563;
+                                double v564;
+                                bool v565;
+                                double v566;
+                                bool v567;
+                                double v568;
+                                if (v467)
+                                {
+                                    const bool v468 = (2 == 2);
+                                    bool v469;
+                                    if (v468)
+                                    {
+                                        v469 = true;
+                                    }
+                                    else
+                                    {
+                                        v469 = false;
+                                    }
+
+                                    const bool v470 = (v469 == true);
+                                    size_t v506;
                                     bool v507;
                                     double v508;
-                                    if (v498.m_present)
+                                    bool v509;
+                                    double v510;
+                                    if (v470)
                                     {
-                                        const double v499 = static_cast<double>(v16);
-                                        const double v500 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                        const double v501 = (v499 / v500);
-                                        const bool v502 = (v23 == true);
-                                        double v504;
-                                        if (v502)
+                                        bool v478;
+                                        double v479;
+                                        if (v15)
                                         {
-                                            const double v503 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                            v504 = v503;
+                                            bool v473;
+                                            bool v474;
+                                            if (input.m_change.m_present)
+                                            {
+                                                bool v471;
+                                                bool v472;
+                                                if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                                {
+                                                    v471 = true;
+                                                    v472 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                                }
+                                                else
+                                                {
+                                                    v471 = false;
+                                                    v472 = bool{};
+                                                }
+
+                                                v473 = v471;
+                                                v474 = v472;
+                                            }
+                                            else
+                                            {
+                                                v473 = false;
+                                                v474 = bool{};
+                                            }
+
+                                            decltype(NonagonRecovery::Input::m_crossing) v475;
+                                            v475.m_tick = v16;
+                                            v475.m_direction = v17;
+                                            decltype(NonagonRecovery::Input::m_enteredCellTrigger) v476;
+                                            v476.m_present = v473;
+                                            v476.m_value = v474;
+                                            [[maybe_unused]] const auto v477 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v475, input.m_voice, false, v38, v476);
+                                            v478 = v477.m_present;
+                                            v479 = v477.m_value;
                                         }
                                         else
                                         {
-                                            v504 = input.m_phase;
+                                            v478 = false;
+                                            v479 = double{};
                                         }
 
-                                        const double v505 = (v501 - v504);
-                                        const double v506 = (v498.m_value + v505);
-                                        v507 = true;
-                                        v508 = v506;
+                                        v506 = 2;
+                                        v507 = v478;
+                                        v508 = v479;
+                                        v509 = false;
+                                        v510 = double{};
                                     }
                                     else
                                     {
-                                        v507 = false;
-                                        v508 = double{};
+                                        const bool v480 = (2 == 3);
+                                        bool v481;
+                                        if (v480)
+                                        {
+                                            v481 = true;
+                                        }
+                                        else
+                                        {
+                                            v481 = false;
+                                        }
+
+                                        const bool v482 = (v481 == true);
+                                        size_t v501;
+                                        bool v502;
+                                        double v503;
+                                        bool v504;
+                                        double v505;
+                                        if (v482)
+                                        {
+                                            bool v490;
+                                            double v491;
+                                            if (v15)
+                                            {
+                                                bool v485;
+                                                bool v486;
+                                                if (input.m_change.m_present)
+                                                {
+                                                    bool v483;
+                                                    bool v484;
+                                                    if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                                    {
+                                                        v483 = true;
+                                                        v484 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                                    }
+                                                    else
+                                                    {
+                                                        v483 = false;
+                                                        v484 = bool{};
+                                                    }
+
+                                                    v485 = v483;
+                                                    v486 = v484;
+                                                }
+                                                else
+                                                {
+                                                    v485 = false;
+                                                    v486 = bool{};
+                                                }
+
+                                                decltype(NonagonRecovery::Input::m_crossing) v487;
+                                                v487.m_tick = v16;
+                                                v487.m_direction = v17;
+                                                decltype(NonagonRecovery::Input::m_enteredCellTrigger) v488;
+                                                v488.m_present = v485;
+                                                v488.m_value = v486;
+                                                [[maybe_unused]] const auto v489 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v487, input.m_voice, false, v32, v488);
+                                                v490 = v489.m_present;
+                                                v491 = v489.m_value;
+                                            }
+                                            else
+                                            {
+                                                v490 = false;
+                                                v491 = double{};
+                                            }
+
+                                            bool v499;
+                                            double v500;
+                                            if (v15)
+                                            {
+                                                bool v494;
+                                                bool v495;
+                                                if (input.m_change.m_present)
+                                                {
+                                                    bool v492;
+                                                    bool v493;
+                                                    if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                                    {
+                                                        v492 = true;
+                                                        v493 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                                    }
+                                                    else
+                                                    {
+                                                        v492 = false;
+                                                        v493 = bool{};
+                                                    }
+
+                                                    v494 = v492;
+                                                    v495 = v493;
+                                                }
+                                                else
+                                                {
+                                                    v494 = false;
+                                                    v495 = bool{};
+                                                }
+
+                                                decltype(NonagonRecovery::Input::m_crossing) v496;
+                                                v496.m_tick = v16;
+                                                v496.m_direction = v17;
+                                                decltype(NonagonRecovery::Input::m_enteredCellTrigger) v497;
+                                                v497.m_present = v494;
+                                                v497.m_value = v495;
+                                                [[maybe_unused]] const auto v498 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v496, input.m_voice, true, v36, v497);
+                                                v499 = v498.m_present;
+                                                v500 = v498.m_value;
+                                            }
+                                            else
+                                            {
+                                                v499 = false;
+                                                v500 = double{};
+                                            }
+
+                                            v501 = 3;
+                                            v502 = v490;
+                                            v503 = v491;
+                                            v504 = v499;
+                                            v505 = v500;
+                                        }
+                                        else
+                                        {
+                                            v501 = 2;
+                                            v502 = false;
+                                            v503 = double{};
+                                            v504 = false;
+                                            v505 = double{};
+                                        }
+
+                                        v506 = v501;
+                                        v507 = v502;
+                                        v508 = v503;
+                                        v509 = v504;
+                                        v510 = v505;
                                     }
 
-                                    v509 = v507;
-                                    v510 = v508;
+                                    v563 = v506;
+                                    v564 = 0.0;
+                                    v565 = v507;
+                                    v566 = v508;
+                                    v567 = v509;
+                                    v568 = v510;
                                 }
                                 else
                                 {
-                                    v509 = false;
-                                    v510 = double{};
-                                }
-
-                                v511 = 3;
-                                v512 = 0.0;
-                                v513 = v490;
-                                v514 = v491;
-                                v515 = v509;
-                                v516 = v510;
-                            }
-                            else
-                            {
-                                v511 = v151;
-                                v512 = v152;
-                                v513 = v153;
-                                v514 = v154;
-                                v515 = v155;
-                                v516 = v156;
-                            }
-
-                            v517 = v511;
-                            v518 = v512;
-                            v519 = v513;
-                            v520 = v514;
-                            v521 = v515;
-                            v522 = v516;
-                        }
-
-                        v523 = v517;
-                        v524 = v518;
-                        v525 = v519;
-                        v526 = v520;
-                        v527 = v521;
-                        v528 = v522;
-                    }
-
-                    v529 = v523;
-                    v530 = v524;
-                    v531 = v525;
-                    v532 = v526;
-                    v533 = v527;
-                    v534 = v528;
-                }
-
-                v535 = v529;
-                v536 = v530;
-                v537 = v531;
-                v538 = v532;
-                v539 = v533;
-                v540 = v534;
-            }
-            else
-            {
-                v535 = v151;
-                v536 = v152;
-                v537 = v153;
-                v538 = v154;
-                v539 = v155;
-                v540 = v156;
-            }
-
-            const bool v541 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase < 0.0);
-            bool v542;
-            if (v541)
-            {
-                v542 = true;
-            }
-            else
-            {
-                v542 = false;
-            }
-
-            bool v545;
-            if (v542)
-            {
-                v545 = true;
-            }
-            else
-            {
-                const bool v543 = (0.0 < input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                bool v544;
-                if (v543)
-                {
-                    v544 = true;
-                }
-                else
-                {
-                    v544 = false;
-                }
-
-                v545 = v544;
-            }
-
-            const bool v546 = (v545 == true);
-            size_t v622;
-            double v623;
-            bool v624;
-            double v625;
-            bool v626;
-            double v627;
-            if (v546)
-            {
-                const bool v547 = (v535 == 1);
-                bool v548;
-                if (v547)
-                {
-                    v548 = true;
-                }
-                else
-                {
-                    v548 = false;
-                }
-
-                const bool v549 = (v548 == true);
-                size_t v616;
-                double v617;
-                bool v618;
-                double v619;
-                bool v620;
-                double v621;
-                if (v549)
-                {
-                    const double v550 = (v536 + input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                    v616 = 1;
-                    v617 = v550;
-                    v618 = false;
-                    v619 = double{};
-                    v620 = false;
-                    v621 = double{};
-                }
-                else
-                {
-                    const bool v551 = (v535 == 2);
-                    bool v552;
-                    if (v551)
-                    {
-                        v552 = true;
-                    }
-                    else
-                    {
-                        v552 = false;
-                    }
-
-                    bool v555;
-                    if (v552)
-                    {
-                        v555 = true;
-                    }
-                    else
-                    {
-                        const bool v553 = (v535 == 3);
-                        bool v554;
-                        if (v553)
-                        {
-                            v554 = true;
-                        }
-                        else
-                        {
-                            v554 = false;
-                        }
-
-                        v555 = v554;
-                    }
-
-                    const bool v556 = (v555 == true);
-                    size_t v610;
-                    double v611;
-                    bool v612;
-                    double v613;
-                    bool v614;
-                    double v615;
-                    if (v556)
-                    {
-                        const bool v557 = (v535 == 3);
-                        bool v558;
-                        if (v557)
-                        {
-                            v558 = true;
-                        }
-                        else
-                        {
-                            v558 = false;
-                        }
-
-                        const bool v559 = (0.0 < input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                        bool v560;
-                        if (v559)
-                        {
-                            v560 = true;
-                        }
-                        else
-                        {
-                            v560 = false;
-                        }
-
-                        const bool v561 = (v560 == true);
-                        bool v562;
-                        double v563;
-                        if (v561)
-                        {
-                            v562 = v539;
-                            v563 = v540;
-                        }
-                        else
-                        {
-                            v562 = v537;
-                            v563 = v538;
-                        }
-
-                        size_t v604;
-                        double v605;
-                        bool v606;
-                        double v607;
-                        bool v608;
-                        double v609;
-                        if (v562)
-                        {
-                            const bool v564 = (v560 == true);
-                            bool v575;
-                            if (v564)
-                            {
-                                const bool v565 = (0.0 <= v563);
-                                bool v566;
-                                if (v565)
-                                {
-                                    v566 = true;
-                                }
-                                else
-                                {
-                                    v566 = false;
-                                }
-
-                                bool v569;
-                                if (v566)
-                                {
-                                    const bool v567 = (v563 <= input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                    bool v568;
-                                    if (v567)
+                                    const bool v511 = (1.0 <= v466);
+                                    size_t v557;
+                                    double v558;
+                                    bool v559;
+                                    double v560;
+                                    bool v561;
+                                    double v562;
+                                    if (v511)
                                     {
-                                        v568 = true;
+                                        const bool v512 = (3 == 2);
+                                        bool v513;
+                                        if (v512)
+                                        {
+                                            v513 = true;
+                                        }
+                                        else
+                                        {
+                                            v513 = false;
+                                        }
+
+                                        const bool v514 = (v513 == true);
+                                        size_t v549;
+                                        bool v550;
+                                        double v551;
+                                        bool v552;
+                                        double v553;
+                                        if (v514)
+                                        {
+                                            bool v522;
+                                            double v523;
+                                            if (v15)
+                                            {
+                                                bool v517;
+                                                bool v518;
+                                                if (input.m_change.m_present)
+                                                {
+                                                    bool v515;
+                                                    bool v516;
+                                                    if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                                    {
+                                                        v515 = true;
+                                                        v516 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                                    }
+                                                    else
+                                                    {
+                                                        v515 = false;
+                                                        v516 = bool{};
+                                                    }
+
+                                                    v517 = v515;
+                                                    v518 = v516;
+                                                }
+                                                else
+                                                {
+                                                    v517 = false;
+                                                    v518 = bool{};
+                                                }
+
+                                                decltype(NonagonRecovery::Input::m_crossing) v519;
+                                                v519.m_tick = v16;
+                                                v519.m_direction = v17;
+                                                decltype(NonagonRecovery::Input::m_enteredCellTrigger) v520;
+                                                v520.m_present = v517;
+                                                v520.m_value = v518;
+                                                [[maybe_unused]] const auto v521 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v519, input.m_voice, false, v38, v520);
+                                                v522 = v521.m_present;
+                                                v523 = v521.m_value;
+                                            }
+                                            else
+                                            {
+                                                v522 = false;
+                                                v523 = double{};
+                                            }
+
+                                            v549 = 2;
+                                            v550 = v522;
+                                            v551 = v523;
+                                            v552 = false;
+                                            v553 = double{};
+                                        }
+                                        else
+                                        {
+                                            const bool v524 = (3 == 3);
+                                            bool v525;
+                                            if (v524)
+                                            {
+                                                v525 = true;
+                                            }
+                                            else
+                                            {
+                                                v525 = false;
+                                            }
+
+                                            const bool v526 = (v525 == true);
+                                            bool v545;
+                                            double v546;
+                                            bool v547;
+                                            double v548;
+                                            if (v526)
+                                            {
+                                                bool v534;
+                                                double v535;
+                                                if (v15)
+                                                {
+                                                    bool v529;
+                                                    bool v530;
+                                                    if (input.m_change.m_present)
+                                                    {
+                                                        bool v527;
+                                                        bool v528;
+                                                        if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                                        {
+                                                            v527 = true;
+                                                            v528 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                                        }
+                                                        else
+                                                        {
+                                                            v527 = false;
+                                                            v528 = bool{};
+                                                        }
+
+                                                        v529 = v527;
+                                                        v530 = v528;
+                                                    }
+                                                    else
+                                                    {
+                                                        v529 = false;
+                                                        v530 = bool{};
+                                                    }
+
+                                                    decltype(NonagonRecovery::Input::m_crossing) v531;
+                                                    v531.m_tick = v16;
+                                                    v531.m_direction = v17;
+                                                    decltype(NonagonRecovery::Input::m_enteredCellTrigger) v532;
+                                                    v532.m_present = v529;
+                                                    v532.m_value = v530;
+                                                    [[maybe_unused]] const auto v533 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v531, input.m_voice, false, v32, v532);
+                                                    v534 = v533.m_present;
+                                                    v535 = v533.m_value;
+                                                }
+                                                else
+                                                {
+                                                    v534 = false;
+                                                    v535 = double{};
+                                                }
+
+                                                bool v543;
+                                                double v544;
+                                                if (v15)
+                                                {
+                                                    bool v538;
+                                                    bool v539;
+                                                    if (input.m_change.m_present)
+                                                    {
+                                                        bool v536;
+                                                        bool v537;
+                                                        if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                                        {
+                                                            v536 = true;
+                                                            v537 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                                        }
+                                                        else
+                                                        {
+                                                            v536 = false;
+                                                            v537 = bool{};
+                                                        }
+
+                                                        v538 = v536;
+                                                        v539 = v537;
+                                                    }
+                                                    else
+                                                    {
+                                                        v538 = false;
+                                                        v539 = bool{};
+                                                    }
+
+                                                    decltype(NonagonRecovery::Input::m_crossing) v540;
+                                                    v540.m_tick = v16;
+                                                    v540.m_direction = v17;
+                                                    decltype(NonagonRecovery::Input::m_enteredCellTrigger) v541;
+                                                    v541.m_present = v538;
+                                                    v541.m_value = v539;
+                                                    [[maybe_unused]] const auto v542 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v540, input.m_voice, true, v36, v541);
+                                                    v543 = v542.m_present;
+                                                    v544 = v542.m_value;
+                                                }
+                                                else
+                                                {
+                                                    v543 = false;
+                                                    v544 = double{};
+                                                }
+
+                                                v545 = v534;
+                                                v546 = v535;
+                                                v547 = v543;
+                                                v548 = v544;
+                                            }
+                                            else
+                                            {
+                                                v545 = false;
+                                                v546 = double{};
+                                                v547 = false;
+                                                v548 = double{};
+                                            }
+
+                                            v549 = 3;
+                                            v550 = v545;
+                                            v551 = v546;
+                                            v552 = v547;
+                                            v553 = v548;
+                                        }
+
+                                        v557 = v549;
+                                        v558 = 0.0;
+                                        v559 = v550;
+                                        v560 = v551;
+                                        v561 = v552;
+                                        v562 = v553;
                                     }
                                     else
                                     {
-                                        v568 = false;
+                                        const double v554 = (1.0 - v466);
+                                        const double v555 = (v554 / input.m_settings.m_decayIncrement);
+                                        const double v556 = (v36 + v555);
+                                        v557 = 1;
+                                        v558 = v556;
+                                        v559 = false;
+                                        v560 = double{};
+                                        v561 = false;
+                                        v562 = double{};
                                     }
 
-                                    v569 = v568;
-                                }
-                                else
-                                {
-                                    v569 = false;
+                                    v563 = v557;
+                                    v564 = v558;
+                                    v565 = v559;
+                                    v566 = v560;
+                                    v567 = v561;
+                                    v568 = v562;
                                 }
 
-                                v575 = v569;
+                                v614 = v563;
+                                v615 = v564;
+                                v616 = v565;
+                                v617 = v566;
+                                v618 = v567;
+                                v619 = v568;
                             }
                             else
                             {
-                                const bool v570 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase <= v563);
-                                bool v571;
-                                if (v570)
+                                const bool v569 = (v352 == 2);
+                                bool v570;
+                                if (v569)
                                 {
-                                    v571 = true;
+                                    v570 = true;
                                 }
                                 else
                                 {
-                                    v571 = false;
+                                    v570 = false;
                                 }
 
-                                bool v574;
+                                const bool v571 = (v570 == true);
+                                size_t v608;
+                                double v609;
+                                bool v610;
+                                double v611;
+                                bool v612;
+                                double v613;
                                 if (v571)
                                 {
-                                    const bool v572 = (v563 <= 0.0);
-                                    bool v573;
-                                    if (v572)
+                                    bool v579;
+                                    double v580;
+                                    if (v15)
                                     {
-                                        v573 = true;
+                                        bool v574;
+                                        bool v575;
+                                        if (input.m_change.m_present)
+                                        {
+                                            bool v572;
+                                            bool v573;
+                                            if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                            {
+                                                v572 = true;
+                                                v573 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                            }
+                                            else
+                                            {
+                                                v572 = false;
+                                                v573 = bool{};
+                                            }
+
+                                            v574 = v572;
+                                            v575 = v573;
+                                        }
+                                        else
+                                        {
+                                            v574 = false;
+                                            v575 = bool{};
+                                        }
+
+                                        decltype(NonagonRecovery::Input::m_crossing) v576;
+                                        v576.m_tick = v16;
+                                        v576.m_direction = v17;
+                                        decltype(NonagonRecovery::Input::m_enteredCellTrigger) v577;
+                                        v577.m_present = v574;
+                                        v577.m_value = v575;
+                                        [[maybe_unused]] const auto v578 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v576, input.m_voice, false, v38, v577);
+                                        v579 = v578.m_present;
+                                        v580 = v578.m_value;
                                     }
                                     else
                                     {
-                                        v573 = false;
+                                        v579 = false;
+                                        v580 = double{};
                                     }
 
-                                    v574 = v573;
+                                    v608 = 2;
+                                    v609 = 0.0;
+                                    v610 = v579;
+                                    v611 = v580;
+                                    v612 = false;
+                                    v613 = double{};
                                 }
                                 else
                                 {
-                                    v574 = false;
-                                }
-
-                                v575 = v574;
-                            }
-
-                            bool v578;
-                            if (v575)
-                            {
-                                const bool v576 = !v560;
-                                bool v577;
-                                if (v576)
-                                {
-                                    v577 = true;
-                                }
-                                else
-                                {
-                                    v577 = v558;
-                                }
-
-                                v578 = v577;
-                            }
-                            else
-                            {
-                                v578 = false;
-                            }
-
-                            const bool v579 = (v578 == true);
-                            size_t v592;
-                            double v593;
-                            bool v594;
-                            double v595;
-                            bool v596;
-                            double v597;
-                            if (v579)
-                            {
-                                const bool v580 = (v560 == true);
-                                double v583;
-                                if (v580)
-                                {
-                                    v583 = v36;
-                                }
-                                else
-                                {
-                                    const bool v581 = (v558 == true);
-                                    double v582;
+                                    const bool v581 = (v352 == 3);
+                                    bool v582;
                                     if (v581)
                                     {
-                                        v582 = v32;
+                                        v582 = true;
                                     }
                                     else
                                     {
-                                        v582 = v38;
+                                        v582 = false;
                                     }
 
-                                    v583 = v582;
+                                    const bool v583 = (v582 == true);
+                                    size_t v602;
+                                    double v603;
+                                    bool v604;
+                                    double v605;
+                                    bool v606;
+                                    double v607;
+                                    if (v583)
+                                    {
+                                        bool v591;
+                                        double v592;
+                                        if (v15)
+                                        {
+                                            bool v586;
+                                            bool v587;
+                                            if (input.m_change.m_present)
+                                            {
+                                                bool v584;
+                                                bool v585;
+                                                if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                                {
+                                                    v584 = true;
+                                                    v585 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                                }
+                                                else
+                                                {
+                                                    v584 = false;
+                                                    v585 = bool{};
+                                                }
+
+                                                v586 = v584;
+                                                v587 = v585;
+                                            }
+                                            else
+                                            {
+                                                v586 = false;
+                                                v587 = bool{};
+                                            }
+
+                                            decltype(NonagonRecovery::Input::m_crossing) v588;
+                                            v588.m_tick = v16;
+                                            v588.m_direction = v17;
+                                            decltype(NonagonRecovery::Input::m_enteredCellTrigger) v589;
+                                            v589.m_present = v586;
+                                            v589.m_value = v587;
+                                            [[maybe_unused]] const auto v590 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v588, input.m_voice, false, v32, v589);
+                                            v591 = v590.m_present;
+                                            v592 = v590.m_value;
+                                        }
+                                        else
+                                        {
+                                            v591 = false;
+                                            v592 = double{};
+                                        }
+
+                                        bool v600;
+                                        double v601;
+                                        if (v15)
+                                        {
+                                            bool v595;
+                                            bool v596;
+                                            if (input.m_change.m_present)
+                                            {
+                                                bool v593;
+                                                bool v594;
+                                                if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                                {
+                                                    v593 = true;
+                                                    v594 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                                }
+                                                else
+                                                {
+                                                    v593 = false;
+                                                    v594 = bool{};
+                                                }
+
+                                                v595 = v593;
+                                                v596 = v594;
+                                            }
+                                            else
+                                            {
+                                                v595 = false;
+                                                v596 = bool{};
+                                            }
+
+                                            decltype(NonagonRecovery::Input::m_crossing) v597;
+                                            v597.m_tick = v16;
+                                            v597.m_direction = v17;
+                                            decltype(NonagonRecovery::Input::m_enteredCellTrigger) v598;
+                                            v598.m_present = v595;
+                                            v598.m_value = v596;
+                                            [[maybe_unused]] const auto v599 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v597, input.m_voice, true, v36, v598);
+                                            v600 = v599.m_present;
+                                            v601 = v599.m_value;
+                                        }
+                                        else
+                                        {
+                                            v600 = false;
+                                            v601 = double{};
+                                        }
+
+                                        v602 = 3;
+                                        v603 = 0.0;
+                                        v604 = v591;
+                                        v605 = v592;
+                                        v606 = v600;
+                                        v607 = v601;
+                                    }
+                                    else
+                                    {
+                                        v602 = v352;
+                                        v603 = v353;
+                                        v604 = v354;
+                                        v605 = v355;
+                                        v606 = v356;
+                                        v607 = v357;
+                                    }
+
+                                    v608 = v602;
+                                    v609 = v603;
+                                    v610 = v604;
+                                    v611 = v605;
+                                    v612 = v606;
+                                    v613 = v607;
                                 }
 
-                                const double v584 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v563);
-                                const double v585 = (v583 + v584);
-                                v592 = 1;
-                                v593 = v585;
-                                v594 = false;
-                                v595 = double{};
-                                v596 = false;
-                                v597 = double{};
+                                v614 = v608;
+                                v615 = v609;
+                                v616 = v610;
+                                v617 = v611;
+                                v618 = v612;
+                                v619 = v613;
+                            }
+
+                            v620 = v614;
+                            v621 = v615;
+                            v622 = v616;
+                            v623 = v617;
+                            v624 = v618;
+                            v625 = v619;
+                        }
+
+                        v678 = v620;
+                        v679 = v621;
+                        v680 = v622;
+                        v681 = v623;
+                        v682 = v624;
+                        v683 = v625;
+                    }
+                    else
+                    {
+                        const bool v626 = (v20 == true);
+                        size_t v672;
+                        double v673;
+                        bool v674;
+                        double v675;
+                        bool v676;
+                        double v677;
+                        if (v626)
+                        {
+                            const bool v627 = (v352 == 2);
+                            bool v628;
+                            if (v627)
+                            {
+                                v628 = true;
                             }
                             else
                             {
-                                bool v587;
-                                double v588;
-                                if (v537)
+                                v628 = false;
+                            }
+
+                            const bool v629 = (v628 == true);
+                            size_t v666;
+                            double v667;
+                            bool v668;
+                            double v669;
+                            bool v670;
+                            double v671;
+                            if (v629)
+                            {
+                                bool v637;
+                                double v638;
+                                if (v15)
                                 {
-                                    const double v586 = (v538 - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                    v587 = true;
-                                    v588 = v586;
+                                    bool v632;
+                                    bool v633;
+                                    if (input.m_change.m_present)
+                                    {
+                                        bool v630;
+                                        bool v631;
+                                        if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                        {
+                                            v630 = true;
+                                            v631 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                        }
+                                        else
+                                        {
+                                            v630 = false;
+                                            v631 = bool{};
+                                        }
+
+                                        v632 = v630;
+                                        v633 = v631;
+                                    }
+                                    else
+                                    {
+                                        v632 = false;
+                                        v633 = bool{};
+                                    }
+
+                                    decltype(NonagonRecovery::Input::m_crossing) v634;
+                                    v634.m_tick = v16;
+                                    v634.m_direction = v17;
+                                    decltype(NonagonRecovery::Input::m_enteredCellTrigger) v635;
+                                    v635.m_present = v632;
+                                    v635.m_value = v633;
+                                    [[maybe_unused]] const auto v636 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v634, input.m_voice, false, v38, v635);
+                                    v637 = v636.m_present;
+                                    v638 = v636.m_value;
                                 }
                                 else
                                 {
-                                    v587 = false;
-                                    v588 = double{};
+                                    v637 = false;
+                                    v638 = double{};
                                 }
 
-                                bool v590;
-                                double v591;
-                                if (v539)
+                                v666 = 2;
+                                v667 = 0.0;
+                                v668 = v637;
+                                v669 = v638;
+                                v670 = false;
+                                v671 = double{};
+                            }
+                            else
+                            {
+                                const bool v639 = (v352 == 3);
+                                bool v640;
+                                if (v639)
                                 {
-                                    const double v589 = (v540 - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                    v590 = true;
-                                    v591 = v589;
+                                    v640 = true;
                                 }
                                 else
                                 {
-                                    v590 = false;
-                                    v591 = double{};
+                                    v640 = false;
                                 }
 
-                                v592 = v535;
-                                v593 = v536;
-                                v594 = v587;
-                                v595 = v588;
-                                v596 = v590;
-                                v597 = v591;
-                            }
-
-                            v604 = v592;
-                            v605 = v593;
-                            v606 = v594;
-                            v607 = v595;
-                            v608 = v596;
-                            v609 = v597;
-                        }
-                        else
-                        {
-                            bool v599;
-                            double v600;
-                            if (v537)
-                            {
-                                const double v598 = (v538 - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                v599 = true;
-                                v600 = v598;
-                            }
-                            else
-                            {
-                                v599 = false;
-                                v600 = double{};
-                            }
-
-                            bool v602;
-                            double v603;
-                            if (v539)
-                            {
-                                const double v601 = (v540 - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                v602 = true;
-                                v603 = v601;
-                            }
-                            else
-                            {
-                                v602 = false;
-                                v603 = double{};
-                            }
-
-                            v604 = v535;
-                            v605 = v536;
-                            v606 = v599;
-                            v607 = v600;
-                            v608 = v602;
-                            v609 = v603;
-                        }
-
-                        v610 = v604;
-                        v611 = v605;
-                        v612 = v606;
-                        v613 = v607;
-                        v614 = v608;
-                        v615 = v609;
-                    }
-                    else
-                    {
-                        v610 = v535;
-                        v611 = v536;
-                        v612 = v537;
-                        v613 = v538;
-                        v614 = v539;
-                        v615 = v540;
-                    }
-
-                    v616 = v610;
-                    v617 = v611;
-                    v618 = v612;
-                    v619 = v613;
-                    v620 = v614;
-                    v621 = v615;
-                }
-
-                v622 = v616;
-                v623 = v617;
-                v624 = v618;
-                v625 = v619;
-                v626 = v620;
-                v627 = v621;
-            }
-            else
-            {
-                v622 = v535;
-                v623 = v536;
-                v624 = v537;
-                v625 = v538;
-                v626 = v539;
-                v627 = v540;
-            }
-
-            const bool v628 = (((((input.m_controls.m_ahd[v13].m_events.m_trigger) >> v14) & 1u) != 0) == true);
-            size_t v755;
-            double v756;
-            bool v757;
-            double v758;
-            bool v759;
-            double v760;
-            double v761;
-            double v762;
-            double v763;
-            double v764;
-            if (v628)
-            {
-                const double v629 = (1.0 / input.m_settings.m_attackIncrement);
-                const double v630 = (input.m_settings.m_holdLoops * input.m_controls.m_ahd[v13].m_events.m_holdFactor);
-                const bool v631 = (0.0 < v630);
-                double v632;
-                if (v631)
-                {
-                    v632 = v630;
-                }
-                else
-                {
-                    v632 = 0.0;
-                }
-
-                const double v633 = (v629 + v632);
-                const double v634 = (1.0 / input.m_settings.m_decayIncrement);
-                const double v635 = (v633 + v634);
-                const bool v636 = (v622 == 1);
-                bool v637;
-                if (v636)
-                {
-                    v637 = true;
-                }
-                else
-                {
-                    v637 = false;
-                }
-
-                const bool v638 = (v637 == true);
-                double v671;
-                if (v638)
-                {
-                    const bool v639 = (v623 <= v32);
-                    double v646;
-                    if (v639)
-                    {
-                        const double v640 = (v623 * input.m_settings.m_attackIncrement);
-                        v646 = v640;
-                    }
-                    else
-                    {
-                        const bool v641 = (v623 <= v36);
-                        double v645;
-                        if (v641)
-                        {
-                            v645 = 1.0;
-                        }
-                        else
-                        {
-                            const double v642 = (v623 - v36);
-                            const double v643 = (v642 * input.m_settings.m_decayIncrement);
-                            const double v644 = (1.0 - v643);
-                            v645 = v644;
-                        }
-
-                        v646 = v645;
-                    }
-
-                    const bool v647 = (v646 < 0.0);
-                    double v656;
-                    if (v647)
-                    {
-                        v656 = 0.0;
-                    }
-                    else
-                    {
-                        const bool v648 = (v623 <= v32);
-                        double v655;
-                        if (v648)
-                        {
-                            const double v649 = (v623 * input.m_settings.m_attackIncrement);
-                            v655 = v649;
-                        }
-                        else
-                        {
-                            const bool v650 = (v623 <= v36);
-                            double v654;
-                            if (v650)
-                            {
-                                v654 = 1.0;
-                            }
-                            else
-                            {
-                                const double v651 = (v623 - v36);
-                                const double v652 = (v651 * input.m_settings.m_decayIncrement);
-                                const double v653 = (1.0 - v652);
-                                v654 = v653;
-                            }
-
-                            v655 = v654;
-                        }
-
-                        v656 = v655;
-                    }
-
-                    const bool v657 = (1.0 < v656);
-                    double v658;
-                    if (v657)
-                    {
-                        v658 = 1.0;
-                    }
-                    else
-                    {
-                        v658 = v656;
-                    }
-
-                    v671 = v658;
-                }
-                else
-                {
-                    const bool v659 = (v622 == 3);
-                    bool v660;
-                    if (v659)
-                    {
-                        v660 = true;
-                    }
-                    else
-                    {
-                        v660 = false;
-                    }
-
-                    const bool v661 = (v660 == true);
-                    double v670;
-                    if (v661)
-                    {
-                        v670 = 1.0;
-                    }
-                    else
-                    {
-                        const bool v662 = (v622 == 4);
-                        bool v663;
-                        if (v662)
-                        {
-                            v663 = true;
-                        }
-                        else
-                        {
-                            v663 = false;
-                        }
-
-                        const bool v664 = (v663 == true);
-                        double v669;
-                        if (v664)
-                        {
-                            const bool v665 = (v623 < 0.0);
-                            double v666;
-                            if (v665)
-                            {
-                                v666 = 0.0;
-                            }
-                            else
-                            {
-                                v666 = v623;
-                            }
-
-                            const bool v667 = (1.0 < v666);
-                            double v668;
-                            if (v667)
-                            {
-                                v668 = 1.0;
-                            }
-                            else
-                            {
-                                v668 = v666;
-                            }
-
-                            v669 = v668;
-                        }
-                        else
-                        {
-                            v669 = 0.0;
-                        }
-
-                        v670 = v669;
-                    }
-
-                    v671 = v670;
-                }
-
-                const double v672 = (v671 / input.m_settings.m_attackIncrement);
-                v755 = 1;
-                v756 = v672;
-                v757 = false;
-                v758 = double{};
-                v759 = false;
-                v760 = double{};
-                v761 = input.m_controls.m_ahd[v13].m_events.m_holdFactor;
-                v762 = v629;
-                v763 = v633;
-                v764 = v635;
-            }
-            else
-            {
-                const bool v673 = (v20 == true);
-                size_t v749;
-                double v750;
-                bool v751;
-                double v752;
-                bool v753;
-                double v754;
-                if (v673)
-                {
-                    const bool v674 = (v622 == 2);
-                    bool v675;
-                    if (v674)
-                    {
-                        v675 = true;
-                    }
-                    else
-                    {
-                        v675 = false;
-                    }
-
-                    const bool v676 = (v675 == true);
-                    size_t v743;
-                    double v744;
-                    bool v745;
-                    double v746;
-                    bool v747;
-                    double v748;
-                    if (v676)
-                    {
-                        bool v694;
-                        double v695;
-                        if (v15)
-                        {
-                            bool v679;
-                            bool v680;
-                            if (input.m_change.m_present)
-                            {
-                                bool v677;
-                                bool v678;
-                                if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                const bool v641 = (v640 == true);
+                                size_t v660;
+                                double v661;
+                                bool v662;
+                                double v663;
+                                bool v664;
+                                double v665;
+                                if (v641)
                                 {
-                                    v677 = true;
-                                    v678 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                    bool v649;
+                                    double v650;
+                                    if (v15)
+                                    {
+                                        bool v644;
+                                        bool v645;
+                                        if (input.m_change.m_present)
+                                        {
+                                            bool v642;
+                                            bool v643;
+                                            if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                            {
+                                                v642 = true;
+                                                v643 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                            }
+                                            else
+                                            {
+                                                v642 = false;
+                                                v643 = bool{};
+                                            }
+
+                                            v644 = v642;
+                                            v645 = v643;
+                                        }
+                                        else
+                                        {
+                                            v644 = false;
+                                            v645 = bool{};
+                                        }
+
+                                        decltype(NonagonRecovery::Input::m_crossing) v646;
+                                        v646.m_tick = v16;
+                                        v646.m_direction = v17;
+                                        decltype(NonagonRecovery::Input::m_enteredCellTrigger) v647;
+                                        v647.m_present = v644;
+                                        v647.m_value = v645;
+                                        [[maybe_unused]] const auto v648 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v646, input.m_voice, false, v32, v647);
+                                        v649 = v648.m_present;
+                                        v650 = v648.m_value;
+                                    }
+                                    else
+                                    {
+                                        v649 = false;
+                                        v650 = double{};
+                                    }
+
+                                    bool v658;
+                                    double v659;
+                                    if (v15)
+                                    {
+                                        bool v653;
+                                        bool v654;
+                                        if (input.m_change.m_present)
+                                        {
+                                            bool v651;
+                                            bool v652;
+                                            if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                            {
+                                                v651 = true;
+                                                v652 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                            }
+                                            else
+                                            {
+                                                v651 = false;
+                                                v652 = bool{};
+                                            }
+
+                                            v653 = v651;
+                                            v654 = v652;
+                                        }
+                                        else
+                                        {
+                                            v653 = false;
+                                            v654 = bool{};
+                                        }
+
+                                        decltype(NonagonRecovery::Input::m_crossing) v655;
+                                        v655.m_tick = v16;
+                                        v655.m_direction = v17;
+                                        decltype(NonagonRecovery::Input::m_enteredCellTrigger) v656;
+                                        v656.m_present = v653;
+                                        v656.m_value = v654;
+                                        [[maybe_unused]] const auto v657 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v655, input.m_voice, true, v36, v656);
+                                        v658 = v657.m_present;
+                                        v659 = v657.m_value;
+                                    }
+                                    else
+                                    {
+                                        v658 = false;
+                                        v659 = double{};
+                                    }
+
+                                    v660 = 3;
+                                    v661 = 0.0;
+                                    v662 = v649;
+                                    v663 = v650;
+                                    v664 = v658;
+                                    v665 = v659;
                                 }
                                 else
                                 {
-                                    v677 = false;
-                                    v678 = bool{};
+                                    v660 = v352;
+                                    v661 = v353;
+                                    v662 = v354;
+                                    v663 = v355;
+                                    v664 = v356;
+                                    v665 = v357;
                                 }
 
-                                v679 = v677;
-                                v680 = v678;
-                            }
-                            else
-                            {
-                                v679 = false;
-                                v680 = bool{};
-                            }
-
-                            decltype(NonagonRecovery::Input::m_crossing) v681;
-                            v681.m_tick = v16;
-                            v681.m_direction = v17;
-                            decltype(NonagonRecovery::Input::m_enteredCellTrigger) v682;
-                            v682.m_present = v679;
-                            v682.m_value = v680;
-                            [[maybe_unused]] const auto v683 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v681, input.m_voice, false, v38, v682);
-                            bool v692;
-                            double v693;
-                            if (v683.m_present)
-                            {
-                                const double v684 = static_cast<double>(v16);
-                                const double v685 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                const double v686 = (v684 / v685);
-                                const bool v687 = (v23 == true);
-                                double v689;
-                                if (v687)
-                                {
-                                    const double v688 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                    v689 = v688;
-                                }
-                                else
-                                {
-                                    v689 = input.m_phase;
-                                }
-
-                                const double v690 = (v686 - v689);
-                                const double v691 = (v683.m_value + v690);
-                                v692 = true;
-                                v693 = v691;
-                            }
-                            else
-                            {
-                                v692 = false;
-                                v693 = double{};
+                                v666 = v660;
+                                v667 = v661;
+                                v668 = v662;
+                                v669 = v663;
+                                v670 = v664;
+                                v671 = v665;
                             }
 
-                            v694 = v692;
-                            v695 = v693;
+                            v672 = v666;
+                            v673 = v667;
+                            v674 = v668;
+                            v675 = v669;
+                            v676 = v670;
+                            v677 = v671;
                         }
                         else
                         {
-                            v694 = false;
-                            v695 = double{};
+                            v672 = v352;
+                            v673 = v353;
+                            v674 = v354;
+                            v675 = v355;
+                            v676 = v356;
+                            v677 = v357;
                         }
 
-                        v743 = 2;
-                        v744 = 0.0;
-                        v745 = v694;
-                        v746 = v695;
-                        v747 = false;
-                        v748 = double{};
+                        v678 = v672;
+                        v679 = v673;
+                        v680 = v674;
+                        v681 = v675;
+                        v682 = v676;
+                        v683 = v677;
+                    }
+
+                    const bool v684 = (v259 < 0.0);
+                    bool v685;
+                    if (v684)
+                    {
+                        v685 = true;
                     }
                     else
                     {
-                        const bool v696 = (v622 == 3);
-                        bool v697;
-                        if (v696)
+                        v685 = false;
+                    }
+
+                    bool v688;
+                    if (v685)
+                    {
+                        v688 = true;
+                    }
+                    else
+                    {
+                        const bool v686 = (0.0 < v259);
+                        bool v687;
+                        if (v686)
                         {
-                            v697 = true;
+                            v687 = true;
                         }
                         else
                         {
-                            v697 = false;
+                            v687 = false;
                         }
 
-                        const bool v698 = (v697 == true);
-                        size_t v737;
-                        double v738;
-                        bool v739;
-                        double v740;
-                        bool v741;
-                        double v742;
-                        if (v698)
+                        v688 = v687;
+                    }
+
+                    const bool v689 = (v688 == true);
+                    size_t v765;
+                    double v766;
+                    bool v767;
+                    double v768;
+                    bool v769;
+                    double v770;
+                    if (v689)
+                    {
+                        const bool v690 = (v678 == 1);
+                        bool v691;
+                        if (v690)
                         {
-                            bool v716;
-                            double v717;
-                            if (v15)
+                            v691 = true;
+                        }
+                        else
+                        {
+                            v691 = false;
+                        }
+
+                        const bool v692 = (v691 == true);
+                        size_t v759;
+                        double v760;
+                        bool v761;
+                        double v762;
+                        bool v763;
+                        double v764;
+                        if (v692)
+                        {
+                            const double v693 = (v679 + v259);
+                            v759 = 1;
+                            v760 = v693;
+                            v761 = false;
+                            v762 = double{};
+                            v763 = false;
+                            v764 = double{};
+                        }
+                        else
+                        {
+                            const bool v694 = (v678 == 2);
+                            bool v695;
+                            if (v694)
                             {
+                                v695 = true;
+                            }
+                            else
+                            {
+                                v695 = false;
+                            }
+
+                            bool v698;
+                            if (v695)
+                            {
+                                v698 = true;
+                            }
+                            else
+                            {
+                                const bool v696 = (v678 == 3);
+                                bool v697;
+                                if (v696)
+                                {
+                                    v697 = true;
+                                }
+                                else
+                                {
+                                    v697 = false;
+                                }
+
+                                v698 = v697;
+                            }
+
+                            const bool v699 = (v698 == true);
+                            size_t v753;
+                            double v754;
+                            bool v755;
+                            double v756;
+                            bool v757;
+                            double v758;
+                            if (v699)
+                            {
+                                const bool v700 = (v678 == 3);
                                 bool v701;
-                                bool v702;
-                                if (input.m_change.m_present)
+                                if (v700)
                                 {
-                                    bool v699;
-                                    bool v700;
-                                    if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
-                                    {
-                                        v699 = true;
-                                        v700 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
-                                    }
-                                    else
-                                    {
-                                        v699 = false;
-                                        v700 = bool{};
-                                    }
-
-                                    v701 = v699;
-                                    v702 = v700;
+                                    v701 = true;
                                 }
                                 else
                                 {
                                     v701 = false;
-                                    v702 = bool{};
                                 }
 
-                                decltype(NonagonRecovery::Input::m_crossing) v703;
-                                v703.m_tick = v16;
-                                v703.m_direction = v17;
-                                decltype(NonagonRecovery::Input::m_enteredCellTrigger) v704;
-                                v704.m_present = v701;
-                                v704.m_value = v702;
-                                [[maybe_unused]] const auto v705 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v703, input.m_voice, false, v32, v704);
-                                bool v714;
-                                double v715;
-                                if (v705.m_present)
+                                const bool v702 = (0.0 < v259);
+                                bool v703;
+                                if (v702)
                                 {
-                                    const double v706 = static_cast<double>(v16);
-                                    const double v707 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                    const double v708 = (v706 / v707);
-                                    const bool v709 = (v23 == true);
-                                    double v711;
-                                    if (v709)
-                                    {
-                                        const double v710 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                        v711 = v710;
-                                    }
-                                    else
-                                    {
-                                        v711 = input.m_phase;
-                                    }
-
-                                    const double v712 = (v708 - v711);
-                                    const double v713 = (v705.m_value + v712);
-                                    v714 = true;
-                                    v715 = v713;
+                                    v703 = true;
                                 }
                                 else
                                 {
-                                    v714 = false;
-                                    v715 = double{};
+                                    v703 = false;
                                 }
 
-                                v716 = v714;
-                                v717 = v715;
-                            }
-                            else
-                            {
-                                v716 = false;
-                                v717 = double{};
-                            }
-
-                            bool v735;
-                            double v736;
-                            if (v15)
-                            {
-                                bool v720;
-                                bool v721;
-                                if (input.m_change.m_present)
+                                const bool v704 = (v703 == true);
+                                bool v705;
+                                double v706;
+                                if (v704)
                                 {
+                                    v705 = v682;
+                                    v706 = v683;
+                                }
+                                else
+                                {
+                                    v705 = v680;
+                                    v706 = v681;
+                                }
+
+                                size_t v747;
+                                double v748;
+                                bool v749;
+                                double v750;
+                                bool v751;
+                                double v752;
+                                if (v705)
+                                {
+                                    const bool v707 = (v703 == true);
                                     bool v718;
-                                    bool v719;
-                                    if (input.m_change.m_value.m_enteredCellTrigger[v13].m_present)
+                                    if (v707)
                                     {
-                                        v718 = true;
-                                        v719 = ((((input.m_change.m_value.m_enteredCellTrigger[v13].m_value) >> v14) & 1u) != 0);
+                                        const bool v708 = (0.0 <= v706);
+                                        bool v709;
+                                        if (v708)
+                                        {
+                                            v709 = true;
+                                        }
+                                        else
+                                        {
+                                            v709 = false;
+                                        }
+
+                                        bool v712;
+                                        if (v709)
+                                        {
+                                            const bool v710 = (v706 <= v259);
+                                            bool v711;
+                                            if (v710)
+                                            {
+                                                v711 = true;
+                                            }
+                                            else
+                                            {
+                                                v711 = false;
+                                            }
+
+                                            v712 = v711;
+                                        }
+                                        else
+                                        {
+                                            v712 = false;
+                                        }
+
+                                        v718 = v712;
                                     }
                                     else
                                     {
-                                        v718 = false;
-                                        v719 = bool{};
+                                        const bool v713 = (v259 <= v706);
+                                        bool v714;
+                                        if (v713)
+                                        {
+                                            v714 = true;
+                                        }
+                                        else
+                                        {
+                                            v714 = false;
+                                        }
+
+                                        bool v717;
+                                        if (v714)
+                                        {
+                                            const bool v715 = (v706 <= 0.0);
+                                            bool v716;
+                                            if (v715)
+                                            {
+                                                v716 = true;
+                                            }
+                                            else
+                                            {
+                                                v716 = false;
+                                            }
+
+                                            v717 = v716;
+                                        }
+                                        else
+                                        {
+                                            v717 = false;
+                                        }
+
+                                        v718 = v717;
                                     }
 
-                                    v720 = v718;
-                                    v721 = v719;
-                                }
-                                else
-                                {
-                                    v720 = false;
-                                    v721 = bool{};
-                                }
-
-                                decltype(NonagonRecovery::Input::m_crossing) v722;
-                                v722.m_tick = v16;
-                                v722.m_direction = v17;
-                                decltype(NonagonRecovery::Input::m_enteredCellTrigger) v723;
-                                v723.m_present = v720;
-                                v723.m_value = v721;
-                                [[maybe_unused]] const auto v724 = NonagonRecovery::EvaluateFields(input.m_config, input.m_routing, v722, input.m_voice, true, v36, v723);
-                                bool v733;
-                                double v734;
-                                if (v724.m_present)
-                                {
-                                    const double v725 = static_cast<double>(v16);
-                                    const double v726 = static_cast<double>(input.m_config.m_time.m_period[5]);
-                                    const double v727 = (v725 / v726);
-                                    const bool v728 = (v23 == true);
-                                    double v730;
-                                    if (v728)
+                                    bool v721;
+                                    if (v718)
                                     {
-                                        const double v729 = (input.m_phase - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
-                                        v730 = v729;
+                                        const bool v719 = !v703;
+                                        bool v720;
+                                        if (v719)
+                                        {
+                                            v720 = true;
+                                        }
+                                        else
+                                        {
+                                            v720 = v701;
+                                        }
+
+                                        v721 = v720;
                                     }
                                     else
                                     {
-                                        v730 = input.m_phase;
+                                        v721 = false;
                                     }
 
-                                    const double v731 = (v727 - v730);
-                                    const double v732 = (v724.m_value + v731);
-                                    v733 = true;
-                                    v734 = v732;
+                                    const bool v722 = (v721 == true);
+                                    size_t v735;
+                                    double v736;
+                                    bool v737;
+                                    double v738;
+                                    bool v739;
+                                    double v740;
+                                    if (v722)
+                                    {
+                                        const bool v723 = (v703 == true);
+                                        double v726;
+                                        if (v723)
+                                        {
+                                            v726 = v36;
+                                        }
+                                        else
+                                        {
+                                            const bool v724 = (v701 == true);
+                                            double v725;
+                                            if (v724)
+                                            {
+                                                v725 = v32;
+                                            }
+                                            else
+                                            {
+                                                v725 = v38;
+                                            }
+
+                                            v726 = v725;
+                                        }
+
+                                        const double v727 = (v259 - v706);
+                                        const double v728 = (v726 + v727);
+                                        v735 = 1;
+                                        v736 = v728;
+                                        v737 = false;
+                                        v738 = double{};
+                                        v739 = false;
+                                        v740 = double{};
+                                    }
+                                    else
+                                    {
+                                        bool v730;
+                                        double v731;
+                                        if (v680)
+                                        {
+                                            const double v729 = (v681 - v259);
+                                            v730 = true;
+                                            v731 = v729;
+                                        }
+                                        else
+                                        {
+                                            v730 = false;
+                                            v731 = double{};
+                                        }
+
+                                        bool v733;
+                                        double v734;
+                                        if (v682)
+                                        {
+                                            const double v732 = (v683 - v259);
+                                            v733 = true;
+                                            v734 = v732;
+                                        }
+                                        else
+                                        {
+                                            v733 = false;
+                                            v734 = double{};
+                                        }
+
+                                        v735 = v678;
+                                        v736 = v679;
+                                        v737 = v730;
+                                        v738 = v731;
+                                        v739 = v733;
+                                        v740 = v734;
+                                    }
+
+                                    v747 = v735;
+                                    v748 = v736;
+                                    v749 = v737;
+                                    v750 = v738;
+                                    v751 = v739;
+                                    v752 = v740;
                                 }
                                 else
                                 {
-                                    v733 = false;
-                                    v734 = double{};
+                                    bool v742;
+                                    double v743;
+                                    if (v680)
+                                    {
+                                        const double v741 = (v681 - v259);
+                                        v742 = true;
+                                        v743 = v741;
+                                    }
+                                    else
+                                    {
+                                        v742 = false;
+                                        v743 = double{};
+                                    }
+
+                                    bool v745;
+                                    double v746;
+                                    if (v682)
+                                    {
+                                        const double v744 = (v683 - v259);
+                                        v745 = true;
+                                        v746 = v744;
+                                    }
+                                    else
+                                    {
+                                        v745 = false;
+                                        v746 = double{};
+                                    }
+
+                                    v747 = v678;
+                                    v748 = v679;
+                                    v749 = v742;
+                                    v750 = v743;
+                                    v751 = v745;
+                                    v752 = v746;
                                 }
 
-                                v735 = v733;
-                                v736 = v734;
+                                v753 = v747;
+                                v754 = v748;
+                                v755 = v749;
+                                v756 = v750;
+                                v757 = v751;
+                                v758 = v752;
                             }
                             else
                             {
-                                v735 = false;
-                                v736 = double{};
+                                v753 = v678;
+                                v754 = v679;
+                                v755 = v680;
+                                v756 = v681;
+                                v757 = v682;
+                                v758 = v683;
                             }
 
-                            v737 = 3;
-                            v738 = 0.0;
-                            v739 = v716;
-                            v740 = v717;
-                            v741 = v735;
-                            v742 = v736;
+                            v759 = v753;
+                            v760 = v754;
+                            v761 = v755;
+                            v762 = v756;
+                            v763 = v757;
+                            v764 = v758;
+                        }
+
+                        v765 = v759;
+                        v766 = v760;
+                        v767 = v761;
+                        v768 = v762;
+                        v769 = v763;
+                        v770 = v764;
+                    }
+                    else
+                    {
+                        v765 = v678;
+                        v766 = v679;
+                        v767 = v680;
+                        v768 = v681;
+                        v769 = v682;
+                        v770 = v683;
+                    }
+
+                    v771 = v765;
+                    v772 = v766;
+                    v773 = v767;
+                    v774 = v768;
+                    v775 = v769;
+                    v776 = v770;
+                    v777 = v6;
+                    v778 = v32;
+                    v779 = v36;
+                    v780 = v38;
+                }
+
+                v868 = v771;
+                v869 = v772;
+                v870 = v773;
+                v871 = v774;
+                v872 = v775;
+                v873 = v776;
+                v874 = v777;
+                v875 = v778;
+                v876 = v779;
+                v877 = v780;
+            }
+            else
+            {
+                const bool v781 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase < 0.0);
+                bool v782;
+                if (v781)
+                {
+                    v782 = true;
+                }
+                else
+                {
+                    v782 = false;
+                }
+
+                bool v785;
+                if (v782)
+                {
+                    v785 = true;
+                }
+                else
+                {
+                    const bool v783 = (0.0 < input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
+                    bool v784;
+                    if (v783)
+                    {
+                        v784 = true;
+                    }
+                    else
+                    {
+                        v784 = false;
+                    }
+
+                    v785 = v784;
+                }
+
+                const bool v786 = (v785 == true);
+                size_t v862;
+                double v863;
+                bool v864;
+                double v865;
+                bool v866;
+                double v867;
+                if (v786)
+                {
+                    const bool v787 = (v151 == 1);
+                    bool v788;
+                    if (v787)
+                    {
+                        v788 = true;
+                    }
+                    else
+                    {
+                        v788 = false;
+                    }
+
+                    const bool v789 = (v788 == true);
+                    size_t v856;
+                    double v857;
+                    bool v858;
+                    double v859;
+                    bool v860;
+                    double v861;
+                    if (v789)
+                    {
+                        const double v790 = (v152 + input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
+                        v856 = 1;
+                        v857 = v790;
+                        v858 = false;
+                        v859 = double{};
+                        v860 = false;
+                        v861 = double{};
+                    }
+                    else
+                    {
+                        const bool v791 = (v151 == 2);
+                        bool v792;
+                        if (v791)
+                        {
+                            v792 = true;
                         }
                         else
                         {
-                            v737 = v622;
-                            v738 = v623;
-                            v739 = v624;
-                            v740 = v625;
-                            v741 = v626;
-                            v742 = v627;
+                            v792 = false;
                         }
 
-                        v743 = v737;
-                        v744 = v738;
-                        v745 = v739;
-                        v746 = v740;
-                        v747 = v741;
-                        v748 = v742;
+                        bool v795;
+                        if (v792)
+                        {
+                            v795 = true;
+                        }
+                        else
+                        {
+                            const bool v793 = (v151 == 3);
+                            bool v794;
+                            if (v793)
+                            {
+                                v794 = true;
+                            }
+                            else
+                            {
+                                v794 = false;
+                            }
+
+                            v795 = v794;
+                        }
+
+                        const bool v796 = (v795 == true);
+                        size_t v850;
+                        double v851;
+                        bool v852;
+                        double v853;
+                        bool v854;
+                        double v855;
+                        if (v796)
+                        {
+                            const bool v797 = (v151 == 3);
+                            bool v798;
+                            if (v797)
+                            {
+                                v798 = true;
+                            }
+                            else
+                            {
+                                v798 = false;
+                            }
+
+                            const bool v799 = (0.0 < input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
+                            bool v800;
+                            if (v799)
+                            {
+                                v800 = true;
+                            }
+                            else
+                            {
+                                v800 = false;
+                            }
+
+                            const bool v801 = (v800 == true);
+                            bool v802;
+                            double v803;
+                            if (v801)
+                            {
+                                v802 = v155;
+                                v803 = v156;
+                            }
+                            else
+                            {
+                                v802 = v153;
+                                v803 = v154;
+                            }
+
+                            size_t v844;
+                            double v845;
+                            bool v846;
+                            double v847;
+                            bool v848;
+                            double v849;
+                            if (v802)
+                            {
+                                const bool v804 = (v800 == true);
+                                bool v815;
+                                if (v804)
+                                {
+                                    const bool v805 = (0.0 <= v803);
+                                    bool v806;
+                                    if (v805)
+                                    {
+                                        v806 = true;
+                                    }
+                                    else
+                                    {
+                                        v806 = false;
+                                    }
+
+                                    bool v809;
+                                    if (v806)
+                                    {
+                                        const bool v807 = (v803 <= input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
+                                        bool v808;
+                                        if (v807)
+                                        {
+                                            v808 = true;
+                                        }
+                                        else
+                                        {
+                                            v808 = false;
+                                        }
+
+                                        v809 = v808;
+                                    }
+                                    else
+                                    {
+                                        v809 = false;
+                                    }
+
+                                    v815 = v809;
+                                }
+                                else
+                                {
+                                    const bool v810 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase <= v803);
+                                    bool v811;
+                                    if (v810)
+                                    {
+                                        v811 = true;
+                                    }
+                                    else
+                                    {
+                                        v811 = false;
+                                    }
+
+                                    bool v814;
+                                    if (v811)
+                                    {
+                                        const bool v812 = (v803 <= 0.0);
+                                        bool v813;
+                                        if (v812)
+                                        {
+                                            v813 = true;
+                                        }
+                                        else
+                                        {
+                                            v813 = false;
+                                        }
+
+                                        v814 = v813;
+                                    }
+                                    else
+                                    {
+                                        v814 = false;
+                                    }
+
+                                    v815 = v814;
+                                }
+
+                                bool v818;
+                                if (v815)
+                                {
+                                    const bool v816 = !v800;
+                                    bool v817;
+                                    if (v816)
+                                    {
+                                        v817 = true;
+                                    }
+                                    else
+                                    {
+                                        v817 = v798;
+                                    }
+
+                                    v818 = v817;
+                                }
+                                else
+                                {
+                                    v818 = false;
+                                }
+
+                                const bool v819 = (v818 == true);
+                                size_t v832;
+                                double v833;
+                                bool v834;
+                                double v835;
+                                bool v836;
+                                double v837;
+                                if (v819)
+                                {
+                                    const bool v820 = (v800 == true);
+                                    double v823;
+                                    if (v820)
+                                    {
+                                        v823 = v36;
+                                    }
+                                    else
+                                    {
+                                        const bool v821 = (v798 == true);
+                                        double v822;
+                                        if (v821)
+                                        {
+                                            v822 = v32;
+                                        }
+                                        else
+                                        {
+                                            v822 = v38;
+                                        }
+
+                                        v823 = v822;
+                                    }
+
+                                    const double v824 = (input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase - v803);
+                                    const double v825 = (v823 + v824);
+                                    v832 = 1;
+                                    v833 = v825;
+                                    v834 = false;
+                                    v835 = double{};
+                                    v836 = false;
+                                    v837 = double{};
+                                }
+                                else
+                                {
+                                    bool v827;
+                                    double v828;
+                                    if (v153)
+                                    {
+                                        const double v826 = (v154 - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
+                                        v827 = true;
+                                        v828 = v826;
+                                    }
+                                    else
+                                    {
+                                        v827 = false;
+                                        v828 = double{};
+                                    }
+
+                                    bool v830;
+                                    double v831;
+                                    if (v155)
+                                    {
+                                        const double v829 = (v156 - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
+                                        v830 = true;
+                                        v831 = v829;
+                                    }
+                                    else
+                                    {
+                                        v830 = false;
+                                        v831 = double{};
+                                    }
+
+                                    v832 = v151;
+                                    v833 = v152;
+                                    v834 = v827;
+                                    v835 = v828;
+                                    v836 = v830;
+                                    v837 = v831;
+                                }
+
+                                v844 = v832;
+                                v845 = v833;
+                                v846 = v834;
+                                v847 = v835;
+                                v848 = v836;
+                                v849 = v837;
+                            }
+                            else
+                            {
+                                bool v839;
+                                double v840;
+                                if (v153)
+                                {
+                                    const double v838 = (v154 - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
+                                    v839 = true;
+                                    v840 = v838;
+                                }
+                                else
+                                {
+                                    v839 = false;
+                                    v840 = double{};
+                                }
+
+                                bool v842;
+                                double v843;
+                                if (v155)
+                                {
+                                    const double v841 = (v156 - input.m_controls.m_ahd[v13].m_deltas.m_deltaPhase);
+                                    v842 = true;
+                                    v843 = v841;
+                                }
+                                else
+                                {
+                                    v842 = false;
+                                    v843 = double{};
+                                }
+
+                                v844 = v151;
+                                v845 = v152;
+                                v846 = v839;
+                                v847 = v840;
+                                v848 = v842;
+                                v849 = v843;
+                            }
+
+                            v850 = v844;
+                            v851 = v845;
+                            v852 = v846;
+                            v853 = v847;
+                            v854 = v848;
+                            v855 = v849;
+                        }
+                        else
+                        {
+                            v850 = v151;
+                            v851 = v152;
+                            v852 = v153;
+                            v853 = v154;
+                            v854 = v155;
+                            v855 = v156;
+                        }
+
+                        v856 = v850;
+                        v857 = v851;
+                        v858 = v852;
+                        v859 = v853;
+                        v860 = v854;
+                        v861 = v855;
                     }
 
-                    v749 = v743;
-                    v750 = v744;
-                    v751 = v745;
-                    v752 = v746;
-                    v753 = v747;
-                    v754 = v748;
+                    v862 = v856;
+                    v863 = v857;
+                    v864 = v858;
+                    v865 = v859;
+                    v866 = v860;
+                    v867 = v861;
                 }
                 else
                 {
-                    v749 = v622;
-                    v750 = v623;
-                    v751 = v624;
-                    v752 = v625;
-                    v753 = v626;
-                    v754 = v627;
+                    v862 = v151;
+                    v863 = v152;
+                    v864 = v153;
+                    v865 = v154;
+                    v866 = v155;
+                    v867 = v156;
                 }
 
-                v755 = v749;
-                v756 = v750;
-                v757 = v751;
-                v758 = v752;
-                v759 = v753;
-                v760 = v754;
-                v761 = v6;
-                v762 = v32;
-                v763 = v36;
-                v764 = v38;
+                v868 = v862;
+                v869 = v863;
+                v870 = v864;
+                v871 = v865;
+                v872 = v866;
+                v873 = v867;
+                v874 = v6;
+                v875 = v32;
+                v876 = v36;
+                v877 = v38;
             }
 
-            v765 = v755;
-            v766 = v756;
-            v767 = v757;
-            v768 = v758;
-            v769 = v759;
-            v770 = v760;
-            v771 = v761;
-            v772 = v762;
-            v773 = v763;
-            v774 = v764;
+            v878 = v868;
+            v879 = v869;
+            v880 = v870;
+            v881 = v871;
+            v882 = v872;
+            v883 = v873;
+            v884 = v874;
+            v885 = v875;
+            v886 = v876;
+            v887 = v877;
         }
 
-        const bool v775 = (v765 == 1);
-        bool v776;
-        if (v775)
+        const bool v888 = (v878 == 1);
+        bool v889;
+        if (v888)
         {
-            v776 = true;
+            v889 = true;
         }
         else
         {
-            v776 = false;
+            v889 = false;
         }
 
-        const bool v777 = (v776 == true);
-        double v810;
-        if (v777)
+        const bool v890 = (v889 == true);
+        double v923;
+        if (v890)
         {
-            const bool v778 = (v766 <= v772);
-            double v785;
-            if (v778)
+            const bool v891 = (v879 <= v885);
+            double v898;
+            if (v891)
             {
-                const double v779 = (v766 * input.m_settings.m_attackIncrement);
-                v785 = v779;
+                const double v892 = (v879 * input.m_settings.m_attackIncrement);
+                v898 = v892;
             }
             else
             {
-                const bool v780 = (v766 <= v773);
-                double v784;
-                if (v780)
+                const bool v893 = (v879 <= v886);
+                double v897;
+                if (v893)
                 {
-                    v784 = 1.0;
+                    v897 = 1.0;
                 }
                 else
                 {
-                    const double v781 = (v766 - v773);
-                    const double v782 = (v781 * input.m_settings.m_decayIncrement);
-                    const double v783 = (1.0 - v782);
-                    v784 = v783;
+                    const double v894 = (v879 - v886);
+                    const double v895 = (v894 * input.m_settings.m_decayIncrement);
+                    const double v896 = (1.0 - v895);
+                    v897 = v896;
                 }
 
-                v785 = v784;
+                v898 = v897;
             }
 
-            const bool v786 = (v785 < 0.0);
-            double v795;
-            if (v786)
+            const bool v899 = (v898 < 0.0);
+            double v908;
+            if (v899)
             {
-                v795 = 0.0;
+                v908 = 0.0;
             }
             else
             {
-                const bool v787 = (v766 <= v772);
-                double v794;
-                if (v787)
+                const bool v900 = (v879 <= v885);
+                double v907;
+                if (v900)
                 {
-                    const double v788 = (v766 * input.m_settings.m_attackIncrement);
-                    v794 = v788;
+                    const double v901 = (v879 * input.m_settings.m_attackIncrement);
+                    v907 = v901;
                 }
                 else
                 {
-                    const bool v789 = (v766 <= v773);
-                    double v793;
-                    if (v789)
+                    const bool v902 = (v879 <= v886);
+                    double v906;
+                    if (v902)
                     {
-                        v793 = 1.0;
+                        v906 = 1.0;
                     }
                     else
                     {
-                        const double v790 = (v766 - v773);
-                        const double v791 = (v790 * input.m_settings.m_decayIncrement);
-                        const double v792 = (1.0 - v791);
-                        v793 = v792;
+                        const double v903 = (v879 - v886);
+                        const double v904 = (v903 * input.m_settings.m_decayIncrement);
+                        const double v905 = (1.0 - v904);
+                        v906 = v905;
                     }
 
-                    v794 = v793;
+                    v907 = v906;
                 }
 
-                v795 = v794;
+                v908 = v907;
             }
 
-            const bool v796 = (1.0 < v795);
-            double v797;
-            if (v796)
+            const bool v909 = (1.0 < v908);
+            double v910;
+            if (v909)
             {
-                v797 = 1.0;
+                v910 = 1.0;
             }
             else
             {
-                v797 = v795;
+                v910 = v908;
             }
 
-            v810 = v797;
+            v923 = v910;
         }
         else
         {
-            const bool v798 = (v765 == 3);
-            bool v799;
-            if (v798)
+            const bool v911 = (v878 == 3);
+            bool v912;
+            if (v911)
             {
-                v799 = true;
+                v912 = true;
             }
             else
             {
-                v799 = false;
+                v912 = false;
             }
 
-            const bool v800 = (v799 == true);
-            double v809;
-            if (v800)
+            const bool v913 = (v912 == true);
+            double v922;
+            if (v913)
             {
-                v809 = 1.0;
+                v922 = 1.0;
             }
             else
             {
-                const bool v801 = (v765 == 4);
-                bool v802;
-                if (v801)
+                const bool v914 = (v878 == 4);
+                bool v915;
+                if (v914)
                 {
-                    v802 = true;
+                    v915 = true;
                 }
                 else
                 {
-                    v802 = false;
+                    v915 = false;
                 }
 
-                const bool v803 = (v802 == true);
-                double v808;
-                if (v803)
+                const bool v916 = (v915 == true);
+                double v921;
+                if (v916)
                 {
-                    const bool v804 = (v766 < 0.0);
-                    double v805;
-                    if (v804)
+                    const bool v917 = (v879 < 0.0);
+                    double v918;
+                    if (v917)
                     {
-                        v805 = 0.0;
+                        v918 = 0.0;
                     }
                     else
                     {
-                        v805 = v766;
+                        v918 = v879;
                     }
 
-                    const bool v806 = (1.0 < v805);
-                    double v807;
-                    if (v806)
+                    const bool v919 = (1.0 < v918);
+                    double v920;
+                    if (v919)
                     {
-                        v807 = 1.0;
+                        v920 = 1.0;
                     }
                     else
                     {
-                        v807 = v805;
+                        v920 = v918;
                     }
 
-                    v808 = v807;
+                    v921 = v920;
                 }
                 else
                 {
-                    v808 = 0.0;
+                    v921 = 0.0;
                 }
 
-                v809 = v808;
+                v922 = v921;
             }
 
-            v810 = v809;
+            v923 = v922;
         }
 
-        const bool v811 = (v765 == 1);
-        bool v812;
-        if (v811)
+        const bool v924 = (v878 == 1);
+        bool v925;
+        if (v924)
         {
-            v812 = true;
+            v925 = true;
         }
         else
         {
-            v812 = false;
+            v925 = false;
         }
 
-        const bool v813 = (v812 == true);
-        bool v821;
-        if (v813)
+        const bool v926 = (v925 == true);
+        bool v934;
+        if (v926)
         {
-            const bool v814 = (v766 < 0.0);
-            bool v815;
-            if (v814)
+            const bool v927 = (v879 < 0.0);
+            bool v928;
+            if (v927)
             {
-                v815 = true;
+                v928 = true;
             }
             else
             {
-                v815 = false;
+                v928 = false;
             }
 
-            bool v818;
-            if (v815)
+            bool v931;
+            if (v928)
             {
-                v818 = true;
+                v931 = true;
             }
             else
             {
-                const bool v816 = (v774 <= v766);
-                bool v817;
-                if (v816)
+                const bool v929 = (v887 <= v879);
+                bool v930;
+                if (v929)
                 {
-                    v817 = true;
+                    v930 = true;
                 }
                 else
                 {
-                    v817 = false;
+                    v930 = false;
                 }
 
-                v818 = v817;
+                v931 = v930;
             }
 
-            v821 = v818;
+            v934 = v931;
         }
         else
         {
-            const bool v819 = (v810 <= 0.0);
-            bool v820;
-            if (v819)
+            const bool v932 = (v923 <= 0.0);
+            bool v933;
+            if (v932)
             {
-                v820 = true;
+                v933 = true;
             }
             else
             {
-                v820 = false;
+                v933 = false;
             }
 
-            v821 = v820;
+            v934 = v933;
         }
 
-        const bool v822 = (v765 == 4);
-        bool v823;
-        if (v822)
+        const bool v935 = (v878 == 4);
+        bool v936;
+        if (v935)
         {
-            v823 = true;
+            v936 = true;
         }
         else
         {
-            v823 = false;
+            v936 = false;
         }
 
-        bool v826;
-        if (v823)
+        bool v939;
+        if (v936)
         {
-            const bool v824 = (0.0 < v810);
-            bool v825;
-            if (v824)
+            const bool v937 = (0.0 < v923);
+            bool v938;
+            if (v937)
             {
-                v825 = true;
+                v938 = true;
             }
             else
             {
-                v825 = false;
+                v938 = false;
             }
 
-            v826 = v825;
+            v939 = v938;
         }
         else
         {
-            v826 = false;
+            v939 = false;
         }
 
-        const bool v827 = true;
-        const double v828 = input.m_settings.m_attackIncrement;
-        const double v829 = input.m_settings.m_decayIncrement;
-        state.m_envelope.m_mode = v765;
-        state.m_envelope.m_coordinate = v766;
-        state.m_envelope.m_previous.m_present = v767;
-        state.m_envelope.m_previous.m_value = v768;
-        state.m_envelope.m_next.m_present = v769;
-        state.m_envelope.m_next.m_value = v770;
-        state.m_holdFactor = v771;
-        state.m_lastCurve.m_present = v827;
-        state.m_lastCurve.m_value.m_attackIncrement = v828;
-        state.m_lastCurve.m_value.m_decayIncrement = v829;
-        state.m_lastCurve.m_value.m_attackEnd = v772;
-        state.m_lastCurve.m_value.m_holdEnd = v773;
-        state.m_lastCurve.m_value.m_decayEnd = v774;
+        const bool v940 = true;
+        const double v941 = input.m_settings.m_attackIncrement;
+        const double v942 = input.m_settings.m_decayIncrement;
+        state.m_envelope.m_mode = v878;
+        state.m_envelope.m_coordinate = v879;
+        state.m_envelope.m_previous.m_present = v880;
+        state.m_envelope.m_previous.m_value = v881;
+        state.m_envelope.m_next.m_present = v882;
+        state.m_envelope.m_next.m_value = v883;
+        state.m_holdFactor = v884;
+        state.m_lastCurve.m_present = v940;
+        state.m_lastCurve.m_value.m_attackIncrement = v941;
+        state.m_lastCurve.m_value.m_decayIncrement = v942;
+        state.m_lastCurve.m_value.m_attackEnd = v885;
+        state.m_lastCurve.m_value.m_holdEnd = v886;
+        state.m_lastCurve.m_value.m_decayEnd = v887;
         Output output;
-        output.m_level = v810;
-        output.m_idle = v821;
-        output.m_releasing = v826;
+        output.m_level = v923;
+        output.m_idle = v934;
+        output.m_releasing = v939;
         return output;
     }
 

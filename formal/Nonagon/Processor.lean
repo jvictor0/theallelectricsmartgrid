@@ -1196,7 +1196,7 @@ theorem init_harmonicCacheCorrect {R S : Type} [SelectorMath S] [IntervalLog S]
     (matrix : LogicMatrixConfig) : (init (R := R) (S := S) matrix).harmonicCacheCorrect := rfl
 
 private theorem process_logic {R S : Type} [SelectorMath S] [IntervalLog S]
-    [IntCast R] [NatCast R] [Add R] [Div R] [OfNat R 1] [OfNat R 2]
+    [IntCast R] [NatCast R] [Add R] [Sub R] [Div R] [OfNat R 0] [OfNat R 1] [OfNat R 2]
     [LE R] [LT R] [DecidableLE R] [DecidableLT R]
     (settings : NonagonSettings S) (anyChange : Bool) (change : TimeChange)
     (sample : SampleTime R) (state : NonagonState R S) :
@@ -1206,7 +1206,7 @@ private theorem process_logic {R S : Type} [SelectorMath S] [IntervalLog S]
   cases anyChange <;> rfl
 
 theorem process_harmonicCacheCorrect {R S : Type} [SelectorMath S] [IntervalLog S]
-    [IntCast R] [NatCast R] [Add R] [Div R] [OfNat R 1] [OfNat R 2]
+    [IntCast R] [NatCast R] [Add R] [Sub R] [Div R] [OfNat R 0] [OfNat R 1] [OfNat R 2]
     [LE R] [LT R] [DecidableLE R] [DecidableLT R]
     (settings : NonagonSettings S) (anyChange : Bool) (change : TimeChange)
     (sample : SampleTime R) (state : NonagonState R S) (correct : state.harmonicCacheCorrect) :

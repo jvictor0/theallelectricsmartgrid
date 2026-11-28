@@ -47,3 +47,4 @@ The `NonagonNoteWriter` acts as a bridge between the core sequencer logic and th
 - [LameJuis](lamejuis.md)
 - [Legacy Multi-Phasor Gate benchmark](multi-phasor-gate.md)
 - [Glossary](glossary.md)
+- [Nonagon rewrite follow-up](nonagon-follow-up.md)
