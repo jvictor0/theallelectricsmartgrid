@@ -40,6 +40,18 @@
 #include "NonagonProcess.hpp"
 #include "NonagonInit.hpp"
 #include "NonagonPlayback.hpp"
+
+// The standalone generated AHD has unused branch outputs. Limit the warning
+// suppression to that header so the application adapter is checked strictly.
+//
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-but-set-variable"
+#endif
+#include "AHDProcess.hpp"
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 #include "NonagonAHD.hpp"
 #include "EnumTable.hpp"
 #include "HarmonicRank.hpp"
