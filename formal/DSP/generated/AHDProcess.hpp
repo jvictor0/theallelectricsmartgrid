@@ -27,8 +27,6 @@ struct AHDProcess
         double m_decayIncrement;
         double m_releaseFactor;
         bool m_trigger;
-        bool m_reverseTrigger;
-        double m_phaseSinceForwardStart;
         bool m_releaseRequested;
     };
 
@@ -49,773 +47,798 @@ struct AHDProcess
             const size_t v3 = 1;
             const double v4 = input.m_holdFactor;
             const bool v5 = false;
-            const bool v6 = false;
             state.m_stage = v3;
             state.m_position = v2;
             state.m_startOutput = v2;
             state.m_holdFactor = v4;
             state.m_armed = v5;
-            state.m_retireBeforeStart = v6;
         }
         else
         {
-            const bool v7 = (input.m_reverseTrigger == true);
-            if (v7)
+            const bool v6 = (input.m_releaseRequested == true);
+            if (v6)
             {
-                const double v8 = (input.m_holdLoops * input.m_holdFactor);
-                const bool v9 = (0.0 < v8);
-                double v10;
+                const bool v7 = (state.m_stage == 0);
+                bool v8;
+                if (v7)
+                {
+                    v8 = true;
+                }
+                else
+                {
+                    v8 = false;
+                }
+
+                const bool v9 = (v8 == true);
+                size_t v10;
                 if (v9)
                 {
-                    v10 = v8;
+                    v10 = 0;
                 }
                 else
                 {
-                    v10 = 0.0;
+                    v10 = 4;
                 }
 
-                const double v11 = (1.0 / input.m_attackIncrement);
-                const double v12 = (v11 + v10);
-                const double v13 = (1.0 / input.m_decayIncrement);
-                const double v14 = (v12 + v13);
-                const double v15 = (input.m_phaseSinceForwardStart - v14);
-                const size_t v16 = 0;
-                const double v17 = 0.0;
-                const double v18 = 0.0;
-                const double v19 = input.m_holdFactor;
-                const bool v20 = true;
-                const bool v21 = true;
-                state.m_stage = v16;
-                state.m_startOutput = v17;
-                state.m_rawOutput = v18;
-                state.m_holdFactor = v19;
-                state.m_idlePhase = v15;
-                state.m_armed = v20;
-                state.m_retireBeforeStart = v21;
+                const bool v11 = false;
+                state.m_stage = v10;
+                state.m_armed = v11;
             }
             else
             {
-                const bool v22 = (input.m_releaseRequested == true);
-                if (v22)
-                {
-                    const bool v23 = (state.m_stage == 0);
-                    bool v24;
-                    if (v23)
-                    {
-                        v24 = true;
-                    }
-                    else
-                    {
-                        v24 = false;
-                    }
-
-                    const bool v25 = (v24 == true);
-                    size_t v26;
-                    if (v25)
-                    {
-                        v26 = 0;
-                    }
-                    else
-                    {
-                        v26 = 4;
-                    }
-
-                    const bool v27 = false;
-                    state.m_stage = v26;
-                    state.m_armed = v27;
-                }
-                else
-                {
-                }
-
             }
 
         }
 
-        const size_t v28 = state.m_stage;
-        const bool v36 = (v28 == 4);
-        bool v37;
-        if (v36)
+        const size_t v12 = state.m_stage;
+        const bool v19 = (v12 == 4);
+        bool v20;
+        if (v19)
         {
-            v37 = true;
+            v20 = true;
         }
         else
         {
-            v37 = false;
+            v20 = false;
         }
 
-        const bool v38 = (v37 == true);
-        bool v351;
-        bool v352;
-        if (v38)
+        const bool v21 = (v20 == true);
+        bool v312;
+        bool v313;
+        if (v21)
         {
-            const double v42 = state.m_rawOutput;
-            const double v47 = (input.m_releaseDelta * input.m_releaseFactor);
-            const double v48 = (input.m_decayIncrement * v47);
-            const double v49 = (v42 - v48);
-            const bool v50 = (v49 <= 0.0);
-            if (v50)
+            const double v25 = state.m_rawOutput;
+            const double v29 = (input.m_releaseDelta * input.m_releaseFactor);
+            const double v30 = (input.m_decayIncrement * v29);
+            const double v31 = (v25 - v30);
+            const bool v32 = (v31 <= 0.0);
+            if (v32)
             {
-                const size_t v51 = 0;
-                const double v52 = 0.0;
-                state.m_stage = v51;
-                state.m_rawOutput = v52;
+                const size_t v33 = 0;
+                const double v34 = 0.0;
+                state.m_stage = v33;
+                state.m_rawOutput = v34;
             }
             else
             {
-                state.m_rawOutput = v49;
+                state.m_rawOutput = v31;
             }
 
-            const size_t v53 = state.m_stage;
-            const bool v61 = (v53 == 0);
-            bool v62;
-            if (v61)
+            const size_t v35 = state.m_stage;
+            const bool v42 = (v35 == 0);
+            bool v43;
+            if (v42)
             {
-                v62 = true;
+                v43 = true;
             }
             else
             {
-                v62 = false;
+                v43 = false;
             }
 
-            const bool v63 = (v53 == 4);
-            bool v64;
-            if (v63)
+            const bool v44 = (v35 == 4);
+            bool v45;
+            if (v44)
             {
-                v64 = true;
+                v45 = true;
             }
             else
             {
-                v64 = false;
+                v45 = false;
             }
 
-            v351 = v62;
-            v352 = v64;
+            v312 = v43;
+            v313 = v45;
         }
         else
         {
-            const size_t v65 = state.m_stage;
-            const double v69 = state.m_holdFactor;
-            const double v70 = state.m_idlePhase;
-            const bool v71 = state.m_armed;
-            const bool v73 = (v65 == 0);
-            bool v74;
-            if (v73)
+            const size_t v46 = state.m_stage;
+            const double v50 = state.m_holdFactor;
+            const double v51 = state.m_idlePhase;
+            const bool v52 = state.m_armed;
+            const bool v53 = (v46 == 0);
+            bool v54;
+            if (v53)
             {
-                v74 = true;
+                v54 = true;
             }
             else
             {
-                v74 = false;
+                v54 = false;
             }
 
-            bool v76;
-            if (v74)
+            bool v56;
+            if (v54)
             {
-                const bool v75 = !v71;
-                v76 = v75;
+                const bool v55 = !v52;
+                v56 = v55;
             }
             else
             {
-                v76 = false;
+                v56 = false;
             }
 
-            const bool v77 = (v76 == true);
-            if (v77)
+            const bool v57 = (v56 == true);
+            if (v57)
             {
             }
             else
             {
-                const bool v78 = (v65 == 0);
-                bool v79;
-                if (v78)
+                const bool v58 = (v46 == 0);
+                bool v59;
+                if (v58)
                 {
-                    v79 = true;
+                    v59 = true;
                 }
                 else
                 {
-                    v79 = false;
+                    v59 = false;
                 }
 
-                const bool v80 = (v79 == true);
-                if (v80)
+                const bool v60 = (v59 == true);
+                if (v60)
                 {
-                    bool v81;
-                    if (input.m_trigger)
+                    const bool v61 = (input.m_trigger == true);
+                    double v62;
+                    if (v61)
                     {
-                        v81 = true;
+                        v62 = 0.0;
                     }
                     else
                     {
-                        v81 = input.m_reverseTrigger;
+                        v62 = input.m_deltaPhase;
                     }
 
-                    const bool v82 = (v81 == true);
-                    double v83;
-                    if (v82)
+                    const double v63 = (v51 + v62);
+                    const bool v64 = (v63 < 0.0);
+                    if (v64)
                     {
-                        v83 = 0.0;
-                    }
-                    else
-                    {
-                        v83 = input.m_deltaPhase;
-                    }
-
-                    const double v84 = (v70 + v83);
-                    const bool v85 = (v84 < 0.0);
-                    if (v85)
-                    {
-                        const size_t v86 = 3;
-                        const double v87 = 1.0;
-                        const double v88 = 0.0;
-                        const bool v89 = false;
-                        state.m_stage = v86;
-                        state.m_position = v87;
-                        state.m_rawOutput = v88;
-                        state.m_armed = v89;
-                        [[maybe_unused]] double loop_v90;
-                        loop_v90 = v84;
-                        for (std::size_t v91 = 0; v91 < 3; ++v91)
+                        const size_t v65 = 3;
+                        const double v66 = 1.0;
+                        const double v67 = 0.0;
+                        const bool v68 = false;
+                        state.m_stage = v65;
+                        state.m_position = v66;
+                        state.m_rawOutput = v67;
+                        state.m_armed = v68;
+                        [[maybe_unused]] double loop_v69;
+                        loop_v69 = v63;
+                        for (std::size_t v70 = 0; v70 < 3; ++v70)
                         {
-                            const bool v92 = (loop_v90 <= 0.0);
-                            bool v93;
-                            if (v92)
+                            const bool v71 = (loop_v69 <= 0.0);
+                            bool v72;
+                            if (v71)
                             {
-                                v93 = true;
+                                v72 = true;
                             }
                             else
                             {
-                                v93 = false;
+                                v72 = false;
                             }
 
-                            bool v96;
-                            if (v93)
+                            bool v75;
+                            if (v72)
                             {
-                                const bool v94 = (0.0 <= loop_v90);
-                                bool v95;
+                                const bool v73 = (0.0 <= loop_v69);
+                                bool v74;
+                                if (v73)
+                                {
+                                    v74 = true;
+                                }
+                                else
+                                {
+                                    v74 = false;
+                                }
+
+                                v75 = v74;
+                            }
+                            else
+                            {
+                                v75 = false;
+                            }
+
+                            const bool v76 = (v75 == true);
+                            bool v167;
+                            double v168;
+                            if (v76)
+                            {
+                                v167 = true;
+                                v168 = 0.0;
+                            }
+                            else
+                            {
+                                const size_t v77 = state.m_stage;
+                                const double v78 = state.m_position;
+                                const double v79 = state.m_startOutput;
+                                const bool v84 = (0.0 < loop_v69);
+                                bool v85;
+                                if (v84)
+                                {
+                                    v85 = true;
+                                }
+                                else
+                                {
+                                    v85 = false;
+                                }
+
+                                const bool v86 = (input.m_trigger == true);
+                                double v87;
+                                if (v86)
+                                {
+                                    v87 = 0.0;
+                                }
+                                else
+                                {
+                                    v87 = input.m_deltaPhase;
+                                }
+
+                                const double v88 = (input.m_holdLoops * v50);
+                                const bool v89 = (v77 == 2);
+                                bool v90;
+                                if (v89)
+                                {
+                                    v90 = true;
+                                }
+                                else
+                                {
+                                    v90 = false;
+                                }
+
+                                bool v93;
+                                if (v90)
+                                {
+                                    const bool v91 = (v88 <= 0.0);
+                                    bool v92;
+                                    if (v91)
+                                    {
+                                        v92 = true;
+                                    }
+                                    else
+                                    {
+                                        v92 = false;
+                                    }
+
+                                    v93 = v92;
+                                }
+                                else
+                                {
+                                    v93 = false;
+                                }
+
+                                const bool v94 = (v93 == true);
+                                bool v165;
+                                double v166;
                                 if (v94)
                                 {
-                                    v95 = true;
-                                }
-                                else
-                                {
-                                    v95 = false;
-                                }
-
-                                v96 = v95;
-                            }
-                            else
-                            {
-                                v96 = false;
-                            }
-
-                            const bool v97 = (v96 == true);
-                            bool v196;
-                            double v197;
-                            if (v97)
-                            {
-                                v196 = true;
-                                v197 = 0.0;
-                            }
-                            else
-                            {
-                                const size_t v98 = state.m_stage;
-                                const double v99 = state.m_position;
-                                const double v100 = state.m_startOutput;
-                                const bool v105 = state.m_retireBeforeStart;
-                                const bool v106 = (0.0 < loop_v90);
-                                bool v107;
-                                if (v106)
-                                {
-                                    v107 = true;
-                                }
-                                else
-                                {
-                                    v107 = false;
-                                }
-
-                                bool v108;
-                                if (input.m_trigger)
-                                {
-                                    v108 = true;
-                                }
-                                else
-                                {
-                                    v108 = input.m_reverseTrigger;
-                                }
-
-                                const bool v109 = (v108 == true);
-                                double v110;
-                                if (v109)
-                                {
-                                    v110 = 0.0;
-                                }
-                                else
-                                {
-                                    v110 = input.m_deltaPhase;
-                                }
-
-                                const double v111 = (input.m_holdLoops * v69);
-                                const bool v112 = (v98 == 2);
-                                bool v113;
-                                if (v112)
-                                {
-                                    v113 = true;
-                                }
-                                else
-                                {
-                                    v113 = false;
-                                }
-
-                                bool v116;
-                                if (v113)
-                                {
-                                    const bool v114 = (v111 <= 0.0);
-                                    bool v115;
-                                    if (v114)
+                                    const bool v95 = (v85 == true);
+                                    size_t v96;
+                                    if (v95)
                                     {
-                                        v115 = true;
+                                        v96 = 3;
                                     }
                                     else
                                     {
-                                        v115 = false;
+                                        v96 = 1;
                                     }
 
-                                    v116 = v115;
+                                    const bool v97 = (v85 == true);
+                                    double v98;
+                                    if (v97)
+                                    {
+                                        v98 = 0.0;
+                                    }
+                                    else
+                                    {
+                                        v98 = 1.0;
+                                    }
+
+                                    state.m_stage = v96;
+                                    state.m_position = v98;
+                                    v165 = false;
+                                    v166 = loop_v69;
                                 }
                                 else
                                 {
-                                    v116 = false;
-                                }
-
-                                const bool v117 = (v116 == true);
-                                bool v194;
-                                double v195;
-                                if (v117)
-                                {
-                                    const bool v118 = (v107 == true);
-                                    size_t v119;
-                                    if (v118)
+                                    const bool v99 = (v77 == 1);
+                                    bool v100;
+                                    if (v99)
                                     {
-                                        v119 = 3;
+                                        v100 = true;
                                     }
                                     else
                                     {
-                                        v119 = 1;
+                                        v100 = false;
                                     }
 
-                                    const bool v120 = (v107 == true);
-                                    double v121;
-                                    if (v120)
+                                    const bool v101 = (v100 == true);
+                                    double v111;
+                                    if (v101)
                                     {
-                                        v121 = 0.0;
-                                    }
-                                    else
-                                    {
-                                        v121 = 1.0;
-                                    }
-
-                                    state.m_stage = v119;
-                                    state.m_position = v121;
-                                    v194 = false;
-                                    v195 = loop_v90;
-                                }
-                                else
-                                {
-                                    const bool v122 = (v98 == 1);
-                                    bool v123;
-                                    if (v122)
-                                    {
-                                        v123 = true;
-                                    }
-                                    else
-                                    {
-                                        v123 = false;
-                                    }
-
-                                    const bool v124 = (v123 == true);
-                                    double v136;
-                                    if (v124)
-                                    {
-                                        bool v125;
-                                        if (input.m_trigger)
+                                        const bool v102 = (input.m_trigger == true);
+                                        double v103;
+                                        if (v102)
                                         {
-                                            v125 = true;
+                                            v103 = 0.0;
                                         }
                                         else
                                         {
-                                            v125 = input.m_reverseTrigger;
+                                            v103 = input.m_deltaPhase;
                                         }
 
-                                        const bool v126 = (v125 == true);
-                                        double v127;
-                                        if (v126)
-                                        {
-                                            v127 = 0.0;
-                                        }
-                                        else
-                                        {
-                                            v127 = input.m_deltaPhase;
-                                        }
-
-                                        v136 = input.m_attackIncrement;
+                                        v111 = input.m_attackIncrement;
                                     }
                                     else
                                     {
-                                        const bool v128 = (v98 == 2);
-                                        bool v129;
-                                        if (v128)
+                                        const bool v104 = (v77 == 2);
+                                        bool v105;
+                                        if (v104)
                                         {
-                                            v129 = true;
+                                            v105 = true;
                                         }
                                         else
                                         {
-                                            v129 = false;
+                                            v105 = false;
                                         }
 
-                                        const bool v130 = (v129 == true);
-                                        double v135;
-                                        if (v130)
+                                        const bool v106 = (v105 == true);
+                                        double v110;
+                                        if (v106)
                                         {
-                                            const double v131 = (1.0 / v111);
-                                            v135 = v131;
+                                            const double v107 = (1.0 / v88);
+                                            v110 = v107;
                                         }
                                         else
                                         {
-                                            bool v132;
-                                            if (input.m_trigger)
+                                            const bool v108 = (input.m_trigger == true);
+                                            double v109;
+                                            if (v108)
                                             {
-                                                v132 = true;
+                                                v109 = 0.0;
                                             }
                                             else
                                             {
-                                                v132 = input.m_reverseTrigger;
+                                                v109 = input.m_deltaPhase;
                                             }
 
-                                            const bool v133 = (v132 == true);
-                                            double v134;
-                                            if (v133)
-                                            {
-                                                v134 = 0.0;
-                                            }
-                                            else
-                                            {
-                                                v134 = input.m_deltaPhase;
-                                            }
-
-                                            v135 = input.m_decayIncrement;
+                                            v110 = input.m_decayIncrement;
                                         }
 
-                                        v136 = v135;
+                                        v111 = v110;
                                     }
 
-                                    const bool v137 = (v136 <= 0.0);
-                                    bool v192;
-                                    double v193;
-                                    if (v137)
+                                    const bool v112 = (v111 <= 0.0);
+                                    bool v163;
+                                    double v164;
+                                    if (v112)
                                     {
-                                        v192 = true;
-                                        v193 = 0.0;
+                                        v163 = true;
+                                        v164 = 0.0;
                                     }
                                     else
                                     {
-                                        const double v138 = (loop_v90 * v136);
-                                        const double v139 = (v99 + v138);
-                                        const bool v140 = !v107;
-                                        bool v143;
-                                        if (v140)
+                                        const double v113 = (loop_v69 * v111);
+                                        const double v114 = (v78 + v113);
+                                        const bool v115 = !v85;
+                                        bool v118;
+                                        if (v115)
                                         {
-                                            const bool v141 = (v98 == 1);
-                                            bool v142;
-                                            if (v141)
+                                            const bool v116 = (v77 == 1);
+                                            bool v117;
+                                            if (v116)
                                             {
-                                                v142 = true;
+                                                v117 = true;
                                             }
                                             else
                                             {
-                                                v142 = false;
+                                                v117 = false;
                                             }
 
-                                            v143 = v142;
+                                            v118 = v117;
                                         }
                                         else
                                         {
-                                            v143 = false;
+                                            v118 = false;
                                         }
 
-                                        const bool v144 = (v143 == true);
-                                        bool v190;
-                                        double v191;
-                                        if (v144)
+                                        const bool v119 = (v118 == true);
+                                        bool v161;
+                                        double v162;
+                                        if (v119)
                                         {
-                                            const bool v145 = (v139 < v100);
-                                            bool v146;
-                                            if (v145)
+                                            const bool v120 = (v114 < v79);
+                                            bool v121;
+                                            if (v120)
                                             {
-                                                v146 = true;
+                                                v121 = true;
                                             }
                                             else
                                             {
-                                                v146 = false;
+                                                v121 = false;
                                             }
 
-                                            const bool v147 = (v146 == true);
-                                            if (v147)
+                                            const bool v122 = (v121 == true);
+                                            if (v122)
                                             {
-                                                const bool v148 = (v105 == true);
-                                                if (v148)
+                                                state.m_position = v79;
+                                            }
+                                            else
+                                            {
+                                                state.m_position = v114;
+                                            }
+
+                                            v161 = true;
+                                            v162 = 0.0;
+                                        }
+                                        else
+                                        {
+                                            const bool v123 = (v85 == true);
+                                            bool v128;
+                                            if (v123)
+                                            {
+                                                const bool v124 = (v114 < 1.0);
+                                                bool v125;
+                                                if (v124)
                                                 {
-                                                    const size_t v149 = 0;
-                                                    const double v150 = 0.0;
-                                                    const bool v151 = false;
-                                                    state.m_stage = v149;
-                                                    state.m_position = v150;
-                                                    state.m_armed = v151;
+                                                    v125 = true;
                                                 }
                                                 else
                                                 {
-                                                    state.m_position = v100;
+                                                    v125 = false;
                                                 }
 
+                                                v128 = v125;
                                             }
                                             else
                                             {
-                                                state.m_position = v139;
-                                            }
-
-                                            v190 = true;
-                                            v191 = 0.0;
-                                        }
-                                        else
-                                        {
-                                            const bool v152 = (v107 == true);
-                                            bool v157;
-                                            if (v152)
-                                            {
-                                                const bool v153 = (v139 < 1.0);
-                                                bool v154;
-                                                if (v153)
+                                                const bool v126 = (0.0 < v114);
+                                                bool v127;
+                                                if (v126)
                                                 {
-                                                    v154 = true;
+                                                    v127 = true;
                                                 }
                                                 else
                                                 {
-                                                    v154 = false;
+                                                    v127 = false;
                                                 }
 
-                                                v157 = v154;
+                                                v128 = v127;
+                                            }
+
+                                            const bool v129 = (v128 == true);
+                                            bool v159;
+                                            double v160;
+                                            if (v129)
+                                            {
+                                                state.m_position = v114;
+                                                v159 = true;
+                                                v160 = 0.0;
                                             }
                                             else
                                             {
-                                                const bool v155 = (0.0 < v139);
-                                                bool v156;
-                                                if (v155)
+                                                const bool v130 = (v85 == true);
+                                                double v131;
+                                                if (v130)
                                                 {
-                                                    v156 = true;
+                                                    v131 = 1.0;
                                                 }
                                                 else
                                                 {
-                                                    v156 = false;
+                                                    v131 = 0.0;
                                                 }
 
-                                                v157 = v156;
-                                            }
-
-                                            const bool v158 = (v157 == true);
-                                            bool v188;
-                                            double v189;
-                                            if (v158)
-                                            {
-                                                state.m_position = v139;
-                                                v188 = true;
-                                                v189 = 0.0;
-                                            }
-                                            else
-                                            {
-                                                const bool v159 = (v107 == true);
-                                                double v160;
-                                                if (v159)
+                                                const double v132 = (v131 - v78);
+                                                const double v133 = (v132 / v111);
+                                                const double v134 = (loop_v69 - v133);
+                                                const bool v135 = (v85 == true);
+                                                double v140;
+                                                if (v135)
                                                 {
-                                                    v160 = 1.0;
-                                                }
-                                                else
-                                                {
-                                                    v160 = 0.0;
-                                                }
-
-                                                const double v161 = (v160 - v99);
-                                                const double v162 = (v161 / v136);
-                                                const double v163 = (loop_v90 - v162);
-                                                const bool v164 = (v107 == true);
-                                                double v169;
-                                                if (v164)
-                                                {
-                                                    const bool v165 = (v163 < 0.0);
-                                                    double v166;
-                                                    if (v165)
+                                                    const bool v136 = (v134 < 0.0);
+                                                    double v137;
+                                                    if (v136)
                                                     {
-                                                        v166 = 0.0;
+                                                        v137 = 0.0;
                                                     }
                                                     else
                                                     {
-                                                        v166 = v163;
+                                                        v137 = v134;
                                                     }
 
-                                                    v169 = v166;
+                                                    v140 = v137;
                                                 }
                                                 else
                                                 {
-                                                    const bool v167 = (0.0 < v163);
-                                                    double v168;
-                                                    if (v167)
+                                                    const bool v138 = (0.0 < v134);
+                                                    double v139;
+                                                    if (v138)
                                                     {
-                                                        v168 = 0.0;
+                                                        v139 = 0.0;
                                                     }
                                                     else
                                                     {
-                                                        v168 = v163;
+                                                        v139 = v134;
                                                     }
 
-                                                    v169 = v168;
+                                                    v140 = v139;
                                                 }
 
-                                                bool v172;
-                                                if (v107)
+                                                bool v143;
+                                                if (v85)
                                                 {
-                                                    const bool v170 = (v98 == 3);
-                                                    bool v171;
-                                                    if (v170)
+                                                    const bool v141 = (v77 == 3);
+                                                    bool v142;
+                                                    if (v141)
                                                     {
-                                                        v171 = true;
+                                                        v142 = true;
                                                     }
                                                     else
                                                     {
-                                                        v171 = false;
+                                                        v142 = false;
                                                     }
 
-                                                    v172 = v171;
+                                                    v143 = v142;
                                                 }
                                                 else
                                                 {
-                                                    v172 = false;
+                                                    v143 = false;
                                                 }
 
-                                                const bool v173 = (v172 == true);
-                                                bool v186;
-                                                double v187;
-                                                if (v173)
+                                                const bool v144 = (v143 == true);
+                                                bool v157;
+                                                double v158;
+                                                if (v144)
                                                 {
-                                                    const size_t v174 = 0;
-                                                    const double v175 = 0.0;
-                                                    const double v176 = 0.0;
-                                                    const bool v177 = true;
-                                                    state.m_stage = v174;
-                                                    state.m_position = v175;
-                                                    state.m_rawOutput = v176;
-                                                    state.m_idlePhase = v169;
-                                                    state.m_armed = v177;
-                                                    v186 = true;
-                                                    v187 = 0.0;
+                                                    const size_t v145 = 0;
+                                                    const double v146 = 0.0;
+                                                    const double v147 = 0.0;
+                                                    const bool v148 = true;
+                                                    state.m_stage = v145;
+                                                    state.m_position = v146;
+                                                    state.m_rawOutput = v147;
+                                                    state.m_idlePhase = v140;
+                                                    state.m_armed = v148;
+                                                    v157 = true;
+                                                    v158 = 0.0;
                                                 }
                                                 else
                                                 {
-                                                    const bool v178 = (v98 == 2);
-                                                    bool v179;
-                                                    if (v178)
+                                                    const bool v149 = (v77 == 2);
+                                                    bool v150;
+                                                    if (v149)
                                                     {
-                                                        v179 = true;
+                                                        v150 = true;
                                                     }
                                                     else
                                                     {
-                                                        v179 = false;
+                                                        v150 = false;
                                                     }
 
-                                                    const bool v180 = (v179 == true);
-                                                    size_t v183;
-                                                    if (v180)
+                                                    const bool v151 = (v150 == true);
+                                                    size_t v154;
+                                                    if (v151)
                                                     {
-                                                        const bool v181 = (v107 == true);
-                                                        size_t v182;
-                                                        if (v181)
+                                                        const bool v152 = (v85 == true);
+                                                        size_t v153;
+                                                        if (v152)
                                                         {
-                                                            v182 = 3;
+                                                            v153 = 3;
                                                         }
                                                         else
                                                         {
-                                                            v182 = 1;
+                                                            v153 = 1;
                                                         }
 
-                                                        v183 = v182;
+                                                        v154 = v153;
                                                     }
                                                     else
                                                     {
-                                                        v183 = 2;
+                                                        v154 = 2;
                                                     }
 
-                                                    const bool v184 = (v107 == true);
-                                                    double v185;
-                                                    if (v184)
+                                                    const bool v155 = (v85 == true);
+                                                    double v156;
+                                                    if (v155)
                                                     {
-                                                        v185 = 0.0;
+                                                        v156 = 0.0;
                                                     }
                                                     else
                                                     {
-                                                        v185 = 1.0;
+                                                        v156 = 1.0;
                                                     }
 
-                                                    state.m_stage = v183;
-                                                    state.m_position = v185;
-                                                    v186 = false;
-                                                    v187 = v169;
+                                                    state.m_stage = v154;
+                                                    state.m_position = v156;
+                                                    v157 = false;
+                                                    v158 = v140;
                                                 }
 
-                                                v188 = v186;
-                                                v189 = v187;
+                                                v159 = v157;
+                                                v160 = v158;
                                             }
 
-                                            v190 = v188;
-                                            v191 = v189;
+                                            v161 = v159;
+                                            v162 = v160;
                                         }
 
-                                        v192 = v190;
-                                        v193 = v191;
+                                        v163 = v161;
+                                        v164 = v162;
                                     }
 
-                                    v194 = v192;
-                                    v195 = v193;
+                                    v165 = v163;
+                                    v166 = v164;
                                 }
 
-                                v196 = v194;
-                                v197 = v195;
+                                v167 = v165;
+                                v168 = v166;
                             }
 
-                            loop_v90 = v197;
-                            if (v196)
+                            loop_v69 = v168;
+                            if (v167)
                             {
                                 break;
                             }
                         }
 
-                        const bool v198 = (state.m_stage == 1);
-                        bool v199;
-                        if (v198)
+                        const bool v169 = (state.m_stage == 1);
+                        bool v170;
+                        if (v169)
                         {
-                            v199 = true;
+                            v170 = true;
                         }
                         else
                         {
-                            v199 = false;
+                            v170 = false;
                         }
 
-                        const bool v200 = (v199 == true);
-                        double v210;
-                        if (v200)
+                        const bool v171 = (v170 == true);
+                        double v181;
+                        if (v171)
                         {
-                            v210 = state.m_position;
+                            v181 = state.m_position;
                         }
                         else
                         {
-                            const bool v201 = (state.m_stage == 2);
+                            const bool v172 = (state.m_stage == 2);
+                            bool v173;
+                            if (v172)
+                            {
+                                v173 = true;
+                            }
+                            else
+                            {
+                                v173 = false;
+                            }
+
+                            const bool v174 = (v173 == true);
+                            double v180;
+                            if (v174)
+                            {
+                                v180 = 1.0;
+                            }
+                            else
+                            {
+                                const bool v175 = (state.m_stage == 3);
+                                bool v176;
+                                if (v175)
+                                {
+                                    v176 = true;
+                                }
+                                else
+                                {
+                                    v176 = false;
+                                }
+
+                                const bool v177 = (v176 == true);
+                                double v179;
+                                if (v177)
+                                {
+                                    const double v178 = (1.0 - state.m_position);
+                                    v179 = v178;
+                                }
+                                else
+                                {
+                                    v179 = 0.0;
+                                }
+
+                                v180 = v179;
+                            }
+
+                            v181 = v180;
+                        }
+
+                        const float v182 = static_cast<float>(v181);
+                        const double v183 = static_cast<double>(v182);
+                        state.m_rawOutput = v183;
+                    }
+                    else
+                    {
+                        state.m_idlePhase = v63;
+                    }
+
+                }
+                else
+                {
+                    const bool v184 = (input.m_trigger == true);
+                    double v185;
+                    if (v184)
+                    {
+                        v185 = 0.0;
+                    }
+                    else
+                    {
+                        v185 = input.m_deltaPhase;
+                    }
+
+                    [[maybe_unused]] double loop_v186;
+                    loop_v186 = v185;
+                    for (std::size_t v187 = 0; v187 < 3; ++v187)
+                    {
+                        const bool v188 = (loop_v186 <= 0.0);
+                        bool v189;
+                        if (v188)
+                        {
+                            v189 = true;
+                        }
+                        else
+                        {
+                            v189 = false;
+                        }
+
+                        bool v192;
+                        if (v189)
+                        {
+                            const bool v190 = (0.0 <= loop_v186);
+                            bool v191;
+                            if (v190)
+                            {
+                                v191 = true;
+                            }
+                            else
+                            {
+                                v191 = false;
+                            }
+
+                            v192 = v191;
+                        }
+                        else
+                        {
+                            v192 = false;
+                        }
+
+                        const bool v193 = (v192 == true);
+                        bool v284;
+                        double v285;
+                        if (v193)
+                        {
+                            v284 = true;
+                            v285 = 0.0;
+                        }
+                        else
+                        {
+                            const size_t v194 = state.m_stage;
+                            const double v195 = state.m_position;
+                            const double v196 = state.m_startOutput;
+                            const bool v201 = (0.0 < loop_v186);
                             bool v202;
                             if (v201)
                             {
@@ -826,703 +849,528 @@ struct AHDProcess
                                 v202 = false;
                             }
 
-                            const bool v203 = (v202 == true);
-                            double v209;
+                            const bool v203 = (input.m_trigger == true);
+                            double v204;
                             if (v203)
                             {
-                                v209 = 1.0;
+                                v204 = 0.0;
                             }
                             else
                             {
-                                const bool v204 = (state.m_stage == 3);
-                                bool v205;
-                                if (v204)
+                                v204 = input.m_deltaPhase;
+                            }
+
+                            const double v205 = (input.m_holdLoops * v50);
+                            const bool v206 = (v194 == 2);
+                            bool v207;
+                            if (v206)
+                            {
+                                v207 = true;
+                            }
+                            else
+                            {
+                                v207 = false;
+                            }
+
+                            bool v210;
+                            if (v207)
+                            {
+                                const bool v208 = (v205 <= 0.0);
+                                bool v209;
+                                if (v208)
                                 {
-                                    v205 = true;
+                                    v209 = true;
                                 }
                                 else
                                 {
-                                    v205 = false;
+                                    v209 = false;
                                 }
 
-                                const bool v206 = (v205 == true);
-                                double v208;
-                                if (v206)
+                                v210 = v209;
+                            }
+                            else
+                            {
+                                v210 = false;
+                            }
+
+                            const bool v211 = (v210 == true);
+                            bool v282;
+                            double v283;
+                            if (v211)
+                            {
+                                const bool v212 = (v202 == true);
+                                size_t v213;
+                                if (v212)
                                 {
-                                    const double v207 = (1.0 - state.m_position);
-                                    v208 = v207;
+                                    v213 = 3;
                                 }
                                 else
                                 {
-                                    v208 = 0.0;
+                                    v213 = 1;
                                 }
 
-                                v209 = v208;
-                            }
-
-                            v210 = v209;
-                        }
-
-                        const float v211 = static_cast<float>(v210);
-                        const double v212 = static_cast<double>(v211);
-                        state.m_rawOutput = v212;
-                    }
-                    else
-                    {
-                        state.m_idlePhase = v84;
-                    }
-
-                }
-                else
-                {
-                    bool v213;
-                    if (input.m_trigger)
-                    {
-                        v213 = true;
-                    }
-                    else
-                    {
-                        v213 = input.m_reverseTrigger;
-                    }
-
-                    const bool v214 = (v213 == true);
-                    double v215;
-                    if (v214)
-                    {
-                        v215 = 0.0;
-                    }
-                    else
-                    {
-                        v215 = input.m_deltaPhase;
-                    }
-
-                    [[maybe_unused]] double loop_v216;
-                    loop_v216 = v215;
-                    for (std::size_t v217 = 0; v217 < 3; ++v217)
-                    {
-                        const bool v218 = (loop_v216 <= 0.0);
-                        bool v219;
-                        if (v218)
-                        {
-                            v219 = true;
-                        }
-                        else
-                        {
-                            v219 = false;
-                        }
-
-                        bool v222;
-                        if (v219)
-                        {
-                            const bool v220 = (0.0 <= loop_v216);
-                            bool v221;
-                            if (v220)
-                            {
-                                v221 = true;
-                            }
-                            else
-                            {
-                                v221 = false;
-                            }
-
-                            v222 = v221;
-                        }
-                        else
-                        {
-                            v222 = false;
-                        }
-
-                        const bool v223 = (v222 == true);
-                        bool v322;
-                        double v323;
-                        if (v223)
-                        {
-                            v322 = true;
-                            v323 = 0.0;
-                        }
-                        else
-                        {
-                            const size_t v224 = state.m_stage;
-                            const double v225 = state.m_position;
-                            const double v226 = state.m_startOutput;
-                            const bool v231 = state.m_retireBeforeStart;
-                            const bool v232 = (0.0 < loop_v216);
-                            bool v233;
-                            if (v232)
-                            {
-                                v233 = true;
-                            }
-                            else
-                            {
-                                v233 = false;
-                            }
-
-                            bool v234;
-                            if (input.m_trigger)
-                            {
-                                v234 = true;
-                            }
-                            else
-                            {
-                                v234 = input.m_reverseTrigger;
-                            }
-
-                            const bool v235 = (v234 == true);
-                            double v236;
-                            if (v235)
-                            {
-                                v236 = 0.0;
-                            }
-                            else
-                            {
-                                v236 = input.m_deltaPhase;
-                            }
-
-                            const double v237 = (input.m_holdLoops * v69);
-                            const bool v238 = (v224 == 2);
-                            bool v239;
-                            if (v238)
-                            {
-                                v239 = true;
-                            }
-                            else
-                            {
-                                v239 = false;
-                            }
-
-                            bool v242;
-                            if (v239)
-                            {
-                                const bool v240 = (v237 <= 0.0);
-                                bool v241;
-                                if (v240)
+                                const bool v214 = (v202 == true);
+                                double v215;
+                                if (v214)
                                 {
-                                    v241 = true;
+                                    v215 = 0.0;
                                 }
                                 else
                                 {
-                                    v241 = false;
+                                    v215 = 1.0;
                                 }
 
-                                v242 = v241;
+                                state.m_stage = v213;
+                                state.m_position = v215;
+                                v282 = false;
+                                v283 = loop_v186;
                             }
                             else
                             {
-                                v242 = false;
-                            }
-
-                            const bool v243 = (v242 == true);
-                            bool v320;
-                            double v321;
-                            if (v243)
-                            {
-                                const bool v244 = (v233 == true);
-                                size_t v245;
-                                if (v244)
+                                const bool v216 = (v194 == 1);
+                                bool v217;
+                                if (v216)
                                 {
-                                    v245 = 3;
+                                    v217 = true;
                                 }
                                 else
                                 {
-                                    v245 = 1;
+                                    v217 = false;
                                 }
 
-                                const bool v246 = (v233 == true);
-                                double v247;
-                                if (v246)
+                                const bool v218 = (v217 == true);
+                                double v228;
+                                if (v218)
                                 {
-                                    v247 = 0.0;
-                                }
-                                else
-                                {
-                                    v247 = 1.0;
-                                }
-
-                                state.m_stage = v245;
-                                state.m_position = v247;
-                                v320 = false;
-                                v321 = loop_v216;
-                            }
-                            else
-                            {
-                                const bool v248 = (v224 == 1);
-                                bool v249;
-                                if (v248)
-                                {
-                                    v249 = true;
-                                }
-                                else
-                                {
-                                    v249 = false;
-                                }
-
-                                const bool v250 = (v249 == true);
-                                double v262;
-                                if (v250)
-                                {
-                                    bool v251;
-                                    if (input.m_trigger)
+                                    const bool v219 = (input.m_trigger == true);
+                                    double v220;
+                                    if (v219)
                                     {
-                                        v251 = true;
+                                        v220 = 0.0;
                                     }
                                     else
                                     {
-                                        v251 = input.m_reverseTrigger;
+                                        v220 = input.m_deltaPhase;
                                     }
 
-                                    const bool v252 = (v251 == true);
-                                    double v253;
-                                    if (v252)
-                                    {
-                                        v253 = 0.0;
-                                    }
-                                    else
-                                    {
-                                        v253 = input.m_deltaPhase;
-                                    }
-
-                                    v262 = input.m_attackIncrement;
+                                    v228 = input.m_attackIncrement;
                                 }
                                 else
                                 {
-                                    const bool v254 = (v224 == 2);
-                                    bool v255;
-                                    if (v254)
+                                    const bool v221 = (v194 == 2);
+                                    bool v222;
+                                    if (v221)
                                     {
-                                        v255 = true;
+                                        v222 = true;
                                     }
                                     else
                                     {
-                                        v255 = false;
+                                        v222 = false;
                                     }
 
-                                    const bool v256 = (v255 == true);
-                                    double v261;
-                                    if (v256)
+                                    const bool v223 = (v222 == true);
+                                    double v227;
+                                    if (v223)
                                     {
-                                        const double v257 = (1.0 / v237);
-                                        v261 = v257;
+                                        const double v224 = (1.0 / v205);
+                                        v227 = v224;
                                     }
                                     else
                                     {
-                                        bool v258;
-                                        if (input.m_trigger)
+                                        const bool v225 = (input.m_trigger == true);
+                                        double v226;
+                                        if (v225)
                                         {
-                                            v258 = true;
+                                            v226 = 0.0;
                                         }
                                         else
                                         {
-                                            v258 = input.m_reverseTrigger;
+                                            v226 = input.m_deltaPhase;
                                         }
 
-                                        const bool v259 = (v258 == true);
-                                        double v260;
-                                        if (v259)
-                                        {
-                                            v260 = 0.0;
-                                        }
-                                        else
-                                        {
-                                            v260 = input.m_deltaPhase;
-                                        }
-
-                                        v261 = input.m_decayIncrement;
+                                        v227 = input.m_decayIncrement;
                                     }
 
-                                    v262 = v261;
+                                    v228 = v227;
                                 }
 
-                                const bool v263 = (v262 <= 0.0);
-                                bool v318;
-                                double v319;
-                                if (v263)
+                                const bool v229 = (v228 <= 0.0);
+                                bool v280;
+                                double v281;
+                                if (v229)
                                 {
-                                    v318 = true;
-                                    v319 = 0.0;
+                                    v280 = true;
+                                    v281 = 0.0;
                                 }
                                 else
                                 {
-                                    const double v264 = (loop_v216 * v262);
-                                    const double v265 = (v225 + v264);
-                                    const bool v266 = !v233;
-                                    bool v269;
-                                    if (v266)
+                                    const double v230 = (loop_v186 * v228);
+                                    const double v231 = (v195 + v230);
+                                    const bool v232 = !v202;
+                                    bool v235;
+                                    if (v232)
                                     {
-                                        const bool v267 = (v224 == 1);
-                                        bool v268;
-                                        if (v267)
+                                        const bool v233 = (v194 == 1);
+                                        bool v234;
+                                        if (v233)
                                         {
-                                            v268 = true;
+                                            v234 = true;
                                         }
                                         else
                                         {
-                                            v268 = false;
+                                            v234 = false;
                                         }
 
-                                        v269 = v268;
+                                        v235 = v234;
                                     }
                                     else
                                     {
-                                        v269 = false;
+                                        v235 = false;
                                     }
 
-                                    const bool v270 = (v269 == true);
-                                    bool v316;
-                                    double v317;
-                                    if (v270)
+                                    const bool v236 = (v235 == true);
+                                    bool v278;
+                                    double v279;
+                                    if (v236)
                                     {
-                                        const bool v271 = (v265 < v226);
-                                        bool v272;
-                                        if (v271)
+                                        const bool v237 = (v231 < v196);
+                                        bool v238;
+                                        if (v237)
                                         {
-                                            v272 = true;
+                                            v238 = true;
                                         }
                                         else
                                         {
-                                            v272 = false;
+                                            v238 = false;
                                         }
 
-                                        const bool v273 = (v272 == true);
-                                        if (v273)
+                                        const bool v239 = (v238 == true);
+                                        if (v239)
                                         {
-                                            const bool v274 = (v231 == true);
-                                            if (v274)
+                                            state.m_position = v196;
+                                        }
+                                        else
+                                        {
+                                            state.m_position = v231;
+                                        }
+
+                                        v278 = true;
+                                        v279 = 0.0;
+                                    }
+                                    else
+                                    {
+                                        const bool v240 = (v202 == true);
+                                        bool v245;
+                                        if (v240)
+                                        {
+                                            const bool v241 = (v231 < 1.0);
+                                            bool v242;
+                                            if (v241)
                                             {
-                                                const size_t v275 = 0;
-                                                const double v276 = 0.0;
-                                                const bool v277 = false;
-                                                state.m_stage = v275;
-                                                state.m_position = v276;
-                                                state.m_armed = v277;
+                                                v242 = true;
                                             }
                                             else
                                             {
-                                                state.m_position = v226;
+                                                v242 = false;
                                             }
 
+                                            v245 = v242;
                                         }
                                         else
                                         {
-                                            state.m_position = v265;
-                                        }
-
-                                        v316 = true;
-                                        v317 = 0.0;
-                                    }
-                                    else
-                                    {
-                                        const bool v278 = (v233 == true);
-                                        bool v283;
-                                        if (v278)
-                                        {
-                                            const bool v279 = (v265 < 1.0);
-                                            bool v280;
-                                            if (v279)
+                                            const bool v243 = (0.0 < v231);
+                                            bool v244;
+                                            if (v243)
                                             {
-                                                v280 = true;
+                                                v244 = true;
                                             }
                                             else
                                             {
-                                                v280 = false;
+                                                v244 = false;
                                             }
 
-                                            v283 = v280;
+                                            v245 = v244;
+                                        }
+
+                                        const bool v246 = (v245 == true);
+                                        bool v276;
+                                        double v277;
+                                        if (v246)
+                                        {
+                                            state.m_position = v231;
+                                            v276 = true;
+                                            v277 = 0.0;
                                         }
                                         else
                                         {
-                                            const bool v281 = (0.0 < v265);
-                                            bool v282;
-                                            if (v281)
+                                            const bool v247 = (v202 == true);
+                                            double v248;
+                                            if (v247)
                                             {
-                                                v282 = true;
+                                                v248 = 1.0;
                                             }
                                             else
                                             {
-                                                v282 = false;
+                                                v248 = 0.0;
                                             }
 
-                                            v283 = v282;
-                                        }
-
-                                        const bool v284 = (v283 == true);
-                                        bool v314;
-                                        double v315;
-                                        if (v284)
-                                        {
-                                            state.m_position = v265;
-                                            v314 = true;
-                                            v315 = 0.0;
-                                        }
-                                        else
-                                        {
-                                            const bool v285 = (v233 == true);
-                                            double v286;
-                                            if (v285)
+                                            const double v249 = (v248 - v195);
+                                            const double v250 = (v249 / v228);
+                                            const double v251 = (loop_v186 - v250);
+                                            const bool v252 = (v202 == true);
+                                            double v257;
+                                            if (v252)
                                             {
-                                                v286 = 1.0;
-                                            }
-                                            else
-                                            {
-                                                v286 = 0.0;
-                                            }
-
-                                            const double v287 = (v286 - v225);
-                                            const double v288 = (v287 / v262);
-                                            const double v289 = (loop_v216 - v288);
-                                            const bool v290 = (v233 == true);
-                                            double v295;
-                                            if (v290)
-                                            {
-                                                const bool v291 = (v289 < 0.0);
-                                                double v292;
-                                                if (v291)
+                                                const bool v253 = (v251 < 0.0);
+                                                double v254;
+                                                if (v253)
                                                 {
-                                                    v292 = 0.0;
+                                                    v254 = 0.0;
                                                 }
                                                 else
                                                 {
-                                                    v292 = v289;
+                                                    v254 = v251;
                                                 }
 
-                                                v295 = v292;
+                                                v257 = v254;
                                             }
                                             else
                                             {
-                                                const bool v293 = (0.0 < v289);
-                                                double v294;
-                                                if (v293)
+                                                const bool v255 = (0.0 < v251);
+                                                double v256;
+                                                if (v255)
                                                 {
-                                                    v294 = 0.0;
+                                                    v256 = 0.0;
                                                 }
                                                 else
                                                 {
-                                                    v294 = v289;
+                                                    v256 = v251;
                                                 }
 
-                                                v295 = v294;
+                                                v257 = v256;
                                             }
 
-                                            bool v298;
-                                            if (v233)
+                                            bool v260;
+                                            if (v202)
                                             {
-                                                const bool v296 = (v224 == 3);
-                                                bool v297;
-                                                if (v296)
+                                                const bool v258 = (v194 == 3);
+                                                bool v259;
+                                                if (v258)
                                                 {
-                                                    v297 = true;
+                                                    v259 = true;
                                                 }
                                                 else
                                                 {
-                                                    v297 = false;
+                                                    v259 = false;
                                                 }
 
-                                                v298 = v297;
+                                                v260 = v259;
                                             }
                                             else
                                             {
-                                                v298 = false;
+                                                v260 = false;
                                             }
 
-                                            const bool v299 = (v298 == true);
-                                            bool v312;
-                                            double v313;
-                                            if (v299)
+                                            const bool v261 = (v260 == true);
+                                            bool v274;
+                                            double v275;
+                                            if (v261)
                                             {
-                                                const size_t v300 = 0;
-                                                const double v301 = 0.0;
-                                                const double v302 = 0.0;
-                                                const bool v303 = true;
-                                                state.m_stage = v300;
-                                                state.m_position = v301;
-                                                state.m_rawOutput = v302;
-                                                state.m_idlePhase = v295;
-                                                state.m_armed = v303;
-                                                v312 = true;
-                                                v313 = 0.0;
+                                                const size_t v262 = 0;
+                                                const double v263 = 0.0;
+                                                const double v264 = 0.0;
+                                                const bool v265 = true;
+                                                state.m_stage = v262;
+                                                state.m_position = v263;
+                                                state.m_rawOutput = v264;
+                                                state.m_idlePhase = v257;
+                                                state.m_armed = v265;
+                                                v274 = true;
+                                                v275 = 0.0;
                                             }
                                             else
                                             {
-                                                const bool v304 = (v224 == 2);
-                                                bool v305;
-                                                if (v304)
+                                                const bool v266 = (v194 == 2);
+                                                bool v267;
+                                                if (v266)
                                                 {
-                                                    v305 = true;
+                                                    v267 = true;
                                                 }
                                                 else
                                                 {
-                                                    v305 = false;
+                                                    v267 = false;
                                                 }
 
-                                                const bool v306 = (v305 == true);
-                                                size_t v309;
-                                                if (v306)
+                                                const bool v268 = (v267 == true);
+                                                size_t v271;
+                                                if (v268)
                                                 {
-                                                    const bool v307 = (v233 == true);
-                                                    size_t v308;
-                                                    if (v307)
+                                                    const bool v269 = (v202 == true);
+                                                    size_t v270;
+                                                    if (v269)
                                                     {
-                                                        v308 = 3;
+                                                        v270 = 3;
                                                     }
                                                     else
                                                     {
-                                                        v308 = 1;
+                                                        v270 = 1;
                                                     }
 
-                                                    v309 = v308;
+                                                    v271 = v270;
                                                 }
                                                 else
                                                 {
-                                                    v309 = 2;
+                                                    v271 = 2;
                                                 }
 
-                                                const bool v310 = (v233 == true);
-                                                double v311;
-                                                if (v310)
+                                                const bool v272 = (v202 == true);
+                                                double v273;
+                                                if (v272)
                                                 {
-                                                    v311 = 0.0;
+                                                    v273 = 0.0;
                                                 }
                                                 else
                                                 {
-                                                    v311 = 1.0;
+                                                    v273 = 1.0;
                                                 }
 
-                                                state.m_stage = v309;
-                                                state.m_position = v311;
-                                                v312 = false;
-                                                v313 = v295;
+                                                state.m_stage = v271;
+                                                state.m_position = v273;
+                                                v274 = false;
+                                                v275 = v257;
                                             }
 
-                                            v314 = v312;
-                                            v315 = v313;
+                                            v276 = v274;
+                                            v277 = v275;
                                         }
 
-                                        v316 = v314;
-                                        v317 = v315;
+                                        v278 = v276;
+                                        v279 = v277;
                                     }
 
-                                    v318 = v316;
-                                    v319 = v317;
+                                    v280 = v278;
+                                    v281 = v279;
                                 }
 
-                                v320 = v318;
-                                v321 = v319;
+                                v282 = v280;
+                                v283 = v281;
                             }
 
-                            v322 = v320;
-                            v323 = v321;
+                            v284 = v282;
+                            v285 = v283;
                         }
 
-                        loop_v216 = v323;
-                        if (v322)
+                        loop_v186 = v285;
+                        if (v284)
                         {
                             break;
                         }
                     }
 
-                    const bool v324 = (state.m_stage == 1);
-                    bool v325;
-                    if (v324)
+                    const bool v286 = (state.m_stage == 1);
+                    bool v287;
+                    if (v286)
                     {
-                        v325 = true;
+                        v287 = true;
                     }
                     else
                     {
-                        v325 = false;
+                        v287 = false;
                     }
 
-                    const bool v326 = (v325 == true);
-                    double v336;
-                    if (v326)
+                    const bool v288 = (v287 == true);
+                    double v298;
+                    if (v288)
                     {
-                        v336 = state.m_position;
+                        v298 = state.m_position;
                     }
                     else
                     {
-                        const bool v327 = (state.m_stage == 2);
-                        bool v328;
-                        if (v327)
+                        const bool v289 = (state.m_stage == 2);
+                        bool v290;
+                        if (v289)
                         {
-                            v328 = true;
+                            v290 = true;
                         }
                         else
                         {
-                            v328 = false;
+                            v290 = false;
                         }
 
-                        const bool v329 = (v328 == true);
-                        double v335;
-                        if (v329)
+                        const bool v291 = (v290 == true);
+                        double v297;
+                        if (v291)
                         {
-                            v335 = 1.0;
+                            v297 = 1.0;
                         }
                         else
                         {
-                            const bool v330 = (state.m_stage == 3);
-                            bool v331;
-                            if (v330)
+                            const bool v292 = (state.m_stage == 3);
+                            bool v293;
+                            if (v292)
                             {
-                                v331 = true;
+                                v293 = true;
                             }
                             else
                             {
-                                v331 = false;
+                                v293 = false;
                             }
 
-                            const bool v332 = (v331 == true);
-                            double v334;
-                            if (v332)
+                            const bool v294 = (v293 == true);
+                            double v296;
+                            if (v294)
                             {
-                                const double v333 = (1.0 - state.m_position);
-                                v334 = v333;
+                                const double v295 = (1.0 - state.m_position);
+                                v296 = v295;
                             }
                             else
                             {
-                                v334 = 0.0;
+                                v296 = 0.0;
                             }
 
-                            v335 = v334;
+                            v297 = v296;
                         }
 
-                        v336 = v335;
+                        v298 = v297;
                     }
 
-                    const float v337 = static_cast<float>(v336);
-                    const double v338 = static_cast<double>(v337);
-                    state.m_rawOutput = v338;
+                    const float v299 = static_cast<float>(v298);
+                    const double v300 = static_cast<double>(v299);
+                    state.m_rawOutput = v300;
                 }
 
             }
 
-            const size_t v339 = state.m_stage;
-            const bool v347 = (v339 == 0);
-            bool v348;
-            if (v347)
+            const size_t v301 = state.m_stage;
+            const bool v308 = (v301 == 0);
+            bool v309;
+            if (v308)
             {
-                v348 = true;
+                v309 = true;
             }
             else
             {
-                v348 = false;
+                v309 = false;
             }
 
-            const bool v349 = (v339 == 4);
-            bool v350;
-            if (v349)
+            const bool v310 = (v301 == 4);
+            bool v311;
+            if (v310)
             {
-                v350 = true;
+                v311 = true;
             }
             else
             {
-                v350 = false;
+                v311 = false;
             }
 
-            v351 = v348;
-            v352 = v350;
+            v312 = v309;
+            v313 = v311;
         }
 
         Output output;
-        output.m_idle = v351;
-        output.m_releasing = v352;
+        output.m_idle = v312;
+        output.m_releasing = v313;
         return output;
     }
 

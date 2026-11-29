@@ -55,6 +55,7 @@ struct NonagonEnvelopeContext
         sample.m_phase = m_controls.m_phase;
         sample.m_transportRunning = m_controls.m_transportRunning;
         sample.m_started = m_change.m_present && m_change.m_value.m_started;
+        sample.m_turnaroundPhase = {control.m_turnaroundPhase.m_present, control.m_turnaroundPhase.m_value};
         return sample;
     }
 };
@@ -84,7 +85,7 @@ struct NonagonAHDGeneric : AHDGeneric<Size>
     {
         for (auto& voice : *m_playback)
         {
-            voice.m_voice.m_holdFactor = 1.0;
+            voice.m_voice.m_core.m_holdFactor = 1.0;
         }
     }
 

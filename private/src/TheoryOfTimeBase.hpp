@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <limits>
 #include <numeric>
+#include <optional>
 
 #include "PhaseUtils.hpp"
 #include "SampleTimer.hpp"
@@ -60,6 +61,7 @@ struct TheoryOfTimeBase
         double m_unmodulatedPhase = 0.0;
         double m_modulatedPhase = 0.0;
         double m_modulatedPhaseIncrement = 0.0;
+        std::optional<double> m_turnaroundPhase;
         int64_t m_unmodulatedGlobalTickPosition = 0;
         int64_t m_modulatedGlobalTickPosition = 0;
         int64_t m_previousModulatedGlobalTickPosition = 0;
@@ -348,9 +350,11 @@ struct TheoryOfTimeBase
         bool wasRunning = sample.m_running;
         double previousUnmodulatedPhase = sample.m_unmodulatedPhase;
         double previousModulatedPhase = sample.m_modulatedPhase;
+        const double previousModulatedIncrement = sample.m_modulatedPhaseIncrement;
         sample.m_running = input.m_running;
         sample.m_started = input.m_running && (input.m_restart || !wasRunning);
         sample.m_rebased = false;
+        sample.m_turnaroundPhase.reset();
 
         if (!input.m_running)
         {
@@ -384,6 +388,11 @@ struct TheoryOfTimeBase
         sample.m_modulatedPhaseIncrement = started
             ? GetUnmodulatedGlobalPhaseIncrement()
             : sample.m_modulatedPhase - previousModulatedPhase;
+        if (!started && previousModulatedIncrement < 0.0 && sample.m_modulatedPhaseIncrement >= 0.0)
+        {
+            sample.m_turnaroundPhase = previousModulatedPhase;
+        }
+
         SetPositions(sample);
         SetCrossings(sample, previousUnmodulatedPhase, previousModulatedPhase, started);
 

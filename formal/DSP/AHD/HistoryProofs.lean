@@ -164,7 +164,7 @@ theorem trim_cut [LE R] [DecidableLE R] (history : History R) (phase : R)
     cases equal
     rfl
 
-private theorem appendFresh (history : History R) (entry : Observation R)
+theorem appendFresh (history : History R) (entry : Observation R)
     (room : history.count.val < historyCapacity) :
     ((append entry false).run history).2 =
       { history with
@@ -189,7 +189,7 @@ theorem append_keeps_live (history : History R) (entry : Observation R)
   exact Vector.getElem_set_ne (address history.first ⟨history.count.val, room⟩).isLt
     (address history.first index).isLt (Ne.symm slots)
 
-private theorem appendFull (history : History R) (entry : Observation R)
+theorem appendFull (history : History R) (entry : Observation R)
     (full : history.count.val = historyCapacity) :
     ((append entry false).run history).2 =
       { history with
@@ -223,42 +223,53 @@ end DSP.AHD.Playback.History
 
 namespace DSP.AHD.Playback
 
-/-- A pending low phase represents all successive strict-future trims, even
-if the next observed crossing is forward or belongs to a different grid. -/
-theorem rememberLow_filter {R : Type} [LinearOrder R] (history : List (Observation R))
-    (earlier phase : R) :
-    history.filter (fun e => decide (e.phase ≤ rememberLow (some earlier) phase)) =
-      (history.filter (fun e => decide (e.phase ≤ earlier))).filter (fun e => decide (e.phase ≤ phase)) := by
-  have cutoff : rememberLow (some earlier) phase = min earlier phase := by
-    by_cases h : earlier < phase
-    · simp [rememberLow, h, min_eq_left h.le]
-    · simp [rememberLow, h, min_eq_right (le_of_not_gt h)]
+/-- A turnaround and a crossing on the same sample need only one ring cut. -/
+theorem turnaround_cutoff_filter {R : Type} [LinearOrder R] (history : List (Observation R))
+    (sample : Sample R) (phase : R) (turn : sample.turnaroundPhase = some phase) :
+    history.filter (fun e => decide (e.phase ≤ sample.crossingCutoff)) =
+      (history.filter (fun e => decide (e.phase ≤ phase))).filter
+        (fun e => decide (e.phase ≤ sample.edgePhase)) := by
+  have cutoff : sample.crossingCutoff = min phase sample.edgePhase := by
+    by_cases h : phase < sample.edgePhase
+    · simp [Sample.crossingCutoff, turn, h, min_eq_left h.le]
+    · simp [Sample.crossingCutoff, turn, h, min_eq_right (le_of_not_gt h)]
   rw [cutoff]
   simp [Bool.and_comm]
 
 theorem crossHistory_noBoundary {R : Type}
-    [OfNat R 0] [LE R] [LT R] [DecidableLE R] [DecidableLT R] [Sub R]
-    (sample : Sample R) (voice : VoiceState R) (envelope : Envelope R)
-    (curve : Curve R) (history : History R)
+    [OfNat R 0] [Mul R] [Sub R] [LE R] [LT R] [DecidableLE R] [DecidableLT R]
+    (sample : Sample R) (voice : VoiceState R) (history : History R)
     (running : sample.transportRunning = true)
-    (forward : sample.forwardCrossing = false) (backward : sample.backwardCrossing = false) :
-    (crossHistory sample voice envelope curve).run history = (none, history) := by
-  simp [crossHistory, running, forward, backward]
+    (forward : sample.forwardCrossing = false) (backward : sample.backwardCrossing = false)
+    (noTurn : sample.turnaroundPhase = none) :
+    (crossHistory sample voice).run history = (none, history) := by
+  simp [crossHistory, running, forward, backward, noTurn]
   rfl
+
+/-- A turn without a crossing trims the history and leaves trigger selection alone. -/
+theorem turnaround_reads_cut {R : Type}
+    [OfNat R 0] [Mul R] [Sub R] [LE R] [LT R] [DecidableLE R] [DecidableLT R]
+    (sample : Sample R) (voice : VoiceState R) (history : History R)
+    (count : Fin (historyCapacity + 1)) (phase : R)
+    (running : sample.transportRunning = true)
+    (forward : sample.forwardCrossing = false) (backward : sample.backwardCrossing = false)
+    (turn : sample.turnaroundPhase = some phase) (cut : history.IsCut phase count.val) :
+    (crossHistory sample voice).run history = (none, { history with count }) := by
+  simp [crossHistory, running, forward, backward, turn]
+  exact congrArg (fun trimmed : History R => (none, trimmed)) (History.trim_cut history _ count cut)
 
 /-- A reverse trigger reads the last observation of the same prefix an eager
 phase-ordered list would retain. The predecessor stays available until its
 phase is crossed. -/
 theorem reverseCrossing_reads_cut {R : Type}
-    [OfNat R 0] [Sub R] [LE R] [LT R] [DecidableLE R] [DecidableLT R]
-    (sample : Sample R) (voice : VoiceState R) (envelope : Envelope R)
-    (curve : Curve R) (history : History R) (count : Fin (historyCapacity + 1))
+    [OfNat R 0] [Mul R] [Sub R] [LE R] [LT R] [DecidableLE R] [DecidableLT R]
+    (sample : Sample R) (voice : VoiceState R) (history : History R) (count : Fin (historyCapacity + 1))
     (running : sample.transportRunning = true)
     (forward : sample.forwardCrossing = false) (backward : sample.backwardCrossing = true)
     (trigger : sample.reverseTrigger = true)
-    (cut : history.IsCut (rememberLow voice.lowestPhase sample.edgePhase) count.val) :
+    (cut : history.IsCut sample.crossingCutoff count.val) :
     let trimmed := { history with count }
-    (crossHistory sample voice envelope curve).run history = (trimmed.newestStage, trimmed) := by
+    (crossHistory sample voice).run history = (trimmed.newestStage, trimmed) := by
   simp [crossHistory, running, forward, backward, trigger]
   exact congrArg (fun trimmed : History R => (trimmed.newestStage, trimmed))
     (History.trim_cut history _ count cut)

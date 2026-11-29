@@ -7,12 +7,6 @@ namespace DSP.AHD
 theorem completionRetainsOvershoot (s : Memory ℝ) (remaining delta : ℝ) :
     advanceIdle (finishDecay s remaining) delta = remaining + delta := rfl
 
-theorem reverseEndpoint (s : Memory ℝ) (i : Input ℝ) (delta : ℝ) :
-    advanceIdle (prepareReverse s i) delta =
-      (i.phaseSinceForwardStart + delta) - reverseEnvelopePhase i := by
-  change i.phaseSinceForwardStart - reverseEnvelopePhase i + delta = _
-  linarith
-
 theorem reverseDecayValue (s : Memory ℝ) (travel : Travel ℝ) (delta : ℝ)
     (hd : delta < 0) (hi : 0 < travel.decayIncrement)
     (hInside : 0 < 1 + delta * travel.decayIncrement) :

@@ -17,6 +17,8 @@ struct GangedRandomLFORound
     static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
     static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
 
+    static_assert(std::numeric_limits<std::size_t>::digits >= 64);
+
     struct State
     {
         std::uint64_t m_seed;
@@ -913,40 +915,64 @@ struct GangedRandomLFORound
                 const double v428 = std::floor(v427);
                 const double v429 = (v428 * 0x10000000000000p-47);
                 const double v430 = (v426 - v429);
-                const std::int64_t v431 = CodegenInteger::FromFloat(v429);
-                const size_t v432 = CodegenInteger::ToIndex(v431);
-                const std::int64_t v433 = CodegenInteger::FromFloat(v430);
-                const size_t v434 = CodegenInteger::ToIndex(v433);
-                const bool v435 = (v432 < 9007199254740961);
-                size_t v439;
-                size_t v440;
-                if (v435)
+                const std::int64_t v431 = CodegenInteger::SaturatingFromFloat(v429);
+                const bool v432 = (static_cast<std::int64_t>(0LL) <= v431);
+                size_t v435;
+                if (v432)
                 {
-                    const bool v436 = (v434 < 32);
-                    size_t v437;
-                    size_t v438;
-                    if (v436)
-                    {
-                        v437 = v432;
-                        v438 = v434;
-                    }
-                    else
-                    {
-                        v437 = 0;
-                        v438 = 0;
-                    }
-
-                    v439 = v437;
-                    v440 = v438;
+                    const std::int64_t v433 = CodegenInteger::SaturatingFromFloat(v429);
+                    const size_t v434 = static_cast<size_t>(v433);
+                    v435 = v434;
                 }
                 else
                 {
-                    v439 = 0;
+                    v435 = 0;
+                }
+
+                const std::int64_t v436 = CodegenInteger::SaturatingFromFloat(v430);
+                const bool v437 = (static_cast<std::int64_t>(0LL) <= v436);
+                size_t v440;
+                if (v437)
+                {
+                    const std::int64_t v438 = CodegenInteger::SaturatingFromFloat(v430);
+                    const size_t v439 = static_cast<size_t>(v438);
+                    v440 = v439;
+                }
+                else
+                {
                     v440 = 0;
                 }
 
-                state.m_initialFrameStart = v439;
-                state.m_initialPosition = v440;
+                const bool v441 = (v435 < 9007199254740961);
+                size_t v445;
+                size_t v446;
+                if (v441)
+                {
+                    const bool v442 = (v440 < 32);
+                    size_t v443;
+                    size_t v444;
+                    if (v442)
+                    {
+                        v443 = v435;
+                        v444 = v440;
+                    }
+                    else
+                    {
+                        v443 = 0;
+                        v444 = 0;
+                    }
+
+                    v445 = v443;
+                    v446 = v444;
+                }
+                else
+                {
+                    v445 = 0;
+                    v446 = 0;
+                }
+
+                state.m_initialFrameStart = v445;
+                state.m_initialPosition = v446;
             }
             else
             {
@@ -955,766 +981,790 @@ struct GangedRandomLFORound
         }
         else
         {
-            const std::array<float, 4> v441 = state.m_target;
-            state.m_source = v441;
-            const bool v442 = (0.0 < input.m_parameters.m_waiting.m_sigmaSeconds);
-            double v443;
-            if (v442)
+            const std::array<float, 4> v447 = state.m_target;
+            state.m_source = v447;
+            const bool v448 = (0.0 < input.m_parameters.m_waiting.m_sigmaSeconds);
+            double v449;
+            if (v448)
             {
-                v443 = input.m_parameters.m_waiting.m_sigmaSeconds;
+                v449 = input.m_parameters.m_waiting.m_sigmaSeconds;
             }
             else
             {
-                v443 = 0.0;
+                v449 = 0.0;
             }
 
-            const bool v444 = (v443 == 0.0);
-            const bool v445 = (v444 == true);
-            double v483;
-            std::uint64_t v484;
-            if (v445)
+            const bool v450 = (v449 == 0.0);
+            const bool v451 = (v450 == true);
+            double v489;
+            std::uint64_t v490;
+            if (v451)
             {
-                v483 = input.m_parameters.m_waiting.m_muSeconds;
-                v484 = state.m_seed;
+                v489 = input.m_parameters.m_waiting.m_muSeconds;
+                v490 = state.m_seed;
             }
             else
             {
-                const std::uint64_t v446 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
-                const std::uint64_t v447 = (v446 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                const std::uint64_t v448 = (v446 ^ v447);
-                const std::uint64_t v449 = (v448 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                const std::uint64_t v450 = (v449 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                const std::uint64_t v451 = (v449 ^ v450);
-                const std::uint64_t v452 = (v451 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                const std::uint64_t v453 = (v452 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v452 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
+                const std::uint64_t v453 = (v452 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                 const std::uint64_t v454 = (v452 ^ v453);
-                const std::uint64_t v455 = (v454 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                const double v456 = static_cast<double>(v455);
-                const double v457 = (v456 + 0x10000000000000p-53);
-                const double v458 = (v457 / 0x10000000000000p0);
-                const std::uint64_t v459 = (v446 + static_cast<std::uint64_t>(11400714819323198485ULL));
-                const std::uint64_t v460 = (v459 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                const std::uint64_t v461 = (v459 ^ v460);
-                const std::uint64_t v462 = (v461 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                const std::uint64_t v463 = (v462 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                const std::uint64_t v464 = (v462 ^ v463);
-                const std::uint64_t v465 = (v464 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                const std::uint64_t v466 = (v465 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v455 = (v454 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                const std::uint64_t v456 = (v455 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                const std::uint64_t v457 = (v455 ^ v456);
+                const std::uint64_t v458 = (v457 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                const std::uint64_t v459 = (v458 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v460 = (v458 ^ v459);
+                const std::uint64_t v461 = (v460 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                const double v462 = static_cast<double>(v461);
+                const double v463 = (v462 + 0x10000000000000p-53);
+                const double v464 = (v463 / 0x10000000000000p0);
+                const std::uint64_t v465 = (v452 + static_cast<std::uint64_t>(11400714819323198485ULL));
+                const std::uint64_t v466 = (v465 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                 const std::uint64_t v467 = (v465 ^ v466);
-                const std::uint64_t v468 = (v467 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                const double v469 = static_cast<double>(v468);
-                const double v470 = (v469 + 0x10000000000000p-53);
-                const double v471 = (v470 / 0x10000000000000p0);
-                const bool v472 = (0.0 < input.m_parameters.m_waiting.m_sigmaSeconds);
-                double v473;
-                if (v472)
+                const std::uint64_t v468 = (v467 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                const std::uint64_t v469 = (v468 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                const std::uint64_t v470 = (v468 ^ v469);
+                const std::uint64_t v471 = (v470 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                const std::uint64_t v472 = (v471 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v473 = (v471 ^ v472);
+                const std::uint64_t v474 = (v473 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                const double v475 = static_cast<double>(v474);
+                const double v476 = (v475 + 0x10000000000000p-53);
+                const double v477 = (v476 / 0x10000000000000p0);
+                const bool v478 = (0.0 < input.m_parameters.m_waiting.m_sigmaSeconds);
+                double v479;
+                if (v478)
                 {
-                    v473 = input.m_parameters.m_waiting.m_sigmaSeconds;
+                    v479 = input.m_parameters.m_waiting.m_sigmaSeconds;
                 }
                 else
                 {
-                    v473 = 0.0;
+                    v479 = 0.0;
                 }
 
-                const double v474 = (-0x10000000000000p-51);
-                const double v475 = std::log(v458);
-                const double v476 = (v474 * v475);
-                const double v477 = std::sqrt(v476);
-                const double v478 = (v473 * v477);
-                const double v479 = (0x1921fb54442d18p-50 * v471);
-                const double v480 = std::cos(v479);
-                const double v481 = (v478 * v480);
-                const double v482 = (input.m_parameters.m_waiting.m_muSeconds + v481);
-                v483 = v482;
-                v484 = v459;
+                const double v480 = (-0x10000000000000p-51);
+                const double v481 = std::log(v464);
+                const double v482 = (v480 * v481);
+                const double v483 = std::sqrt(v482);
+                const double v484 = (v479 * v483);
+                const double v485 = (0x1921fb54442d18p-50 * v477);
+                const double v486 = std::cos(v485);
+                const double v487 = (v484 * v486);
+                const double v488 = (input.m_parameters.m_waiting.m_muSeconds + v487);
+                v489 = v488;
+                v490 = v465;
             }
 
-            state.m_seed = v484;
-            const double v485 = (1.0 / input.m_sampleRate);
-            const bool v486 = (v483 < 0.0);
-            double v488;
-            if (v486)
-            {
-                const double v487 = (-v483);
-                v488 = v487;
-            }
-            else
-            {
-                v488 = v483;
-            }
-
-            const bool v489 = (v485 < v488);
+            state.m_seed = v490;
+            const double v491 = (1.0 / input.m_sampleRate);
+            const bool v492 = (v489 < 0.0);
             double v494;
-            if (v489)
+            if (v492)
             {
-                const bool v490 = (v483 < 0.0);
-                double v492;
-                if (v490)
-                {
-                    const double v491 = (-v483);
-                    v492 = v491;
-                }
-                else
-                {
-                    v492 = v483;
-                }
-
-                v494 = v492;
-            }
-            else
-            {
-                const double v493 = (1.0 / input.m_sampleRate);
+                const double v493 = (-v489);
                 v494 = v493;
             }
+            else
+            {
+                v494 = v489;
+            }
 
-            const double v495 = (1.0 / v494);
-            const double v496 = (input.m_sampleRate * 0x1c200000000000p-41);
-            const double v497 = (1.0 / v496);
-            const size_t v498 = input.m_count;
-            struct loop_v499_Type
+            const bool v495 = (v491 < v494);
+            double v500;
+            if (v495)
+            {
+                const bool v496 = (v489 < 0.0);
+                double v498;
+                if (v496)
+                {
+                    const double v497 = (-v489);
+                    v498 = v497;
+                }
+                else
+                {
+                    v498 = v489;
+                }
+
+                v500 = v498;
+            }
+            else
+            {
+                const double v499 = (1.0 / input.m_sampleRate);
+                v500 = v499;
+            }
+
+            const double v501 = (1.0 / v500);
+            const double v502 = (input.m_sampleRate * 0x1c200000000000p-41);
+            const double v503 = (1.0 / v502);
+            const size_t v504 = input.m_count;
+            struct loop_v505_Type
             {
             };
 
-            [[maybe_unused]] loop_v499_Type loop_v499;
-            for (std::size_t v500 = 0; v500 < v498; ++v500)
+            [[maybe_unused]] loop_v505_Type loop_v505;
+            for (std::size_t v506 = 0; v506 < v504; ++v506)
             {
-                const bool v501 = (0.0 < input.m_parameters.m_waiting.m_internalSigmaHz);
-                double v502;
-                if (v501)
+                const bool v507 = (0.0 < input.m_parameters.m_waiting.m_internalSigmaHz);
+                double v508;
+                if (v507)
                 {
-                    v502 = input.m_parameters.m_waiting.m_internalSigmaHz;
+                    v508 = input.m_parameters.m_waiting.m_internalSigmaHz;
                 }
                 else
                 {
-                    v502 = 0.0;
+                    v508 = 0.0;
                 }
 
-                const bool v503 = (v502 == 0.0);
-                const bool v504 = (v503 == true);
-                double v542;
-                std::uint64_t v543;
-                if (v504)
+                const bool v509 = (v508 == 0.0);
+                const bool v510 = (v509 == true);
+                double v548;
+                std::uint64_t v549;
+                if (v510)
                 {
-                    v542 = v495;
-                    v543 = state.m_seed;
+                    v548 = v501;
+                    v549 = state.m_seed;
                 }
                 else
                 {
-                    const std::uint64_t v505 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
-                    const std::uint64_t v506 = (v505 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                    const std::uint64_t v507 = (v505 ^ v506);
-                    const std::uint64_t v508 = (v507 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                    const std::uint64_t v509 = (v508 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                    const std::uint64_t v510 = (v508 ^ v509);
-                    const std::uint64_t v511 = (v510 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                    const std::uint64_t v512 = (v511 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v511 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
+                    const std::uint64_t v512 = (v511 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                     const std::uint64_t v513 = (v511 ^ v512);
-                    const std::uint64_t v514 = (v513 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                    const double v515 = static_cast<double>(v514);
-                    const double v516 = (v515 + 0x10000000000000p-53);
-                    const double v517 = (v516 / 0x10000000000000p0);
-                    const std::uint64_t v518 = (v505 + static_cast<std::uint64_t>(11400714819323198485ULL));
-                    const std::uint64_t v519 = (v518 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                    const std::uint64_t v520 = (v518 ^ v519);
-                    const std::uint64_t v521 = (v520 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                    const std::uint64_t v522 = (v521 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                    const std::uint64_t v523 = (v521 ^ v522);
-                    const std::uint64_t v524 = (v523 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                    const std::uint64_t v525 = (v524 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v514 = (v513 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                    const std::uint64_t v515 = (v514 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                    const std::uint64_t v516 = (v514 ^ v515);
+                    const std::uint64_t v517 = (v516 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                    const std::uint64_t v518 = (v517 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v519 = (v517 ^ v518);
+                    const std::uint64_t v520 = (v519 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                    const double v521 = static_cast<double>(v520);
+                    const double v522 = (v521 + 0x10000000000000p-53);
+                    const double v523 = (v522 / 0x10000000000000p0);
+                    const std::uint64_t v524 = (v511 + static_cast<std::uint64_t>(11400714819323198485ULL));
+                    const std::uint64_t v525 = (v524 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                     const std::uint64_t v526 = (v524 ^ v525);
-                    const std::uint64_t v527 = (v526 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                    const double v528 = static_cast<double>(v527);
-                    const double v529 = (v528 + 0x10000000000000p-53);
-                    const double v530 = (v529 / 0x10000000000000p0);
-                    const bool v531 = (0.0 < input.m_parameters.m_waiting.m_internalSigmaHz);
-                    double v532;
-                    if (v531)
+                    const std::uint64_t v527 = (v526 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                    const std::uint64_t v528 = (v527 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                    const std::uint64_t v529 = (v527 ^ v528);
+                    const std::uint64_t v530 = (v529 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                    const std::uint64_t v531 = (v530 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v532 = (v530 ^ v531);
+                    const std::uint64_t v533 = (v532 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                    const double v534 = static_cast<double>(v533);
+                    const double v535 = (v534 + 0x10000000000000p-53);
+                    const double v536 = (v535 / 0x10000000000000p0);
+                    const bool v537 = (0.0 < input.m_parameters.m_waiting.m_internalSigmaHz);
+                    double v538;
+                    if (v537)
                     {
-                        v532 = input.m_parameters.m_waiting.m_internalSigmaHz;
+                        v538 = input.m_parameters.m_waiting.m_internalSigmaHz;
                     }
                     else
                     {
-                        v532 = 0.0;
+                        v538 = 0.0;
                     }
 
-                    const double v533 = (-0x10000000000000p-51);
-                    const double v534 = std::log(v517);
-                    const double v535 = (v533 * v534);
-                    const double v536 = std::sqrt(v535);
-                    const double v537 = (v532 * v536);
-                    const double v538 = (0x1921fb54442d18p-50 * v530);
-                    const double v539 = std::cos(v538);
-                    const double v540 = (v537 * v539);
-                    const double v541 = (v495 + v540);
-                    v542 = v541;
-                    v543 = v518;
+                    const double v539 = (-0x10000000000000p-51);
+                    const double v540 = std::log(v523);
+                    const double v541 = (v539 * v540);
+                    const double v542 = std::sqrt(v541);
+                    const double v543 = (v538 * v542);
+                    const double v544 = (0x1921fb54442d18p-50 * v536);
+                    const double v545 = std::cos(v544);
+                    const double v546 = (v543 * v545);
+                    const double v547 = (v501 + v546);
+                    v548 = v547;
+                    v549 = v524;
                 }
 
-                state.m_seed = v543;
-                const bool v544 = (v542 < 0.0);
-                double v546;
-                if (v544)
+                state.m_seed = v549;
+                const bool v550 = (v548 < 0.0);
+                double v552;
+                if (v550)
                 {
-                    const double v545 = (-v542);
-                    v546 = v545;
+                    const double v551 = (-v548);
+                    v552 = v551;
                 }
                 else
                 {
-                    v546 = v542;
+                    v552 = v548;
                 }
 
-                const double v547 = (v546 / input.m_sampleRate);
-                const bool v548 = (v497 < v547);
-                double v553;
-                if (v548)
+                const double v553 = (v552 / input.m_sampleRate);
+                const bool v554 = (v503 < v553);
+                double v559;
+                if (v554)
                 {
-                    const bool v549 = (v542 < 0.0);
-                    double v551;
-                    if (v549)
+                    const bool v555 = (v548 < 0.0);
+                    double v557;
+                    if (v555)
                     {
-                        const double v550 = (-v542);
-                        v551 = v550;
+                        const double v556 = (-v548);
+                        v557 = v556;
                     }
                     else
                     {
-                        v551 = v542;
+                        v557 = v548;
                     }
 
-                    const double v552 = (v551 / input.m_sampleRate);
-                    v553 = v552;
+                    const double v558 = (v557 / input.m_sampleRate);
+                    v559 = v558;
                 }
                 else
                 {
-                    v553 = v497;
+                    v559 = v503;
                 }
 
-                state.m_waitingIncrement[v500] = v553;
+                state.m_waitingIncrement[v506] = v559;
             }
 
-            const bool v554 = (0.0 < input.m_parameters.m_moving.m_sigmaSeconds);
-            double v555;
-            if (v554)
+            const bool v560 = (0.0 < input.m_parameters.m_moving.m_sigmaSeconds);
+            double v561;
+            if (v560)
             {
-                v555 = input.m_parameters.m_moving.m_sigmaSeconds;
+                v561 = input.m_parameters.m_moving.m_sigmaSeconds;
             }
             else
             {
-                v555 = 0.0;
+                v561 = 0.0;
             }
 
-            const bool v556 = (v555 == 0.0);
-            const bool v557 = (v556 == true);
-            double v595;
-            std::uint64_t v596;
-            if (v557)
+            const bool v562 = (v561 == 0.0);
+            const bool v563 = (v562 == true);
+            double v601;
+            std::uint64_t v602;
+            if (v563)
             {
-                v595 = input.m_parameters.m_moving.m_muSeconds;
-                v596 = state.m_seed;
+                v601 = input.m_parameters.m_moving.m_muSeconds;
+                v602 = state.m_seed;
             }
             else
             {
-                const std::uint64_t v558 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
-                const std::uint64_t v559 = (v558 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                const std::uint64_t v560 = (v558 ^ v559);
-                const std::uint64_t v561 = (v560 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                const std::uint64_t v562 = (v561 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                const std::uint64_t v563 = (v561 ^ v562);
-                const std::uint64_t v564 = (v563 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                const std::uint64_t v565 = (v564 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v564 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
+                const std::uint64_t v565 = (v564 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                 const std::uint64_t v566 = (v564 ^ v565);
-                const std::uint64_t v567 = (v566 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                const double v568 = static_cast<double>(v567);
-                const double v569 = (v568 + 0x10000000000000p-53);
-                const double v570 = (v569 / 0x10000000000000p0);
-                const std::uint64_t v571 = (v558 + static_cast<std::uint64_t>(11400714819323198485ULL));
-                const std::uint64_t v572 = (v571 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                const std::uint64_t v573 = (v571 ^ v572);
-                const std::uint64_t v574 = (v573 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                const std::uint64_t v575 = (v574 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                const std::uint64_t v576 = (v574 ^ v575);
-                const std::uint64_t v577 = (v576 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                const std::uint64_t v578 = (v577 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v567 = (v566 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                const std::uint64_t v568 = (v567 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                const std::uint64_t v569 = (v567 ^ v568);
+                const std::uint64_t v570 = (v569 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                const std::uint64_t v571 = (v570 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v572 = (v570 ^ v571);
+                const std::uint64_t v573 = (v572 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                const double v574 = static_cast<double>(v573);
+                const double v575 = (v574 + 0x10000000000000p-53);
+                const double v576 = (v575 / 0x10000000000000p0);
+                const std::uint64_t v577 = (v564 + static_cast<std::uint64_t>(11400714819323198485ULL));
+                const std::uint64_t v578 = (v577 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                 const std::uint64_t v579 = (v577 ^ v578);
-                const std::uint64_t v580 = (v579 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                const double v581 = static_cast<double>(v580);
-                const double v582 = (v581 + 0x10000000000000p-53);
-                const double v583 = (v582 / 0x10000000000000p0);
-                const bool v584 = (0.0 < input.m_parameters.m_moving.m_sigmaSeconds);
-                double v585;
-                if (v584)
+                const std::uint64_t v580 = (v579 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                const std::uint64_t v581 = (v580 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                const std::uint64_t v582 = (v580 ^ v581);
+                const std::uint64_t v583 = (v582 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                const std::uint64_t v584 = (v583 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v585 = (v583 ^ v584);
+                const std::uint64_t v586 = (v585 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                const double v587 = static_cast<double>(v586);
+                const double v588 = (v587 + 0x10000000000000p-53);
+                const double v589 = (v588 / 0x10000000000000p0);
+                const bool v590 = (0.0 < input.m_parameters.m_moving.m_sigmaSeconds);
+                double v591;
+                if (v590)
                 {
-                    v585 = input.m_parameters.m_moving.m_sigmaSeconds;
+                    v591 = input.m_parameters.m_moving.m_sigmaSeconds;
                 }
                 else
                 {
-                    v585 = 0.0;
+                    v591 = 0.0;
                 }
 
-                const double v586 = (-0x10000000000000p-51);
-                const double v587 = std::log(v570);
-                const double v588 = (v586 * v587);
-                const double v589 = std::sqrt(v588);
-                const double v590 = (v585 * v589);
-                const double v591 = (0x1921fb54442d18p-50 * v583);
-                const double v592 = std::cos(v591);
-                const double v593 = (v590 * v592);
-                const double v594 = (input.m_parameters.m_moving.m_muSeconds + v593);
-                v595 = v594;
-                v596 = v571;
+                const double v592 = (-0x10000000000000p-51);
+                const double v593 = std::log(v576);
+                const double v594 = (v592 * v593);
+                const double v595 = std::sqrt(v594);
+                const double v596 = (v591 * v595);
+                const double v597 = (0x1921fb54442d18p-50 * v589);
+                const double v598 = std::cos(v597);
+                const double v599 = (v596 * v598);
+                const double v600 = (input.m_parameters.m_moving.m_muSeconds + v599);
+                v601 = v600;
+                v602 = v577;
             }
 
-            state.m_seed = v596;
-            const double v597 = (1.0 / input.m_sampleRate);
-            const bool v598 = (v595 < 0.0);
-            double v600;
-            if (v598)
-            {
-                const double v599 = (-v595);
-                v600 = v599;
-            }
-            else
-            {
-                v600 = v595;
-            }
-
-            const bool v601 = (v597 < v600);
+            state.m_seed = v602;
+            const double v603 = (1.0 / input.m_sampleRate);
+            const bool v604 = (v601 < 0.0);
             double v606;
-            if (v601)
+            if (v604)
             {
-                const bool v602 = (v595 < 0.0);
-                double v604;
-                if (v602)
-                {
-                    const double v603 = (-v595);
-                    v604 = v603;
-                }
-                else
-                {
-                    v604 = v595;
-                }
-
-                v606 = v604;
-            }
-            else
-            {
-                const double v605 = (1.0 / input.m_sampleRate);
+                const double v605 = (-v601);
                 v606 = v605;
             }
+            else
+            {
+                v606 = v601;
+            }
 
-            const double v607 = (1.0 / v606);
-            const double v608 = (input.m_sampleRate * 0x1c200000000000p-41);
-            const double v609 = (1.0 / v608);
-            const size_t v610 = input.m_count;
-            struct loop_v611_Type
+            const bool v607 = (v603 < v606);
+            double v612;
+            if (v607)
+            {
+                const bool v608 = (v601 < 0.0);
+                double v610;
+                if (v608)
+                {
+                    const double v609 = (-v601);
+                    v610 = v609;
+                }
+                else
+                {
+                    v610 = v601;
+                }
+
+                v612 = v610;
+            }
+            else
+            {
+                const double v611 = (1.0 / input.m_sampleRate);
+                v612 = v611;
+            }
+
+            const double v613 = (1.0 / v612);
+            const double v614 = (input.m_sampleRate * 0x1c200000000000p-41);
+            const double v615 = (1.0 / v614);
+            const size_t v616 = input.m_count;
+            struct loop_v617_Type
             {
             };
 
-            [[maybe_unused]] loop_v611_Type loop_v611;
-            for (std::size_t v612 = 0; v612 < v610; ++v612)
+            [[maybe_unused]] loop_v617_Type loop_v617;
+            for (std::size_t v618 = 0; v618 < v616; ++v618)
             {
-                const bool v613 = (0.0 < input.m_parameters.m_moving.m_internalSigmaHz);
-                double v614;
-                if (v613)
+                const bool v619 = (0.0 < input.m_parameters.m_moving.m_internalSigmaHz);
+                double v620;
+                if (v619)
                 {
-                    v614 = input.m_parameters.m_moving.m_internalSigmaHz;
+                    v620 = input.m_parameters.m_moving.m_internalSigmaHz;
                 }
                 else
                 {
-                    v614 = 0.0;
+                    v620 = 0.0;
                 }
 
-                const bool v615 = (v614 == 0.0);
-                const bool v616 = (v615 == true);
-                double v654;
-                std::uint64_t v655;
-                if (v616)
+                const bool v621 = (v620 == 0.0);
+                const bool v622 = (v621 == true);
+                double v660;
+                std::uint64_t v661;
+                if (v622)
                 {
-                    v654 = v607;
-                    v655 = state.m_seed;
+                    v660 = v613;
+                    v661 = state.m_seed;
                 }
                 else
                 {
-                    const std::uint64_t v617 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
-                    const std::uint64_t v618 = (v617 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                    const std::uint64_t v619 = (v617 ^ v618);
-                    const std::uint64_t v620 = (v619 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                    const std::uint64_t v621 = (v620 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                    const std::uint64_t v622 = (v620 ^ v621);
-                    const std::uint64_t v623 = (v622 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                    const std::uint64_t v624 = (v623 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v623 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
+                    const std::uint64_t v624 = (v623 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                     const std::uint64_t v625 = (v623 ^ v624);
-                    const std::uint64_t v626 = (v625 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                    const double v627 = static_cast<double>(v626);
-                    const double v628 = (v627 + 0x10000000000000p-53);
-                    const double v629 = (v628 / 0x10000000000000p0);
-                    const std::uint64_t v630 = (v617 + static_cast<std::uint64_t>(11400714819323198485ULL));
-                    const std::uint64_t v631 = (v630 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                    const std::uint64_t v632 = (v630 ^ v631);
-                    const std::uint64_t v633 = (v632 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                    const std::uint64_t v634 = (v633 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                    const std::uint64_t v635 = (v633 ^ v634);
-                    const std::uint64_t v636 = (v635 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                    const std::uint64_t v637 = (v636 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v626 = (v625 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                    const std::uint64_t v627 = (v626 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                    const std::uint64_t v628 = (v626 ^ v627);
+                    const std::uint64_t v629 = (v628 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                    const std::uint64_t v630 = (v629 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v631 = (v629 ^ v630);
+                    const std::uint64_t v632 = (v631 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                    const double v633 = static_cast<double>(v632);
+                    const double v634 = (v633 + 0x10000000000000p-53);
+                    const double v635 = (v634 / 0x10000000000000p0);
+                    const std::uint64_t v636 = (v623 + static_cast<std::uint64_t>(11400714819323198485ULL));
+                    const std::uint64_t v637 = (v636 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                     const std::uint64_t v638 = (v636 ^ v637);
-                    const std::uint64_t v639 = (v638 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                    const double v640 = static_cast<double>(v639);
-                    const double v641 = (v640 + 0x10000000000000p-53);
-                    const double v642 = (v641 / 0x10000000000000p0);
-                    const bool v643 = (0.0 < input.m_parameters.m_moving.m_internalSigmaHz);
-                    double v644;
-                    if (v643)
+                    const std::uint64_t v639 = (v638 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                    const std::uint64_t v640 = (v639 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                    const std::uint64_t v641 = (v639 ^ v640);
+                    const std::uint64_t v642 = (v641 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                    const std::uint64_t v643 = (v642 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v644 = (v642 ^ v643);
+                    const std::uint64_t v645 = (v644 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                    const double v646 = static_cast<double>(v645);
+                    const double v647 = (v646 + 0x10000000000000p-53);
+                    const double v648 = (v647 / 0x10000000000000p0);
+                    const bool v649 = (0.0 < input.m_parameters.m_moving.m_internalSigmaHz);
+                    double v650;
+                    if (v649)
                     {
-                        v644 = input.m_parameters.m_moving.m_internalSigmaHz;
+                        v650 = input.m_parameters.m_moving.m_internalSigmaHz;
                     }
                     else
                     {
-                        v644 = 0.0;
+                        v650 = 0.0;
                     }
 
-                    const double v645 = (-0x10000000000000p-51);
-                    const double v646 = std::log(v629);
-                    const double v647 = (v645 * v646);
-                    const double v648 = std::sqrt(v647);
-                    const double v649 = (v644 * v648);
-                    const double v650 = (0x1921fb54442d18p-50 * v642);
-                    const double v651 = std::cos(v650);
-                    const double v652 = (v649 * v651);
-                    const double v653 = (v607 + v652);
-                    v654 = v653;
-                    v655 = v630;
+                    const double v651 = (-0x10000000000000p-51);
+                    const double v652 = std::log(v635);
+                    const double v653 = (v651 * v652);
+                    const double v654 = std::sqrt(v653);
+                    const double v655 = (v650 * v654);
+                    const double v656 = (0x1921fb54442d18p-50 * v648);
+                    const double v657 = std::cos(v656);
+                    const double v658 = (v655 * v657);
+                    const double v659 = (v613 + v658);
+                    v660 = v659;
+                    v661 = v636;
                 }
 
-                state.m_seed = v655;
-                const bool v656 = (v654 < 0.0);
-                double v658;
-                if (v656)
+                state.m_seed = v661;
+                const bool v662 = (v660 < 0.0);
+                double v664;
+                if (v662)
                 {
-                    const double v657 = (-v654);
-                    v658 = v657;
+                    const double v663 = (-v660);
+                    v664 = v663;
                 }
                 else
                 {
-                    v658 = v654;
+                    v664 = v660;
                 }
 
-                const double v659 = (v658 / input.m_sampleRate);
-                const bool v660 = (v609 < v659);
-                double v665;
-                if (v660)
+                const double v665 = (v664 / input.m_sampleRate);
+                const bool v666 = (v615 < v665);
+                double v671;
+                if (v666)
                 {
-                    const bool v661 = (v654 < 0.0);
-                    double v663;
-                    if (v661)
+                    const bool v667 = (v660 < 0.0);
+                    double v669;
+                    if (v667)
                     {
-                        const double v662 = (-v654);
-                        v663 = v662;
+                        const double v668 = (-v660);
+                        v669 = v668;
                     }
                     else
                     {
-                        v663 = v654;
+                        v669 = v660;
                     }
 
-                    const double v664 = (v663 / input.m_sampleRate);
-                    v665 = v664;
+                    const double v670 = (v669 / input.m_sampleRate);
+                    v671 = v670;
                 }
                 else
                 {
-                    v665 = v609;
+                    v671 = v615;
                 }
 
-                state.m_movingIncrement[v612] = v665;
+                state.m_movingIncrement[v618] = v671;
             }
 
-            const std::uint64_t v666 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
-            const std::uint64_t v667 = (v666 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-            const std::uint64_t v668 = (v666 ^ v667);
-            const std::uint64_t v669 = (v668 * static_cast<std::uint64_t>(13787848793156543929ULL));
-            const std::uint64_t v670 = (v669 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-            const std::uint64_t v671 = (v669 ^ v670);
-            const std::uint64_t v672 = (v671 * static_cast<std::uint64_t>(10723151780598845931ULL));
-            const std::uint64_t v673 = (v672 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+            const std::uint64_t v672 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
+            const std::uint64_t v673 = (v672 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
             const std::uint64_t v674 = (v672 ^ v673);
-            const std::uint64_t v675 = (v674 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-            const double v676 = static_cast<double>(v675);
-            const double v677 = (v676 + 0x10000000000000p-53);
-            const double v678 = (v677 / 0x10000000000000p0);
-            state.m_seed = v666;
-            const size_t v679 = input.m_count;
-            struct loop_v680_Type
+            const std::uint64_t v675 = (v674 * static_cast<std::uint64_t>(13787848793156543929ULL));
+            const std::uint64_t v676 = (v675 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+            const std::uint64_t v677 = (v675 ^ v676);
+            const std::uint64_t v678 = (v677 * static_cast<std::uint64_t>(10723151780598845931ULL));
+            const std::uint64_t v679 = (v678 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+            const std::uint64_t v680 = (v678 ^ v679);
+            const std::uint64_t v681 = (v680 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+            const double v682 = static_cast<double>(v681);
+            const double v683 = (v682 + 0x10000000000000p-53);
+            const double v684 = (v683 / 0x10000000000000p0);
+            state.m_seed = v672;
+            const size_t v685 = input.m_count;
+            struct loop_v686_Type
             {
             };
 
-            [[maybe_unused]] loop_v680_Type loop_v680;
-            for (std::size_t v681 = 0; v681 < v679; ++v681)
+            [[maybe_unused]] loop_v686_Type loop_v686;
+            for (std::size_t v687 = 0; v687 < v685; ++v687)
             {
-                const double v682 = static_cast<double>(input.m_parameters.m_targetInternalSigma);
-                const bool v683 = (0.0 < v682);
-                double v685;
-                if (v683)
+                const double v688 = static_cast<double>(input.m_parameters.m_targetInternalSigma);
+                const bool v689 = (0.0 < v688);
+                double v691;
+                if (v689)
                 {
-                    const double v684 = static_cast<double>(input.m_parameters.m_targetInternalSigma);
-                    v685 = v684;
+                    const double v690 = static_cast<double>(input.m_parameters.m_targetInternalSigma);
+                    v691 = v690;
                 }
                 else
                 {
-                    v685 = 0.0;
+                    v691 = 0.0;
                 }
 
-                const bool v686 = (v685 == 0.0);
-                const bool v687 = (v686 == true);
-                double v727;
-                std::uint64_t v728;
-                if (v687)
+                const bool v692 = (v691 == 0.0);
+                const bool v693 = (v692 == true);
+                double v733;
+                std::uint64_t v734;
+                if (v693)
                 {
-                    v727 = v678;
-                    v728 = state.m_seed;
+                    v733 = v684;
+                    v734 = state.m_seed;
                 }
                 else
                 {
-                    const std::uint64_t v688 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
-                    const std::uint64_t v689 = (v688 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                    const std::uint64_t v690 = (v688 ^ v689);
-                    const std::uint64_t v691 = (v690 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                    const std::uint64_t v692 = (v691 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                    const std::uint64_t v693 = (v691 ^ v692);
-                    const std::uint64_t v694 = (v693 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                    const std::uint64_t v695 = (v694 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v694 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
+                    const std::uint64_t v695 = (v694 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                     const std::uint64_t v696 = (v694 ^ v695);
-                    const std::uint64_t v697 = (v696 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                    const double v698 = static_cast<double>(v697);
-                    const double v699 = (v698 + 0x10000000000000p-53);
-                    const double v700 = (v699 / 0x10000000000000p0);
-                    const std::uint64_t v701 = (v688 + static_cast<std::uint64_t>(11400714819323198485ULL));
-                    const std::uint64_t v702 = (v701 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                    const std::uint64_t v703 = (v701 ^ v702);
-                    const std::uint64_t v704 = (v703 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                    const std::uint64_t v705 = (v704 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                    const std::uint64_t v706 = (v704 ^ v705);
-                    const std::uint64_t v707 = (v706 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                    const std::uint64_t v708 = (v707 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v697 = (v696 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                    const std::uint64_t v698 = (v697 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                    const std::uint64_t v699 = (v697 ^ v698);
+                    const std::uint64_t v700 = (v699 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                    const std::uint64_t v701 = (v700 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v702 = (v700 ^ v701);
+                    const std::uint64_t v703 = (v702 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                    const double v704 = static_cast<double>(v703);
+                    const double v705 = (v704 + 0x10000000000000p-53);
+                    const double v706 = (v705 / 0x10000000000000p0);
+                    const std::uint64_t v707 = (v694 + static_cast<std::uint64_t>(11400714819323198485ULL));
+                    const std::uint64_t v708 = (v707 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                     const std::uint64_t v709 = (v707 ^ v708);
-                    const std::uint64_t v710 = (v709 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                    const double v711 = static_cast<double>(v710);
-                    const double v712 = (v711 + 0x10000000000000p-53);
-                    const double v713 = (v712 / 0x10000000000000p0);
-                    const double v714 = static_cast<double>(input.m_parameters.m_targetInternalSigma);
-                    const bool v715 = (0.0 < v714);
-                    double v717;
-                    if (v715)
+                    const std::uint64_t v710 = (v709 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                    const std::uint64_t v711 = (v710 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                    const std::uint64_t v712 = (v710 ^ v711);
+                    const std::uint64_t v713 = (v712 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                    const std::uint64_t v714 = (v713 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                    const std::uint64_t v715 = (v713 ^ v714);
+                    const std::uint64_t v716 = (v715 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                    const double v717 = static_cast<double>(v716);
+                    const double v718 = (v717 + 0x10000000000000p-53);
+                    const double v719 = (v718 / 0x10000000000000p0);
+                    const double v720 = static_cast<double>(input.m_parameters.m_targetInternalSigma);
+                    const bool v721 = (0.0 < v720);
+                    double v723;
+                    if (v721)
                     {
-                        const double v716 = static_cast<double>(input.m_parameters.m_targetInternalSigma);
-                        v717 = v716;
+                        const double v722 = static_cast<double>(input.m_parameters.m_targetInternalSigma);
+                        v723 = v722;
                     }
                     else
                     {
-                        v717 = 0.0;
+                        v723 = 0.0;
                     }
 
-                    const double v718 = (-0x10000000000000p-51);
-                    const double v719 = std::log(v700);
-                    const double v720 = (v718 * v719);
-                    const double v721 = std::sqrt(v720);
-                    const double v722 = (v717 * v721);
-                    const double v723 = (0x1921fb54442d18p-50 * v713);
-                    const double v724 = std::cos(v723);
-                    const double v725 = (v722 * v724);
-                    const double v726 = (v678 + v725);
-                    v727 = v726;
-                    v728 = v701;
+                    const double v724 = (-0x10000000000000p-51);
+                    const double v725 = std::log(v706);
+                    const double v726 = (v724 * v725);
+                    const double v727 = std::sqrt(v726);
+                    const double v728 = (v723 * v727);
+                    const double v729 = (0x1921fb54442d18p-50 * v719);
+                    const double v730 = std::cos(v729);
+                    const double v731 = (v728 * v730);
+                    const double v732 = (v684 + v731);
+                    v733 = v732;
+                    v734 = v707;
                 }
 
-                state.m_seed = v728;
-                const bool v729 = (v727 < 0.0);
-                double v732;
-                if (v729)
+                state.m_seed = v734;
+                const bool v735 = (v733 < 0.0);
+                double v738;
+                if (v735)
                 {
-                    v732 = 0.0;
+                    v738 = 0.0;
                 }
                 else
                 {
-                    const bool v730 = (1.0 < v727);
-                    double v731;
-                    if (v730)
+                    const bool v736 = (1.0 < v733);
+                    double v737;
+                    if (v736)
                     {
-                        v731 = 1.0;
+                        v737 = 1.0;
                     }
                     else
                     {
-                        v731 = v727;
+                        v737 = v733;
                     }
 
-                    v732 = v731;
+                    v738 = v737;
                 }
 
-                const float v733 = static_cast<float>(v732);
-                state.m_target[v681] = v733;
+                const float v739 = static_cast<float>(v738);
+                state.m_target[v687] = v739;
             }
 
-            const size_t v734 = input.m_count;
-            struct loop_v735_Type
+            const size_t v740 = input.m_count;
+            struct loop_v741_Type
             {
             };
 
-            [[maybe_unused]] loop_v735_Type loop_v735;
-            for (std::size_t v736 = 0; v736 < v734; ++v736)
+            [[maybe_unused]] loop_v741_Type loop_v741;
+            for (std::size_t v742 = 0; v742 < v740; ++v742)
             {
-                const std::uint64_t v737 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
-                const std::uint64_t v738 = (v737 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                const std::uint64_t v739 = (v737 ^ v738);
-                const std::uint64_t v740 = (v739 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                const std::uint64_t v741 = (v740 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                const std::uint64_t v742 = (v740 ^ v741);
-                const std::uint64_t v743 = (v742 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                const std::uint64_t v744 = (v743 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v743 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
+                const std::uint64_t v744 = (v743 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                 const std::uint64_t v745 = (v743 ^ v744);
-                const std::uint64_t v746 = (v745 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                const double v747 = static_cast<double>(v746);
-                const double v748 = (v747 + 0x10000000000000p-53);
-                const double v749 = (v748 / 0x10000000000000p0);
-                state.m_seed = v737;
-                const float v750 = static_cast<float>(v749);
-                state.m_shape[v736] = v750;
+                const std::uint64_t v746 = (v745 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                const std::uint64_t v747 = (v746 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                const std::uint64_t v748 = (v746 ^ v747);
+                const std::uint64_t v749 = (v748 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                const std::uint64_t v750 = (v749 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v751 = (v749 ^ v750);
+                const std::uint64_t v752 = (v751 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                const double v753 = static_cast<double>(v752);
+                const double v754 = (v753 + 0x10000000000000p-53);
+                const double v755 = (v754 / 0x10000000000000p0);
+                state.m_seed = v743;
+                const float v756 = static_cast<float>(v755);
+                state.m_shape[v742] = v756;
             }
 
-            const double v751 = 0.0;
-            const size_t v752 = 0;
-            const size_t v753 = 0;
-            state.m_roundSamples = v751;
-            state.m_initialFrameStart = v752;
-            state.m_initialPosition = v753;
-            const size_t v754 = input.m_count;
-            struct loop_v755_Type
+            const double v757 = 0.0;
+            const size_t v758 = 0;
+            const size_t v759 = 0;
+            state.m_roundSamples = v757;
+            state.m_initialFrameStart = v758;
+            state.m_initialPosition = v759;
+            const size_t v760 = input.m_count;
+            struct loop_v761_Type
             {
             };
 
-            [[maybe_unused]] loop_v755_Type loop_v755;
-            for (std::size_t v756 = 0; v756 < v754; ++v756)
+            [[maybe_unused]] loop_v761_Type loop_v761;
+            for (std::size_t v762 = 0; v762 < v760; ++v762)
             {
-                const double v757 = (1.0 / state.m_waitingIncrement[v756]);
-                const double v758 = std::ceil(v757);
-                const double v759 = (1.0 / state.m_movingIncrement[v756]);
-                const double v760 = std::ceil(v759);
-                const double v761 = (v758 + v760);
-                const double v762 = (v761 / 0x10000000000000p-47);
-                const double v763 = std::ceil(v762);
-                const double v764 = (v763 * 0x10000000000000p-47);
-                const double v765 = (v764 - v758);
-                const double v766 = (v765 * state.m_movingIncrement[v756]);
-                const bool v767 = (v766 < 1.0);
-                double v769;
-                if (v767)
-                {
-                    const double v768 = (v764 + 0x10000000000000p-47);
-                    v769 = v768;
-                }
-                else
-                {
-                    v769 = v764;
-                }
-
-                const double v770 = (v769 - 0x10000000000000p-47);
-                const double v771 = (v770 - v758);
-                const double v772 = (v771 * state.m_movingIncrement[v756]);
-                const bool v773 = (1.0 <= v772);
+                const double v763 = (1.0 / state.m_waitingIncrement[v762]);
+                const double v764 = std::ceil(v763);
+                const double v765 = (1.0 / state.m_movingIncrement[v762]);
+                const double v766 = std::ceil(v765);
+                const double v767 = (v764 + v766);
+                const double v768 = (v767 / 0x10000000000000p-47);
+                const double v769 = std::ceil(v768);
+                const double v770 = (v769 * 0x10000000000000p-47);
+                const double v771 = (v770 - v764);
+                const double v772 = (v771 * state.m_movingIncrement[v762]);
+                const bool v773 = (v772 < 1.0);
                 double v775;
                 if (v773)
                 {
-                    const double v774 = (v769 - 0x10000000000000p-47);
+                    const double v774 = (v770 + 0x10000000000000p-47);
                     v775 = v774;
                 }
                 else
                 {
-                    v775 = v769;
+                    v775 = v770;
                 }
 
-                const bool v776 = (state.m_roundSamples < v775);
-                double v777;
-                if (v776)
+                const double v776 = (v775 - 0x10000000000000p-47);
+                const double v777 = (v776 - v764);
+                const double v778 = (v777 * state.m_movingIncrement[v762]);
+                const bool v779 = (1.0 <= v778);
+                double v781;
+                if (v779)
                 {
-                    v777 = v775;
+                    const double v780 = (v775 - 0x10000000000000p-47);
+                    v781 = v780;
                 }
                 else
                 {
-                    v777 = state.m_roundSamples;
+                    v781 = v775;
                 }
 
-                state.m_waitingSamples[v756] = v758;
-                state.m_laneEndSamples[v756] = v775;
-                state.m_roundSamples = v777;
+                const bool v782 = (state.m_roundSamples < v781);
+                double v783;
+                if (v782)
+                {
+                    v783 = v781;
+                }
+                else
+                {
+                    v783 = state.m_roundSamples;
+                }
+
+                state.m_waitingSamples[v762] = v764;
+                state.m_laneEndSamples[v762] = v781;
+                state.m_roundSamples = v783;
             }
 
-            const bool v778 = (input.m_initial == true);
-            if (v778)
+            const bool v784 = (input.m_initial == true);
+            if (v784)
             {
-                const std::uint64_t v779 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
-                const std::uint64_t v780 = (v779 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
-                const std::uint64_t v781 = (v779 ^ v780);
-                const std::uint64_t v782 = (v781 * static_cast<std::uint64_t>(13787848793156543929ULL));
-                const std::uint64_t v783 = (v782 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
-                const std::uint64_t v784 = (v782 ^ v783);
-                const std::uint64_t v785 = (v784 * static_cast<std::uint64_t>(10723151780598845931ULL));
-                const std::uint64_t v786 = (v785 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v785 = (state.m_seed + static_cast<std::uint64_t>(11400714819323198485ULL));
+                const std::uint64_t v786 = (v785 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
                 const std::uint64_t v787 = (v785 ^ v786);
-                const std::uint64_t v788 = (v787 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
-                const double v789 = static_cast<double>(v788);
-                const double v790 = (v789 + 0x10000000000000p-53);
-                const double v791 = (v790 / 0x10000000000000p0);
-                state.m_seed = v779;
-                const double v792 = (v791 * state.m_roundSamples);
-                const double v793 = std::floor(v792);
-                const double v794 = (state.m_roundSamples - 1.0);
-                const bool v795 = (v793 < v794);
-                double v799;
-                if (v795)
+                const std::uint64_t v788 = (v787 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                const std::uint64_t v789 = (v788 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                const std::uint64_t v790 = (v788 ^ v789);
+                const std::uint64_t v791 = (v790 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                const std::uint64_t v792 = (v791 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v793 = (v791 ^ v792);
+                const std::uint64_t v794 = (v793 >> (static_cast<std::uint64_t>(12ULL) & 63ULL));
+                const double v795 = static_cast<double>(v794);
+                const double v796 = (v795 + 0x10000000000000p-53);
+                const double v797 = (v796 / 0x10000000000000p0);
+                state.m_seed = v785;
+                const double v798 = (v797 * state.m_roundSamples);
+                const double v799 = std::floor(v798);
+                const double v800 = (state.m_roundSamples - 1.0);
+                const bool v801 = (v799 < v800);
+                double v805;
+                if (v801)
                 {
-                    const double v796 = (v791 * state.m_roundSamples);
-                    const double v797 = std::floor(v796);
-                    v799 = v797;
+                    const double v802 = (v797 * state.m_roundSamples);
+                    const double v803 = std::floor(v802);
+                    v805 = v803;
                 }
                 else
                 {
-                    const double v798 = (state.m_roundSamples - 1.0);
-                    v799 = v798;
+                    const double v804 = (state.m_roundSamples - 1.0);
+                    v805 = v804;
                 }
 
-                const double v800 = (v799 / 0x10000000000000p-47);
-                const double v801 = std::floor(v800);
-                const double v802 = (v801 * 0x10000000000000p-47);
-                const double v803 = (v799 - v802);
-                const std::int64_t v804 = CodegenInteger::FromFloat(v802);
-                const size_t v805 = CodegenInteger::ToIndex(v804);
-                const std::int64_t v806 = CodegenInteger::FromFloat(v803);
-                const size_t v807 = CodegenInteger::ToIndex(v806);
-                const bool v808 = (v805 < 9007199254740961);
-                size_t v812;
-                size_t v813;
-                if (v808)
+                const double v806 = (v805 / 0x10000000000000p-47);
+                const double v807 = std::floor(v806);
+                const double v808 = (v807 * 0x10000000000000p-47);
+                const double v809 = (v805 - v808);
+                const std::int64_t v810 = CodegenInteger::SaturatingFromFloat(v808);
+                const bool v811 = (static_cast<std::int64_t>(0LL) <= v810);
+                size_t v814;
+                if (v811)
                 {
-                    const bool v809 = (v807 < 32);
-                    size_t v810;
-                    size_t v811;
-                    if (v809)
+                    const std::int64_t v812 = CodegenInteger::SaturatingFromFloat(v808);
+                    const size_t v813 = static_cast<size_t>(v812);
+                    v814 = v813;
+                }
+                else
+                {
+                    v814 = 0;
+                }
+
+                const std::int64_t v815 = CodegenInteger::SaturatingFromFloat(v809);
+                const bool v816 = (static_cast<std::int64_t>(0LL) <= v815);
+                size_t v819;
+                if (v816)
+                {
+                    const std::int64_t v817 = CodegenInteger::SaturatingFromFloat(v809);
+                    const size_t v818 = static_cast<size_t>(v817);
+                    v819 = v818;
+                }
+                else
+                {
+                    v819 = 0;
+                }
+
+                const bool v820 = (v814 < 9007199254740961);
+                size_t v824;
+                size_t v825;
+                if (v820)
+                {
+                    const bool v821 = (v819 < 32);
+                    size_t v822;
+                    size_t v823;
+                    if (v821)
                     {
-                        v810 = v805;
-                        v811 = v807;
+                        v822 = v814;
+                        v823 = v819;
                     }
                     else
                     {
-                        v810 = 0;
-                        v811 = 0;
+                        v822 = 0;
+                        v823 = 0;
                     }
 
-                    v812 = v810;
-                    v813 = v811;
+                    v824 = v822;
+                    v825 = v823;
                 }
                 else
                 {
-                    v812 = 0;
-                    v813 = 0;
+                    v824 = 0;
+                    v825 = 0;
                 }
 
-                state.m_initialFrameStart = v812;
-                state.m_initialPosition = v813;
+                state.m_initialFrameStart = v824;
+                state.m_initialPosition = v825;
             }
             else
             {

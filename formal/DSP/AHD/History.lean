@@ -15,16 +15,18 @@ structure RecordedStage (R : Type) where
   stage : Stage
   anchor : R
   holdFactor : R
+  startOutput : R
 
 structure Observation (R : Type) where
   phase : R
   stage : Stage
   anchor : R
   holdFactor : R
+  startOutput : R
   deriving Inhabited
 
 def Observation.recorded {R : Type} (entry : Observation R) : RecordedStage R :=
-  ⟨entry.stage, entry.anchor, entry.holdFactor⟩
+  ⟨entry.stage, entry.anchor, entry.holdFactor, entry.startOutput⟩
 
 structure History (R : Type) where
   data : Vector (Observation R) historyCapacity

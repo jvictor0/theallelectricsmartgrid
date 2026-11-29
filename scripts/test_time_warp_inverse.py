@@ -86,6 +86,7 @@ def main():
     compiler = shlex.split(os.environ.get("CXX", "clang++"))
     subprocess.run([*compiler, "-std=c++17", "-O2", "-fno-fast-math", "-ffp-contract=off",
                     "-I", str(ROOT / "private/src"),
+                    "-I", str(ROOT / "formal/DSP/generated"),
                     str(ROOT / "private/test/perf/time_warp_codegen_reference.cpp"),
                     "-o", str(native)], check=True)
     lean = BUILD / "artifacts/bin/time_warp_inverse_reference"

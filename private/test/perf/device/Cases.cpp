@@ -157,9 +157,9 @@ const std::vector<BenchmarkCase>& BenchmarkCases()
     static const std::vector<BenchmarkCase> x_cases
     {
 #if defined(SMARTGRID_PERF_NONAGON)
-        {"nonagon", "Replay the same clock positions into legacy and generated Nonagon. Measures steady "
-            "samples and individual forward or reverse clock changes with eight or 32 section candidates. "
-            "Excludes Theory of Time, audio envelopes, and note-writer telemetry. Arguments: [REPEATS] [EVENT_SAMPLES].",
+        {"nonagon", "Measure generated Nonagon alone and through the app adapter. Measures steady "
+            "samples and individual forward or warmed reverse changes with eight or 32 section candidates. "
+            "The app case includes audio envelopes and note telemetry. Both receive precomputed clocks. Arguments: [REPEATS] [EVENT_SAMPLES].",
             RunNonagon},
 #endif
         {"inverter", "Isolate inverse write/read cost across warp settings. Writes at 192 kHz; "

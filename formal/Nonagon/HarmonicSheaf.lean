@@ -44,7 +44,7 @@ private def foldOtherCandidates {A : Type} (lens : Lens) (representative : TimeS
     if next.toNat == 0 then .done cursor
     else .yield (next, step cursor.2 (representative ||| next).toFin)) (0, initial)).2
 
-private def classSize (lens : Lens) : Nat :=
+def classSize (lens : Lens) : Nat :=
   (Fin.foldl 6 (fun (count : BitVec 7) slot => if lens.getLsb slot then count else count <<< (1 : Nat))
     (1 : BitVec 7)).toNat
 

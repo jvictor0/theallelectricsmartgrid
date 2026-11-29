@@ -46,7 +46,7 @@ struct GangedRandomLFOFrame
         const size_t v10 = state.m_frameStartSamples;
         const double v11 = state.m_roundSamples;
         const bool v13 = state.m_hasRound;
-        const size_t v14 = (v10 + 32);
+        const size_t v14 = (static_cast<size_t>(v10) + static_cast<size_t>(32));
         const double v15 = (1.0 / input.m_period);
         const bool v16 = (v14 < 9007199254740961);
         bool v43;
@@ -61,7 +61,7 @@ struct GangedRandomLFOFrame
                 bool v41;
                 if (v19)
                 {
-                    const size_t v20 = (v14 + 32);
+                    const size_t v20 = (static_cast<size_t>(v14) + static_cast<size_t>(32));
                     const WideVector v21 = WideVector::Splat(static_cast<double>(v20));
                     const WideVector v22 = (v21 - v3);
                     const WideVector v23 = WideVector::IfLess(v22, WideVector::Splat(0.0), WideVector::Splat(0.0), v22);

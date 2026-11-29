@@ -8,9 +8,9 @@ AHD shapes voice amplitude, modulation, and physical-model excitation. All three
 
 ### Requirement: Multichannel Envelope Control
 
-The system SHALL publish one `AHDControl` per voice group. Ordinary trigger, reverse trigger, and release SHALL have independent boolean flags per voice. Signed modulated global phase delta, positive unmodulated release delta, hold factor, phase since the forward start, and voice cell crossing SHALL be shared within the group. AHD SHALL receive its clock deltas solely through the control.
+The sequencer SHALL publish one generated control per trio. Forward trigger and release are lane masks. Signed modulated phase delta, positive unmodulated release delta, captured hold factor, and the signed offset from a crossed voice-cell boundary to the current sample are shared within a trio. The change packet SHALL identify the boundary phase, its direction, and the lanes that start a note on that edge.
 
-Each envelope SHALL consume its local event flags on the receiving sample. An ordinary trigger SHALL take precedence over a reverse trigger, which SHALL take precedence over release. The envelope SHALL report the ordinary trigger through `m_triggered`, cell crossing through `m_voiceCellCrossed`, and outer-state transitions through `m_changed`.
+Each active envelope SHALL read its own lane after the Deep Vocoder applies its forward-trigger veto. The envelope SHALL report an effective forward trigger through `m_triggered`, a cell crossing through `m_voiceCellCrossed`, and outer-state transitions through `m_changed`.
 
 #### Scenario: Sibling envelopes share lane events
 
@@ -21,7 +21,7 @@ Each envelope SHALL consume its local event flags on the receiving sample. An or
 
 AHD SHALL integrate signed delta in global cycles. A new ordinary trigger SHALL capture `holdFactor` and start attack from the current raw level on the receiving sample. Attack SHALL add `deltaPhase * attackIncrement` up to level 1. Hold SHALL accumulate `deltaPhase / (holdLoops * holdFactor)` as a fractional position while output remains 1. Decay SHALL subtract `deltaPhase * decayIncrement` from the level down to 0. A step crossing a stage boundary SHALL carry its remaining travel forward or backward. A zero-length hold SHALL be skipped on the next nonzero step. Ordinary reverse attack SHALL clamp at the trigger's starting level.
 
-Held progress SHALL use the width captured at the latest ordinary or reverse trigger. The hold knob SHALL map through a zeroed exponential curve to 0–16 voice cells. Live timing changes SHALL preserve stage position and affect subsequent phase travel.
+Held progress SHALL use the width captured on forward trigger or restored from the recorded observation. The hold knob SHALL map through a zeroed exponential curve to 0–16 voice cells. Live timing changes SHALL preserve stage position and affect subsequent phase travel.
 
 #### Scenario: Topology edit during a hold
 
@@ -48,18 +48,21 @@ The input setter SHALL calibrate the exponential attack and decay ranges at cons
 
 At decay completion, AHD SHALL go Idle at zero level and retain any phase overshoot in an idle accumulator. An armed idle envelope SHALL add subsequent signed deltas. When the accumulator becomes negative it SHALL resume from the end of decay, applying the negative remainder with current rates.
 
-An explicit reverse trigger SHALL supply the phase since the forward start in global cycles. The envelope SHALL capture the hold factor and calculate its total phase duration from a zero-level attack using its current attack, hold, and decay settings. It SHALL set the stage to Idle and initialize the accumulator to the supplied phase minus the calculated duration. It SHALL apply a negative result on the receiving sample. The envelope SHALL retire on rewinding past the forward start.
+Each envelope SHALL record its stage immediately before every observed forward voice-cell crossing. Each record carries its global phase, captured hold factor, attack start level, and the phase anchor needed to resume a plateau. A backward crossing SHALL discard later records. A reverse trigger SHALL restore the newest surviving record and apply the remaining phase delta. Without a surviving record, the envelope continues its signed integration.
 
-#### Scenario: Reverse trigger arrives after decay completion
+Attack and decay SHALL resume from the current level. Idle and hold SHALL resume at zero and one respectively, using the saved phase anchor. If the current level has yet to reach the plateau, the envelope SHALL integrate reverse attack toward idle or reverse decay toward hold. It SHALL restore plateau progress at the phase where it reaches that level. Forward travel during recovery SHALL use the ordinary stage integrator.
 
-- **WHEN** a reverse trigger arrives 1/8 global cycle after the envelope's calculated decay completion
-- **THEN** the envelope stays Idle until backward travel exceeds 1/8 cycle
-- **AND** it uses only the remainder to traverse decay in reverse
+Observed grid changes and mute changes SHALL preserve history. When a running envelope receives a transport stop or start, it SHALL clear history. Physical Modeling processes its envelope only while selected and may resume the history it last observed when it is selected again.
 
-#### Scenario: Reverse trigger arrives inside the envelope
+#### Scenario: Reverse trigger restores the prior stage
 
-- **WHEN** the supplied phase is less than the envelope's calculated duration
-- **THEN** the receiving sample runs the envelope backward from the decay endpoint by that offset's magnitude
+- **WHEN** a backward crossing carries a reverse trigger and the newest surviving record is a decay
+- **THEN** the envelope resumes decay from the current level and applies the remainder of the sample's signed phase delta
+
+#### Scenario: Reverse trigger restores a plateau after a live timing edit
+
+- **WHEN** a reverse trigger restores idle while the current level is above zero
+- **THEN** the envelope reverses attack to zero, restores idle progress using the recorded phase anchor, and applies any remaining travel
 
 ### Requirement: Release Ramp on Interruption
 
@@ -83,7 +86,7 @@ The system SHALL maintain both a raw output (`m_rawOutput`, the pure 0-1 envelop
 - **THEN** `m_output` equals half of `m_rawOutput` at every point, peaking at 0.5 during hold
 
 ### Requirement: Two Envelope Instances Per Voice With Scope Output
-Each voice SHALL host two AHD instances driven by the same `AHDControl` timing — the main amp envelope (`m_ahd`) and the modulation envelope (`m_modulationAHD`) — with independent attack, hold, decay, and amplitude parameters set through separate `InputSetter`s. Their outputs SHALL be written as whole trio vectors on every engine sample to the per-voice scope channels `VoiceScopes::AmpEnvelope` and `VoiceScopes::ModulationEnvelope`, which store every engine sample at level zero and are accepted by the UI before painting. The trigger marks the start of a recording. A voice cell crossing while the envelope is Idle marks the end of an open recording.
+Each voice SHALL host two AHD instances driven by the same Nonagon control timing, the main amp envelope (`m_ahd`) and the modulation envelope (`m_modulationAHD`) — with independent attack, hold, decay, and amplitude parameters set through separate `InputSetter`s. Their outputs SHALL be written as whole trio vectors on every engine sample to the per-voice scope channels `VoiceScopes::AmpEnvelope` and `VoiceScopes::ModulationEnvelope`, which store every engine sample at level zero and are accepted by the UI before painting. The trigger marks the start of a recording. A voice cell crossing while the envelope is Idle marks the end of an open recording.
 
 #### Scenario: Independent shapes from shared timing
 - **WHEN** a voice is triggered with the amp envelope set to a short decay and the modulation envelope set to a long decay

@@ -3,34 +3,34 @@
   "files": {
     "private/src/DelayLine.hpp": "219f0286d257b4e6a471c54164e7ac3cea999fe91ef4f4a79a50635d8bd36873",
     "private/src/PeriodicPhaseAxis.hpp": "b096ac7757d8eaad83ab2d1134d2e8bdb9288dcfcbe5c4e1d63bfa48a522951f",
-    "private/src/PhaseClock.hpp": "c25af523a36008d891388900b52b44e27398973bee1aa3c40f6e552509379c95",
-    "private/src/PolyXFader.hpp": "86053337d91cc7e70ce1a0f26e3b343e14c485a8f1cd0b3b8c6c5661d2d7521f",
+    "private/src/PhaseClock.hpp": "565ea7365e4cc8c5a93754c868615cd50d5293314a6a9a793e453124b3629c7b",
+    "private/src/PolyXFader.hpp": "3afc6e1cd9cca51af89585d82b0d0a81a93ad6db5734058845cb88ad3f142a9b",
     "private/src/QuadDelay.hpp": "69325ca14956221f3ca8207ebd78651071111abd7ed3160a7eb46a9e0a3d77f4",
     "private/src/ScopeWriter.hpp": "23d01acfecc41ad945c53bfbde16c376c38dcd8a9aad1a556d6d57a0272f8788",
     "private/src/SmartGridOneModulatorHistory.hpp": "8c17b7abd10f07d0d953cf543b425b49a027c2d30fdbf2cba278e28309ee15d6",
-    "private/src/SquiggleBoyTrack.hpp": "e92a7b6ab4ddb86773ace3c00266aafe67686ab7c7eb536f3eb1b52ac42594e0",
-    "private/src/TheoryOfTime.hpp": "01e1f71f7a68161c98c9e16b293705ce057383e5a8d53e3184a846c9654c29b4",
-    "private/src/TheoryOfTimeBase.hpp": "11452ce6ea2799fc8bdc82c323c7ba29ad7464d0f6192d63f873ad474e6d4fbe",
+    "private/src/SquiggleBoyTrack.hpp": "33cd1b21c1efe2502de219c05f8e675e8babe5cd030e4a8106a57bb5e5c48a08",
+    "private/src/TheoryOfTime.hpp": "eabaecc082fdb76bb78eb1f4eb1c88d99a83e00937d643f5c1657d706603502a",
+    "private/src/TheoryOfTimeBase.hpp": "e77460aaad704b6a6d5737189035b114694ffebc99bbe9238eae2b6e0cacd9bc",
     "private/src/TimeWarpInverter.hpp": "133b6402ca0c9b4d69e8bb73964c1867c0f0aba88a3e2c9fbe5d204699a44ac4",
     "private/src/TimeWarpView.hpp": "d6787c25d2229d1437c57fa96d99302542508654c925c3a7192c909c0ae178e4",
-    "JUCE/SmartGridOne/Source/ScopeComponent.hpp": "3bf1d94152f2a060f0ba0da962e06563e374a41f2971a713d2d7a18ecfcec629",
-    "private/src/Resynthesis.hpp": "af0a131cec7de3ac5f75f516175b1eb7fe7158d3f9f75a62d62f4fffa691915e",
-    "private/src/SquiggleBoy.hpp": "82d89497be6d27b91a44fa33764f8616d538b3868ae753e85c28e73cd09733f4",
-    "formal/DSP/Resynthesis/FrameStorage.lean": "9f9447748830ebb0febe3db876b141769d0dfde5e470236bef02c48efe8598c3",
-    "formal/DSP/Resynthesis/SpectrumStorage.lean": "1f88175e10f1458f1ca1c36145cf2742b6cfb24dc4ac361e928dfa4172566caf",
-    "formal/DSP/Resynthesis/Grain.lean": "e6bb1b30c9b9374a6c76af598139a6a85736b87dfbeb4e3db5d7a47ebc05d02c",
+    "JUCE/SmartGridOne/Source/ScopeComponent.hpp": "6fbb8aa7dc3b05911004a093db865c20a4a34f9e3198870c5fba73f99295dfa2",
+    "private/src/Resynthesis.hpp": "a6aea95d8e475ebd13d3e16a8dfb80cb0310f8fe0e99b200524960c560dfb4a4",
+    "private/src/SquiggleBoy.hpp": "4161ca7e5d38efe3ee126e1e89edc53aaa0b2ef7fa43d9c7b80db54d43ee65a2",
+    "formal/DSP/Resynthesis/FrameStorage.lean": "2b4f37cba84125456976901e95a6c66ac15a110989145adb61fb70118f09b6f7",
+    "formal/DSP/Resynthesis/SpectrumStorage.lean": "7ee9f9b0eadfc5749f42dab40e72cfa27c7efffb1974f968ad58a79b8bb63841",
+    "formal/DSP/Resynthesis/Grain.lean": "2a55f72f514feed46a6a22871314eaf00f68694b40cd9d0935e132485e82d27b",
     "formal/DSP/TapeHead.lean": "37c29aa10bc245a5fd2de15d66542046094039707b7e040146181fb694cf2314",
     "formal/DSP/generated/ReadTapeHead.hpp": "aabc09166d402cbca7ff8857234341f5ef02aa0fd491e3d63cb5203f8331ca1c",
     "formal/PhaseTime/InverseStorage.lean": "d774ee778c3f52a1c242a888982dab84ebc4be79cef39ea7f1feae8d9cfa4075",
     "formal/PhaseTime/InverseRuntime.lean": "1b98c4824a1d0eb0d581fa1e960991669d15baa32ac4b873ac750b1adc5fa275",
-    "formal/PhaseTime/generated/TimeWarpInverseRead.hpp": "c5b84648a8afebe4ce294aea5f4104692433f1644e63f275889a364bd979ba33",
-    "formal/PhaseTime/generated/TimeWarpInverseWrite.hpp": "121d209c0cda2bfe2d9a2fef856208e69b7f10921f2af25a3c47eb8b61715300",
+    "formal/PhaseTime/generated/TimeWarpInverseRead.hpp": "34ac7e525d3e333482c50bd8879dbac18164b88a0e8010f24cedca1c30eeb8f4",
+    "formal/PhaseTime/generated/TimeWarpInverseWrite.hpp": "7880a33d8e6328a44935de637463ef0a695afdd09ad0dfc0010c52c3db6b8bd1",
     "formal/PhaseTime/InverseIndex.lean": "3b90839cd3ad2f0bc43733c952429523ffdcfdea0ff2eb04d3617d2ee548ad80",
     "formal/PhaseTime/InverseCodegen.lean": "471f376de1ddab821e1be060c2ecb51f3ec6ac76ac9c0c7075e44d0f97453956",
     "formal/PhaseTime/InverseResolution.lean": "d961fe0b2ab6cf381716340d55940bde48264e91381281779d10451a075441c9",
     "formal/PhaseTime/InverseTimestampBounds.lean": "abf078c41fe995e345174825b3b36107280252bb3fe4685f6f3001400d07ff00",
     "formal/DSP/Codegen/Scratch.lean": "7bf073e6b241ec621dd4c8526f0054fe08566c190c0cec5824f767884f1e74f7",
-    "formal/DSP/PolyXFader.lean": "d8063e0efcf4e143452c22cdcdfbdc2f2193232c194e0b7a6840b53ff311881b"
+    "formal/DSP/PolyXFader.lean": "a38c3706407fa2d29fc9474ecdcf3d1b7ccb393fa32deab3f03d2f1b142be6ea"
   },
   "anchors": {
     "clock_init": [
@@ -49,6 +49,10 @@
       {
         "path": "private/src/PhaseClock.hpp",
         "symbol": "void Resume(double musicalPhase)"
+      },
+      {
+        "path": "private/src/TheoryOfTimeBase.hpp",
+        "symbol": "m_phaseClock.Resume(sample.m_modulatedPhase);"
       }
     ],
     "clock_free": [
@@ -142,7 +146,7 @@
       },
       {
         "path": "private/src/TheoryOfTime.hpp",
-        "symbol": "void PopulateUIState(UIState* uiState, const Input& input)"
+        "symbol": "void PopulateUIState(UIState* uiState)"
       }
     ],
     "read_head": [
@@ -167,6 +171,10 @@
       {
         "path": "private/src/PolyXFader.hpp",
         "symbol": "static PolyXFaderClockInput MakeClockInput"
+      },
+      {
+        "path": "private/src/PolyXFader.hpp",
+        "symbol": "Core::Process(m_dsp, input);"
       },
       {
         "path": "formal/DSP/PolyXFader.lean",
@@ -278,7 +286,11 @@
     "analysis_steady_step": [
       {
         "path": "private/src/Resynthesis.hpp",
-        "symbol": "void Synthesize(size_t count)"
+        "symbol": "void Synthesize(Buffer& buffer, SynthesisFrame& frame, Input* input)"
+      },
+      {
+        "path": "private/src/Resynthesis.hpp",
+        "symbol": "Kernel::Process(storage, InputView{"
       },
       {
         "path": "formal/DSP/Resynthesis/SpectrumStorage.lean",

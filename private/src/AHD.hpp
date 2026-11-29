@@ -14,12 +14,10 @@ template <size_t Size>
 struct AHDControl
 {
     MultiChannelBool<Size> m_trig;
-    MultiChannelBool<Size> m_reverseTrig;
     MultiChannelBool<Size> m_release;
     double m_deltaPhase = 0.0;
     double m_releaseDelta = 0.0;
     double m_holdFactor = 1.0;
-    double m_phaseSinceForwardStart = 0.0;
     bool m_voiceCellCrossed = false;
 };
 
@@ -37,7 +35,6 @@ struct AHD : AHDMemory<double>
         double m_deltaPhase = 0.0;
         double m_releaseDelta = 0.0;
         double m_holdFactor = 1.0;
-        double m_phaseSinceForwardStart = 0.0;
 
         float m_attackIncrement;
         double m_holdLoops;
@@ -51,7 +48,6 @@ struct AHD : AHDMemory<double>
         bool m_amplitudePolarity;
 
         bool m_trig;
-        bool m_reverseTrig;
         bool m_release;
         bool m_voiceCellCrossed;
 
@@ -63,7 +59,6 @@ struct AHD : AHDMemory<double>
             , m_amplitude(1.0f)
             , m_amplitudePolarity(true)
             , m_trig(false)
-            , m_reverseTrig(false)
             , m_release(false)
             , m_voiceCellCrossed(false)
         {
@@ -80,10 +75,8 @@ struct AHD : AHDMemory<double>
             m_deltaPhase = control.m_deltaPhase;
             m_releaseDelta = control.m_releaseDelta;
             m_holdFactor = control.m_holdFactor;
-            m_phaseSinceForwardStart = control.m_phaseSinceForwardStart;
             m_release = control.m_release[channel];
             m_trig = control.m_trig[channel];
-            m_reverseTrig = control.m_reverseTrig[channel];
             m_voiceCellCrossed = control.m_voiceCellCrossed;
         }
     };
@@ -154,7 +147,6 @@ struct AHD : AHDMemory<double>
         m_output = static_cast<float>(input.m_amplitudePolarity ? scaled : (1.0 - m_amplitude) + scaled);
 
         input.m_trig = false;
-        input.m_reverseTrig = false;
         input.m_release = false;
         input.m_voiceCellCrossed = false;
         return m_output;
@@ -163,16 +155,9 @@ struct AHD : AHDMemory<double>
     float Process(Input& input)
     {
         const auto before = m_state;
-        const bool triggering = input.m_trig || input.m_reverseTrig;
-        if (before != State::Idle || m_armed || triggering)
+        if (before != State::Idle || m_armed || input.m_trig)
         {
-            if (input.m_reverseTrig && !input.m_trig)
-            {
-                assert(std::isfinite(input.m_phaseSinceForwardStart));
-                assert(input.m_attackIncrement > 0 && input.m_decayIncrement > 0);
-            }
-
-            assert(!triggering || input.m_holdFactor > 0.0);
+            assert(!input.m_trig || input.m_holdFactor > 0.0);
             const auto status = AHDProcess::Process(*this, AHDProcess::Input{
                 input.m_deltaPhase,
                 input.m_releaseDelta,
@@ -182,8 +167,6 @@ struct AHD : AHDMemory<double>
                 input.m_decayIncrement,
                 input.m_releaseFactor,
                 input.m_trig,
-                input.m_reverseTrig,
-                input.m_phaseSinceForwardStart,
                 input.m_release});
             m_state = status.m_idle ? State::Idle : (status.m_releasing ? State::Release : State::Running);
         }
@@ -300,5 +283,3 @@ struct AHDGeneric
         return m_rawOutput;
     }
 };
-
-using TrioAHD = AHDGeneric<3>;

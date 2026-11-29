@@ -292,7 +292,7 @@ private def cellRouting : TriggerConfig :=
     | _ => none
   let time := { testTime with period := periods }
   let config := { cellTest with time, arp := { cellTest.arp with clock := clocks } }
-  let change := TimeChange.betweenPhases time (1 - 1 / 384 : Rat) (1 + 1 / 384) false
+  let change := TimeChange.betweenPhases time (1 - 1 / 384 : Rat) (1 + 1 / 384)
     (by decide +kernel)
     (by decide +kernel)
   let first := voiceCellWidth config 0
@@ -317,15 +317,15 @@ private def processorSettings : NonagonSettings Float :=
 private def processorStart : NonagonState Rat Float := init processorMatrix
 
 private def processorChange (previous current : ClockTick testTime.history) : TimeChange :=
-  ⟨testTime, current, some previous, false⟩
+  ⟨testTime, current, some previous⟩
 
-private def afterForward : SampleTime Rat := ⟨65 / 192, ⟨1 / 96, 1 / 192⟩, true, true, false⟩
-private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192⟩, true, true, false⟩
+private def afterForward : SampleTime Rat := ⟨65 / 192, ⟨1 / 96, 1 / 192⟩, true, true, false, none⟩
+private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192⟩, true, true, false, none⟩
 
 -- Startup fires tick zero independently of the sample's phase delta.
 #guard
   let start := TimeChange.startup testTime
-  let sample : SampleTime Rat := ⟨0, ⟨0, 0⟩, true, true, true⟩
+  let sample : SampleTime Rat := ⟨0, ⟨0, 0⟩, true, true, true, none⟩
   let (output, _) := (process processorSettings true start sample).run processorStart
   (List.finRange 6).all start.ticked && output.change.any (·.noteStarted 0) &&
     (output.controls.ahd 0).events.trigger 0 &&
@@ -333,13 +333,13 @@ private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192�
 
 -- An expired gate is low while its interval is retained. A full stop clears the interval.
 #guard
-  let sample : SampleTime Rat := ⟨0, ⟨0, 0⟩, true, true, true⟩
+  let sample : SampleTime Rat := ⟨0, ⟨0, 0⟩, true, true, true, none⟩
   let start := TimeChange.startup testTime
   let (_, state) := (process processorSettings true start sample).run processorStart
   let afterGate := { sample with modulatedPhase := 1 / 12, transportRunning := false }
   let (tail, state) := (process processorSettings false start afterGate).run state
   let stopped := { sample with transportRunning := false, clockRunning := false }
-  let (stop, cleared) := (process processorSettings true ⟨testTime, clockTick 0, none, false⟩ stopped).run state
+  let (stop, cleared) := (process processorSettings true ⟨testTime, clockTick 0, none⟩ stopped).run state
   tail.change.isNone && !tail.controls.gate 0 && (tail.controls.ahd 0).events.release 0 &&
     (state.gateBounds 0).isSome && !stop.controls.gate 0 && (cleared.gateBounds 0).isNone
 
@@ -347,7 +347,7 @@ private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192�
 -- drops both old intervals even if the previous clock was still running.
 #guard
   let start := TimeChange.startup testTime
-  let sample : SampleTime Rat := ⟨1 / 192, ⟨1 / 192, 1 / 192⟩, true, true, true⟩
+  let sample : SampleTime Rat := ⟨1 / 192, ⟨1 / 192, 1 / 192⟩, true, true, true, none⟩
   let (_, playing) := (process processorSettings true start sample).run processorStart
   let muted := { processorSettings with routing.muted := fun _ => true }
   let (flash, restarted) := (process muted true start sample).run playing
@@ -369,10 +369,10 @@ private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192�
     | _ => ⟨8, by decide⟩
   let before : Rat := 1 / 4 - 1 / 1024
   let after : Rat := 1 / 4 + 1 / 1024
-  let old := TimeChange.betweenPhases { testTime with period := oldPeriods } before after false
+  let old := TimeChange.betweenPhases { testTime with period := oldPeriods } before after
     (by decide +kernel)
     (by decide +kernel)
-  let rebased := TimeChange.betweenPhases { testTime with period := newPeriods } before after true
+  let rebased := TimeChange.betweenPhases { testTime with period := newPeriods } before after
     (by decide +kernel)
     (by decide +kernel)
   old.ticked 0 && !old.ticked 1 && rebased.previousTick.map Subtype.val == some 1 &&
@@ -416,9 +416,9 @@ private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192�
     matrix
     arp := { cellTest.arp with clock := fun trio => some ⟨trio.val, by have := trio.isLt; omega⟩ }
     routing := { cellRouting with muted := fun _ => false, interrupts := fun _ _ => false } }
-  let sample : SampleTime Rat := ⟨191 / 192, ⟨-1 / 96, 0⟩, true, true, false⟩
+  let sample : SampleTime Rat := ⟨191 / 192, ⟨-1 / 96, 0⟩, true, true, false, none⟩
   let change : TimeChange := ⟨time, clockTick (history := time.history) 5,
-    some (clockTick (history := time.history) 6), false⟩
+    some (clockTick (history := time.history) 6)⟩
   let (output, state) := (process settings true change sample).run (init matrix)
   output.change.any (fun event => (List.finRange 9).all event.noteStarted) &&
     state.gateBounds 0 == some ⟨5 / 6, 11 / 12⟩ &&

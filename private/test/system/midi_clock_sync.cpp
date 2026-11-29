@@ -385,10 +385,16 @@ DOCTEST_TEST_CASE("MIDI clock sync restarts at the origin while stopped voice ga
     time.m_sample.m_unmodulatedPhase = 0.4;
     time.m_sample.m_modulatedPhase = 0.4;
     time.m_sample.m_running = true;
+    time.m_phaseClock.Resume(0.4 - increment);
+    time.m_phaseClock.Update(0.4, true, increment);
+    time.m_unmodulatedPhaseClock.Resume(0.4 - increment);
+    time.m_unmodulatedPhaseClock.Update(0.4, true, increment);
+    const double continuousPhase = time.m_phaseClock.m_phase;
+    const double continuousUnmodulatedPhase = time.m_unmodulatedPhaseClock.m_phase;
     time.m_phaseModLFO.m_dsp.m_mixOutput = 0.75;
     timeInput.m_lfoIndexFilter.m_output = 0.75;
     timeInput.m_unmodulatedPhase = 0.4;
-    history.m_voice.m_envelope = {1, 0.1, 0.0};
+    history.m_voice.m_core = {1, 0.1, 0.0, 0.1, 1.0, 0.0, false};
     history.m_history.m_count = 1;
     std::get<0>(history.m_history.m_data[0]) = 0.4;
 
@@ -401,17 +407,23 @@ DOCTEST_TEST_CASE("MIDI clock sync restarts at the origin while stopped voice ga
     DOCTEST_CHECK(time.m_sample.m_unmodulatedPhase == increment);
     DOCTEST_CHECK(time.m_sample.m_modulatedPhase == increment);
     DOCTEST_CHECK(time.m_sample.m_modulatedPhaseIncrement == doctest::Approx(increment).epsilon(1e-10));
+    DOCTEST_CHECK(time.m_phaseClock.m_phase == continuousPhase);
+    DOCTEST_CHECK(time.m_unmodulatedPhaseClock.m_phase == continuousUnmodulatedPhase);
+    DOCTEST_CHECK(time.m_phaseClock.m_increment == 0.0);
+    DOCTEST_CHECK(time.m_unmodulatedPhaseClock.m_increment == 0.0);
     DOCTEST_CHECK(timeInput.m_phaseOffset == 0.0);
     DOCTEST_CHECK(time.m_phaseModLFO.m_dsp.m_mixOutput[0] == 0.0);
     DOCTEST_CHECK(system.m_clockSynchronizer.m_freqOut == doctest::Approx(increment));
-    DOCTEST_CHECK(nonagon.m_output.m_gate[0]);
-    DOCTEST_CHECK_FALSE(nonagon.m_output.m_gate[1]);
+    DOCTEST_CHECK(nonagon.Gate(0));
+    DOCTEST_CHECK_FALSE(nonagon.Gate(1));
     system.m_nonagon.PopulateUIState();
     DOCTEST_CHECK(system.m_nonagon.m_uiState.m_preGate[1].load());
     DOCTEST_CHECK_FALSE(system.m_nonagon.m_uiState.m_gate[1].load());
     DOCTEST_REQUIRE(amp.m_channels[0].m_triggered);
     DOCTEST_CHECK(amp.m_channels[0].m_rawOutput > 0.0);
-    DOCTEST_CHECK(history.m_voice.m_envelope.m_coordinate == doctest::Approx(increment).epsilon(1e-10));
+    const auto attackPhase = history.m_voice.m_core.m_position /
+        system.m_squiggleBoy.m_trackState[0].m_ampInput.m_ahdInput.m_channels[0].m_attackIncrement;
+    DOCTEST_CHECK(attackPhase == doctest::Approx(increment).epsilon(1e-10));
     DOCTEST_CHECK(history.m_history.m_count == 1);
     DOCTEST_CHECK(std::get<0>(history.m_history.m_data[0]) == 0.0);
 

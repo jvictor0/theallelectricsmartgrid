@@ -38,6 +38,7 @@ structure RationalArithmeticOutput where
   product : Rat
   floor : Int
   less : Bool
+  lessEqual : Bool
   equal : Bool
   approximate : Float
 
@@ -48,7 +49,22 @@ def rationalArithmetic (input : RationalArithmeticInput) : RationalArithmeticOut
   ⟨Codegen.Rational.add left right fits.1,
     Codegen.Rational.sub left right fits.2.1,
     Codegen.Rational.mul left right fits.2.2,
-    left.floor, decide (left < right), decide (left = right), Codegen.Rational.toFloat left⟩
+    left.floor, decide (left < right), decide (left ≤ right), decide (left = right),
+    Codegen.Rational.toFloat left⟩
+
+section
+
+local instance : LT Rat := ⟨fun a b => b.blt a = true⟩
+local instance : LE Rat := ⟨fun a b => a.blt b = false⟩
+local instance (a b : Rat) : Decidable (a < b) :=
+  inferInstanceAs (Decidable (b.blt a = true))
+local instance (a b : Rat) : Decidable (a ≤ b) :=
+  inferInstanceAs (Decidable (a.blt b = false))
+
+def reverseRationalOrder (input : RationalOperands) : Bool × Bool :=
+  (decide (input.left.val < input.right.val), decide (input.left.val ≤ input.right.val))
+
+end
 
 def unprovedRationalAddition (input : RationalOperands) : Rat := input.left.val + input.right.val
 
@@ -147,6 +163,7 @@ def arpLookback (input : ArpLookbackInput) : Int :=
 end DSP.Tests
 
 #generate_cpp_view DSP.Tests.rationalArithmetic as RationalArithmetic to "build/lean/codegen-test/fixtures/RationalArithmetic.hpp"
+#generate_cpp_view DSP.Tests.reverseRationalOrder as ReverseRationalOrder to "build/lean/codegen-test/fixtures/ReverseRationalOrder.hpp"
 #generate_cpp_view DSP.Tests.selector as Selector to "build/lean/codegen-test/fixtures/Selector.hpp"
 
 #generate_cpp_view DSP.Tests.cellCrossing as CellCrossing to "build/lean/codegen-test/fixtures/CellCrossing.hpp"
@@ -175,10 +192,14 @@ run_cmd liftTermElabM do
       !nonagon.contains " = state.m_logic.m_snd.m_entries;" do
     throwError "Nonagon must rebuild the sheaf directly and keep unchanged entries in place"
   let playback ← IO.FS.readFile "build/lean/generated/AHDHistoryPlayback.hpp"
-  unless playback.contains "state.m_history.m_data[" &&
-      !playback.contains ".m_data = " &&
-      !playback.contains "Nonagon" do
+  let events ← IO.FS.readFile "build/lean/generated/AHDHistoryEvents.hpp"
+  unless events.contains "state.m_history.m_data[" &&
+      !events.contains ".m_data = " && !events.contains "Nonagon" && !playback.contains "Nonagon" do
     throwError "AHD history must update slots directly and use only its local inputs"
+  unless playback.contains "AHDHistoryEvents::Process" &&
+      !playback.contains "state.m_history" && !playback.contains "AHDHistoryTravel::Process" &&
+      !playback.contains "m_lowestPhase" do
+    throwError "Ordinary AHD samples must integrate directly and leave the ring alone"
   let code ← DSP.Codegen.generateView ``DSP.Tests.cellCrossing "ProvedCrossing"
   unless code.contains " * " && !code.contains "CodegenInteger::Add" &&
       !code.contains "CodegenInteger::FromIndex" && !code.contains "CodegenInteger::EuclideanDiv" do
@@ -308,6 +329,18 @@ def tableUpdate (input : TableInput) : StateM TableState TableReadings := do
   let current ← get
   return ⟨beforeWrite, read saved.table, read current.table⟩
 
+structure RotationInput where
+  useView : Bool
+
+def rotateSavedTable (input : RotationInput) : StateM SampleTable Unit := do
+  let old ← get
+  set { old with rows := Vector.ofFn fun (slot : Fin 4) =>
+    let next := Codegen.Index.addNat slot.val 1 (by have := slot.isLt; omega)
+    let wrapped := Codegen.Index.modNat next 4 (by decide)
+    let source : Fin 4 := ⟨wrapped, Nat.mod_lt _ (by decide)⟩
+    if input.useView then readSample ⟨old, source, 0⟩
+    else old.rows.get source }
+
 structure PackedCopyInput (R : Type) where
   samples : Vector R 2
 
@@ -329,6 +362,8 @@ end DSP.Tests
 #generate_cpp_view DSP.Tests.curveBodyView as CurveBodyView to "build/lean/codegen-test/fixtures/CurveBodyView.hpp"
 #generate_cpp_view_callable DSP.Tests.readSampleView as ReadSample to "build/lean/codegen-test/fixtures/ReadSample.hpp"
 #generate_cpp_state DSP.Tests.tableUpdate as TableUpdate to "build/lean/codegen-test/fixtures/TableUpdate.hpp"
+set_option dsp.codegen.requireDirectTabulation true in
+#generate_cpp_state DSP.Tests.rotateSavedTable as RotateSavedTable to "build/lean/codegen-test/fixtures/RotateSavedTable.hpp"
 #generate_cpp_state DSP.Tests.recordPairUpdate outlined as RecordPairUpdate to "build/lean/codegen-test/fixtures/RecordPairUpdate.hpp"
 #generate_cpp_state DSP.Tests.recordUpdate as RecordUpdate to "build/lean/codegen-test/fixtures/RecordUpdate.hpp"
 #generate_cpp_state DSP.Tests.readFocusParent outlined as ReadFocusParent to "build/lean/codegen-test/fixtures/ReadFocusParent.hpp"

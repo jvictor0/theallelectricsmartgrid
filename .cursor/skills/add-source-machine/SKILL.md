@@ -271,22 +271,12 @@ A shared parameter may appear on several source pages at the same or different c
 
 If your source has an internal AHD envelope (like `PhysicalModelingSource`), you need to:
 
-1. Give the machine an `AHDGeneric<Size>` envelope, an `Envelope::Input m_ahdInput` in its `Input`, and an `Envelope::InputSetter` driven from its `SetEncoderParams`.
+1. Give the machine a `NonagonAHDGeneric<Size>` envelope, an `Envelope::Input m_ahdInput` in its `Input`, and an `Envelope::InputSetter` driven from its `SetEncoderParams`.
 
-2. In `SquiggleBoyTrack::Input::SetGates()`, set the AHD input from each voice's `AHDControl`:
+2. In `SquiggleBoyTrack::Input::SetGates()`, pass the trio's Nonagon context and first voice through the existing `setContext` helper.
 
 ```cpp
-void SetGates()
-{
-    for (size_t i = 0; i < Size; ++i)
-    {
-        m_ampInput.m_ahdInput.Set(i, m_ahdControl[i]);
-        m_ampInput.m_modulationAHDInput.Set(i, m_ahdControl[i]);
-        m_sourceInput.m_physicalModelingInput.m_ahdInput.Set(i, m_ahdControl[i]);
-        m_sourceInput.m_myNewSourceInput.m_ahdInput.Set(i, m_ahdControl[i]);
-        // ...
-    }
-}
+setContext(m_sourceInput.m_myNewSourceInput.m_ahdInput);
 ```
 
 3. Run the envelope once per engine sample inside the machine, as `PhysicalModelingSource::ProcessWithAHD` does, and call that from the machine's case in `SquiggleBoySource::Process`:
@@ -299,7 +289,7 @@ Vector ProcessWithAHD(Input& input)
 }
 ```
 
-`AHD::Process` consumes the trigger and release events, so each one is applied once.
+Playback uses the current packet for each lane. Call it once per engine sample while the source is selected.
 
 ## Files Modified
 

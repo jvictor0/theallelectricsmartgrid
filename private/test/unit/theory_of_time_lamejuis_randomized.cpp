@@ -366,7 +366,8 @@ struct FrontendRig
                 const bool forward = engine.m_envelopes.Triggered(voice);
                 const auto& edge = packet.m_value.m_crossings[trio];
                 DOCTEST_REQUIRE(edge.m_present);
-                const auto slice = SliceAt(forward ? change.m_currentTick : edge.m_value.m_tick - 1);
+                const auto edgeTick = std::llround(edge.m_value.m_phase * change.m_time.m_period[5]);
+                const auto slice = SliceAt(forward ? change.m_currentTick : edgeTick - 1);
                 Section selected;
                 int minimum = 100;
                 for (uint8_t point = 0; point < 64; ++point)

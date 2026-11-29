@@ -21,7 +21,6 @@ structure Memory (R : Type) where
   holdFactor : R
   idlePhase : R
   armed : Bool
-  retireBeforeStart : Bool
 
 structure Input (R : Type) where
   deltaPhase : R
@@ -32,8 +31,6 @@ structure Input (R : Type) where
   decayIncrement : R
   releaseFactor : R
   trigger : Bool
-  reverseTrigger : Bool
-  phaseSinceForwardStart : R
   releaseRequested : Bool
 
 structure PhaseDeltas (R : Type) where
@@ -51,10 +48,13 @@ structure Events (R : Type) (n : Nat) where
 structure Control (R : Type) (n : Nat) where
   events : Events R n
   deltas : PhaseDeltas R
+  /-- Phase where the clock finished a backward run, when history needs a trim. -/
+  turnaroundPhase : Option R
 
-def Events.withDeltas {R : Type} {n : Nat} (events : Events R n) (deltas : PhaseDeltas R) :
+def Events.withDeltas {R : Type} {n : Nat} (events : Events R n) (deltas : PhaseDeltas R)
+    (turnaroundPhase : Option R) :
     Control R n :=
-  ⟨events, deltas⟩
+  ⟨events, deltas, turnaroundPhase⟩
 
 structure Status where
   idle : Bool
@@ -87,21 +87,6 @@ def finishDecay (s : Memory R) (remaining : R) : Memory R :=
 def resumeDecay (s : Memory R) : Memory R :=
   { s with stage := decay, position := 1, rawOutput := 0, armed := false }
 
-def reverseEnvelopePhase (i : Input R) : R :=
-  let holdPhase := i.holdLoops * i.holdFactor
-  let holdDuration := if 0 < holdPhase then holdPhase else 0
-  1 / i.attackIncrement + holdDuration + 1 / i.decayIncrement
-
-def prepareReverse (s : Memory R) (i : Input R) : Memory R :=
-  { s with
-    stage := idle
-    rawOutput := 0
-    startOutput := 0
-    holdFactor := i.holdFactor
-    idlePhase := i.phaseSinceForwardStart - reverseEnvelopePhase i
-    armed := true
-    retireBeforeStart := true }
-
 def stageOutput (s : Memory R) : R :=
   if isStage s.stage attack then s.position
   else if isStage s.stage hold then 1
@@ -125,10 +110,7 @@ def advanceOne (travel : Travel R) (delta : R) : StateM (Memory R) (ForInStep R)
   let position := s.position + delta * increment
   if !forward && isStage s.stage attack then
     if below position s.startOutput then
-      if s.retireBeforeStart then
-        set { s with stage := idle, position := 0, armed := false }
-      else
-        set { s with position := s.startOutput }
+      set { s with position := s.startOutput }
     else
       set { s with position }
     return .done 0
@@ -180,9 +162,7 @@ def applyEvents (round : R → R) (i : Input R) (before : Memory R) : Memory R :
   if i.trigger then
     let start := round before.rawOutput
     { before with stage := attack, position := start, startOutput := start
-                  holdFactor := i.holdFactor, armed := false, retireBeforeStart := false }
-  else if i.reverseTrigger then
-    prepareReverse before i
+                  holdFactor := i.holdFactor, armed := false }
   else if i.releaseRequested then
     { before with armed := false
                   stage := if isStage before.stage idle then idle else release }
@@ -194,8 +174,8 @@ def process (round : R → R) (phaseStep : Input R → StateM (Memory R) PUnit) 
   if isStage (← get).stage release then
     advanceRelease i
   else
-    -- Trigger offsets already describe this sample, after its phase delta.
-    phaseStep (if i.trigger || i.reverseTrigger then { i with deltaPhase := 0 } else i)
+    -- A standalone trigger applies at the end of its receiving sample.
+    phaseStep (if i.trigger then { i with deltaPhase := 0 } else i)
   let after ← get
   return { idle := isStage after.stage idle, releasing := isStage after.stage release }
 

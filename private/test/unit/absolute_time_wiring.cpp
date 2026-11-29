@@ -70,7 +70,7 @@ DOCTEST_TEST_CASE("AbsoluteTime: Nonagon publishes global deltas and the selecte
     DOCTEST_CHECK(envelope.Process(envelopeInput)[0] == doctest::Approx(0.125));
     DOCTEST_CHECK_FALSE(envelope.m_channels[0].m_triggered);
     DOCTEST_CHECK_FALSE(envelope.m_channels[0].m_voiceCellCrossed);
-    DOCTEST_CHECK((*envelope.m_playback)[0].m_voice.m_holdFactor == 1.0 / 3.0);
+    DOCTEST_CHECK((*envelope.m_playback)[0].m_voice.m_core.m_holdFactor == 1.0 / 3.0);
 }
 
 DOCTEST_TEST_CASE("AbsoluteTime: physical-model hold uses the captured cell width")
@@ -103,6 +103,39 @@ DOCTEST_TEST_CASE("AbsoluteTime: physical-model hold uses the captured cell widt
         envelope.Process(input);
         DOCTEST_CHECK(envelope.m_rawOutput == doctest::Approx(0.5).epsilon(0.01));
     }
+}
+
+DOCTEST_TEST_CASE("AbsoluteTime: Nonagon publishes the turnaround on the AHD control")
+{
+    GlobalEnv::ResetPerTest();
+    auto nonagon = std::make_unique<TheNonagonInternal>();
+    TheNonagonInternal::Input input;
+    input.m_running = true;
+    auto clock = FlatClock(0.75);
+    const auto step = [&](double phase)
+    {
+        clock.m_unmodulatedPhase = phase;
+        Step(nonagon->m_theoryOfTime, clock);
+        nonagon->ProcessAcceptedTime(input);
+    };
+
+    const auto& control = nonagon->m_envelopes.ControlForVoice(0);
+    step(0.75);
+    step(0.25);
+    DOCTEST_CHECK_FALSE(control.m_events.m_voiceCellCrossed);
+    DOCTEST_CHECK_FALSE(control.m_turnaroundPhase.m_present);
+    step(0.25);
+    DOCTEST_CHECK_FALSE(nonagon->m_theoryOfTime.m_sample.m_anyChange);
+    DOCTEST_REQUIRE(control.m_turnaroundPhase.m_present);
+    DOCTEST_CHECK(control.m_turnaroundPhase.m_value == 0.25);
+    step(0.50);
+    DOCTEST_CHECK_FALSE(control.m_turnaroundPhase.m_present);
+
+    step(-0.25);
+    DOCTEST_REQUIRE(control.m_events.m_voiceCellCrossed);
+    step(-0.125);
+    DOCTEST_REQUIRE(nonagon->m_theoryOfTime.m_sample.m_turnaroundPhase.has_value());
+    DOCTEST_CHECK_FALSE(control.m_turnaroundPhase.m_present);
 }
 
 DOCTEST_TEST_CASE("AbsoluteTime: delay setter follows phase without rescaling history")
@@ -242,17 +275,17 @@ DOCTEST_TEST_CASE("WholeTick: a gate uses the width captured at its trigger")
 
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
-    DOCTEST_REQUIRE(nonagon->m_output.m_gate[0]);
+    DOCTEST_REQUIRE(nonagon->Gate(0));
     DOCTEST_CHECK(nonagon->m_envelopes.ControlForVoice(0).m_events.m_holdFactor == 1.0 / 21.0);
     clock.m_unmodulatedPhase = 0.49 / 21.0;
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
-    DOCTEST_CHECK(nonagon->m_output.m_gate[0]);
+    DOCTEST_CHECK(nonagon->Gate(0));
 
     clock.m_unmodulatedPhase = 0.51 / 21.0;
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
-    DOCTEST_CHECK_FALSE(nonagon->m_output.m_gate[0]);
+    DOCTEST_CHECK_FALSE(nonagon->Gate(0));
 }
 
 DOCTEST_TEST_CASE("WholeTick: a voice-cell crossing reaches AHD between contributing loop ticks")

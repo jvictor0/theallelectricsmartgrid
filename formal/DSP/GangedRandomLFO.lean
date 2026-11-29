@@ -149,7 +149,7 @@ def boundedStartup (start position : Nat) : FrameClock × Fin frameSize :=
   else (firstFrame, firstPosition)
 
 private def integralSample (samples : Float) : Nat :=
-  samples.toInt64.toInt.toNat
+  Codegen.Index.saturatingToNat samples.toInt64.toInt
 
 def startupFloatCoordinates (phase duration : Float) : Nat × Nat :=
   let (start, position) := startupCoordinates Float.floor

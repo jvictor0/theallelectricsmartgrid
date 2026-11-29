@@ -31,7 +31,7 @@ struct Frame
     int64_t m_previous = 0;
 };
 
-Frame MakeFrame(Scenario scenario, size_t i)
+Frame MakeFrame(Scenario scenario, size_t i, size_t reverseStartSample)
 {
     Frame frame;
     auto& clock = frame.m_clock;
@@ -39,9 +39,10 @@ Frame MakeFrame(Scenario scenario, size_t i)
     const bool reverse = scenario.m_motion == Motion::Reverse;
     const double direction = reverse ? -1.0 : 1.0;
     const double pace = static_cast<double>(scenario.m_samplesPerTick);
-    const double origin = reverse ? 4097.0 : 0.0;
+    const double sample = reverse ? static_cast<double>(reverseStartSample) - static_cast<double>(i) - 1.0
+        : static_cast<double>(i);
     const double position = steady ? 0.125 + static_cast<double>(i % 32) / 128.0
-        : origin + direction * (static_cast<double>(i) + 0.25) / pace;
+        : (sample + 0.25) / pace;
     const double previousPosition = steady ? position : position - direction / pace;
     const int64_t tick = static_cast<int64_t>(std::floor(position));
     frame.m_previous = static_cast<int64_t>(std::floor(previousPosition));
@@ -264,16 +265,23 @@ void MeasureNonagon(Scenario scenario, const char* implementation, size_t count,
 {
     const bool steady = scenario.m_motion == Motion::Steady;
     const size_t tile = steady ? 64 : count + 64;
+    const size_t reverseStartSample = tile + scenario.m_samplesPerTick;
     std::vector<Frame> trace;
     trace.reserve(tile);
     for (size_t i = 0; i < tile; ++i)
     {
-        trace.push_back(MakeFrame(scenario, i));
+        trace.push_back(MakeFrame(scenario, i, reverseStartSample));
     }
 
     auto processor = std::make_unique<Processor>(scenario);
-    processor->Load(MakeFrame({scenario.m_lens, scenario.m_strategy, Motion::Forward}, 0));
-    processor->Step();
+    const Scenario forward{scenario.m_lens, scenario.m_strategy, Motion::Forward, scenario.m_samplesPerTick};
+    const size_t lastWarmSample = scenario.m_motion == Motion::Reverse ? reverseStartSample : 0;
+    for (size_t i = 0; i <= lastWarmSample; ++i)
+    {
+        processor->Load(MakeFrame(forward, i, reverseStartSample));
+        processor->Step();
+    }
+
     for (size_t i = 0; i < 64; ++i)
     {
         processor->Load(trace[i]);

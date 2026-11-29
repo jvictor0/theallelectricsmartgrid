@@ -25,8 +25,8 @@ theorem reachable_safe (number : Type) [DecidableEq number] [Inhabited number]
       exact ⟨PhaseTime.advance_valid _ _, ih.2⟩
     | restart p =>
       simp only [NextAct, restart.ext.derived_eq] at hn
-      change (!s.clock.running) = true ∧ {s with clock := s.clock.resume (th.numeric p)} = s' at hn
-      rcases hn with ⟨_, rfl⟩
+      change {s with clock := s.clock.resume (th.numeric p)} = s' at hn
+      subst s'
       exact ⟨PhaseTime.resume_valid _ _, ih.2⟩
     | stopped_sample d =>
       simp only [NextAct, stopped_sample.ext.derived_eq] at hn

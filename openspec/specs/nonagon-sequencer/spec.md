@@ -80,7 +80,7 @@ The system SHALL use a half-open gate interval from the note's boundary phase th
 #### Scenario: Gate turns off and records note end
 - **WHEN** voice 7 has an open note and its gate goes low
 - **THEN** the note writer records a note-off for voice 7 at the current wrapped unmodulated global phase position
-- **AND** `m_output.m_gate[7]` becomes false
+- **AND** the generated control gate for voice 7 becomes false
 
 ### Requirement: Pitch Output with Trio Octave Switches
 The system SHALL compute each triggered voice's volt-per-octave output by taking the selected lane pitch (using the unison master's channel when set) and applying the trio octave switches: `output = pitch + octave[trio] + SpreadOffset(spread[trio], voiceInTrio)`.

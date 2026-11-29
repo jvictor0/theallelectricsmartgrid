@@ -80,10 +80,7 @@ DOCTEST_TEST_CASE("Patch startup: stopped load accepts harmonic parameters witho
     DOCTEST_CHECK_FALSE(rig.IsSequencerRunning());
     DOCTEST_CHECK(rig.GlobalPhase() == 0.0);
     DOCTEST_CHECK(internal.m_messageOutBuffer.m_numMessages == 0);
-    for (bool gate : internal.m_nonagon.m_nonagon.m_output.m_gate)
-    {
-        DOCTEST_CHECK_FALSE(gate);
-    }
+    DOCTEST_CHECK(internal.m_nonagon.m_nonagon.m_packet.m_controls.m_gate == 0);
 }
 
 DOCTEST_TEST_CASE("Patch startup: running load preserves tick-gated harmonic changes")
@@ -135,10 +132,7 @@ DOCTEST_TEST_CASE("Patch startup: stopped edits take effect through regular proc
     DOCTEST_CHECK_FALSE(rig.IsSequencerRunning());
     DOCTEST_CHECK(rig.GlobalPhase() == 0.0);
     DOCTEST_CHECK(internal.m_messageOutBuffer.m_numMessages == 0);
-    for (bool gate : internal.m_nonagon.m_nonagon.m_output.m_gate)
-    {
-        DOCTEST_CHECK_FALSE(gate);
-    }
+    DOCTEST_CHECK(internal.m_nonagon.m_nonagon.m_packet.m_controls.m_gate == 0);
 }
 
 DOCTEST_TEST_CASE("Patch startup: restored scene selects its Nonagon values immediately")

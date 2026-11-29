@@ -22,7 +22,11 @@ struct SequencerMelodyVisualizerComponent : public SmartGridOneMainVisualizerCom
     {
         float InterpolatePercentile(float choice) const
         {
-            assert(m_numPitches > 0);
+            if (m_numPitches == 0)
+            {
+                return 1.0f;
+            }
+
             float octave = std::floor(choice);
             float rank = (choice - octave) * static_cast<float>(m_numPitches);
             size_t first = std::min(static_cast<size_t>(rank), m_numPitches - 1);
@@ -35,6 +39,11 @@ struct SequencerMelodyVisualizerComponent : public SmartGridOneMainVisualizerCom
 
         std::pair<float, float> GetPercentileRange(float minimum, float maximum) const
         {
+            if (m_numPitches == 0)
+            {
+                return {1.0f, 1.0f};
+            }
+
             float first = InterpolatePercentile(minimum);
             float last = InterpolatePercentile(maximum);
             float low = std::min(first, last);

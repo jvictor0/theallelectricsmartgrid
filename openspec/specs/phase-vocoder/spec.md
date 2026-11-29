@@ -125,11 +125,11 @@ The system SHALL run the Deep Vocoder (`DeepVocoder::Process`, called every engi
 - **THEN** an atom one octave below (ratio 2) needs magnitude above gainThreshold × 2, while an atom one octave above needs magnitude above gainThreshold × 8, biasing selection toward lower partials
 
 ### Requirement: Deep Vocoder Trigger Cancellation and Bypass
-The system SHALL cancel a voice's trigger (`ahdControl->m_trig = false`) when the Deep Vocoder is enabled and either no atoms exist or no atom meets its threshold, so the voice does not sound. When the global enable flag (`Input::m_enabled`, controlled by the source mixer) is false, `TransformNote` returns the unquantized pitch (`m_pitchCenter * m_pitchRatioPost`) and never cancels triggers. The per-voice outcome is observable through `DeepVocoder::UIState`: `m_usedOmega` holds the winning atom's frequency, or -1.0 when no atom is held, and the current atom set is published as a frequency/magnitude snapshot.
+The system SHALL clear a voice's forward trigger through `SetVoiceTrigger` before envelope playback when the Deep Vocoder is enabled and either no atoms exist or no atom meets its threshold, so the voice does not sound. When the global enable flag (`Input::m_enabled`, controlled by the source mixer) is false, `TransformNote` returns the unquantized pitch (`m_pitchCenter * m_pitchRatioPost`) and never cancels triggers. The per-voice outcome is observable through `DeepVocoder::UIState`: `m_usedOmega` holds the winning atom's frequency, or -1.0 when no atom is held, and the current atom set is published as a frequency/magnitude snapshot.
 
 #### Scenario: Silent input gates the sequencer
 - **WHEN** the vocoder is enabled and the analyzed input is silent so the spectral model holds no atoms
-- **THEN** every triggering voice's `m_trig` is forced false and no note sounds
+- **THEN** each affected lane's forward trigger is cleared and no note sounds
 - **AND** the corresponding `UIState` voice entries report `m_usedOmega` = -1.0 and `m_atomMagnitude` = 0
 
 #### Scenario: Disabling the vocoder restores normal triggering

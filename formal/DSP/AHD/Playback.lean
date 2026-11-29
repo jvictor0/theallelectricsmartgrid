@@ -11,37 +11,17 @@ structure Settings (R : Type) where
   decayIncrement : R
   releaseFactor : R
 
-structure Curve (R : Type) where
-  attackIncrement : R
-  decayIncrement : R
-  attackEnd : R
-  holdEnd : R
-  decayEnd : R
-
-def isStage (current expected : Stage) : Bool := current.val == expected.val
-
-def silent : Stage := 0
-def known : Stage := 1
-def releasing : Stage := 2
-def attackToIdle : Stage := 3
-def decayToHold : Stage := 4
-def attackToSilence : Stage := 5
-def attack : Stage := 6
-def hold : Stage := 7
-def decay : Stage := 8
-
-/-- Known coordinates continue through the silent tail. Recovery ramps carry
-the entry phase of the plateau they are approaching. -/
-structure Envelope (R : Type) where
-  mode : Stage
-  coordinate : R
-  targetEntry : R
+/-- Recovery ramps run in the ordinary attack or decay stage. The extra state
+supplies the plateau to resume when the ramp reaches zero or one in reverse. -/
+structure Recovery (R : Type) where
+  toIdle : Bool
+  armed : Bool
+  anchor : R
+  startOutput : R
 
 structure VoiceState (R : Type) where
-  envelope : Envelope R
-  holdFactor : R
-  lastCurve : Option (Curve R)
-  lowestPhase : Option R
+  core : AHD.Memory R
+  recovery : Option (Recovery R)
 
 structure Memory (R : Type) where
   voice : VoiceState R
@@ -61,27 +41,47 @@ structure Sample (R : Type) where
   phase : R
   transportRunning : Bool
   started : Bool := false
+  turnaroundPhase : Option R := none
 
 structure Output (R : Type) where
   level : R
   idle : Bool
   releasing : Bool
 
+structure PhaseTravel (R : Type) where
+  input : AHD.Input R
+  phase : R
+
+-- The first five tags match the integrator's stages.
+def idleTag : Stage := 0
+def attackTag : Stage := 1
+def holdTag : Stage := 2
+def decayTag : Stage := 3
+def releaseTag : Stage := 4
+def attackToIdleTag : Stage := 5
+def decayToHoldTag : Stage := 6
+def silentTag : Stage := 7
+def attackToSilenceTag : Stage := 8
+
+def isTag (actual expected : Stage) : Bool := actual.val == expected.val
+
 section
 
 variable {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Sub R] [Mul R] [Div R]
-  [LT R] [LE R] [DecidableLT R] [DecidableLE R]
+  [Neg R] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
 
-def VoiceState.initial : VoiceState R := ⟨⟨silent, 0, 0⟩, 1, none, none⟩
+def VoiceState.initial : VoiceState R :=
+  ⟨⟨AHD.idle, 0, 0, 0, 1, 0, false⟩, none⟩
 
 def initial [Inhabited R] : Memory R :=
   ⟨VoiceState.initial, History.empty⟩
 
-def Settings.curve (settings : Settings R) (holdFactor : R) : Curve R :=
-  let a := 1 / settings.attackIncrement
-  let holdPhase := settings.holdLoops * holdFactor
-  let h := a + (if 0 < holdPhase then holdPhase else 0)
-  ⟨settings.attackIncrement, settings.decayIncrement, a, h, h + 1 / settings.decayIncrement⟩
+def Sample.integratorInput (i : Sample R) (delta : R) : AHD.Input R :=
+  ⟨delta, i.deltas.releaseDelta, i.holdFactor, i.settings.attackIncrement, i.settings.holdLoops,
+    i.settings.decayIncrement, i.settings.releaseFactor, false, i.releaseRequested⟩
+
+def Sample.phaseTravel (i : Sample R) (phase delta : R) : PhaseTravel R :=
+  ⟨i.integratorInput delta, phase⟩
 
 def nonnegative (x : R) : R := if x < 0 then 0 else x
 
@@ -89,98 +89,107 @@ def unitLevel (x : R) : R :=
   let lo := nonnegative x
   if 1 < lo then 1 else lo
 
-def Envelope.onCurve (e : Envelope R) : Bool :=
-  isStage e.mode known || isStage e.mode attackToIdle ||
-    isStage e.mode decayToHold || isStage e.mode attackToSilence
+def idleAt (core : AHD.Memory R) (armed : Bool) (anchor phase : R) : AHD.Memory R :=
+  { core with
+    stage := AHD.idle
+    position := 0
+    rawOutput := 0
+    armed := armed
+    idlePhase := if armed then nonnegative (phase - anchor) else 0 }
 
-def Envelope.level (e : Envelope R) (c : Curve R) : R :=
-  if e.onCurve then
-    unitLevel (if e.coordinate ≤ c.attackEnd then e.coordinate * c.attackIncrement
-      else if e.coordinate ≤ c.holdEnd then 1 else 1 - (e.coordinate - c.holdEnd) * c.decayIncrement)
-  else if isStage e.mode releasing then unitLevel e.coordinate
-  else 0
+def holdAt (holdLoops : R) (core : AHD.Memory R) (anchor phase : R) : AHD.Memory R :=
+  let duration := holdLoops * core.holdFactor
+  { core with
+    stage := AHD.hold
+    rawOutput := 1
+    armed := false
+    position := if 0 < duration then unitLevel ((phase - anchor) / duration) else 0 }
 
-def atCoordinate (coordinate : R) : Envelope R := ⟨known, coordinate, 0⟩
+def observe (voice : VoiceState R) (settings : Settings R) (phase : R) : Observation R :=
+  let core := voice.core
+  let (stage, anchor, startOutput) := match voice.recovery with
+    | some pending =>
+      (if pending.toIdle then
+        if pending.armed then attackToIdleTag else attackToSilenceTag
+      else decayToHoldTag, pending.anchor, pending.startOutput)
+    | none =>
+      let (stage, anchor) :=
+        if AHD.isStage core.stage AHD.idle then
+          if core.armed then (idleTag, phase - core.idlePhase) else (silentTag, 0)
+        else if AHD.isStage core.stage AHD.hold then
+          (holdTag, phase - core.position * (settings.holdLoops * core.holdFactor))
+        else
+          (⟨core.stage.val, Nat.lt_trans core.stage.isLt (by decide)⟩, 0)
+      (stage, anchor, core.startOutput)
+  ⟨phase, stage, anchor, core.holdFactor, startOutput⟩
 
-def idleAt (c : Curve R) (entry phase travel : R) : Envelope R :=
-  atCoordinate (c.decayEnd + nonnegative (phase - entry) + travel)
+def restore (settings : Settings R) (entry : RecordedStage R) (phase : R)
+    (voice : VoiceState R) : VoiceState R :=
+  let value := voice.core.rawOutput
+  let core := { voice.core with
+    holdFactor := entry.holdFactor
+    startOutput := entry.startOutput
+    armed := false }
+  let (next, recovery) :=
+    if isTag entry.stage attackTag then
+      let floor := if value < core.startOutput then value else core.startOutput
+      ({ core with stage := AHD.attack, position := value, startOutput := floor }, none)
+    else if isTag entry.stage decayTag then ({ core with stage := AHD.decay, position := 1 - value }, none)
+    else if isTag entry.stage releaseTag then ({ core with stage := AHD.release }, none)
+    else if isTag entry.stage holdTag || isTag entry.stage decayToHoldTag then
+      if 1 ≤ value then (holdAt settings.holdLoops core entry.anchor phase, none)
+      else ({ core with stage := AHD.decay, position := 1 - value },
+        some ⟨false, false, entry.anchor, entry.startOutput⟩)
+    else
+      let armed := isTag entry.stage idleTag || isTag entry.stage attackToIdleTag
+      if value ≤ 0 then (idleAt core armed entry.anchor phase, none)
+      else ({ core with stage := AHD.attack, position := value, startOutput := 0 },
+        some ⟨true, armed, entry.anchor, entry.startOutput⟩)
+  { voice with core := next, recovery }
 
-def holdAt (c : Curve R) (entry phase travel : R) : Envelope R :=
-  let age := nonnegative (phase - entry)
-  let duration := c.holdEnd - c.attackEnd
-  let elapsed := if duration < age then duration else age
-  atCoordinate (c.attackEnd + elapsed + travel)
+def runIntegrator (step : AHD.Input R → StateM (AHD.Memory R) PUnit) (input : AHD.Input R) :
+    StateM (VoiceState R) PUnit :=
+  DSP.focus (·.core) (fun s core => { s with core }) (step input)
 
-def observe (e : Envelope R) (c : Curve R) (holdFactor phase : R) : Observation R :=
-  if isStage e.mode known then
-    if e.coordinate < 0 then ⟨phase, silent, 0, holdFactor⟩
-    else if e.coordinate < c.attackEnd then ⟨phase, attack, 0, holdFactor⟩
-    else if e.coordinate < c.holdEnd then
-      ⟨phase, hold, phase - (e.coordinate - c.attackEnd), holdFactor⟩
-    else if e.coordinate < c.decayEnd then ⟨phase, decay, 0, holdFactor⟩
-    else ⟨phase, known, phase - (e.coordinate - c.decayEnd), holdFactor⟩
-  else ⟨phase, e.mode, e.targetEntry, holdFactor⟩
+/-- Only recovery can redirect the ordinary phase step at a ramp endpoint. -/
+def travel (step : AHD.Input R → StateM (AHD.Memory R) PUnit)
+    (leg : PhaseTravel R) : StateM (VoiceState R) PUnit := do
+  let voice ← get
+  let core := voice.core
+  if AHD.isStage core.stage AHD.release then
+    return ⟨⟩
+  let input := leg.input
+  let delta := input.deltaPhase
+  match voice.recovery with
+  | none => runIntegrator step input
+  | some recovery =>
+    let increment := if recovery.toIdle then input.attackIncrement else input.decayIncrement
+    if AHD.below delta 0 && AHD.below 0 increment && AHD.atMost (core.position + delta * increment) 0 then
+      let remaining := delta - (0 - core.position) / increment
+      let overshoot := if 0 < remaining then 0 else remaining
+      let atEdge := leg.phase - overshoot
+      let core := { core with startOutput := recovery.startOutput }
+      let restored := if recovery.toIdle then idleAt core recovery.armed recovery.anchor atEdge
+        else holdAt input.holdLoops core recovery.anchor atEdge
+      set { voice with core := restored, recovery := none }
+      runIntegrator step { input with deltaPhase := overshoot }
+    else
+      runIntegrator step input
+      let after ← get
+      if !AHD.isStage after.core.stage core.stage then
+        set { after with recovery := none }
 
-/-- Resume the recorded stage at the present level. A ramp into a plateau
-remembers its historical entry phase until the level reaches that plateau. -/
-def restore (c : Curve R) (entry : RecordedStage R) (phase value : R) : Envelope R :=
-  let a := value / c.attackIncrement
-  let d := c.holdEnd + (1 - value) / c.decayIncrement
-  if isStage entry.stage attack then atCoordinate a
-  else if isStage entry.stage decay then atCoordinate d
-  else if isStage entry.stage releasing then ⟨releasing, value, 0⟩
-  else if isStage entry.stage hold || isStage entry.stage decayToHold then
-    if 1 ≤ value then holdAt c entry.anchor phase 0 else ⟨decayToHold, d, entry.anchor⟩
-  else if isStage entry.stage known || isStage entry.stage attackToIdle then
-    if value ≤ 0 then idleAt c entry.anchor phase 0 else ⟨attackToIdle, a, entry.anchor⟩
-  else if value ≤ 0 then ⟨silent, 0, 0⟩ else ⟨attackToSilence, a, 0⟩
+def start (round : R → R) (i : Sample R) : StateM (VoiceState R) PUnit := do
+  let voice ← get
+  let input := { i.integratorInput 0 with trigger := true }
+  set { voice with core := AHD.applyEvents round input voice.core, recovery := none }
 
-/-- Phase is the destination of this segment. Carry any travel beyond a
-recovery endpoint into the restored stage. -/
-def advance (c : Curve R) (phase delta : R) (e : Envelope R) : Envelope R :=
-  if isStage e.mode known then atCoordinate (e.coordinate + delta)
-  else if isStage e.mode attackToIdle || isStage e.mode attackToSilence then
-    let next := e.coordinate + delta
-    if below delta 0 && atMost next 0 then
-      if isStage e.mode attackToSilence then ⟨silent, 0, 0⟩
-      else idleAt c e.targetEntry (phase - next) next
-    else if c.attackEnd < next then atCoordinate next
-    else { e with coordinate := next }
-  else if isStage e.mode decayToHold then
-    let next := e.coordinate + delta
-    if below delta 0 && atMost next c.holdEnd then
-      let rest := next - c.holdEnd
-      holdAt c e.targetEntry (phase - rest) rest
-    else if c.decayEnd < next then atCoordinate next
-    else { e with coordinate := next }
-  else e
-
-def release (c : Curve R) (delta : R) (e : Envelope R) : Envelope R :=
-  ⟨releasing, unitLevel (e.level c - delta * c.decayIncrement), 0⟩
-
-/-- Keep normalized progress through the current stage when a knob moves. -/
-def retime (before after : Curve R) (e : Envelope R) : Envelope R :=
-  if !e.onCurve then e
-  else
-    let p := e.coordinate
-    let next :=
-      if p ≤ before.attackEnd then
-        if before.attackEnd ≤ after.attackEnd && after.attackEnd ≤ before.attackEnd then p
-        else p * before.attackIncrement / after.attackIncrement
-      else if p ≤ before.holdEnd then
-        let oldHold := before.holdEnd - before.attackEnd
-        let newHold := after.holdEnd - after.attackEnd
-        if oldHold ≤ 0 then after.holdEnd
-        else if before.attackEnd ≤ after.attackEnd && after.attackEnd ≤ before.attackEnd &&
-            oldHold ≤ newHold && newHold ≤ oldHold then p
-        else after.attackEnd + ((p - before.attackEnd) / oldHold) * newHold
-      else if p ≤ before.decayEnd then
-        if before.holdEnd ≤ after.holdEnd && after.holdEnd ≤ before.holdEnd &&
-            before.decayEnd ≤ after.decayEnd && after.decayEnd ≤ before.decayEnd then p
-        else after.holdEnd + (p - before.holdEnd) * before.decayIncrement / after.decayIncrement
-      else if before.decayEnd ≤ after.decayEnd && after.decayEnd ≤ before.decayEnd then p
-      else after.decayEnd + (p - before.decayEnd)
-    { e with coordinate := next }
+def releaseVoice (i : Sample R) : StateM (VoiceState R) PUnit := do
+  let voice ← get
+  let input := i.integratorInput i.deltas.deltaPhase
+  let core := AHD.applyEvents id input voice.core
+  set { voice with core, recovery := none }
+  if AHD.isStage core.stage AHD.release then runIntegrator AHD.advanceRelease input
 
 /-- The segment after the crossing. Synthetic transport events can report an
 edge outside the sample's travel. In that case, use the arriving sample for
@@ -194,74 +203,94 @@ def Sample.afterCrossing (i : Sample R) : R :=
     if 0 ≤ after ∧ after ≤ delta then after else 0
   else 0
 
-def rememberLow (old : Option R) (phase : R) : R :=
-  match old with
-  | some value => if value < phase then value else phase
-  | none => phase
+def Sample.crossingCutoff (i : Sample R) : R :=
+  match i.turnaroundPhase with
+  | some phase => if phase < i.edgePhase then phase else i.edgePhase
+  | none => i.edgePhase
 
-def crossHistory (i : Sample R) (voice : VoiceState R) (edge : Envelope R)
-    (curve : Curve R) : StateM (History R) (Option (RecordedStage R)) := do
+def crossHistory (i : Sample R) (atEdge : VoiceState R) :
+    StateM (History R) (Option (RecordedStage R)) := do
   if !i.transportRunning then
     History.clear
     return none
   else if i.forwardCrossing || i.backwardCrossing then
-    History.trim (rememberLow voice.lowestPhase i.edgePhase)
+    History.trim i.crossingCutoff
     let history ← get
     if i.forwardCrossing then
       let replace := if present : 0 < history.count.val then
-        atMost i.edgePhase (history.read (history.lastIndex present)).phase
+        AHD.atMost i.edgePhase (history.read (history.lastIndex present)).phase
         else false
-      History.append (observe edge curve voice.holdFactor i.edgePhase) replace
+      History.append (observe atEdge i.settings i.edgePhase) replace
       return none
     else if i.reverseTrigger then return history.newestStage
     else return none
-  else return none
+  else
+    if let some phase := i.turnaroundPhase then History.trim phase
+    return none
 
-/-- Observe and prune only on cell crossings. During travel within a cell a
-scalar remembers the discarded branch so a turnaround cannot revive it. -/
-def process (i : Sample R) : StateM (Memory R) (Output R) := do
+def withVoice {A : Type} (step : StateM (VoiceState R) A) : StateM (Memory R) A :=
+  DSP.focus (·.voice) (fun s voice => { s with voice }) step
+
+/-- Observe a forward edge before applying its trigger. When it has no
+envelope event, keep the ordinary single phase step for the rendered sample. -/
+def sampleEvents (round : R → R) (go : PhaseTravel R → StateM (VoiceState R) PUnit)
+    (i : Sample R) : StateM (Memory R) PUnit := do
+  let before ← withVoice get
+  let after := i.afterCrossing
+  let edge := i.phase - after
+  let toEdge := i.deltas.deltaPhase - after
+  if i.forwardCrossing then
+    withVoice (go (i.phaseTravel edge toEdge))
+  let atEdge ← withVoice get
+  let prior ← DSP.focus (·.history) (fun s history => { s with history }) (crossHistory i atEdge)
+  if i.transportRunning && i.trigger then
+    if !i.forwardCrossing then withVoice (go (i.phaseTravel edge toEdge))
+    withVoice (start round i)
+    withVoice (go (i.phaseTravel i.phase after))
+  else if i.releaseRequested || (prior.isNone && AHD.isStage before.core.stage AHD.release) then
+    if i.forwardCrossing then withVoice (set before)
+    withVoice (releaseVoice i)
+  else if let some saved := prior then
+    withVoice (go (i.phaseTravel edge toEdge))
+    withVoice (modify (restore i.settings saved i.edgePhase))
+    if AHD.isStage (← withVoice get).core.stage AHD.release then
+      withVoice (releaseVoice i)
+    else withVoice (go (i.phaseTravel i.phase after))
+  else
+    if i.forwardCrossing then withVoice (set before)
+    withVoice (go (i.phaseTravel i.phase i.deltas.deltaPhase))
+
+def output (voice : VoiceState R) : Output R :=
+  let core := voice.core
+  ⟨core.rawOutput, AHD.isStage core.stage AHD.idle, AHD.isStage core.stage AHD.release⟩
+
+def processEvents (round : R → R) (go : PhaseTravel R → StateM (VoiceState R) PUnit)
+    (i : Sample R) : StateM (Memory R) (Output R) := do
   if i.started then
     DSP.focus (·.history) (fun s history => { s with history }) History.clear
-  let oldVoice ← DSP.focus (·.voice) (fun s voice => { s with voice }) get
-  let voice := if i.started then VoiceState.initial else oldVoice
-  let curve := i.settings.curve voice.holdFactor
-  let e := match voice.lastCurve with
-    | none => voice.envelope
-    | some before => retime before curve voice.envelope
-  let after := i.afterCrossing
-  let before := i.deltas.deltaPhase - after
-  let edge := if i.forwardCrossing || i.backwardCrossing || i.trigger then
-    advance curve (i.phase - after) before e else e
-  let trigger := i.transportRunning && i.trigger
-  let prior ← DSP.focus (·.history) (fun s history => { s with history })
-    (crossHistory i voice edge curve)
-  let releaseNow := !trigger && (i.releaseRequested || (prior.isNone && isStage e.mode releasing))
-  let (e, factor, curve) :=
-    if releaseNow then
-      (release curve (i.deltas.releaseDelta * i.settings.releaseFactor) e, voice.holdFactor, curve)
-    else if trigger then
-      let captured := i.settings.curve i.holdFactor
-      let starting := atCoordinate (edge.level curve / captured.attackIncrement)
-      (advance captured i.phase after starting, i.holdFactor, captured)
-    else if let some saved := prior then
-      let restored := i.settings.curve saved.holdFactor
-      let starting := restore restored saved i.edgePhase (edge.level curve)
-      (advance restored i.phase after starting, saved.holdFactor, restored)
-    else if i.forwardCrossing || i.backwardCrossing then
-      (advance curve i.phase after edge, voice.holdFactor, curve)
-    else (advance curve i.phase i.deltas.deltaPhase e, voice.holdFactor, curve)
-  let previousLow := if i.forwardCrossing || i.backwardCrossing then none else voice.lowestPhase
-  let low := if !i.transportRunning then none
-    else if i.deltas.deltaPhase < 0 then some (rememberLow previousLow i.phase)
-    else previousLow
-  DSP.focus (·.voice) (fun s voice => { s with voice })
-    (set (⟨e, factor, some curve, low⟩ : VoiceState R))
-  let y := e.level curve
-  let idle := if isStage e.mode known then
-    below e.coordinate 0 || atMost curve.decayEnd e.coordinate else atMost y 0
-  return ⟨y, idle, isStage e.mode releasing && 0 < y⟩
+    withVoice (set (VoiceState.initial (R := R)))
+  sampleEvents round go i
+  return output (← withVoice get)
 
-def processFloat := process (R := Float)
+def Sample.ordinary (i : Sample R) (voice : VoiceState R) : Bool :=
+  i.transportRunning && !i.started && !i.forwardCrossing && !i.backwardCrossing &&
+    !i.trigger && !i.releaseRequested && !AHD.isStage voice.core.stage AHD.release &&
+    voice.recovery.isNone && i.turnaroundPhase.isNone
+
+/-- Ordinary samples run the shared stage integrator directly. Crossings,
+transport events, release, and recovery use the event processor. -/
+def process (step : AHD.Input R → StateM (AHD.Memory R) PUnit)
+    (events : Sample R → StateM (Memory R) (Output R)) (i : Sample R) : StateM (Memory R) (Output R) := do
+  let voice ← withVoice get
+  if i.ordinary voice then
+    withVoice (runIntegrator step (i.integratorInput i.deltas.deltaPhase))
+    return output (← withVoice get)
+  else
+    events i
+
+def travelFloat := travel AHD.advancePhaseFloat
+def processEventsFloat := processEvents AHD.roundOutput travelFloat
+def processFloat := process AHD.advancePhaseFloat processEventsFloat
 
 end
 end DSP.AHD.Playback

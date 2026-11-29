@@ -39,9 +39,8 @@ action running_sample (phase : number) {
   clock := clock.advance (numeric phase)
 }
 
--- @cpp clock_rebase: restart preserves logical delay phase and rebases the musical origin.
+-- @cpp clock_rebase: a start event can rebase a still-running delay clock.
 action restart (phase : number) {
-  require !clock.running
   clock := clock.resume (numeric phase)
 }
 

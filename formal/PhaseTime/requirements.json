@@ -218,7 +218,7 @@
   {
     "id": "P17",
     "status": "proved",
-    "requirement": "Clock coherence and inverse soundness hold for all states reachable through the generated Veil transition relation.",
+    "requirement": "Clock coherence and inverse soundness hold for all states reachable through the generated Veil transition relation, including explicit restarts while the clock is running.",
     "theorems": [
       "PhaseRuntime.reachable_safe"
     ],

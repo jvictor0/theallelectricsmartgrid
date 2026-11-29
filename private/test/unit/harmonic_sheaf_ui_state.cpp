@@ -1,112 +1,72 @@
 #include "doctest.h"
 
-#include "../support/nonagon/LegacyHarmonicSheaf.hpp"
+#include "TheNonagonUIState.hpp"
 
-namespace
-{
-struct HarmonicSnapshotRig
-{
-    LegacyHarmonicSheaf::Sheaf m_sheaf;
-    LegacyHarmonicSheaf::Evaluator m_evaluator;
-    LegacyHarmonicSheaf::UIState m_ui;
+#include <numeric>
 
-    HarmonicSnapshotRig()
+DOCTEST_TEST_CASE("SequencerUI: the generated harmonic view keeps pitch, chooser, and timbre until refresh")
+{
+    using Strategy = HarmonicSheaf::SectionChoiceStrategy;
+    TheNonagonUIState ui;
+    ui.FinishPublication();
+    for (size_t loop = 0; loop < 6; ++loop)
     {
-        m_evaluator.m_coefficients[0] = 0.5f;
-        m_evaluator.m_coefficients[1] = 0.25f;
-        for (size_t slice = 0; slice < LegacyHarmonicSheaf::x_numBasePoints; ++slice)
-        {
-            auto& section = m_sheaf.m_sections[slice];
-            section.m_high[0] = static_cast<uint8_t>(slice & 1);
-            section.m_high[1] = static_cast<uint8_t>((slice >> 1) & 1);
-            section.m_total[0] = 1;
-            section.m_total[1] = 1;
-        }
-
-        for (auto& voice : m_ui.m_voiceChooserState)
-        {
-            voice.m_lens.store(LegacyHarmonicSheaf::Lens(0x3e));
-            voice.m_baseStrategy.store(LegacyHarmonicSheaf::SectionChoiceStrategy::Lowest);
-            voice.m_strategy.store(LegacyHarmonicSheaf::SectionChoiceStrategy::Closest);
-        }
-
-        Publish();
-        m_ui.Snapshot();
+        auto& rhythm = ui.m_theoryOfTimeUIState.m_rhythm[loop];
+        rhythm.m_size.store(1);
+        rhythm.m_gate[0].store(loop == 1);
     }
 
-    void Publish()
+    using Harmonic = decltype(ui.m_generatedView.m_config.m_harmonic);
+    Harmonic harmonic{};
+    std::array<double, 64> volts{};
+    auto& display = ui.m_lameJuisUIState.m_harmonicSheafState;
+    for (size_t slice = 0; slice < volts.size(); ++slice)
     {
-        m_sheaf.PopulateUIState(&m_ui.m_sectionState);
-        m_evaluator.PopulateUIState(&m_ui.m_evaluatorState);
+        HarmonicSheaf::Section section;
+        section.m_high[0] = static_cast<uint8_t>(slice & 1u);
+        section.m_high[1] = static_cast<uint8_t>((slice >> 1) & 1u);
+        section.m_total[0] = 1;
+        section.m_total[1] = 1;
+        display.m_sectionState.m_sections[slice].store(section);
+        volts[slice] = 0.5 * section.m_high[0] + 0.25 * section.m_high[1];
+        constexpr size_t x_denominator = 1u << 20;
+        const auto numerator = static_cast<size_t>(std::llround(x_denominator * std::exp2(volts[slice])));
+        std::get<1>(harmonic.m_entries[slice]) = {{numerator, x_denominator}, 0, volts[slice]};
     }
-};
-}
 
-DOCTEST_TEST_CASE("SequencerUI: harmonic snapshot composes base strategy with each voice lens")
-{
-    HarmonicSnapshotRig rig;
-    auto& fixed = rig.m_ui.m_voiceChooserState[3];
-    fixed.m_lens.store(LegacyHarmonicSheaf::Lens(0x3f));
-    fixed.m_baseStrategy.store(LegacyHarmonicSheaf::SectionChoiceStrategy::None);
-    auto& percentile = rig.m_ui.m_voiceChooserState[8];
-    percentile.m_lens.store(LegacyHarmonicSheaf::Lens(0x3d));
-    percentile.m_baseStrategy.store(LegacyHarmonicSheaf::SectionChoiceStrategy::None);
-    percentile.m_strategy.store(LegacyHarmonicSheaf::SectionChoiceStrategy::Percentile);
-    DOCTEST_CHECK(rig.m_ui.Changed());
-    rig.m_ui.Snapshot();
+    std::iota(harmonic.m_pitchOrder.begin(), harmonic.m_pitchOrder.end(), size_t{0});
+    std::stable_sort(harmonic.m_pitchOrder.begin(), harmonic.m_pitchOrder.end(),
+        [&](size_t a, size_t b)
+        {
+            return volts[a] < volts[b];
+        });
+    ui.PublishExactPitches(harmonic);
+    for (size_t voice = 0; voice < 2; ++voice)
+    {
+        auto& chooser = display.m_voiceChooserState[voice];
+        chooser.m_lens.store(HarmonicSheaf::Lens(0x3e));
+        chooser.m_baseStrategy.store(Strategy::Lowest);
+        chooser.m_strategy.store(Strategy::Closest);
+        auto& arp = ui.m_indexArpUIState.m_arpUIState[voice];
+        arp.m_min.store(0.4f);
+        arp.m_max.store(0.4f);
+    }
 
-    auto composed = rig.m_ui.Choose(0, LegacyHarmonicSheaf::BitVector(2), 0.4f);
-    DOCTEST_CHECK(composed.m_value == doctest::Approx(0.75f));
-    DOCTEST_CHECK(composed.m_section.m_high[0] == 1);
-    DOCTEST_CHECK(composed.m_section.m_high[1] == 1);
-    DOCTEST_CHECK(rig.m_ui.Choose(3, LegacyHarmonicSheaf::BitVector(2), 0.9f).m_value == doctest::Approx(0.25f));
-    DOCTEST_CHECK(rig.m_ui.Choose(8, LegacyHarmonicSheaf::BitVector(1), 0.75f).m_value == doctest::Approx(0.75f));
-    DOCTEST_CHECK_FALSE(rig.m_ui.Changed());
-}
+    ui.Snapshot();
+    const auto first = ui.GetVoicePoint(0, 0).m_pitch;
+    DOCTEST_REQUIRE(first.m_value == doctest::Approx(0.75f));
+    DOCTEST_REQUIRE(first.m_section.Timbre(0) == doctest::Approx(1.0f));
 
-DOCTEST_TEST_CASE("SequencerUI: harmonic pitch and timbre stay frozen until the next snapshot")
-{
-    HarmonicSnapshotRig rig;
-    auto before = rig.m_ui.Choose(0, LegacyHarmonicSheaf::BitVector(2), 0.4f);
-    DOCTEST_REQUIRE(before.m_value == doctest::Approx(0.75f));
-    DOCTEST_REQUIRE(before.m_section.Timbre(0) == doctest::Approx(1.0f));
+    auto section = display.m_sectionState.m_sections[3].load();
+    section.m_total[0] = 2;
+    display.m_sectionState.m_sections[3].store(section);
+    display.m_voiceChooserState[1].m_baseStrategy.store(Strategy::None);
+    DOCTEST_CHECK(ui.Changed());
+    DOCTEST_CHECK(ui.GetVoicePoint(0, 0).m_pitch.m_section.Timbre(0) == doctest::Approx(1.0f));
+    DOCTEST_CHECK(ui.GetVoicePoint(0, 1).m_pitch.m_value == doctest::Approx(0.75f));
 
-    rig.m_sheaf.m_sections[3].m_total[0] = 2;
-    rig.Publish();
-    DOCTEST_CHECK(rig.m_ui.Changed());
-    DOCTEST_CHECK(rig.m_ui.Choose(0, LegacyHarmonicSheaf::BitVector(2), 0.4f).m_section.Timbre(0) == doctest::Approx(1.0f));
-    rig.m_ui.Snapshot();
-    auto after = rig.m_ui.Choose(0, LegacyHarmonicSheaf::BitVector(2), 0.4f);
-    DOCTEST_CHECK(after.m_value == doctest::Approx(0.75f));
-    DOCTEST_CHECK(after.m_section.Timbre(0) == doctest::Approx(0.5f));
-    DOCTEST_CHECK_FALSE(rig.m_ui.Changed());
-
-    rig.m_evaluator.m_coefficients[1] = 1.0f;
-    rig.Publish();
-    DOCTEST_CHECK(rig.m_ui.Changed());
-    DOCTEST_CHECK(rig.m_ui.Choose(0, LegacyHarmonicSheaf::BitVector(2), 0.4f).m_value == doctest::Approx(0.75f));
-    rig.m_ui.Snapshot();
-    DOCTEST_CHECK(rig.m_ui.Choose(0, LegacyHarmonicSheaf::BitVector(2), 0.4f).m_value == doctest::Approx(1.5f));
-    DOCTEST_CHECK_FALSE(rig.m_ui.Changed());
-}
-
-DOCTEST_TEST_CASE("SequencerUI: changing a chooser affects only its voice after refresh")
-{
-    HarmonicSnapshotRig rig;
-    auto& voice = rig.m_ui.m_voiceChooserState[7];
-    voice.m_baseStrategy.store(LegacyHarmonicSheaf::SectionChoiceStrategy::None);
-    DOCTEST_CHECK(rig.m_ui.Changed());
-    DOCTEST_CHECK(rig.m_ui.Choose(7, LegacyHarmonicSheaf::BitVector(2), 0.4f).m_value == doctest::Approx(0.75f));
-    rig.m_ui.Snapshot();
-    DOCTEST_CHECK(rig.m_ui.Choose(7, LegacyHarmonicSheaf::BitVector(2), 0.4f).m_value == doctest::Approx(0.25f));
-    DOCTEST_CHECK(rig.m_ui.Choose(6, LegacyHarmonicSheaf::BitVector(2), 0.4f).m_value == doctest::Approx(0.75f));
-
-    voice.m_strategy.store(LegacyHarmonicSheaf::SectionChoiceStrategy::Percentile);
-    DOCTEST_CHECK(rig.m_ui.Changed());
-    rig.m_ui.Snapshot();
-    DOCTEST_CHECK(rig.m_ui.Choose(7, LegacyHarmonicSheaf::BitVector(2), 0.6f).m_value == doctest::Approx(0.75f));
-    voice.m_lens.store(LegacyHarmonicSheaf::Lens(0x3f));
-    DOCTEST_CHECK(rig.m_ui.Changed());
-    rig.m_ui.Snapshot();
-    DOCTEST_CHECK(rig.m_ui.Choose(7, LegacyHarmonicSheaf::BitVector(2), 0.6f).m_value == doctest::Approx(0.25f));
+    ui.Snapshot();
+    DOCTEST_CHECK_FALSE(ui.Changed());
+    DOCTEST_CHECK(ui.GetVoicePoint(0, 0).m_pitch.m_section.Timbre(0) == doctest::Approx(0.5f));
+    DOCTEST_CHECK(ui.GetVoicePoint(0, 1).m_pitch.m_value == doctest::Approx(0.25f));
 }

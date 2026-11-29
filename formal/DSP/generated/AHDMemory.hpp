@@ -17,5 +17,4 @@ struct AHDMemory
     Number m_holdFactor;
     Number m_idlePhase;
     bool m_armed;
-    bool m_retireBeforeStart;
 };

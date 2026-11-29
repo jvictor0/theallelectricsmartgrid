@@ -34,6 +34,8 @@ import DSP.PolyXFader
 import DSP.AHD.Playback
 import Nonagon.Runtime
 
+set_option dsp.codegen.requireDirectTabulation true
+
 #generate_cpp_record DSP.AHD.Memory as AHDMemory to "build/lean/generated/AHDMemory.hpp"
 #generate_cpp_state DSP.AHD.processFloat as AHDProcess to "build/lean/generated/AHDProcess.hpp"
 
@@ -55,6 +57,9 @@ set_option maxHeartbeats 1000000 in
 set_option maxHeartbeats 5000000 in
 #generate_cpp_state Nonagon.Runtime.process as NonagonProcess to "build/lean/generated/NonagonProcess.hpp"
 #generate_cpp_view Nonagon.Runtime.init as NonagonInit to "build/lean/generated/NonagonInit.hpp"
+#generate_cpp_state DSP.AHD.Playback.travelFloat as AHDHistoryTravel to "build/lean/generated/AHDHistoryTravel.hpp"
+set_option maxHeartbeats 5000000 in
+#generate_cpp_state DSP.AHD.Playback.processEventsFloat outlined as AHDHistoryEvents to "build/lean/generated/AHDHistoryEvents.hpp"
 set_option maxHeartbeats 5000000 in
 #generate_cpp_state DSP.AHD.Playback.processFloat borrow_input as AHDHistoryPlayback to "build/lean/generated/AHDHistoryPlayback.hpp"
 #generate_cpp_view_callable Nonagon.Runtime.readNote as NonagonNote to "build/lean/generated/NonagonNote.hpp"

@@ -108,14 +108,12 @@ struct TheNonagonInternal
 
     struct Output
     {
-        bool m_gate[x_numVoices]{};
         float m_voltPerOct[x_numVoices]{};
         float m_extraTimbre[x_numVoices][x_numExtraTimbres]{};
     };
 
     Output m_output;
     std::array<bool, x_numVoices> m_noteOpen{};
-    SmartGrid::MessageOutBuffer* m_messageOutBuffer = nullptr;
 
     struct GridDisplay
     {
@@ -277,12 +275,16 @@ struct TheNonagonInternal
         change.m_currentTick = clock.m_started ? 0 : clock.m_modulatedGlobalTickPosition;
         change.m_previousTick = {
             clock.m_running && clock.m_anyChange, clock.m_previousModulatedGlobalTickPosition};
-        change.m_rebased = clock.m_rebased;
         assert(change.m_time.m_period[TheoryOfTimeBase::x_globalLoop] <
             static_cast<uint64_t>(INT64_MAX) - 15);
         const auto history = static_cast<int64_t>(change.m_time.m_period[TheoryOfTimeBase::x_globalLoop]) + 15;
         assert(change.m_currentTick >= INT64_MIN + history);
         assert(!change.m_previousTick.m_present || change.m_previousTick.m_value >= INT64_MIN + history);
+    }
+
+    bool Gate(size_t voice) const
+    {
+        return Bit(m_packet.m_controls.m_gate, voice);
     }
 
     void PublishOutputs()
@@ -292,8 +294,7 @@ struct TheNonagonInternal
         const float cyclePosition = static_cast<float>(phase - std::floor(phase));
         for (size_t voice = 0; voice < x_numVoices; ++voice)
         {
-            const bool gate = Bit(m_packet.m_controls.m_gate, voice);
-            m_output.m_gate[voice] = gate;
+            const bool gate = Gate(voice);
             if (Bit(notes, voice))
             {
                 const auto note = NonagonNote::EvaluateFields(m_sequencer.m_heldNote[voice]);
@@ -374,7 +375,21 @@ struct TheNonagonInternal
         m_nativeInput.m_settings.m_routing.m_muted = Pack<unsigned short>(input.m_trigLogic.m_mute);
         m_nativeInput.m_sample = {clock.m_modulatedPhase,
             {m_theoryOfTime.GetModulatedGlobalPhaseIncrement(), m_theoryOfTime.GetUnmodulatedGlobalPhaseIncrement()},
-            input.m_running, clock.m_running, clock.m_started};
+            input.m_running, clock.m_running, clock.m_started, {}};
+        if (clock.m_turnaroundPhase && input.m_running && m_packet.m_controls.m_transportRunning)
+        {
+            auto& turn = m_nativeInput.m_sample.m_turnaround;
+            turn.m_present = true;
+            turn.m_value.m_phase = *clock.m_turnaroundPhase;
+            for (size_t trio = 0; trio < x_numTrios; ++trio)
+            {
+                if (m_packet.m_controls.m_ahd[trio].m_events.m_voiceCellCrossed)
+                {
+                    turn.m_value.m_previousCrossing |= static_cast<unsigned char>(1u << trio);
+                }
+            }
+        }
+
         m_packet = NonagonProcess::Process(m_sequencer, m_nativeInput);
         PublishOutputs();
     }
@@ -1375,7 +1390,6 @@ struct TheNonagonSmartGrid
     Trio* m_activeTrio;
     bool m_isStandalone;
 
-    SmartGrid::MessageOutBuffer* m_messageOutBuffer;
     
     TheNonagonSmartGrid(bool isStandalone, SmartGridOneContext* context, TheNonagonInternal::UIState& uiState)
         : m_uiState(uiState)
@@ -1470,9 +1484,7 @@ struct TheNonagonSmartGrid
 
     void SetupMessageOutBuffer(SmartGrid::MessageOutBuffer* messageOutBuffer)
     {
-        m_messageOutBuffer = messageOutBuffer;
-        m_nonagon.m_messageOutBuffer = m_messageOutBuffer;
-        m_nonagon.m_theoryOfTime.SetupMessageOutBuffer(m_messageOutBuffer);
+        m_nonagon.m_theoryOfTime.SetupMessageOutBuffer(messageOutBuffer);
     }
 
 
@@ -1588,7 +1600,7 @@ struct TheNonagonSmartGrid
 
             const auto& arpSlot = indicators.m_arpSlots[i];
             display.m_arpSlot[i].store(arpSlot.m_present ? static_cast<int>(arpSlot.m_value) : -1);
-            m_uiState.SetGate(i, m_nonagon.m_output.m_gate[i]);
+            m_uiState.SetGate(i, m_nonagon.Gate(i));
             m_uiState.m_preGate[i].store(TheNonagonInternal::Bit(m_nonagon.m_packet.m_controls.m_preGate, i));
             m_uiState.SetMuted(i, m_state.m_trigLogic.m_mute[i]);
             float cyclesPerSample = PhaseUtils::VOctToNatural(m_nonagon.m_output.m_voltPerOct[i], SampleTimer::x_samplePeriod);

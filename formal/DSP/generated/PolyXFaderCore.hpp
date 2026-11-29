@@ -27,6 +27,8 @@ struct PolyXFaderCore
     static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
     static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
 
+    static_assert(std::numeric_limits<std::size_t>::digits >= 64);
+
     struct State
     {
         size_t m_size;
@@ -137,7 +139,7 @@ struct PolyXFaderCore
                     v45 = v41;
                 }
 
-                const size_t v46 = (input.m_size < 1 ? 0 : input.m_size - 1);
+                const size_t v46 = (static_cast<size_t>(input.m_size) - static_cast<size_t>(1));
                 const bool v47 = (v27 == v46);
                 const bool v48 = (v47 == true);
                 Vector v52;

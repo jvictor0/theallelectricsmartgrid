@@ -96,10 +96,10 @@ The selected source-channel count for a trio SHALL NOT exceed three. When select
 - **AND** the trio's voice assignments are propagated from the adjusted selected source channels
 
 ### Requirement: Dual Envelopes in the Amp Section
-Each voice's amp section SHALL host two phase-driven AHD envelopes sharing the same `AHDControl` trigger timing: the main amp envelope (`m_ahd`, amplitude polarity false) whose output is shaped by an exponential curve and multiplied into the filter output, and a modulation envelope (`m_modulationAHD`, amplitude polarity true) exposed as a modulation source with independent attack, hold, decay, and amplitude parameters (see ahd-envelopes). On trigger, the amp section also computes a frequency-dependent gain target of `1/sqrt(freqHz/100)` for synth-like sources above 100 Hz (1.0 otherwise), slewed at 250 Hz.
+Each voice's amp section SHALL host two phase-driven AHD envelopes sharing the generated Nonagon trigger timing. These are the main amp envelope (`m_ahd`, amplitude polarity false) whose output is shaped by an exponential curve and multiplied into the filter output, and a modulation envelope (`m_modulationAHD`, amplitude polarity true) exposed as a modulation source with independent attack, hold, decay, and amplitude parameters (see ahd-envelopes). On trigger, the amp section also computes a frequency-dependent gain target of `1/sqrt(freqHz/100)` for synth-like sources above 100 Hz (1.0 otherwise), slewed at 250 Hz.
 
 #### Scenario: Both envelopes start on one trigger
-- **WHEN** `AHDControl.m_trig` is true for a voice
+- **WHEN** the generated Nonagon control requests a forward trigger for a voice and the trigger passes the source veto
 - **THEN** `m_ahd` and `m_modulationAHD` both enter their attack stage on the same engine sample
 - **AND** different attack/hold/decay settings on each envelope produce independently shaped outputs from the shared timing
 

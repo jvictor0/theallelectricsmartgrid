@@ -252,8 +252,12 @@ read-only input view and a generated `State` record.
 
 When a branch installs a `Vector.ofFn` into an indexed state field, the
 emitter can fill that field directly. It saves the tabulation inputs and
-other pending field values before the first store. A branch that retains
-the current array emits no array assignment.
+other pending field values before the first store. During the loop, reads
+whose saved state origin overlaps the destination use the saved storage.
+Reads from disjoint fields can still borrow their current storage. A branch
+that retains the current array emits no array assignment. Production exports
+set `dsp.codegen.requireDirectTabulation`, which rejects any state tabulation
+that would otherwise allocate a temporary destination and copy it back.
 
 `#generate_cpp_view_callable` exports a pure call that other generated
 functions can invoke. A compatible aggregate field can be passed by const

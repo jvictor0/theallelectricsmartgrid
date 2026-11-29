@@ -17,6 +17,8 @@ struct ResynthesisFrame64
     static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
     static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
 
+    static_assert(std::numeric_limits<std::size_t>::digits >= 64);
+
     template<typename State, typename Input>
     static void Process(State& state, [[maybe_unused]] const Input& input)
     {
@@ -77,7 +79,7 @@ struct ResynthesisFrame64
                     {
                         [[maybe_unused]] const auto v16 = state.Measurement(v11, v15);
                         [[maybe_unused]] const auto v17 = state.PreviousPhase(v11, v15);
-                        const size_t v18 = CodegenInteger::Add<size_t>(v15, 1);
+                        const size_t v18 = (static_cast<size_t>(v15) + static_cast<size_t>(1));
                         const double v19 = static_cast<double>(v18);
                         const double v20 = (v19 / 0x10000000000000p-40);
                         const double v21 = (v16.m_phase - v17);
@@ -131,7 +133,7 @@ struct ResynthesisFrame64
                     {
                         [[maybe_unused]] const auto v40 = state.Measurement(v11, v39);
                         [[maybe_unused]] const auto v41 = state.PreviousPhase(v11, v39);
-                        const size_t v42 = CodegenInteger::Add<size_t>(v39, 1);
+                        const size_t v42 = (static_cast<size_t>(v39) + static_cast<size_t>(1));
                         const double v43 = static_cast<double>(v42);
                         const double v44 = (v43 / 0x10000000000000p-40);
                         const double v45 = (v40.m_phase - v41);
@@ -355,7 +357,7 @@ struct ResynthesisFrame64
                 for (std::size_t v98 = 0; v98 < 4094; ++v98)
                 {
                     [[maybe_unused]] const auto v99 = state.Pop();
-                    bool v137;
+                    bool v136;
                     if (v99.m_present)
                     {
                         const bool v100 = (v99.m_value.m_previous == true);
@@ -378,51 +380,50 @@ struct ResynthesisFrame64
                         }
                         else
                         {
-                            const size_t v106 = CodegenInteger::Add<size_t>(v99.m_value.m_bin, 1);
+                            const size_t v106 = (static_cast<size_t>(v99.m_value.m_bin) + static_cast<size_t>(1));
                             const bool v107 = (v106 < 2047);
-                            bool v109;
-                            size_t v110;
+                            bool v108;
+                            size_t v109;
                             if (v107)
                             {
-                                const size_t v108 = CodegenInteger::Add<size_t>(v99.m_value.m_bin, 1);
-                                v109 = true;
-                                v110 = v108;
+                                v108 = true;
+                                v109 = v106;
                             }
                             else
                             {
-                                v109 = false;
-                                v110 = size_t{};
+                                v108 = false;
+                                v109 = size_t{};
                             }
 
-                            if (v109)
+                            if (v108)
                             {
-                                [[maybe_unused]] const auto v111 = state.Computed(v63, v110);
-                                const bool v112 = (v111 == true);
-                                if (v112)
+                                [[maybe_unused]] const auto v110 = state.Computed(v63, v109);
+                                const bool v111 = (v110 == true);
+                                if (v111)
                                 {
                                 }
                                 else
                                 {
-                                    [[maybe_unused]] const auto v113 = state.Link(v63, v99.m_value.m_bin);
-                                    [[maybe_unused]] const auto v114 = state.AnalysisPhase(v63, v110);
-                                    [[maybe_unused]] const auto v115 = state.AnalysisPhase(v63, v99.m_value.m_bin);
-                                    const double v116 = (v114 - v115);
-                                    const bool v117 = (v113.m_root == v99.m_value.m_bin);
-                                    const bool v118 = (v117 == true);
-                                    double v120;
-                                    if (v118)
+                                    [[maybe_unused]] const auto v112 = state.Link(v63, v99.m_value.m_bin);
+                                    [[maybe_unused]] const auto v113 = state.AnalysisPhase(v63, v109);
+                                    [[maybe_unused]] const auto v114 = state.AnalysisPhase(v63, v99.m_value.m_bin);
+                                    const double v115 = (v113 - v114);
+                                    const bool v116 = (v112.m_root == v99.m_value.m_bin);
+                                    const bool v117 = (v116 == true);
+                                    double v119;
+                                    if (v117)
                                     {
-                                        v120 = v116;
+                                        v119 = v115;
                                     }
                                     else
                                     {
-                                        const double v119 = (v116 + v113.m_delta);
-                                        v120 = v119;
+                                        const double v118 = (v115 + v112.m_delta);
+                                        v119 = v118;
                                     }
 
-                                    state.Put(v63, v110, {v113.m_root, v120, false});
-                                    [[maybe_unused]] const auto v121 = state.Magnitude(v63, v110);
-                                    state.Push({v110, false, v121});
+                                    state.Put(v63, v109, {v112.m_root, v119, false});
+                                    [[maybe_unused]] const auto v120 = state.Magnitude(v63, v109);
+                                    state.Push({v109, false, v120});
                                 }
 
                             }
@@ -430,50 +431,50 @@ struct ResynthesisFrame64
                             {
                             }
 
-                            const bool v122 = (0 < v99.m_value.m_bin);
-                            bool v124;
-                            size_t v125;
-                            if (v122)
+                            const bool v121 = (0 < v99.m_value.m_bin);
+                            bool v123;
+                            size_t v124;
+                            if (v121)
                             {
-                                const size_t v123 = (v99.m_value.m_bin < 1 ? 0 : v99.m_value.m_bin - 1);
-                                v124 = true;
-                                v125 = v123;
+                                const size_t v122 = (static_cast<size_t>(v99.m_value.m_bin) - static_cast<size_t>(1));
+                                v123 = true;
+                                v124 = v122;
                             }
                             else
                             {
-                                v124 = false;
-                                v125 = size_t{};
+                                v123 = false;
+                                v124 = size_t{};
                             }
 
-                            if (v124)
+                            if (v123)
                             {
-                                [[maybe_unused]] const auto v126 = state.Computed(v63, v125);
-                                const bool v127 = (v126 == true);
-                                if (v127)
+                                [[maybe_unused]] const auto v125 = state.Computed(v63, v124);
+                                const bool v126 = (v125 == true);
+                                if (v126)
                                 {
                                 }
                                 else
                                 {
-                                    [[maybe_unused]] const auto v128 = state.Link(v63, v99.m_value.m_bin);
-                                    [[maybe_unused]] const auto v129 = state.AnalysisPhase(v63, v125);
-                                    [[maybe_unused]] const auto v130 = state.AnalysisPhase(v63, v99.m_value.m_bin);
-                                    const double v131 = (v129 - v130);
-                                    const bool v132 = (v128.m_root == v99.m_value.m_bin);
-                                    const bool v133 = (v132 == true);
-                                    double v135;
-                                    if (v133)
+                                    [[maybe_unused]] const auto v127 = state.Link(v63, v99.m_value.m_bin);
+                                    [[maybe_unused]] const auto v128 = state.AnalysisPhase(v63, v124);
+                                    [[maybe_unused]] const auto v129 = state.AnalysisPhase(v63, v99.m_value.m_bin);
+                                    const double v130 = (v128 - v129);
+                                    const bool v131 = (v127.m_root == v99.m_value.m_bin);
+                                    const bool v132 = (v131 == true);
+                                    double v134;
+                                    if (v132)
                                     {
-                                        v135 = v131;
+                                        v134 = v130;
                                     }
                                     else
                                     {
-                                        const double v134 = (v131 + v128.m_delta);
-                                        v135 = v134;
+                                        const double v133 = (v130 + v127.m_delta);
+                                        v134 = v133;
                                     }
 
-                                    state.Put(v63, v125, {v128.m_root, v135, false});
-                                    [[maybe_unused]] const auto v136 = state.Magnitude(v63, v125);
-                                    state.Push({v125, false, v136});
+                                    state.Put(v63, v124, {v127.m_root, v134, false});
+                                    [[maybe_unused]] const auto v135 = state.Magnitude(v63, v124);
+                                    state.Push({v124, false, v135});
                                 }
 
                             }
@@ -483,14 +484,14 @@ struct ResynthesisFrame64
 
                         }
 
-                        v137 = false;
+                        v136 = false;
                     }
                     else
                     {
-                        v137 = true;
+                        v136 = true;
                     }
 
-                    if (v137)
+                    if (v136)
                     {
                         break;
                     }
@@ -499,411 +500,397 @@ struct ResynthesisFrame64
             }
 
             state.ClearOutput();
-            const size_t v138 = input.m_frame.m_count;
-            struct loop_v139_Type
+            const size_t v137 = input.m_frame.m_count;
+            struct loop_v138_Type
             {
             };
 
-            [[maybe_unused]] loop_v139_Type loop_v139;
-            for (std::size_t v140 = 0; v140 < v138; ++v140)
+            [[maybe_unused]] loop_v138_Type loop_v138;
+            for (std::size_t v139 = 0; v139 < v137; ++v139)
             {
-                [[maybe_unused]] const auto v141 = state.Controls(v140);
-                struct loop_v142_Type
+                [[maybe_unused]] const auto v140 = state.Controls(v139);
+                struct loop_v141_Type
                 {
                 };
 
-                [[maybe_unused]] loop_v142_Type loop_v142;
-                for (std::size_t v143 = 0; v143 < 3; ++v143)
+                [[maybe_unused]] loop_v141_Type loop_v141;
+                for (std::size_t v142 = 0; v142 < 3; ++v142)
                 {
-                    [[maybe_unused]] const auto v144 = state.GraphSize(v140);
-                    struct loop_v145_Type
+                    [[maybe_unused]] const auto v143 = state.GraphSize(v139);
+                    struct loop_v144_Type
                     {
                     };
 
-                    [[maybe_unused]] loop_v145_Type loop_v145;
-                    for (std::size_t v146 = 0; v146 < v144; ++v146)
+                    [[maybe_unused]] loop_v144_Type loop_v144;
+                    for (std::size_t v145 = 0; v145 < v143; ++v145)
                     {
-                        [[maybe_unused]] const auto v147 = state.VisitAt(v140, v146);
-                        const bool v148 = (v147.m_link.m_root == v147.m_bin);
-                        const bool v149 = (v148 == true);
-                        if (v149)
+                        [[maybe_unused]] const auto v146 = state.VisitAt(v139, v145);
+                        const bool v147 = (v146.m_link.m_root == v146.m_bin);
+                        const bool v148 = (v147 == true);
+                        if (v148)
                         {
-                            [[maybe_unused]] const auto v150 = state.Phase(v140, v143, v147.m_bin);
-                            [[maybe_unused]] const auto v151 = state.AnalysisPhase(v140, v147.m_bin);
-                            [[maybe_unused]] const auto v152 = state.Gate(v140, v147.m_bin);
-                            bool v154;
-                            if (v152 == 0u)
+                            [[maybe_unused]] const auto v149 = state.Phase(v139, v142, v146.m_bin);
+                            [[maybe_unused]] const auto v150 = state.AnalysisPhase(v139, v146.m_bin);
+                            [[maybe_unused]] const auto v151 = state.Gate(v139, v146.m_bin);
+                            bool v153;
+                            if (v151 == 0u)
                             {
-                                v154 = false;
+                                v153 = false;
                             }
                             else
                             {
-                                bool v153;
-                                if (v152 == 1u)
+                                bool v152;
+                                if (v151 == 1u)
                                 {
-                                    v153 = true;
+                                    v152 = true;
                                 }
                                 else
                                 {
-                                    v153 = false;
+                                    v152 = false;
                                 }
 
-                                v154 = v153;
+                                v153 = v152;
                             }
 
-                            const bool v155 = (v154 == true);
-                            double v163;
-                            if (v155)
+                            const bool v154 = (v153 == true);
+                            double v162;
+                            if (v154)
                             {
-                                v163 = v151;
+                                v162 = v150;
                             }
                             else
                             {
-                                const bool v156 = (v143 == 0);
-                                double v160;
-                                if (v156)
+                                const bool v155 = (v142 == 0);
+                                double v159;
+                                if (v155)
                                 {
-                                    v160 = 1.0;
+                                    v159 = 1.0;
                                 }
                                 else
                                 {
-                                    const bool v157 = (v143 == 1);
-                                    double v159;
-                                    if (v157)
+                                    const bool v156 = (v142 == 1);
+                                    double v158;
+                                    if (v156)
                                     {
-                                        v159 = v141.m_unisonDetune;
+                                        v158 = v140.m_unisonDetune;
                                     }
                                     else
                                     {
-                                        const double v158 = (1.0 / v141.m_unisonDetune);
-                                        v159 = v158;
+                                        const double v157 = (1.0 / v140.m_unisonDetune);
+                                        v158 = v157;
                                     }
 
-                                    v160 = v159;
+                                    v159 = v158;
                                 }
 
-                                const double v161 = (v147.m_link.m_delta * v160);
-                                const double v162 = (v150 + v161);
-                                v163 = v162;
+                                const double v160 = (v146.m_link.m_delta * v159);
+                                const double v161 = (v149 + v160);
+                                v162 = v161;
                             }
 
-                            state.SetPhase(v140, v143, v147.m_bin, v163);
+                            state.SetPhase(v139, v142, v146.m_bin, v162);
                         }
                         else
                         {
-                            [[maybe_unused]] const auto v164 = state.Phase(v140, v143, v147.m_link.m_root);
-                            [[maybe_unused]] const auto v165 = state.Omega(v140, v147.m_link.m_root);
-                            state.SetOmega(v140, v147.m_bin, v165);
-                            const double v166 = (v164 + v147.m_link.m_delta);
-                            state.SetPhase(v140, v143, v147.m_bin, v166);
+                            [[maybe_unused]] const auto v163 = state.Phase(v139, v142, v146.m_link.m_root);
+                            [[maybe_unused]] const auto v164 = state.Omega(v139, v146.m_link.m_root);
+                            state.SetOmega(v139, v146.m_bin, v164);
+                            const double v165 = (v163 + v146.m_link.m_delta);
+                            state.SetPhase(v139, v142, v146.m_bin, v165);
                         }
 
                     }
 
                 }
 
-                const double v167 = (v141.m_fade * v141.m_fade);
-                const double v168 = (v167 * v141.m_fade);
-                const double v169 = (v168 * v141.m_fade);
-                struct loop_v170_Type
+                const double v166 = (v140.m_fade * v140.m_fade);
+                const double v167 = (v166 * v140.m_fade);
+                const double v168 = (v167 * v140.m_fade);
+                struct loop_v169_Type
                 {
                 };
 
-                [[maybe_unused]] loop_v170_Type loop_v170;
-                for (std::size_t v171 = 0; v171 < 3; ++v171)
+                [[maybe_unused]] loop_v169_Type loop_v169;
+                for (std::size_t v170 = 0; v170 < 3; ++v170)
                 {
-                    const bool v172 = (v171 == 0);
-                    double v180;
-                    if (v172)
+                    const bool v171 = (v170 == 0);
+                    double v179;
+                    if (v171)
                     {
-                        const double v173 = (0x10000000000000p-51 * v141.m_unisonGain);
-                        const double v174 = (v173 * v141.m_unisonGain);
-                        const double v175 = (v174 / 0x18000000000000p-51);
-                        const double v176 = (1.0 - v175);
-                        const double v177 = std::sqrt(v176);
-                        v180 = v177;
+                        const double v172 = (0x10000000000000p-51 * v140.m_unisonGain);
+                        const double v173 = (v172 * v140.m_unisonGain);
+                        const double v174 = (v173 / 0x18000000000000p-51);
+                        const double v175 = (1.0 - v174);
+                        const double v176 = std::sqrt(v175);
+                        v179 = v176;
                     }
                     else
                     {
-                        const double v178 = std::sqrt(0x18000000000000p-51);
-                        const double v179 = (v141.m_unisonGain / v178);
-                        v180 = v179;
+                        const double v177 = std::sqrt(0x18000000000000p-51);
+                        const double v178 = (v140.m_unisonGain / v177);
+                        v179 = v178;
                     }
 
-                    struct loop_v181_Type
+                    struct loop_v180_Type
                     {
                     };
 
-                    [[maybe_unused]] loop_v181_Type loop_v181;
-                    for (std::size_t v182 = 0; v182 < 2047; ++v182)
+                    [[maybe_unused]] loop_v180_Type loop_v180;
+                    for (std::size_t v181 = 0; v181 < 2047; ++v181)
                     {
-                        [[maybe_unused]] const auto v183 = state.SynthesisMagnitude(v140, v182);
-                        [[maybe_unused]] const auto v184 = state.Phase(v140, v171, v182);
-                        [[maybe_unused]] const auto v185 = state.Coefficient(v140, v182);
-                        const double v186 = (1.0 - v169);
-                        const bool v187 = (0.0 <= v186);
-                        double v189;
-                        if (v187)
+                        [[maybe_unused]] const auto v182 = state.SynthesisMagnitude(v139, v181);
+                        [[maybe_unused]] const auto v183 = state.Phase(v139, v170, v181);
+                        [[maybe_unused]] const auto v184 = state.Coefficient(v139, v181);
+                        const double v185 = (1.0 - v168);
+                        const bool v186 = (0.0 <= v185);
+                        double v188;
+                        if (v186)
                         {
-                            const double v188 = (1.0 - v169);
-                            v189 = v188;
+                            const double v187 = (1.0 - v168);
+                            v188 = v187;
                         }
                         else
                         {
-                            v189 = 0.0;
+                            v188 = 0.0;
                         }
 
-                        const double v190 = (v189 * v180);
-                        const double v191 = (v190 * v183);
-                        [[maybe_unused]] const auto v192 = state.Polar(v191, v184);
-                        const double v193 = (v185.m_real + v192.m_real);
-                        const double v194 = (v185.m_imag + v192.m_imag);
-                        state.SetCoefficient(v140, v182, {v193, v194});
+                        const double v189 = (v188 * v179);
+                        const double v190 = (v189 * v182);
+                        [[maybe_unused]] const auto v191 = state.Polar(v190, v183);
+                        const double v192 = (v184.m_real + v191.m_real);
+                        const double v193 = (v184.m_imag + v191.m_imag);
+                        state.SetCoefficient(v139, v181, {v192, v193});
                     }
 
-                    const std::int64_t v195 = CodegenInteger::FromIndex(1);
-                    const bool v196 = (v141.m_shift.m_numerator == v195);
-                    if (v196)
+                    const bool v194 = (v140.m_shift.m_numerator == static_cast<std::int64_t>(1LL));
+                    if (v194)
                     {
-                        const std::int64_t v197 = CodegenInteger::FromIndex(1);
-                        const bool v198 = (v141.m_shift.m_denominator == v197);
-                        if (v198)
+                        const bool v195 = (v140.m_shift.m_denominator == static_cast<std::int64_t>(1LL));
+                        if (v195)
                         {
-                            struct loop_v199_Type
+                            struct loop_v196_Type
                             {
                             };
 
-                            [[maybe_unused]] loop_v199_Type loop_v199;
-                            for (std::size_t v200 = 0; v200 < 2047; ++v200)
+                            [[maybe_unused]] loop_v196_Type loop_v196;
+                            for (std::size_t v197 = 0; v197 < 2047; ++v197)
                             {
-                                [[maybe_unused]] const auto v201 = state.SynthesisMagnitude(v140, v200);
-                                [[maybe_unused]] const auto v202 = state.Phase(v140, v171, v200);
-                                [[maybe_unused]] const auto v203 = state.Coefficient(v140, v200);
-                                const bool v204 = (0.0 <= v169);
-                                double v205;
-                                if (v204)
+                                [[maybe_unused]] const auto v198 = state.SynthesisMagnitude(v139, v197);
+                                [[maybe_unused]] const auto v199 = state.Phase(v139, v170, v197);
+                                [[maybe_unused]] const auto v200 = state.Coefficient(v139, v197);
+                                const bool v201 = (0.0 <= v168);
+                                double v202;
+                                if (v201)
                                 {
-                                    v205 = v169;
+                                    v202 = v168;
                                 }
                                 else
                                 {
-                                    v205 = 0.0;
+                                    v202 = 0.0;
                                 }
 
-                                const double v206 = (v205 * v180);
-                                const double v207 = (v206 * v201);
-                                [[maybe_unused]] const auto v208 = state.Polar(v207, v202);
-                                const double v209 = (v203.m_real + v208.m_real);
-                                const double v210 = (v203.m_imag + v208.m_imag);
-                                state.SetCoefficient(v140, v200, {v209, v210});
+                                const double v203 = (v202 * v179);
+                                const double v204 = (v203 * v198);
+                                [[maybe_unused]] const auto v205 = state.Polar(v204, v199);
+                                const double v206 = (v200.m_real + v205.m_real);
+                                const double v207 = (v200.m_imag + v205.m_imag);
+                                state.SetCoefficient(v139, v197, {v206, v207});
                             }
 
                         }
                         else
                         {
-                            [[maybe_unused]] const auto v211 = state.Ratio({v141.m_shift.m_numerator, v141.m_shift.m_denominator});
-                            [[maybe_unused]] const auto v212 = state.GraphSize(v140);
-                            struct loop_v213_Type
+                            [[maybe_unused]] const auto v208 = state.Ratio({v140.m_shift.m_numerator, v140.m_shift.m_denominator});
+                            [[maybe_unused]] const auto v209 = state.GraphSize(v139);
+                            struct loop_v210_Type
                             {
                             };
 
-                            [[maybe_unused]] loop_v213_Type loop_v213;
-                            for (std::size_t v214 = 0; v214 < v212; ++v214)
+                            [[maybe_unused]] loop_v210_Type loop_v210;
+                            for (std::size_t v211 = 0; v211 < v209; ++v211)
                             {
-                                [[maybe_unused]] const auto v215 = state.VisitAt(v140, v214);
-                                const bool v216 = (v215.m_link.m_small == true);
-                                if (v216)
+                                [[maybe_unused]] const auto v212 = state.VisitAt(v139, v211);
+                                const bool v213 = (v212.m_link.m_small == true);
+                                if (v213)
                                 {
                                 }
                                 else
                                 {
-                                    [[maybe_unused]] const auto v217 = state.Omega(v140, v215.m_link.m_root);
-                                    const double v218 = (v217 * v211);
-                                    const double v219 = (v218 * 0x10000000000000p-40);
-                                    [[maybe_unused]] const auto v220 = state.Round(v219);
-                                    const std::int64_t v221 = CodegenInteger::FromIndex(1);
-                                    const bool v222 = (v221 <= v220);
-                                    std::int64_t v224;
-                                    if (v222)
+                                    [[maybe_unused]] const auto v214 = state.Omega(v139, v212.m_link.m_root);
+                                    const double v215 = (v214 * v208);
+                                    const double v216 = (v215 * 0x10000000000000p-40);
+                                    [[maybe_unused]] const auto v217 = state.Round(v216);
+                                    const bool v218 = (static_cast<std::int64_t>(1LL) <= v217);
+                                    std::int64_t v219;
+                                    if (v218)
                                     {
-                                        v224 = v220;
+                                        v219 = v217;
                                     }
                                     else
                                     {
-                                        const std::int64_t v223 = CodegenInteger::FromIndex(1);
-                                        v224 = v223;
+                                        v219 = static_cast<std::int64_t>(1LL);
                                     }
 
-                                    const std::int64_t v225 = CodegenInteger::FromIndex(4096);
-                                    const std::int64_t v226 = CodegenInteger::FromIndex(1);
-                                    const std::int64_t v227 = CodegenInteger::Subtract(v225, v226);
-                                    const bool v228 = (v224 <= v227);
-                                    std::int64_t v236;
-                                    if (v228)
+                                    const bool v220 = (v219 <= static_cast<std::int64_t>(4095LL));
+                                    std::int64_t v223;
+                                    if (v220)
                                     {
-                                        const std::int64_t v229 = CodegenInteger::FromIndex(1);
-                                        const bool v230 = (v229 <= v220);
-                                        std::int64_t v232;
-                                        if (v230)
+                                        const bool v221 = (static_cast<std::int64_t>(1LL) <= v217);
+                                        std::int64_t v222;
+                                        if (v221)
                                         {
-                                            v232 = v220;
+                                            v222 = v217;
                                         }
                                         else
                                         {
-                                            const std::int64_t v231 = CodegenInteger::FromIndex(1);
-                                            v232 = v231;
+                                            v222 = static_cast<std::int64_t>(1LL);
                                         }
 
-                                        v236 = v232;
+                                        v223 = v222;
                                     }
                                     else
                                     {
-                                        const std::int64_t v233 = CodegenInteger::FromIndex(4096);
-                                        const std::int64_t v234 = CodegenInteger::FromIndex(1);
-                                        const std::int64_t v235 = CodegenInteger::Subtract(v233, v234);
-                                        v236 = v235;
+                                        v223 = static_cast<std::int64_t>(4095LL);
                                     }
 
-                                    [[maybe_unused]] const auto v237 = state.Phase(v140, v171, v215.m_link.m_root);
-                                    const double v238 = (v237 * v211);
-                                    const bool v239 = (v215.m_link.m_root == v215.m_bin);
-                                    const bool v240 = (v239 == true);
-                                    std::int64_t v247;
+                                    [[maybe_unused]] const auto v224 = state.Phase(v139, v170, v212.m_link.m_root);
+                                    const double v225 = (v224 * v208);
+                                    const bool v226 = (v212.m_link.m_root == v212.m_bin);
+                                    const bool v227 = (v226 == true);
+                                    std::int64_t v234;
+                                    if (v227)
+                                    {
+                                        v234 = v223;
+                                    }
+                                    else
+                                    {
+                                        const size_t v228 = (static_cast<size_t>(v212.m_link.m_root) + static_cast<size_t>(1));
+                                        const std::int64_t v229 = static_cast<std::int64_t>(v228);
+                                        const size_t v230 = (static_cast<size_t>(v212.m_bin) + static_cast<size_t>(1));
+                                        const std::int64_t v231 = static_cast<std::int64_t>(v230);
+                                        const std::int64_t v232 = (static_cast<std::int64_t>(v223) - static_cast<std::int64_t>(v229));
+                                        const std::int64_t v233 = (static_cast<std::int64_t>(v232) + static_cast<std::int64_t>(v231));
+                                        v234 = v233;
+                                    }
+
+                                    const bool v235 = (v212.m_link.m_root == v212.m_bin);
+                                    const bool v236 = (v235 == true);
+                                    double v238;
+                                    if (v236)
+                                    {
+                                        v238 = v225;
+                                    }
+                                    else
+                                    {
+                                        const double v237 = (v225 + v212.m_link.m_delta);
+                                        v238 = v237;
+                                    }
+
+                                    const bool v239 = (static_cast<std::int64_t>(0LL) < v234);
+                                    bool v240;
+                                    if (v239)
+                                    {
+                                        v240 = true;
+                                    }
+                                    else
+                                    {
+                                        v240 = false;
+                                    }
+
+                                    bool v259;
+                                    size_t v260;
                                     if (v240)
                                     {
-                                        v247 = v236;
-                                    }
-                                    else
-                                    {
-                                        const size_t v241 = CodegenInteger::Add<size_t>(v215.m_link.m_root, 1);
-                                        const std::int64_t v242 = CodegenInteger::FromIndex(v241);
-                                        const std::int64_t v243 = CodegenInteger::Subtract(v236, v242);
-                                        const size_t v244 = CodegenInteger::Add<size_t>(v215.m_bin, 1);
-                                        const std::int64_t v245 = CodegenInteger::FromIndex(v244);
-                                        const std::int64_t v246 = CodegenInteger::Add<std::int64_t>(v243, v245);
-                                        v247 = v246;
-                                    }
-
-                                    const bool v248 = (v215.m_link.m_root == v215.m_bin);
-                                    const bool v249 = (v248 == true);
-                                    double v251;
-                                    if (v249)
-                                    {
-                                        v251 = v238;
-                                    }
-                                    else
-                                    {
-                                        const double v250 = (v238 + v215.m_link.m_delta);
-                                        v251 = v250;
-                                    }
-
-                                    const std::int64_t v252 = CodegenInteger::FromIndex(0);
-                                    const bool v253 = (v252 < v247);
-                                    bool v254;
-                                    if (v253)
-                                    {
-                                        v254 = true;
-                                    }
-                                    else
-                                    {
-                                        v254 = false;
-                                    }
-
-                                    bool v274;
-                                    size_t v275;
-                                    if (v254)
-                                    {
-                                        const std::int64_t v255 = CodegenInteger::FromIndex(2048);
-                                        const bool v256 = (v247 < v255);
-                                        bool v257;
-                                        if (v256)
+                                        const bool v241 = (v234 < static_cast<std::int64_t>(2048LL));
+                                        bool v242;
+                                        if (v241)
                                         {
-                                            v257 = true;
+                                            v242 = true;
+                                        }
+                                        else
+                                        {
+                                            v242 = false;
+                                        }
+
+                                        bool v257;
+                                        size_t v258;
+                                        if (v242)
+                                        {
+                                            const size_t v243 = static_cast<size_t>(v234);
+                                            const size_t v244 = (static_cast<size_t>(v243) - static_cast<size_t>(1));
+                                            const size_t v245 = (static_cast<size_t>(v244) + static_cast<size_t>(1));
+                                            const double v246 = static_cast<double>(v245);
+                                            const double v247 = (v246 / 0x10000000000000p-40);
+                                            const double v248 = (v215 - v247);
+                                            const double v249 = (0x10000000000000p-53 / 0x10000000000000p-42);
+                                            const bool v250 = (v249 < v248);
+                                            bool v255;
+                                            size_t v256;
+                                            if (v250)
+                                            {
+                                                v255 = false;
+                                                v256 = size_t{};
+                                            }
+                                            else
+                                            {
+                                                const double v251 = (-v248);
+                                                const bool v252 = (v249 < v251);
+                                                bool v253;
+                                                size_t v254;
+                                                if (v252)
+                                                {
+                                                    v253 = false;
+                                                    v254 = size_t{};
+                                                }
+                                                else
+                                                {
+                                                    v253 = true;
+                                                    v254 = v244;
+                                                }
+
+                                                v255 = v253;
+                                                v256 = v254;
+                                            }
+
+                                            v257 = v255;
+                                            v258 = v256;
                                         }
                                         else
                                         {
                                             v257 = false;
+                                            v258 = size_t{};
                                         }
 
-                                        bool v272;
-                                        size_t v273;
-                                        if (v257)
-                                        {
-                                            const size_t v258 = CodegenInteger::ToIndex(v247);
-                                            const size_t v259 = (v258 < 1 ? 0 : v258 - 1);
-                                            const size_t v260 = CodegenInteger::Add<size_t>(v259, 1);
-                                            const double v261 = static_cast<double>(v260);
-                                            const double v262 = (v261 / 0x10000000000000p-40);
-                                            const double v263 = (v218 - v262);
-                                            const double v264 = (0x10000000000000p-53 / 0x10000000000000p-42);
-                                            const bool v265 = (v264 < v263);
-                                            bool v270;
-                                            size_t v271;
-                                            if (v265)
-                                            {
-                                                v270 = false;
-                                                v271 = size_t{};
-                                            }
-                                            else
-                                            {
-                                                const double v266 = (-v263);
-                                                const bool v267 = (v264 < v266);
-                                                bool v268;
-                                                size_t v269;
-                                                if (v267)
-                                                {
-                                                    v268 = false;
-                                                    v269 = size_t{};
-                                                }
-                                                else
-                                                {
-                                                    v268 = true;
-                                                    v269 = v259;
-                                                }
-
-                                                v270 = v268;
-                                                v271 = v269;
-                                            }
-
-                                            v272 = v270;
-                                            v273 = v271;
-                                        }
-                                        else
-                                        {
-                                            v272 = false;
-                                            v273 = size_t{};
-                                        }
-
-                                        v274 = v272;
-                                        v275 = v273;
+                                        v259 = v257;
+                                        v260 = v258;
                                     }
                                     else
                                     {
-                                        v274 = false;
-                                        v275 = size_t{};
+                                        v259 = false;
+                                        v260 = size_t{};
                                     }
 
-                                    if (v274)
+                                    if (v259)
                                     {
-                                        [[maybe_unused]] const auto v276 = state.SynthesisMagnitude(v140, v215.m_bin);
-                                        [[maybe_unused]] const auto v277 = state.Coefficient(v140, v275);
-                                        const bool v278 = (0.0 <= v169);
-                                        double v279;
-                                        if (v278)
+                                        [[maybe_unused]] const auto v261 = state.SynthesisMagnitude(v139, v212.m_bin);
+                                        [[maybe_unused]] const auto v262 = state.Coefficient(v139, v260);
+                                        const bool v263 = (0.0 <= v168);
+                                        double v264;
+                                        if (v263)
                                         {
-                                            v279 = v169;
+                                            v264 = v168;
                                         }
                                         else
                                         {
-                                            v279 = 0.0;
+                                            v264 = 0.0;
                                         }
 
-                                        const double v280 = (v279 * v180);
-                                        const double v281 = (v280 * v276);
-                                        [[maybe_unused]] const auto v282 = state.Polar(v281, v251);
-                                        const double v283 = (v277.m_real + v282.m_real);
-                                        const double v284 = (v277.m_imag + v282.m_imag);
-                                        state.SetCoefficient(v140, v275, {v283, v284});
+                                        const double v265 = (v264 * v179);
+                                        const double v266 = (v265 * v261);
+                                        [[maybe_unused]] const auto v267 = state.Polar(v266, v238);
+                                        const double v268 = (v262.m_real + v267.m_real);
+                                        const double v269 = (v262.m_imag + v267.m_imag);
+                                        state.SetCoefficient(v139, v260, {v268, v269});
                                     }
                                     else
                                     {
@@ -918,209 +905,197 @@ struct ResynthesisFrame64
                     }
                     else
                     {
-                        [[maybe_unused]] const auto v285 = state.Ratio({v141.m_shift.m_numerator, v141.m_shift.m_denominator});
-                        [[maybe_unused]] const auto v286 = state.GraphSize(v140);
-                        struct loop_v287_Type
+                        [[maybe_unused]] const auto v270 = state.Ratio({v140.m_shift.m_numerator, v140.m_shift.m_denominator});
+                        [[maybe_unused]] const auto v271 = state.GraphSize(v139);
+                        struct loop_v272_Type
                         {
                         };
 
-                        [[maybe_unused]] loop_v287_Type loop_v287;
-                        for (std::size_t v288 = 0; v288 < v286; ++v288)
+                        [[maybe_unused]] loop_v272_Type loop_v272;
+                        for (std::size_t v273 = 0; v273 < v271; ++v273)
                         {
-                            [[maybe_unused]] const auto v289 = state.VisitAt(v140, v288);
-                            const bool v290 = (v289.m_link.m_small == true);
-                            if (v290)
+                            [[maybe_unused]] const auto v274 = state.VisitAt(v139, v273);
+                            const bool v275 = (v274.m_link.m_small == true);
+                            if (v275)
                             {
                             }
                             else
                             {
-                                [[maybe_unused]] const auto v291 = state.Omega(v140, v289.m_link.m_root);
-                                const double v292 = (v291 * v285);
-                                const double v293 = (v292 * 0x10000000000000p-40);
-                                [[maybe_unused]] const auto v294 = state.Round(v293);
-                                const std::int64_t v295 = CodegenInteger::FromIndex(1);
-                                const bool v296 = (v295 <= v294);
-                                std::int64_t v298;
-                                if (v296)
+                                [[maybe_unused]] const auto v276 = state.Omega(v139, v274.m_link.m_root);
+                                const double v277 = (v276 * v270);
+                                const double v278 = (v277 * 0x10000000000000p-40);
+                                [[maybe_unused]] const auto v279 = state.Round(v278);
+                                const bool v280 = (static_cast<std::int64_t>(1LL) <= v279);
+                                std::int64_t v281;
+                                if (v280)
                                 {
-                                    v298 = v294;
+                                    v281 = v279;
                                 }
                                 else
                                 {
-                                    const std::int64_t v297 = CodegenInteger::FromIndex(1);
-                                    v298 = v297;
+                                    v281 = static_cast<std::int64_t>(1LL);
                                 }
 
-                                const std::int64_t v299 = CodegenInteger::FromIndex(4096);
-                                const std::int64_t v300 = CodegenInteger::FromIndex(1);
-                                const std::int64_t v301 = CodegenInteger::Subtract(v299, v300);
-                                const bool v302 = (v298 <= v301);
-                                std::int64_t v310;
+                                const bool v282 = (v281 <= static_cast<std::int64_t>(4095LL));
+                                std::int64_t v285;
+                                if (v282)
+                                {
+                                    const bool v283 = (static_cast<std::int64_t>(1LL) <= v279);
+                                    std::int64_t v284;
+                                    if (v283)
+                                    {
+                                        v284 = v279;
+                                    }
+                                    else
+                                    {
+                                        v284 = static_cast<std::int64_t>(1LL);
+                                    }
+
+                                    v285 = v284;
+                                }
+                                else
+                                {
+                                    v285 = static_cast<std::int64_t>(4095LL);
+                                }
+
+                                [[maybe_unused]] const auto v286 = state.Phase(v139, v170, v274.m_link.m_root);
+                                const double v287 = (v286 * v270);
+                                const bool v288 = (v274.m_link.m_root == v274.m_bin);
+                                const bool v289 = (v288 == true);
+                                std::int64_t v296;
+                                if (v289)
+                                {
+                                    v296 = v285;
+                                }
+                                else
+                                {
+                                    const size_t v290 = (static_cast<size_t>(v274.m_link.m_root) + static_cast<size_t>(1));
+                                    const std::int64_t v291 = static_cast<std::int64_t>(v290);
+                                    const size_t v292 = (static_cast<size_t>(v274.m_bin) + static_cast<size_t>(1));
+                                    const std::int64_t v293 = static_cast<std::int64_t>(v292);
+                                    const std::int64_t v294 = (static_cast<std::int64_t>(v285) - static_cast<std::int64_t>(v291));
+                                    const std::int64_t v295 = (static_cast<std::int64_t>(v294) + static_cast<std::int64_t>(v293));
+                                    v296 = v295;
+                                }
+
+                                const bool v297 = (v274.m_link.m_root == v274.m_bin);
+                                const bool v298 = (v297 == true);
+                                double v300;
+                                if (v298)
+                                {
+                                    v300 = v287;
+                                }
+                                else
+                                {
+                                    const double v299 = (v287 + v274.m_link.m_delta);
+                                    v300 = v299;
+                                }
+
+                                const bool v301 = (static_cast<std::int64_t>(0LL) < v296);
+                                bool v302;
+                                if (v301)
+                                {
+                                    v302 = true;
+                                }
+                                else
+                                {
+                                    v302 = false;
+                                }
+
+                                bool v321;
+                                size_t v322;
                                 if (v302)
                                 {
-                                    const std::int64_t v303 = CodegenInteger::FromIndex(1);
-                                    const bool v304 = (v303 <= v294);
-                                    std::int64_t v306;
+                                    const bool v303 = (v296 < static_cast<std::int64_t>(2048LL));
+                                    bool v304;
+                                    if (v303)
+                                    {
+                                        v304 = true;
+                                    }
+                                    else
+                                    {
+                                        v304 = false;
+                                    }
+
+                                    bool v319;
+                                    size_t v320;
                                     if (v304)
                                     {
-                                        v306 = v294;
-                                    }
-                                    else
-                                    {
-                                        const std::int64_t v305 = CodegenInteger::FromIndex(1);
-                                        v306 = v305;
-                                    }
-
-                                    v310 = v306;
-                                }
-                                else
-                                {
-                                    const std::int64_t v307 = CodegenInteger::FromIndex(4096);
-                                    const std::int64_t v308 = CodegenInteger::FromIndex(1);
-                                    const std::int64_t v309 = CodegenInteger::Subtract(v307, v308);
-                                    v310 = v309;
-                                }
-
-                                [[maybe_unused]] const auto v311 = state.Phase(v140, v171, v289.m_link.m_root);
-                                const double v312 = (v311 * v285);
-                                const bool v313 = (v289.m_link.m_root == v289.m_bin);
-                                const bool v314 = (v313 == true);
-                                std::int64_t v321;
-                                if (v314)
-                                {
-                                    v321 = v310;
-                                }
-                                else
-                                {
-                                    const size_t v315 = CodegenInteger::Add<size_t>(v289.m_link.m_root, 1);
-                                    const std::int64_t v316 = CodegenInteger::FromIndex(v315);
-                                    const std::int64_t v317 = CodegenInteger::Subtract(v310, v316);
-                                    const size_t v318 = CodegenInteger::Add<size_t>(v289.m_bin, 1);
-                                    const std::int64_t v319 = CodegenInteger::FromIndex(v318);
-                                    const std::int64_t v320 = CodegenInteger::Add<std::int64_t>(v317, v319);
-                                    v321 = v320;
-                                }
-
-                                const bool v322 = (v289.m_link.m_root == v289.m_bin);
-                                const bool v323 = (v322 == true);
-                                double v325;
-                                if (v323)
-                                {
-                                    v325 = v312;
-                                }
-                                else
-                                {
-                                    const double v324 = (v312 + v289.m_link.m_delta);
-                                    v325 = v324;
-                                }
-
-                                const std::int64_t v326 = CodegenInteger::FromIndex(0);
-                                const bool v327 = (v326 < v321);
-                                bool v328;
-                                if (v327)
-                                {
-                                    v328 = true;
-                                }
-                                else
-                                {
-                                    v328 = false;
-                                }
-
-                                bool v348;
-                                size_t v349;
-                                if (v328)
-                                {
-                                    const std::int64_t v329 = CodegenInteger::FromIndex(2048);
-                                    const bool v330 = (v321 < v329);
-                                    bool v331;
-                                    if (v330)
-                                    {
-                                        v331 = true;
-                                    }
-                                    else
-                                    {
-                                        v331 = false;
-                                    }
-
-                                    bool v346;
-                                    size_t v347;
-                                    if (v331)
-                                    {
-                                        const size_t v332 = CodegenInteger::ToIndex(v321);
-                                        const size_t v333 = (v332 < 1 ? 0 : v332 - 1);
-                                        const size_t v334 = CodegenInteger::Add<size_t>(v333, 1);
-                                        const double v335 = static_cast<double>(v334);
-                                        const double v336 = (v335 / 0x10000000000000p-40);
-                                        const double v337 = (v292 - v336);
-                                        const double v338 = (0x10000000000000p-53 / 0x10000000000000p-42);
-                                        const bool v339 = (v338 < v337);
-                                        bool v344;
-                                        size_t v345;
-                                        if (v339)
+                                        const size_t v305 = static_cast<size_t>(v296);
+                                        const size_t v306 = (static_cast<size_t>(v305) - static_cast<size_t>(1));
+                                        const size_t v307 = (static_cast<size_t>(v306) + static_cast<size_t>(1));
+                                        const double v308 = static_cast<double>(v307);
+                                        const double v309 = (v308 / 0x10000000000000p-40);
+                                        const double v310 = (v277 - v309);
+                                        const double v311 = (0x10000000000000p-53 / 0x10000000000000p-42);
+                                        const bool v312 = (v311 < v310);
+                                        bool v317;
+                                        size_t v318;
+                                        if (v312)
                                         {
-                                            v344 = false;
-                                            v345 = size_t{};
+                                            v317 = false;
+                                            v318 = size_t{};
                                         }
                                         else
                                         {
-                                            const double v340 = (-v337);
-                                            const bool v341 = (v338 < v340);
-                                            bool v342;
-                                            size_t v343;
-                                            if (v341)
+                                            const double v313 = (-v310);
+                                            const bool v314 = (v311 < v313);
+                                            bool v315;
+                                            size_t v316;
+                                            if (v314)
                                             {
-                                                v342 = false;
-                                                v343 = size_t{};
+                                                v315 = false;
+                                                v316 = size_t{};
                                             }
                                             else
                                             {
-                                                v342 = true;
-                                                v343 = v333;
+                                                v315 = true;
+                                                v316 = v306;
                                             }
 
-                                            v344 = v342;
-                                            v345 = v343;
+                                            v317 = v315;
+                                            v318 = v316;
                                         }
 
-                                        v346 = v344;
-                                        v347 = v345;
+                                        v319 = v317;
+                                        v320 = v318;
                                     }
                                     else
                                     {
-                                        v346 = false;
-                                        v347 = size_t{};
+                                        v319 = false;
+                                        v320 = size_t{};
                                     }
 
-                                    v348 = v346;
-                                    v349 = v347;
+                                    v321 = v319;
+                                    v322 = v320;
                                 }
                                 else
                                 {
-                                    v348 = false;
-                                    v349 = size_t{};
+                                    v321 = false;
+                                    v322 = size_t{};
                                 }
 
-                                if (v348)
+                                if (v321)
                                 {
-                                    [[maybe_unused]] const auto v350 = state.SynthesisMagnitude(v140, v289.m_bin);
-                                    [[maybe_unused]] const auto v351 = state.Coefficient(v140, v349);
-                                    const bool v352 = (0.0 <= v169);
-                                    double v353;
-                                    if (v352)
+                                    [[maybe_unused]] const auto v323 = state.SynthesisMagnitude(v139, v274.m_bin);
+                                    [[maybe_unused]] const auto v324 = state.Coefficient(v139, v322);
+                                    const bool v325 = (0.0 <= v168);
+                                    double v326;
+                                    if (v325)
                                     {
-                                        v353 = v169;
+                                        v326 = v168;
                                     }
                                     else
                                     {
-                                        v353 = 0.0;
+                                        v326 = 0.0;
                                     }
 
-                                    const double v354 = (v353 * v180);
-                                    const double v355 = (v354 * v350);
-                                    [[maybe_unused]] const auto v356 = state.Polar(v355, v325);
-                                    const double v357 = (v351.m_real + v356.m_real);
-                                    const double v358 = (v351.m_imag + v356.m_imag);
-                                    state.SetCoefficient(v140, v349, {v357, v358});
+                                    const double v327 = (v326 * v179);
+                                    const double v328 = (v327 * v323);
+                                    [[maybe_unused]] const auto v329 = state.Polar(v328, v300);
+                                    const double v330 = (v324.m_real + v329.m_real);
+                                    const double v331 = (v324.m_imag + v329.m_imag);
+                                    state.SetCoefficient(v139, v322, {v330, v331});
                                 }
                                 else
                                 {
@@ -1137,26 +1112,26 @@ struct ResynthesisFrame64
             }
 
             state.IFFT();
-            const size_t v359 = input.m_frame.m_frameSize;
-            struct loop_v360_Type
+            const size_t v332 = input.m_frame.m_frameSize;
+            struct loop_v333_Type
             {
             };
 
-            [[maybe_unused]] loop_v360_Type loop_v360;
-            for (std::size_t v361 = 0; v361 < v359; ++v361)
+            [[maybe_unused]] loop_v333_Type loop_v333;
+            for (std::size_t v334 = 0; v334 < v332; ++v334)
             {
-                [[maybe_unused]] const auto v362 = state.Window(v361);
-                const size_t v363 = input.m_frame.m_count;
-                struct loop_v364_Type
+                [[maybe_unused]] const auto v335 = state.Window(v334);
+                const size_t v336 = input.m_frame.m_count;
+                struct loop_v337_Type
                 {
                 };
 
-                [[maybe_unused]] loop_v364_Type loop_v364;
-                for (std::size_t v365 = 0; v365 < v363; ++v365)
+                [[maybe_unused]] loop_v337_Type loop_v337;
+                for (std::size_t v338 = 0; v338 < v336; ++v338)
                 {
-                    [[maybe_unused]] const auto v366 = state.GetSample(v365, v361);
-                    const double v367 = (v366 * v362);
-                    state.PutSample(v365, v361, v367);
+                    [[maybe_unused]] const auto v339 = state.GetSample(v338, v334);
+                    const double v340 = (v339 * v335);
+                    state.PutSample(v338, v334, v340);
                 }
 
             }
@@ -1167,373 +1142,372 @@ struct ResynthesisFrame64
             if (input.m_frame.m_stage == 1u)
             {
                 state.FFT(false);
-                const size_t v368 = input.m_frame.m_count;
-                struct loop_v369_Type
+                const size_t v341 = input.m_frame.m_count;
+                struct loop_v342_Type
                 {
                 };
 
-                [[maybe_unused]] loop_v369_Type loop_v369;
-                for (std::size_t v370 = 0; v370 < v368; ++v370)
+                [[maybe_unused]] loop_v342_Type loop_v342;
+                for (std::size_t v343 = 0; v343 < v341; ++v343)
                 {
-                    [[maybe_unused]] const auto v371 = state.SlewCutoff(v370);
-                    const bool v372 = (0x10000000000000p-53 <= v371);
-                    if (v372)
+                    [[maybe_unused]] const auto v344 = state.SlewCutoff(v343);
+                    const bool v345 = (0x10000000000000p-53 <= v344);
+                    if (v345)
                     {
-                        struct loop_v373_Type
+                        struct loop_v346_Type
                         {
                         };
 
-                        [[maybe_unused]] loop_v373_Type loop_v373;
-                        for (std::size_t v374 = 0; v374 < 2047; ++v374)
+                        [[maybe_unused]] loop_v346_Type loop_v346;
+                        for (std::size_t v347 = 0; v347 < 2047; ++v347)
                         {
-                            [[maybe_unused]] const auto v375 = state.Measurement(v370, v374);
-                            [[maybe_unused]] const auto v376 = state.PreviousPhase(v370, v374);
-                            const size_t v377 = CodegenInteger::Add<size_t>(v374, 1);
-                            const double v378 = static_cast<double>(v377);
-                            const double v379 = (v378 / 0x10000000000000p-40);
-                            const double v380 = (v375.m_phase - v376);
-                            const double v381 = (v379 * 0x10000000000000p-42);
-                            const double v382 = (v380 - v381);
-                            const double v383 = std::floor(v382);
-                            const double v384 = (v382 - v383);
-                            const bool v385 = (0x10000000000000p-53 < v384);
-                            double v387;
-                            if (v385)
+                            [[maybe_unused]] const auto v348 = state.Measurement(v343, v347);
+                            [[maybe_unused]] const auto v349 = state.PreviousPhase(v343, v347);
+                            const size_t v350 = (static_cast<size_t>(v347) + static_cast<size_t>(1));
+                            const double v351 = static_cast<double>(v350);
+                            const double v352 = (v351 / 0x10000000000000p-40);
+                            const double v353 = (v348.m_phase - v349);
+                            const double v354 = (v352 * 0x10000000000000p-42);
+                            const double v355 = (v353 - v354);
+                            const double v356 = std::floor(v355);
+                            const double v357 = (v355 - v356);
+                            const bool v358 = (0x10000000000000p-53 < v357);
+                            double v360;
+                            if (v358)
                             {
-                                const double v386 = (v384 - 1.0);
-                                v387 = v386;
+                                const double v359 = (v357 - 1.0);
+                                v360 = v359;
                             }
                             else
                             {
-                                v387 = v384;
+                                v360 = v357;
                             }
 
-                            const double v388 = (v387 / 0x10000000000000p-42);
-                            const double v389 = (v388 + v379);
-                            state.SetCurrent(v370, v374, {v375.m_magnitude, v375.m_phase}, v389);
-                            [[maybe_unused]] const auto v390 = state.SynthesisMagnitude(v370, v374);
-                            const bool v391 = (v390 < v375.m_magnitude);
-                            double v395;
-                            if (v391)
+                            const double v361 = (v360 / 0x10000000000000p-42);
+                            const double v362 = (v361 + v352);
+                            state.SetCurrent(v343, v347, {v348.m_magnitude, v348.m_phase}, v362);
+                            [[maybe_unused]] const auto v363 = state.SynthesisMagnitude(v343, v347);
+                            const bool v364 = (v363 < v348.m_magnitude);
+                            double v368;
+                            if (v364)
                             {
-                                const double v392 = (v375.m_magnitude - v390);
-                                const double v393 = (v392 * 1.0);
-                                const double v394 = (v390 + v393);
-                                v395 = v394;
+                                const double v365 = (v348.m_magnitude - v363);
+                                const double v366 = (v365 * 1.0);
+                                const double v367 = (v363 + v366);
+                                v368 = v367;
                             }
                             else
                             {
-                                v395 = v375.m_magnitude;
+                                v368 = v348.m_magnitude;
                             }
 
-                            state.SetMagnitude(v370, v374, v395);
+                            state.SetMagnitude(v343, v347, v368);
                         }
 
                     }
                     else
                     {
-                        [[maybe_unused]] const auto v396 = state.SlewCoefficient(v371);
-                        struct loop_v397_Type
+                        [[maybe_unused]] const auto v369 = state.SlewCoefficient(v344);
+                        struct loop_v370_Type
                         {
                         };
 
-                        [[maybe_unused]] loop_v397_Type loop_v397;
-                        for (std::size_t v398 = 0; v398 < 2047; ++v398)
+                        [[maybe_unused]] loop_v370_Type loop_v370;
+                        for (std::size_t v371 = 0; v371 < 2047; ++v371)
                         {
-                            [[maybe_unused]] const auto v399 = state.Measurement(v370, v398);
-                            [[maybe_unused]] const auto v400 = state.PreviousPhase(v370, v398);
-                            const size_t v401 = CodegenInteger::Add<size_t>(v398, 1);
-                            const double v402 = static_cast<double>(v401);
-                            const double v403 = (v402 / 0x10000000000000p-40);
-                            const double v404 = (v399.m_phase - v400);
-                            const double v405 = (v403 * 0x10000000000000p-42);
-                            const double v406 = (v404 - v405);
-                            const double v407 = std::floor(v406);
-                            const double v408 = (v406 - v407);
-                            const bool v409 = (0x10000000000000p-53 < v408);
-                            double v411;
-                            if (v409)
+                            [[maybe_unused]] const auto v372 = state.Measurement(v343, v371);
+                            [[maybe_unused]] const auto v373 = state.PreviousPhase(v343, v371);
+                            const size_t v374 = (static_cast<size_t>(v371) + static_cast<size_t>(1));
+                            const double v375 = static_cast<double>(v374);
+                            const double v376 = (v375 / 0x10000000000000p-40);
+                            const double v377 = (v372.m_phase - v373);
+                            const double v378 = (v376 * 0x10000000000000p-42);
+                            const double v379 = (v377 - v378);
+                            const double v380 = std::floor(v379);
+                            const double v381 = (v379 - v380);
+                            const bool v382 = (0x10000000000000p-53 < v381);
+                            double v384;
+                            if (v382)
                             {
-                                const double v410 = (v408 - 1.0);
-                                v411 = v410;
+                                const double v383 = (v381 - 1.0);
+                                v384 = v383;
                             }
                             else
                             {
-                                v411 = v408;
+                                v384 = v381;
                             }
 
-                            const double v412 = (v411 / 0x10000000000000p-42);
-                            const double v413 = (v412 + v403);
-                            state.SetCurrent(v370, v398, {v399.m_magnitude, v399.m_phase}, v413);
-                            [[maybe_unused]] const auto v414 = state.SynthesisMagnitude(v370, v398);
-                            const bool v415 = (v414 < v399.m_magnitude);
-                            double v419;
-                            if (v415)
+                            const double v385 = (v384 / 0x10000000000000p-42);
+                            const double v386 = (v385 + v376);
+                            state.SetCurrent(v343, v371, {v372.m_magnitude, v372.m_phase}, v386);
+                            [[maybe_unused]] const auto v387 = state.SynthesisMagnitude(v343, v371);
+                            const bool v388 = (v387 < v372.m_magnitude);
+                            double v392;
+                            if (v388)
                             {
-                                const double v416 = (v399.m_magnitude - v414);
-                                const double v417 = (v416 * v396);
-                                const double v418 = (v414 + v417);
-                                v419 = v418;
+                                const double v389 = (v372.m_magnitude - v387);
+                                const double v390 = (v389 * v369);
+                                const double v391 = (v387 + v390);
+                                v392 = v391;
                             }
                             else
                             {
-                                v419 = v399.m_magnitude;
+                                v392 = v372.m_magnitude;
                             }
 
-                            state.SetMagnitude(v370, v398, v419);
+                            state.SetMagnitude(v343, v371, v392);
                         }
 
                     }
 
                 }
 
-                const size_t v420 = input.m_frame.m_count;
-                struct loop_v421_Type
+                const size_t v393 = input.m_frame.m_count;
+                struct loop_v394_Type
                 {
                 };
 
-                [[maybe_unused]] loop_v421_Type loop_v421;
-                for (std::size_t v422 = 0; v422 < v420; ++v422)
+                [[maybe_unused]] loop_v394_Type loop_v394;
+                for (std::size_t v395 = 0; v395 < v393; ++v395)
                 {
-                    state.ClearOrder(v422);
-                    [[maybe_unused]] double loop_v423;
-                    loop_v423 = 0.0;
-                    for (std::size_t v424 = 0; v424 < 2047; ++v424)
+                    state.ClearOrder(v395);
+                    [[maybe_unused]] double loop_v396;
+                    loop_v396 = 0.0;
+                    for (std::size_t v397 = 0; v397 < 2047; ++v397)
                     {
-                        [[maybe_unused]] const auto v425 = state.Magnitude(v422, v424);
-                        [[maybe_unused]] const auto v426 = state.PreviousMagnitude(v422, v424);
-                        const bool v427 = (loop_v423 <= v425);
-                        double v428;
-                        if (v427)
+                        [[maybe_unused]] const auto v398 = state.Magnitude(v395, v397);
+                        [[maybe_unused]] const auto v399 = state.PreviousMagnitude(v395, v397);
+                        const bool v400 = (loop_v396 <= v398);
+                        double v401;
+                        if (v400)
                         {
-                            v428 = v425;
+                            v401 = v398;
                         }
                         else
                         {
-                            v428 = loop_v423;
+                            v401 = loop_v396;
                         }
 
-                        const bool v429 = (v428 <= v426);
-                        double v432;
-                        if (v429)
+                        const bool v402 = (v401 <= v399);
+                        double v405;
+                        if (v402)
                         {
-                            v432 = v426;
+                            v405 = v399;
                         }
                         else
                         {
-                            const bool v430 = (loop_v423 <= v425);
-                            double v431;
-                            if (v430)
+                            const bool v403 = (loop_v396 <= v398);
+                            double v404;
+                            if (v403)
                             {
-                                v431 = v425;
+                                v404 = v398;
                             }
                             else
                             {
-                                v431 = loop_v423;
+                                v404 = loop_v396;
                             }
 
-                            v432 = v431;
+                            v405 = v404;
                         }
 
-                        loop_v423 = v432;
+                        loop_v396 = v405;
                     }
 
-                    const bool v433 = (input.m_schmitt == true);
-                    double v434;
-                    if (v433)
+                    const bool v406 = (input.m_schmitt == true);
+                    double v407;
+                    if (v406)
                     {
-                        v434 = 0x10763f01e8e5aep-64;
+                        v407 = 0x10763f01e8e5aep-64;
                     }
                     else
                     {
-                        v434 = input.m_fixedFloor;
+                        v407 = input.m_fixedFloor;
                     }
 
-                    const double v435 = (loop_v423 * v434);
-                    const double v436 = (loop_v423 * 0x10624dd2f1a9fcp-62);
-                    struct loop_v437_Type
+                    const double v408 = (loop_v396 * v407);
+                    const double v409 = (loop_v396 * 0x10624dd2f1a9fcp-62);
+                    struct loop_v410_Type
                     {
                     };
 
-                    [[maybe_unused]] loop_v437_Type loop_v437;
-                    for (std::size_t v438 = 0; v438 < 2047; ++v438)
+                    [[maybe_unused]] loop_v410_Type loop_v410;
+                    for (std::size_t v411 = 0; v411 < 2047; ++v411)
                     {
-                        [[maybe_unused]] const auto v439 = state.Magnitude(v422, v438);
-                        [[maybe_unused]] const auto v440 = state.Gate(v422, v438);
-                        const bool v441 = (input.m_schmitt == true);
-                        unsigned v452;
-                        if (v441)
+                        [[maybe_unused]] const auto v412 = state.Magnitude(v395, v411);
+                        [[maybe_unused]] const auto v413 = state.Gate(v395, v411);
+                        const bool v414 = (input.m_schmitt == true);
+                        unsigned v425;
+                        if (v414)
                         {
-                            const bool v442 = (v439 <= 0.0);
-                            unsigned v449;
-                            if (v442)
+                            const bool v415 = (v412 <= 0.0);
+                            unsigned v422;
+                            if (v415)
                             {
-                                v449 = 0u;
+                                v422 = 0u;
                             }
                             else
                             {
-                                const bool v443 = (v439 < v435);
-                                unsigned v448;
-                                if (v443)
+                                const bool v416 = (v412 < v408);
+                                unsigned v421;
+                                if (v416)
                                 {
-                                    v448 = 0u;
+                                    v421 = 0u;
                                 }
                                 else
                                 {
-                                    unsigned v447;
-                                    if (v440 == 0u)
+                                    unsigned v420;
+                                    if (v413 == 0u)
                                     {
-                                        const bool v444 = (v436 < v439);
-                                        unsigned v445;
-                                        if (v444)
+                                        const bool v417 = (v409 < v412);
+                                        unsigned v418;
+                                        if (v417)
                                         {
-                                            v445 = 1u;
+                                            v418 = 1u;
                                         }
                                         else
                                         {
-                                            v445 = 0u;
+                                            v418 = 0u;
                                         }
 
-                                        v447 = v445;
+                                        v420 = v418;
                                     }
                                     else
                                     {
-                                        unsigned v446;
-                                        if (v440 == 1u)
+                                        unsigned v419;
+                                        if (v413 == 1u)
                                         {
-                                            v446 = 2u;
+                                            v419 = 2u;
                                         }
                                         else
                                         {
-                                            v446 = 2u;
+                                            v419 = 2u;
                                         }
 
-                                        v447 = v446;
+                                        v420 = v419;
                                     }
 
-                                    v448 = v447;
+                                    v421 = v420;
                                 }
 
-                                v449 = v448;
+                                v422 = v421;
                             }
 
-                            v452 = v449;
+                            v425 = v422;
                         }
                         else
                         {
-                            const bool v450 = (v439 < v435);
-                            unsigned v451;
-                            if (v450)
+                            const bool v423 = (v412 < v408);
+                            unsigned v424;
+                            if (v423)
                             {
-                                v451 = 0u;
+                                v424 = 0u;
                             }
                             else
                             {
-                                v451 = 2u;
+                                v424 = 2u;
                             }
 
-                            v452 = v451;
+                            v425 = v424;
                         }
 
-                        state.SetGate(v422, v438, v452);
-                        if (v452 == 0u)
+                        state.SetGate(v395, v411, v425);
+                        if (v425 == 0u)
                         {
-                            [[maybe_unused]] const auto v453 = state.NextPhase();
-                            state.Put(v422, v438, {v438, v453, true});
+                            [[maybe_unused]] const auto v426 = state.NextPhase();
+                            state.Put(v395, v411, {v411, v426, true});
                         }
                         else
                         {
-                            if (v452 == 1u)
+                            if (v425 == 1u)
                             {
-                                [[maybe_unused]] const auto v454 = state.PreviousMagnitude(v422, v438);
-                                state.Push({v438, true, v454});
+                                [[maybe_unused]] const auto v427 = state.PreviousMagnitude(v395, v411);
+                                state.Push({v411, true, v427});
                             }
                             else
                             {
-                                [[maybe_unused]] const auto v455 = state.PreviousMagnitude(v422, v438);
-                                state.Push({v438, true, v455});
+                                [[maybe_unused]] const auto v428 = state.PreviousMagnitude(v395, v411);
+                                state.Push({v411, true, v428});
                             }
 
                         }
 
                     }
 
-                    struct loop_v456_Type
+                    struct loop_v429_Type
                     {
                     };
 
-                    [[maybe_unused]] loop_v456_Type loop_v456;
-                    for (std::size_t v457 = 0; v457 < 4094; ++v457)
+                    [[maybe_unused]] loop_v429_Type loop_v429;
+                    for (std::size_t v430 = 0; v430 < 4094; ++v430)
                     {
-                        [[maybe_unused]] const auto v458 = state.Pop();
-                        bool v496;
-                        if (v458.m_present)
+                        [[maybe_unused]] const auto v431 = state.Pop();
+                        bool v468;
+                        if (v431.m_present)
                         {
-                            const bool v459 = (v458.m_value.m_previous == true);
-                            if (v459)
+                            const bool v432 = (v431.m_value.m_previous == true);
+                            if (v432)
                             {
-                                [[maybe_unused]] const auto v460 = state.Computed(v422, v458.m_value.m_bin);
-                                const bool v461 = (v460 == true);
-                                if (v461)
+                                [[maybe_unused]] const auto v433 = state.Computed(v395, v431.m_value.m_bin);
+                                const bool v434 = (v433 == true);
+                                if (v434)
                                 {
                                 }
                                 else
                                 {
-                                    [[maybe_unused]] const auto v462 = state.Omega(v422, v458.m_value.m_bin);
-                                    const double v463 = (v462 * 0x10000000000000p-42);
-                                    state.Put(v422, v458.m_value.m_bin, {v458.m_value.m_bin, v463, false});
-                                    [[maybe_unused]] const auto v464 = state.Magnitude(v422, v458.m_value.m_bin);
-                                    state.Push({v458.m_value.m_bin, false, v464});
+                                    [[maybe_unused]] const auto v435 = state.Omega(v395, v431.m_value.m_bin);
+                                    const double v436 = (v435 * 0x10000000000000p-42);
+                                    state.Put(v395, v431.m_value.m_bin, {v431.m_value.m_bin, v436, false});
+                                    [[maybe_unused]] const auto v437 = state.Magnitude(v395, v431.m_value.m_bin);
+                                    state.Push({v431.m_value.m_bin, false, v437});
                                 }
 
                             }
                             else
                             {
-                                const size_t v465 = CodegenInteger::Add<size_t>(v458.m_value.m_bin, 1);
-                                const bool v466 = (v465 < 2047);
-                                bool v468;
-                                size_t v469;
-                                if (v466)
+                                const size_t v438 = (static_cast<size_t>(v431.m_value.m_bin) + static_cast<size_t>(1));
+                                const bool v439 = (v438 < 2047);
+                                bool v440;
+                                size_t v441;
+                                if (v439)
                                 {
-                                    const size_t v467 = CodegenInteger::Add<size_t>(v458.m_value.m_bin, 1);
-                                    v468 = true;
-                                    v469 = v467;
+                                    v440 = true;
+                                    v441 = v438;
                                 }
                                 else
                                 {
-                                    v468 = false;
-                                    v469 = size_t{};
+                                    v440 = false;
+                                    v441 = size_t{};
                                 }
 
-                                if (v468)
+                                if (v440)
                                 {
-                                    [[maybe_unused]] const auto v470 = state.Computed(v422, v469);
-                                    const bool v471 = (v470 == true);
-                                    if (v471)
+                                    [[maybe_unused]] const auto v442 = state.Computed(v395, v441);
+                                    const bool v443 = (v442 == true);
+                                    if (v443)
                                     {
                                     }
                                     else
                                     {
-                                        [[maybe_unused]] const auto v472 = state.Link(v422, v458.m_value.m_bin);
-                                        [[maybe_unused]] const auto v473 = state.AnalysisPhase(v422, v469);
-                                        [[maybe_unused]] const auto v474 = state.AnalysisPhase(v422, v458.m_value.m_bin);
-                                        const double v475 = (v473 - v474);
-                                        const bool v476 = (v472.m_root == v458.m_value.m_bin);
-                                        const bool v477 = (v476 == true);
-                                        double v479;
-                                        if (v477)
+                                        [[maybe_unused]] const auto v444 = state.Link(v395, v431.m_value.m_bin);
+                                        [[maybe_unused]] const auto v445 = state.AnalysisPhase(v395, v441);
+                                        [[maybe_unused]] const auto v446 = state.AnalysisPhase(v395, v431.m_value.m_bin);
+                                        const double v447 = (v445 - v446);
+                                        const bool v448 = (v444.m_root == v431.m_value.m_bin);
+                                        const bool v449 = (v448 == true);
+                                        double v451;
+                                        if (v449)
                                         {
-                                            v479 = v475;
+                                            v451 = v447;
                                         }
                                         else
                                         {
-                                            const double v478 = (v475 + v472.m_delta);
-                                            v479 = v478;
+                                            const double v450 = (v447 + v444.m_delta);
+                                            v451 = v450;
                                         }
 
-                                        state.Put(v422, v469, {v472.m_root, v479, false});
-                                        [[maybe_unused]] const auto v480 = state.Magnitude(v422, v469);
-                                        state.Push({v469, false, v480});
+                                        state.Put(v395, v441, {v444.m_root, v451, false});
+                                        [[maybe_unused]] const auto v452 = state.Magnitude(v395, v441);
+                                        state.Push({v441, false, v452});
                                     }
 
                                 }
@@ -1541,50 +1515,50 @@ struct ResynthesisFrame64
                                 {
                                 }
 
-                                const bool v481 = (0 < v458.m_value.m_bin);
-                                bool v483;
-                                size_t v484;
-                                if (v481)
+                                const bool v453 = (0 < v431.m_value.m_bin);
+                                bool v455;
+                                size_t v456;
+                                if (v453)
                                 {
-                                    const size_t v482 = (v458.m_value.m_bin < 1 ? 0 : v458.m_value.m_bin - 1);
-                                    v483 = true;
-                                    v484 = v482;
+                                    const size_t v454 = (static_cast<size_t>(v431.m_value.m_bin) - static_cast<size_t>(1));
+                                    v455 = true;
+                                    v456 = v454;
                                 }
                                 else
                                 {
-                                    v483 = false;
-                                    v484 = size_t{};
+                                    v455 = false;
+                                    v456 = size_t{};
                                 }
 
-                                if (v483)
+                                if (v455)
                                 {
-                                    [[maybe_unused]] const auto v485 = state.Computed(v422, v484);
-                                    const bool v486 = (v485 == true);
-                                    if (v486)
+                                    [[maybe_unused]] const auto v457 = state.Computed(v395, v456);
+                                    const bool v458 = (v457 == true);
+                                    if (v458)
                                     {
                                     }
                                     else
                                     {
-                                        [[maybe_unused]] const auto v487 = state.Link(v422, v458.m_value.m_bin);
-                                        [[maybe_unused]] const auto v488 = state.AnalysisPhase(v422, v484);
-                                        [[maybe_unused]] const auto v489 = state.AnalysisPhase(v422, v458.m_value.m_bin);
-                                        const double v490 = (v488 - v489);
-                                        const bool v491 = (v487.m_root == v458.m_value.m_bin);
-                                        const bool v492 = (v491 == true);
-                                        double v494;
-                                        if (v492)
+                                        [[maybe_unused]] const auto v459 = state.Link(v395, v431.m_value.m_bin);
+                                        [[maybe_unused]] const auto v460 = state.AnalysisPhase(v395, v456);
+                                        [[maybe_unused]] const auto v461 = state.AnalysisPhase(v395, v431.m_value.m_bin);
+                                        const double v462 = (v460 - v461);
+                                        const bool v463 = (v459.m_root == v431.m_value.m_bin);
+                                        const bool v464 = (v463 == true);
+                                        double v466;
+                                        if (v464)
                                         {
-                                            v494 = v490;
+                                            v466 = v462;
                                         }
                                         else
                                         {
-                                            const double v493 = (v490 + v487.m_delta);
-                                            v494 = v493;
+                                            const double v465 = (v462 + v459.m_delta);
+                                            v466 = v465;
                                         }
 
-                                        state.Put(v422, v484, {v487.m_root, v494, false});
-                                        [[maybe_unused]] const auto v495 = state.Magnitude(v422, v484);
-                                        state.Push({v484, false, v495});
+                                        state.Put(v395, v456, {v459.m_root, v466, false});
+                                        [[maybe_unused]] const auto v467 = state.Magnitude(v395, v456);
+                                        state.Push({v456, false, v467});
                                     }
 
                                 }
@@ -1594,14 +1568,14 @@ struct ResynthesisFrame64
 
                             }
 
-                            v496 = false;
+                            v468 = false;
                         }
                         else
                         {
-                            v496 = true;
+                            v468 = true;
                         }
 
-                        if (v496)
+                        if (v468)
                         {
                             break;
                         }
@@ -1615,23 +1589,23 @@ struct ResynthesisFrame64
                 if (input.m_frame.m_stage == 2u)
                 {
                     state.FFT(true);
-                    const size_t v497 = input.m_frame.m_count;
-                    struct loop_v498_Type
+                    const size_t v469 = input.m_frame.m_count;
+                    struct loop_v470_Type
                     {
                     };
 
-                    [[maybe_unused]] loop_v498_Type loop_v498;
-                    for (std::size_t v499 = 0; v499 < v497; ++v499)
+                    [[maybe_unused]] loop_v470_Type loop_v470;
+                    for (std::size_t v471 = 0; v471 < v469; ++v471)
                     {
-                        struct loop_v500_Type
+                        struct loop_v472_Type
                         {
                         };
 
-                        [[maybe_unused]] loop_v500_Type loop_v500;
-                        for (std::size_t v501 = 0; v501 < 2047; ++v501)
+                        [[maybe_unused]] loop_v472_Type loop_v472;
+                        for (std::size_t v473 = 0; v473 < 2047; ++v473)
                         {
-                            [[maybe_unused]] const auto v502 = state.Measurement(v499, v501);
-                            state.SetPrevious(v499, v501, {v502.m_magnitude, v502.m_phase});
+                            [[maybe_unused]] const auto v474 = state.Measurement(v471, v473);
+                            state.SetPrevious(v471, v473, {v474.m_magnitude, v474.m_phase});
                         }
 
                     }
@@ -1641,23 +1615,23 @@ struct ResynthesisFrame64
                 {
                     if (input.m_frame.m_stage == 3u)
                     {
-                        const size_t v503 = input.m_frame.m_count;
-                        struct loop_v504_Type
+                        const size_t v475 = input.m_frame.m_count;
+                        struct loop_v476_Type
                         {
                         };
 
-                        [[maybe_unused]] loop_v504_Type loop_v504;
-                        for (std::size_t v505 = 0; v505 < v503; ++v505)
+                        [[maybe_unused]] loop_v476_Type loop_v476;
+                        for (std::size_t v477 = 0; v477 < v475; ++v477)
                         {
-                            struct loop_v506_Type
+                            struct loop_v478_Type
                             {
                             };
 
-                            [[maybe_unused]] loop_v506_Type loop_v506;
-                            for (std::size_t v507 = 0; v507 < 2047; ++v507)
+                            [[maybe_unused]] loop_v478_Type loop_v478;
+                            for (std::size_t v479 = 0; v479 < 2047; ++v479)
                             {
-                                [[maybe_unused]] const auto v508 = state.Measurement(v505, v507);
-                                state.SetPrevious(v505, v507, {v508.m_magnitude, v508.m_phase});
+                                [[maybe_unused]] const auto v480 = state.Measurement(v477, v479);
+                                state.SetPrevious(v477, v479, {v480.m_magnitude, v480.m_phase});
                             }
 
                         }
@@ -1667,120 +1641,120 @@ struct ResynthesisFrame64
                     {
                         if (input.m_frame.m_stage == 4u)
                         {
-                            const size_t v509 = input.m_frame.m_count;
-                            struct loop_v510_Type
+                            const size_t v481 = input.m_frame.m_count;
+                            struct loop_v482_Type
                             {
                             };
 
-                            [[maybe_unused]] loop_v510_Type loop_v510;
-                            for (std::size_t v511 = 0; v511 < v509; ++v511)
+                            [[maybe_unused]] loop_v482_Type loop_v482;
+                            for (std::size_t v483 = 0; v483 < v481; ++v483)
                             {
-                                [[maybe_unused]] const auto v512 = state.SlewCutoff(v511);
-                                const bool v513 = (0x10000000000000p-53 <= v512);
-                                if (v513)
+                                [[maybe_unused]] const auto v484 = state.SlewCutoff(v483);
+                                const bool v485 = (0x10000000000000p-53 <= v484);
+                                if (v485)
                                 {
-                                    struct loop_v514_Type
+                                    struct loop_v486_Type
                                     {
                                     };
 
-                                    [[maybe_unused]] loop_v514_Type loop_v514;
-                                    for (std::size_t v515 = 0; v515 < 2047; ++v515)
+                                    [[maybe_unused]] loop_v486_Type loop_v486;
+                                    for (std::size_t v487 = 0; v487 < 2047; ++v487)
                                     {
-                                        [[maybe_unused]] const auto v516 = state.Measurement(v511, v515);
-                                        [[maybe_unused]] const auto v517 = state.PreviousPhase(v511, v515);
-                                        const size_t v518 = CodegenInteger::Add<size_t>(v515, 1);
-                                        const double v519 = static_cast<double>(v518);
-                                        const double v520 = (v519 / 0x10000000000000p-40);
-                                        const double v521 = (v516.m_phase - v517);
-                                        const double v522 = (v520 * 0x10000000000000p-42);
-                                        const double v523 = (v521 - v522);
-                                        const double v524 = std::floor(v523);
-                                        const double v525 = (v523 - v524);
-                                        const bool v526 = (0x10000000000000p-53 < v525);
-                                        double v528;
-                                        if (v526)
+                                        [[maybe_unused]] const auto v488 = state.Measurement(v483, v487);
+                                        [[maybe_unused]] const auto v489 = state.PreviousPhase(v483, v487);
+                                        const size_t v490 = (static_cast<size_t>(v487) + static_cast<size_t>(1));
+                                        const double v491 = static_cast<double>(v490);
+                                        const double v492 = (v491 / 0x10000000000000p-40);
+                                        const double v493 = (v488.m_phase - v489);
+                                        const double v494 = (v492 * 0x10000000000000p-42);
+                                        const double v495 = (v493 - v494);
+                                        const double v496 = std::floor(v495);
+                                        const double v497 = (v495 - v496);
+                                        const bool v498 = (0x10000000000000p-53 < v497);
+                                        double v500;
+                                        if (v498)
                                         {
-                                            const double v527 = (v525 - 1.0);
-                                            v528 = v527;
+                                            const double v499 = (v497 - 1.0);
+                                            v500 = v499;
                                         }
                                         else
                                         {
-                                            v528 = v525;
+                                            v500 = v497;
                                         }
 
-                                        const double v529 = (v528 / 0x10000000000000p-42);
-                                        const double v530 = (v529 + v520);
-                                        state.SetCurrent(v511, v515, {v516.m_magnitude, v516.m_phase}, v530);
-                                        [[maybe_unused]] const auto v531 = state.SynthesisMagnitude(v511, v515);
-                                        const bool v532 = (v531 < v516.m_magnitude);
-                                        double v536;
-                                        if (v532)
+                                        const double v501 = (v500 / 0x10000000000000p-42);
+                                        const double v502 = (v501 + v492);
+                                        state.SetCurrent(v483, v487, {v488.m_magnitude, v488.m_phase}, v502);
+                                        [[maybe_unused]] const auto v503 = state.SynthesisMagnitude(v483, v487);
+                                        const bool v504 = (v503 < v488.m_magnitude);
+                                        double v508;
+                                        if (v504)
                                         {
-                                            const double v533 = (v516.m_magnitude - v531);
-                                            const double v534 = (v533 * 1.0);
-                                            const double v535 = (v531 + v534);
-                                            v536 = v535;
+                                            const double v505 = (v488.m_magnitude - v503);
+                                            const double v506 = (v505 * 1.0);
+                                            const double v507 = (v503 + v506);
+                                            v508 = v507;
                                         }
                                         else
                                         {
-                                            v536 = v516.m_magnitude;
+                                            v508 = v488.m_magnitude;
                                         }
 
-                                        state.SetMagnitude(v511, v515, v536);
+                                        state.SetMagnitude(v483, v487, v508);
                                     }
 
                                 }
                                 else
                                 {
-                                    [[maybe_unused]] const auto v537 = state.SlewCoefficient(v512);
-                                    struct loop_v538_Type
+                                    [[maybe_unused]] const auto v509 = state.SlewCoefficient(v484);
+                                    struct loop_v510_Type
                                     {
                                     };
 
-                                    [[maybe_unused]] loop_v538_Type loop_v538;
-                                    for (std::size_t v539 = 0; v539 < 2047; ++v539)
+                                    [[maybe_unused]] loop_v510_Type loop_v510;
+                                    for (std::size_t v511 = 0; v511 < 2047; ++v511)
                                     {
-                                        [[maybe_unused]] const auto v540 = state.Measurement(v511, v539);
-                                        [[maybe_unused]] const auto v541 = state.PreviousPhase(v511, v539);
-                                        const size_t v542 = CodegenInteger::Add<size_t>(v539, 1);
-                                        const double v543 = static_cast<double>(v542);
-                                        const double v544 = (v543 / 0x10000000000000p-40);
-                                        const double v545 = (v540.m_phase - v541);
-                                        const double v546 = (v544 * 0x10000000000000p-42);
-                                        const double v547 = (v545 - v546);
-                                        const double v548 = std::floor(v547);
-                                        const double v549 = (v547 - v548);
-                                        const bool v550 = (0x10000000000000p-53 < v549);
-                                        double v552;
-                                        if (v550)
+                                        [[maybe_unused]] const auto v512 = state.Measurement(v483, v511);
+                                        [[maybe_unused]] const auto v513 = state.PreviousPhase(v483, v511);
+                                        const size_t v514 = (static_cast<size_t>(v511) + static_cast<size_t>(1));
+                                        const double v515 = static_cast<double>(v514);
+                                        const double v516 = (v515 / 0x10000000000000p-40);
+                                        const double v517 = (v512.m_phase - v513);
+                                        const double v518 = (v516 * 0x10000000000000p-42);
+                                        const double v519 = (v517 - v518);
+                                        const double v520 = std::floor(v519);
+                                        const double v521 = (v519 - v520);
+                                        const bool v522 = (0x10000000000000p-53 < v521);
+                                        double v524;
+                                        if (v522)
                                         {
-                                            const double v551 = (v549 - 1.0);
-                                            v552 = v551;
+                                            const double v523 = (v521 - 1.0);
+                                            v524 = v523;
                                         }
                                         else
                                         {
-                                            v552 = v549;
+                                            v524 = v521;
                                         }
 
-                                        const double v553 = (v552 / 0x10000000000000p-42);
-                                        const double v554 = (v553 + v544);
-                                        state.SetCurrent(v511, v539, {v540.m_magnitude, v540.m_phase}, v554);
-                                        [[maybe_unused]] const auto v555 = state.SynthesisMagnitude(v511, v539);
-                                        const bool v556 = (v555 < v540.m_magnitude);
-                                        double v560;
-                                        if (v556)
+                                        const double v525 = (v524 / 0x10000000000000p-42);
+                                        const double v526 = (v525 + v516);
+                                        state.SetCurrent(v483, v511, {v512.m_magnitude, v512.m_phase}, v526);
+                                        [[maybe_unused]] const auto v527 = state.SynthesisMagnitude(v483, v511);
+                                        const bool v528 = (v527 < v512.m_magnitude);
+                                        double v532;
+                                        if (v528)
                                         {
-                                            const double v557 = (v540.m_magnitude - v555);
-                                            const double v558 = (v557 * v537);
-                                            const double v559 = (v555 + v558);
-                                            v560 = v559;
+                                            const double v529 = (v512.m_magnitude - v527);
+                                            const double v530 = (v529 * v509);
+                                            const double v531 = (v527 + v530);
+                                            v532 = v531;
                                         }
                                         else
                                         {
-                                            v560 = v540.m_magnitude;
+                                            v532 = v512.m_magnitude;
                                         }
 
-                                        state.SetMagnitude(v511, v539, v560);
+                                        state.SetMagnitude(v483, v511, v532);
                                     }
 
                                 }
@@ -1792,23 +1766,23 @@ struct ResynthesisFrame64
                         {
                             if (input.m_frame.m_stage == 5u)
                             {
-                                const size_t v561 = input.m_frame.m_count;
-                                struct loop_v562_Type
+                                const size_t v533 = input.m_frame.m_count;
+                                struct loop_v534_Type
                                 {
                                 };
 
-                                [[maybe_unused]] loop_v562_Type loop_v562;
-                                for (std::size_t v563 = 0; v563 < v561; ++v563)
+                                [[maybe_unused]] loop_v534_Type loop_v534;
+                                for (std::size_t v535 = 0; v535 < v533; ++v535)
                                 {
-                                    struct loop_v564_Type
+                                    struct loop_v536_Type
                                     {
                                     };
 
-                                    [[maybe_unused]] loop_v564_Type loop_v564;
-                                    for (std::size_t v565 = 0; v565 < 2047; ++v565)
+                                    [[maybe_unused]] loop_v536_Type loop_v536;
+                                    for (std::size_t v537 = 0; v537 < 2047; ++v537)
                                     {
-                                        [[maybe_unused]] const auto v566 = state.Current(v563, v565);
-                                        state.SetPrevious(v563, v565, {v566.m_magnitude, v566.m_phase});
+                                        [[maybe_unused]] const auto v538 = state.Current(v535, v537);
+                                        state.SetPrevious(v535, v537, {v538.m_magnitude, v538.m_phase});
                                     }
 
                                 }
@@ -1818,39 +1792,39 @@ struct ResynthesisFrame64
                             {
                                 if (input.m_frame.m_stage == 6u)
                                 {
-                                    const size_t v567 = input.m_frame.m_count;
-                                    struct loop_v568_Type
+                                    const size_t v539 = input.m_frame.m_count;
+                                    struct loop_v540_Type
                                     {
                                     };
 
-                                    [[maybe_unused]] loop_v568_Type loop_v568;
-                                    for (std::size_t v569 = 0; v569 < v567; ++v569)
+                                    [[maybe_unused]] loop_v540_Type loop_v540;
+                                    for (std::size_t v541 = 0; v541 < v539; ++v541)
                                     {
-                                        [[maybe_unused]] const auto v570 = state.Current(v569, input.m_frame.m_bin);
-                                        [[maybe_unused]] const auto v571 = state.PreviousPhase(v569, input.m_frame.m_bin);
-                                        const size_t v572 = CodegenInteger::Add<size_t>(input.m_frame.m_bin, 1);
-                                        const double v573 = static_cast<double>(v572);
-                                        const double v574 = (v573 / 0x10000000000000p-40);
-                                        const double v575 = (v570.m_phase - v571);
-                                        const double v576 = (v574 * 0x10000000000000p-42);
-                                        const double v577 = (v575 - v576);
-                                        const double v578 = std::floor(v577);
-                                        const double v579 = (v577 - v578);
-                                        const bool v580 = (0x10000000000000p-53 < v579);
-                                        double v582;
-                                        if (v580)
+                                        [[maybe_unused]] const auto v542 = state.Current(v541, input.m_frame.m_bin);
+                                        [[maybe_unused]] const auto v543 = state.PreviousPhase(v541, input.m_frame.m_bin);
+                                        const size_t v544 = (static_cast<size_t>(input.m_frame.m_bin) + static_cast<size_t>(1));
+                                        const double v545 = static_cast<double>(v544);
+                                        const double v546 = (v545 / 0x10000000000000p-40);
+                                        const double v547 = (v542.m_phase - v543);
+                                        const double v548 = (v546 * 0x10000000000000p-42);
+                                        const double v549 = (v547 - v548);
+                                        const double v550 = std::floor(v549);
+                                        const double v551 = (v549 - v550);
+                                        const bool v552 = (0x10000000000000p-53 < v551);
+                                        double v554;
+                                        if (v552)
                                         {
-                                            const double v581 = (v579 - 1.0);
-                                            v582 = v581;
+                                            const double v553 = (v551 - 1.0);
+                                            v554 = v553;
                                         }
                                         else
                                         {
-                                            v582 = v579;
+                                            v554 = v551;
                                         }
 
-                                        const double v583 = (v582 / 0x10000000000000p-42);
-                                        const double v584 = (v583 + v574);
-                                        state.SetCurrent(v569, input.m_frame.m_bin, {v570.m_magnitude, v570.m_phase}, v584);
+                                        const double v555 = (v554 / 0x10000000000000p-42);
+                                        const double v556 = (v555 + v546);
+                                        state.SetCurrent(v541, input.m_frame.m_bin, {v542.m_magnitude, v542.m_phase}, v556);
                                     }
 
                                 }
@@ -1858,31 +1832,31 @@ struct ResynthesisFrame64
                                 {
                                     if (input.m_frame.m_stage == 7u)
                                     {
-                                        const size_t v585 = input.m_frame.m_count;
-                                        struct loop_v586_Type
+                                        const size_t v557 = input.m_frame.m_count;
+                                        struct loop_v558_Type
                                         {
                                         };
 
-                                        [[maybe_unused]] loop_v586_Type loop_v586;
-                                        for (std::size_t v587 = 0; v587 < v585; ++v587)
+                                        [[maybe_unused]] loop_v558_Type loop_v558;
+                                        for (std::size_t v559 = 0; v559 < v557; ++v559)
                                         {
-                                            state.ClearAnalysisMagnitude(v587);
-                                            state.ClearPreviousMagnitude(v587);
-                                            state.ClearAnalysisPhase(v587);
-                                            state.ClearPreviousPhase(v587);
-                                            state.ClearOmega(v587);
-                                            struct loop_v588_Type
+                                            state.ClearAnalysisMagnitude(v559);
+                                            state.ClearPreviousMagnitude(v559);
+                                            state.ClearAnalysisPhase(v559);
+                                            state.ClearPreviousPhase(v559);
+                                            state.ClearOmega(v559);
+                                            struct loop_v560_Type
                                             {
                                             };
 
-                                            [[maybe_unused]] loop_v588_Type loop_v588;
-                                            for (std::size_t v589 = 0; v589 < 3; ++v589)
+                                            [[maybe_unused]] loop_v560_Type loop_v560;
+                                            for (std::size_t v561 = 0; v561 < 3; ++v561)
                                             {
-                                                state.ClearOscillatorPhase(v587, v589);
+                                                state.ClearOscillatorPhase(v559, v561);
                                             }
 
-                                            state.ClearGates(v587);
-                                            state.ClearOrder(v587);
+                                            state.ClearGates(v559);
+                                            state.ClearOrder(v559);
                                         }
 
                                     }
@@ -1895,14 +1869,14 @@ struct ResynthesisFrame64
                                             state.ClearAnalysisPhase(input.m_frame.m_lane);
                                             state.ClearPreviousPhase(input.m_frame.m_lane);
                                             state.ClearOmega(input.m_frame.m_lane);
-                                            struct loop_v590_Type
+                                            struct loop_v562_Type
                                             {
                                             };
 
-                                            [[maybe_unused]] loop_v590_Type loop_v590;
-                                            for (std::size_t v591 = 0; v591 < 3; ++v591)
+                                            [[maybe_unused]] loop_v562_Type loop_v562;
+                                            for (std::size_t v563 = 0; v563 < 3; ++v563)
                                             {
-                                                state.ClearOscillatorPhase(input.m_frame.m_lane, v591);
+                                                state.ClearOscillatorPhase(input.m_frame.m_lane, v563);
                                             }
 
                                             state.ClearGates(input.m_frame.m_lane);
@@ -1914,385 +1888,384 @@ struct ResynthesisFrame64
                                         {
                                             if (input.m_frame.m_stage == 9u)
                                             {
-                                                const size_t v592 = input.m_frame.m_count;
-                                                struct loop_v593_Type
+                                                const size_t v564 = input.m_frame.m_count;
+                                                struct loop_v565_Type
                                                 {
                                                 };
 
-                                                [[maybe_unused]] loop_v593_Type loop_v593;
-                                                for (std::size_t v594 = 0; v594 < v592; ++v594)
+                                                [[maybe_unused]] loop_v565_Type loop_v565;
+                                                for (std::size_t v566 = 0; v566 < v564; ++v566)
                                                 {
-                                                    state.SetSlewCutoff(v594, input.m_slewUp[v594]);
+                                                    state.SetSlewCutoff(v566, input.m_slewUp[v566]);
                                                 }
 
                                                 state.FFT(false);
-                                                const size_t v595 = input.m_frame.m_count;
-                                                struct loop_v596_Type
+                                                const size_t v567 = input.m_frame.m_count;
+                                                struct loop_v568_Type
                                                 {
                                                 };
 
-                                                [[maybe_unused]] loop_v596_Type loop_v596;
-                                                for (std::size_t v597 = 0; v597 < v595; ++v597)
+                                                [[maybe_unused]] loop_v568_Type loop_v568;
+                                                for (std::size_t v569 = 0; v569 < v567; ++v569)
                                                 {
-                                                    [[maybe_unused]] const auto v598 = state.SlewCutoff(v597);
-                                                    const bool v599 = (0x10000000000000p-53 <= v598);
-                                                    if (v599)
+                                                    [[maybe_unused]] const auto v570 = state.SlewCutoff(v569);
+                                                    const bool v571 = (0x10000000000000p-53 <= v570);
+                                                    if (v571)
                                                     {
-                                                        struct loop_v600_Type
+                                                        struct loop_v572_Type
                                                         {
                                                         };
 
-                                                        [[maybe_unused]] loop_v600_Type loop_v600;
-                                                        for (std::size_t v601 = 0; v601 < 2047; ++v601)
+                                                        [[maybe_unused]] loop_v572_Type loop_v572;
+                                                        for (std::size_t v573 = 0; v573 < 2047; ++v573)
                                                         {
-                                                            [[maybe_unused]] const auto v602 = state.Measurement(v597, v601);
-                                                            [[maybe_unused]] const auto v603 = state.PreviousPhase(v597, v601);
-                                                            const size_t v604 = CodegenInteger::Add<size_t>(v601, 1);
-                                                            const double v605 = static_cast<double>(v604);
-                                                            const double v606 = (v605 / 0x10000000000000p-40);
-                                                            const double v607 = (v602.m_phase - v603);
-                                                            const double v608 = (v606 * 0x10000000000000p-42);
-                                                            const double v609 = (v607 - v608);
-                                                            const double v610 = std::floor(v609);
-                                                            const double v611 = (v609 - v610);
-                                                            const bool v612 = (0x10000000000000p-53 < v611);
-                                                            double v614;
-                                                            if (v612)
+                                                            [[maybe_unused]] const auto v574 = state.Measurement(v569, v573);
+                                                            [[maybe_unused]] const auto v575 = state.PreviousPhase(v569, v573);
+                                                            const size_t v576 = (static_cast<size_t>(v573) + static_cast<size_t>(1));
+                                                            const double v577 = static_cast<double>(v576);
+                                                            const double v578 = (v577 / 0x10000000000000p-40);
+                                                            const double v579 = (v574.m_phase - v575);
+                                                            const double v580 = (v578 * 0x10000000000000p-42);
+                                                            const double v581 = (v579 - v580);
+                                                            const double v582 = std::floor(v581);
+                                                            const double v583 = (v581 - v582);
+                                                            const bool v584 = (0x10000000000000p-53 < v583);
+                                                            double v586;
+                                                            if (v584)
                                                             {
-                                                                const double v613 = (v611 - 1.0);
-                                                                v614 = v613;
+                                                                const double v585 = (v583 - 1.0);
+                                                                v586 = v585;
                                                             }
                                                             else
                                                             {
-                                                                v614 = v611;
+                                                                v586 = v583;
                                                             }
 
-                                                            const double v615 = (v614 / 0x10000000000000p-42);
-                                                            const double v616 = (v615 + v606);
-                                                            state.SetCurrent(v597, v601, {v602.m_magnitude, v602.m_phase}, v616);
-                                                            [[maybe_unused]] const auto v617 = state.SynthesisMagnitude(v597, v601);
-                                                            const bool v618 = (v617 < v602.m_magnitude);
-                                                            double v622;
-                                                            if (v618)
+                                                            const double v587 = (v586 / 0x10000000000000p-42);
+                                                            const double v588 = (v587 + v578);
+                                                            state.SetCurrent(v569, v573, {v574.m_magnitude, v574.m_phase}, v588);
+                                                            [[maybe_unused]] const auto v589 = state.SynthesisMagnitude(v569, v573);
+                                                            const bool v590 = (v589 < v574.m_magnitude);
+                                                            double v594;
+                                                            if (v590)
                                                             {
-                                                                const double v619 = (v602.m_magnitude - v617);
-                                                                const double v620 = (v619 * 1.0);
-                                                                const double v621 = (v617 + v620);
-                                                                v622 = v621;
+                                                                const double v591 = (v574.m_magnitude - v589);
+                                                                const double v592 = (v591 * 1.0);
+                                                                const double v593 = (v589 + v592);
+                                                                v594 = v593;
                                                             }
                                                             else
                                                             {
-                                                                v622 = v602.m_magnitude;
+                                                                v594 = v574.m_magnitude;
                                                             }
 
-                                                            state.SetMagnitude(v597, v601, v622);
+                                                            state.SetMagnitude(v569, v573, v594);
                                                         }
 
                                                     }
                                                     else
                                                     {
-                                                        [[maybe_unused]] const auto v623 = state.SlewCoefficient(v598);
-                                                        struct loop_v624_Type
+                                                        [[maybe_unused]] const auto v595 = state.SlewCoefficient(v570);
+                                                        struct loop_v596_Type
                                                         {
                                                         };
 
-                                                        [[maybe_unused]] loop_v624_Type loop_v624;
-                                                        for (std::size_t v625 = 0; v625 < 2047; ++v625)
+                                                        [[maybe_unused]] loop_v596_Type loop_v596;
+                                                        for (std::size_t v597 = 0; v597 < 2047; ++v597)
                                                         {
-                                                            [[maybe_unused]] const auto v626 = state.Measurement(v597, v625);
-                                                            [[maybe_unused]] const auto v627 = state.PreviousPhase(v597, v625);
-                                                            const size_t v628 = CodegenInteger::Add<size_t>(v625, 1);
-                                                            const double v629 = static_cast<double>(v628);
-                                                            const double v630 = (v629 / 0x10000000000000p-40);
-                                                            const double v631 = (v626.m_phase - v627);
-                                                            const double v632 = (v630 * 0x10000000000000p-42);
-                                                            const double v633 = (v631 - v632);
-                                                            const double v634 = std::floor(v633);
-                                                            const double v635 = (v633 - v634);
-                                                            const bool v636 = (0x10000000000000p-53 < v635);
-                                                            double v638;
-                                                            if (v636)
+                                                            [[maybe_unused]] const auto v598 = state.Measurement(v569, v597);
+                                                            [[maybe_unused]] const auto v599 = state.PreviousPhase(v569, v597);
+                                                            const size_t v600 = (static_cast<size_t>(v597) + static_cast<size_t>(1));
+                                                            const double v601 = static_cast<double>(v600);
+                                                            const double v602 = (v601 / 0x10000000000000p-40);
+                                                            const double v603 = (v598.m_phase - v599);
+                                                            const double v604 = (v602 * 0x10000000000000p-42);
+                                                            const double v605 = (v603 - v604);
+                                                            const double v606 = std::floor(v605);
+                                                            const double v607 = (v605 - v606);
+                                                            const bool v608 = (0x10000000000000p-53 < v607);
+                                                            double v610;
+                                                            if (v608)
                                                             {
-                                                                const double v637 = (v635 - 1.0);
-                                                                v638 = v637;
+                                                                const double v609 = (v607 - 1.0);
+                                                                v610 = v609;
                                                             }
                                                             else
                                                             {
-                                                                v638 = v635;
+                                                                v610 = v607;
                                                             }
 
-                                                            const double v639 = (v638 / 0x10000000000000p-42);
-                                                            const double v640 = (v639 + v630);
-                                                            state.SetCurrent(v597, v625, {v626.m_magnitude, v626.m_phase}, v640);
-                                                            [[maybe_unused]] const auto v641 = state.SynthesisMagnitude(v597, v625);
-                                                            const bool v642 = (v641 < v626.m_magnitude);
-                                                            double v646;
-                                                            if (v642)
+                                                            const double v611 = (v610 / 0x10000000000000p-42);
+                                                            const double v612 = (v611 + v602);
+                                                            state.SetCurrent(v569, v597, {v598.m_magnitude, v598.m_phase}, v612);
+                                                            [[maybe_unused]] const auto v613 = state.SynthesisMagnitude(v569, v597);
+                                                            const bool v614 = (v613 < v598.m_magnitude);
+                                                            double v618;
+                                                            if (v614)
                                                             {
-                                                                const double v643 = (v626.m_magnitude - v641);
-                                                                const double v644 = (v643 * v623);
-                                                                const double v645 = (v641 + v644);
-                                                                v646 = v645;
+                                                                const double v615 = (v598.m_magnitude - v613);
+                                                                const double v616 = (v615 * v595);
+                                                                const double v617 = (v613 + v616);
+                                                                v618 = v617;
                                                             }
                                                             else
                                                             {
-                                                                v646 = v626.m_magnitude;
+                                                                v618 = v598.m_magnitude;
                                                             }
 
-                                                            state.SetMagnitude(v597, v625, v646);
+                                                            state.SetMagnitude(v569, v597, v618);
                                                         }
 
                                                     }
 
                                                 }
 
-                                                const size_t v647 = input.m_frame.m_count;
-                                                struct loop_v648_Type
+                                                const size_t v619 = input.m_frame.m_count;
+                                                struct loop_v620_Type
                                                 {
                                                 };
 
-                                                [[maybe_unused]] loop_v648_Type loop_v648;
-                                                for (std::size_t v649 = 0; v649 < v647; ++v649)
+                                                [[maybe_unused]] loop_v620_Type loop_v620;
+                                                for (std::size_t v621 = 0; v621 < v619; ++v621)
                                                 {
-                                                    state.ClearOrder(v649);
-                                                    [[maybe_unused]] double loop_v650;
-                                                    loop_v650 = 0.0;
-                                                    for (std::size_t v651 = 0; v651 < 2047; ++v651)
+                                                    state.ClearOrder(v621);
+                                                    [[maybe_unused]] double loop_v622;
+                                                    loop_v622 = 0.0;
+                                                    for (std::size_t v623 = 0; v623 < 2047; ++v623)
                                                     {
-                                                        [[maybe_unused]] const auto v652 = state.Magnitude(v649, v651);
-                                                        [[maybe_unused]] const auto v653 = state.PreviousMagnitude(v649, v651);
-                                                        const bool v654 = (loop_v650 <= v652);
-                                                        double v655;
-                                                        if (v654)
+                                                        [[maybe_unused]] const auto v624 = state.Magnitude(v621, v623);
+                                                        [[maybe_unused]] const auto v625 = state.PreviousMagnitude(v621, v623);
+                                                        const bool v626 = (loop_v622 <= v624);
+                                                        double v627;
+                                                        if (v626)
                                                         {
-                                                            v655 = v652;
+                                                            v627 = v624;
                                                         }
                                                         else
                                                         {
-                                                            v655 = loop_v650;
+                                                            v627 = loop_v622;
                                                         }
 
-                                                        const bool v656 = (v655 <= v653);
-                                                        double v659;
-                                                        if (v656)
+                                                        const bool v628 = (v627 <= v625);
+                                                        double v631;
+                                                        if (v628)
                                                         {
-                                                            v659 = v653;
+                                                            v631 = v625;
                                                         }
                                                         else
                                                         {
-                                                            const bool v657 = (loop_v650 <= v652);
-                                                            double v658;
-                                                            if (v657)
+                                                            const bool v629 = (loop_v622 <= v624);
+                                                            double v630;
+                                                            if (v629)
                                                             {
-                                                                v658 = v652;
+                                                                v630 = v624;
                                                             }
                                                             else
                                                             {
-                                                                v658 = loop_v650;
+                                                                v630 = loop_v622;
                                                             }
 
-                                                            v659 = v658;
+                                                            v631 = v630;
                                                         }
 
-                                                        loop_v650 = v659;
+                                                        loop_v622 = v631;
                                                     }
 
-                                                    const bool v660 = (input.m_schmitt == true);
-                                                    double v661;
-                                                    if (v660)
+                                                    const bool v632 = (input.m_schmitt == true);
+                                                    double v633;
+                                                    if (v632)
                                                     {
-                                                        v661 = 0x10763f01e8e5aep-64;
+                                                        v633 = 0x10763f01e8e5aep-64;
                                                     }
                                                     else
                                                     {
-                                                        v661 = input.m_fixedFloor;
+                                                        v633 = input.m_fixedFloor;
                                                     }
 
-                                                    const double v662 = (loop_v650 * v661);
-                                                    const double v663 = (loop_v650 * 0x10624dd2f1a9fcp-62);
-                                                    struct loop_v664_Type
+                                                    const double v634 = (loop_v622 * v633);
+                                                    const double v635 = (loop_v622 * 0x10624dd2f1a9fcp-62);
+                                                    struct loop_v636_Type
                                                     {
                                                     };
 
-                                                    [[maybe_unused]] loop_v664_Type loop_v664;
-                                                    for (std::size_t v665 = 0; v665 < 2047; ++v665)
+                                                    [[maybe_unused]] loop_v636_Type loop_v636;
+                                                    for (std::size_t v637 = 0; v637 < 2047; ++v637)
                                                     {
-                                                        [[maybe_unused]] const auto v666 = state.Magnitude(v649, v665);
-                                                        [[maybe_unused]] const auto v667 = state.Gate(v649, v665);
-                                                        const bool v668 = (input.m_schmitt == true);
-                                                        unsigned v679;
-                                                        if (v668)
+                                                        [[maybe_unused]] const auto v638 = state.Magnitude(v621, v637);
+                                                        [[maybe_unused]] const auto v639 = state.Gate(v621, v637);
+                                                        const bool v640 = (input.m_schmitt == true);
+                                                        unsigned v651;
+                                                        if (v640)
                                                         {
-                                                            const bool v669 = (v666 <= 0.0);
-                                                            unsigned v676;
-                                                            if (v669)
+                                                            const bool v641 = (v638 <= 0.0);
+                                                            unsigned v648;
+                                                            if (v641)
                                                             {
-                                                                v676 = 0u;
+                                                                v648 = 0u;
                                                             }
                                                             else
                                                             {
-                                                                const bool v670 = (v666 < v662);
-                                                                unsigned v675;
-                                                                if (v670)
+                                                                const bool v642 = (v638 < v634);
+                                                                unsigned v647;
+                                                                if (v642)
                                                                 {
-                                                                    v675 = 0u;
+                                                                    v647 = 0u;
                                                                 }
                                                                 else
                                                                 {
-                                                                    unsigned v674;
-                                                                    if (v667 == 0u)
+                                                                    unsigned v646;
+                                                                    if (v639 == 0u)
                                                                     {
-                                                                        const bool v671 = (v663 < v666);
-                                                                        unsigned v672;
-                                                                        if (v671)
+                                                                        const bool v643 = (v635 < v638);
+                                                                        unsigned v644;
+                                                                        if (v643)
                                                                         {
-                                                                            v672 = 1u;
+                                                                            v644 = 1u;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v672 = 0u;
+                                                                            v644 = 0u;
                                                                         }
 
-                                                                        v674 = v672;
+                                                                        v646 = v644;
                                                                     }
                                                                     else
                                                                     {
-                                                                        unsigned v673;
-                                                                        if (v667 == 1u)
+                                                                        unsigned v645;
+                                                                        if (v639 == 1u)
                                                                         {
-                                                                            v673 = 2u;
+                                                                            v645 = 2u;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v673 = 2u;
+                                                                            v645 = 2u;
                                                                         }
 
-                                                                        v674 = v673;
+                                                                        v646 = v645;
                                                                     }
 
-                                                                    v675 = v674;
+                                                                    v647 = v646;
                                                                 }
 
-                                                                v676 = v675;
+                                                                v648 = v647;
                                                             }
 
-                                                            v679 = v676;
+                                                            v651 = v648;
                                                         }
                                                         else
                                                         {
-                                                            const bool v677 = (v666 < v662);
-                                                            unsigned v678;
-                                                            if (v677)
+                                                            const bool v649 = (v638 < v634);
+                                                            unsigned v650;
+                                                            if (v649)
                                                             {
-                                                                v678 = 0u;
+                                                                v650 = 0u;
                                                             }
                                                             else
                                                             {
-                                                                v678 = 2u;
+                                                                v650 = 2u;
                                                             }
 
-                                                            v679 = v678;
+                                                            v651 = v650;
                                                         }
 
-                                                        state.SetGate(v649, v665, v679);
-                                                        if (v679 == 0u)
+                                                        state.SetGate(v621, v637, v651);
+                                                        if (v651 == 0u)
                                                         {
-                                                            [[maybe_unused]] const auto v680 = state.NextPhase();
-                                                            state.Put(v649, v665, {v665, v680, true});
+                                                            [[maybe_unused]] const auto v652 = state.NextPhase();
+                                                            state.Put(v621, v637, {v637, v652, true});
                                                         }
                                                         else
                                                         {
-                                                            if (v679 == 1u)
+                                                            if (v651 == 1u)
                                                             {
-                                                                [[maybe_unused]] const auto v681 = state.PreviousMagnitude(v649, v665);
-                                                                state.Push({v665, true, v681});
+                                                                [[maybe_unused]] const auto v653 = state.PreviousMagnitude(v621, v637);
+                                                                state.Push({v637, true, v653});
                                                             }
                                                             else
                                                             {
-                                                                [[maybe_unused]] const auto v682 = state.PreviousMagnitude(v649, v665);
-                                                                state.Push({v665, true, v682});
+                                                                [[maybe_unused]] const auto v654 = state.PreviousMagnitude(v621, v637);
+                                                                state.Push({v637, true, v654});
                                                             }
 
                                                         }
 
                                                     }
 
-                                                    struct loop_v683_Type
+                                                    struct loop_v655_Type
                                                     {
                                                     };
 
-                                                    [[maybe_unused]] loop_v683_Type loop_v683;
-                                                    for (std::size_t v684 = 0; v684 < 4094; ++v684)
+                                                    [[maybe_unused]] loop_v655_Type loop_v655;
+                                                    for (std::size_t v656 = 0; v656 < 4094; ++v656)
                                                     {
-                                                        [[maybe_unused]] const auto v685 = state.Pop();
-                                                        bool v723;
-                                                        if (v685.m_present)
+                                                        [[maybe_unused]] const auto v657 = state.Pop();
+                                                        bool v694;
+                                                        if (v657.m_present)
                                                         {
-                                                            const bool v686 = (v685.m_value.m_previous == true);
-                                                            if (v686)
+                                                            const bool v658 = (v657.m_value.m_previous == true);
+                                                            if (v658)
                                                             {
-                                                                [[maybe_unused]] const auto v687 = state.Computed(v649, v685.m_value.m_bin);
-                                                                const bool v688 = (v687 == true);
-                                                                if (v688)
+                                                                [[maybe_unused]] const auto v659 = state.Computed(v621, v657.m_value.m_bin);
+                                                                const bool v660 = (v659 == true);
+                                                                if (v660)
                                                                 {
                                                                 }
                                                                 else
                                                                 {
-                                                                    [[maybe_unused]] const auto v689 = state.Omega(v649, v685.m_value.m_bin);
-                                                                    const double v690 = (v689 * 0x10000000000000p-42);
-                                                                    state.Put(v649, v685.m_value.m_bin, {v685.m_value.m_bin, v690, false});
-                                                                    [[maybe_unused]] const auto v691 = state.Magnitude(v649, v685.m_value.m_bin);
-                                                                    state.Push({v685.m_value.m_bin, false, v691});
+                                                                    [[maybe_unused]] const auto v661 = state.Omega(v621, v657.m_value.m_bin);
+                                                                    const double v662 = (v661 * 0x10000000000000p-42);
+                                                                    state.Put(v621, v657.m_value.m_bin, {v657.m_value.m_bin, v662, false});
+                                                                    [[maybe_unused]] const auto v663 = state.Magnitude(v621, v657.m_value.m_bin);
+                                                                    state.Push({v657.m_value.m_bin, false, v663});
                                                                 }
 
                                                             }
                                                             else
                                                             {
-                                                                const size_t v692 = CodegenInteger::Add<size_t>(v685.m_value.m_bin, 1);
-                                                                const bool v693 = (v692 < 2047);
-                                                                bool v695;
-                                                                size_t v696;
-                                                                if (v693)
+                                                                const size_t v664 = (static_cast<size_t>(v657.m_value.m_bin) + static_cast<size_t>(1));
+                                                                const bool v665 = (v664 < 2047);
+                                                                bool v666;
+                                                                size_t v667;
+                                                                if (v665)
                                                                 {
-                                                                    const size_t v694 = CodegenInteger::Add<size_t>(v685.m_value.m_bin, 1);
-                                                                    v695 = true;
-                                                                    v696 = v694;
+                                                                    v666 = true;
+                                                                    v667 = v664;
                                                                 }
                                                                 else
                                                                 {
-                                                                    v695 = false;
-                                                                    v696 = size_t{};
+                                                                    v666 = false;
+                                                                    v667 = size_t{};
                                                                 }
 
-                                                                if (v695)
+                                                                if (v666)
                                                                 {
-                                                                    [[maybe_unused]] const auto v697 = state.Computed(v649, v696);
-                                                                    const bool v698 = (v697 == true);
-                                                                    if (v698)
+                                                                    [[maybe_unused]] const auto v668 = state.Computed(v621, v667);
+                                                                    const bool v669 = (v668 == true);
+                                                                    if (v669)
                                                                     {
                                                                     }
                                                                     else
                                                                     {
-                                                                        [[maybe_unused]] const auto v699 = state.Link(v649, v685.m_value.m_bin);
-                                                                        [[maybe_unused]] const auto v700 = state.AnalysisPhase(v649, v696);
-                                                                        [[maybe_unused]] const auto v701 = state.AnalysisPhase(v649, v685.m_value.m_bin);
-                                                                        const double v702 = (v700 - v701);
-                                                                        const bool v703 = (v699.m_root == v685.m_value.m_bin);
-                                                                        const bool v704 = (v703 == true);
-                                                                        double v706;
-                                                                        if (v704)
+                                                                        [[maybe_unused]] const auto v670 = state.Link(v621, v657.m_value.m_bin);
+                                                                        [[maybe_unused]] const auto v671 = state.AnalysisPhase(v621, v667);
+                                                                        [[maybe_unused]] const auto v672 = state.AnalysisPhase(v621, v657.m_value.m_bin);
+                                                                        const double v673 = (v671 - v672);
+                                                                        const bool v674 = (v670.m_root == v657.m_value.m_bin);
+                                                                        const bool v675 = (v674 == true);
+                                                                        double v677;
+                                                                        if (v675)
                                                                         {
-                                                                            v706 = v702;
+                                                                            v677 = v673;
                                                                         }
                                                                         else
                                                                         {
-                                                                            const double v705 = (v702 + v699.m_delta);
-                                                                            v706 = v705;
+                                                                            const double v676 = (v673 + v670.m_delta);
+                                                                            v677 = v676;
                                                                         }
 
-                                                                        state.Put(v649, v696, {v699.m_root, v706, false});
-                                                                        [[maybe_unused]] const auto v707 = state.Magnitude(v649, v696);
-                                                                        state.Push({v696, false, v707});
+                                                                        state.Put(v621, v667, {v670.m_root, v677, false});
+                                                                        [[maybe_unused]] const auto v678 = state.Magnitude(v621, v667);
+                                                                        state.Push({v667, false, v678});
                                                                     }
 
                                                                 }
@@ -2300,50 +2273,50 @@ struct ResynthesisFrame64
                                                                 {
                                                                 }
 
-                                                                const bool v708 = (0 < v685.m_value.m_bin);
-                                                                bool v710;
-                                                                size_t v711;
-                                                                if (v708)
+                                                                const bool v679 = (0 < v657.m_value.m_bin);
+                                                                bool v681;
+                                                                size_t v682;
+                                                                if (v679)
                                                                 {
-                                                                    const size_t v709 = (v685.m_value.m_bin < 1 ? 0 : v685.m_value.m_bin - 1);
-                                                                    v710 = true;
-                                                                    v711 = v709;
+                                                                    const size_t v680 = (static_cast<size_t>(v657.m_value.m_bin) - static_cast<size_t>(1));
+                                                                    v681 = true;
+                                                                    v682 = v680;
                                                                 }
                                                                 else
                                                                 {
-                                                                    v710 = false;
-                                                                    v711 = size_t{};
+                                                                    v681 = false;
+                                                                    v682 = size_t{};
                                                                 }
 
-                                                                if (v710)
+                                                                if (v681)
                                                                 {
-                                                                    [[maybe_unused]] const auto v712 = state.Computed(v649, v711);
-                                                                    const bool v713 = (v712 == true);
-                                                                    if (v713)
+                                                                    [[maybe_unused]] const auto v683 = state.Computed(v621, v682);
+                                                                    const bool v684 = (v683 == true);
+                                                                    if (v684)
                                                                     {
                                                                     }
                                                                     else
                                                                     {
-                                                                        [[maybe_unused]] const auto v714 = state.Link(v649, v685.m_value.m_bin);
-                                                                        [[maybe_unused]] const auto v715 = state.AnalysisPhase(v649, v711);
-                                                                        [[maybe_unused]] const auto v716 = state.AnalysisPhase(v649, v685.m_value.m_bin);
-                                                                        const double v717 = (v715 - v716);
-                                                                        const bool v718 = (v714.m_root == v685.m_value.m_bin);
-                                                                        const bool v719 = (v718 == true);
-                                                                        double v721;
-                                                                        if (v719)
+                                                                        [[maybe_unused]] const auto v685 = state.Link(v621, v657.m_value.m_bin);
+                                                                        [[maybe_unused]] const auto v686 = state.AnalysisPhase(v621, v682);
+                                                                        [[maybe_unused]] const auto v687 = state.AnalysisPhase(v621, v657.m_value.m_bin);
+                                                                        const double v688 = (v686 - v687);
+                                                                        const bool v689 = (v685.m_root == v657.m_value.m_bin);
+                                                                        const bool v690 = (v689 == true);
+                                                                        double v692;
+                                                                        if (v690)
                                                                         {
-                                                                            v721 = v717;
+                                                                            v692 = v688;
                                                                         }
                                                                         else
                                                                         {
-                                                                            const double v720 = (v717 + v714.m_delta);
-                                                                            v721 = v720;
+                                                                            const double v691 = (v688 + v685.m_delta);
+                                                                            v692 = v691;
                                                                         }
 
-                                                                        state.Put(v649, v711, {v714.m_root, v721, false});
-                                                                        [[maybe_unused]] const auto v722 = state.Magnitude(v649, v711);
-                                                                        state.Push({v711, false, v722});
+                                                                        state.Put(v621, v682, {v685.m_root, v692, false});
+                                                                        [[maybe_unused]] const auto v693 = state.Magnitude(v621, v682);
+                                                                        state.Push({v682, false, v693});
                                                                     }
 
                                                                 }
@@ -2353,14 +2326,14 @@ struct ResynthesisFrame64
 
                                                             }
 
-                                                            v723 = false;
+                                                            v694 = false;
                                                         }
                                                         else
                                                         {
-                                                            v723 = true;
+                                                            v694 = true;
                                                         }
 
-                                                        if (v723)
+                                                        if (v694)
                                                         {
                                                             break;
                                                         }
@@ -2369,411 +2342,397 @@ struct ResynthesisFrame64
                                                 }
 
                                                 state.ClearOutput();
-                                                const size_t v724 = input.m_frame.m_count;
-                                                struct loop_v725_Type
+                                                const size_t v695 = input.m_frame.m_count;
+                                                struct loop_v696_Type
                                                 {
                                                 };
 
-                                                [[maybe_unused]] loop_v725_Type loop_v725;
-                                                for (std::size_t v726 = 0; v726 < v724; ++v726)
+                                                [[maybe_unused]] loop_v696_Type loop_v696;
+                                                for (std::size_t v697 = 0; v697 < v695; ++v697)
                                                 {
-                                                    [[maybe_unused]] const auto v727 = state.Controls(v726);
-                                                    struct loop_v728_Type
+                                                    [[maybe_unused]] const auto v698 = state.Controls(v697);
+                                                    struct loop_v699_Type
                                                     {
                                                     };
 
-                                                    [[maybe_unused]] loop_v728_Type loop_v728;
-                                                    for (std::size_t v729 = 0; v729 < 3; ++v729)
+                                                    [[maybe_unused]] loop_v699_Type loop_v699;
+                                                    for (std::size_t v700 = 0; v700 < 3; ++v700)
                                                     {
-                                                        [[maybe_unused]] const auto v730 = state.GraphSize(v726);
-                                                        struct loop_v731_Type
+                                                        [[maybe_unused]] const auto v701 = state.GraphSize(v697);
+                                                        struct loop_v702_Type
                                                         {
                                                         };
 
-                                                        [[maybe_unused]] loop_v731_Type loop_v731;
-                                                        for (std::size_t v732 = 0; v732 < v730; ++v732)
+                                                        [[maybe_unused]] loop_v702_Type loop_v702;
+                                                        for (std::size_t v703 = 0; v703 < v701; ++v703)
                                                         {
-                                                            [[maybe_unused]] const auto v733 = state.VisitAt(v726, v732);
-                                                            const bool v734 = (v733.m_link.m_root == v733.m_bin);
-                                                            const bool v735 = (v734 == true);
-                                                            if (v735)
+                                                            [[maybe_unused]] const auto v704 = state.VisitAt(v697, v703);
+                                                            const bool v705 = (v704.m_link.m_root == v704.m_bin);
+                                                            const bool v706 = (v705 == true);
+                                                            if (v706)
                                                             {
-                                                                [[maybe_unused]] const auto v736 = state.Phase(v726, v729, v733.m_bin);
-                                                                [[maybe_unused]] const auto v737 = state.AnalysisPhase(v726, v733.m_bin);
-                                                                [[maybe_unused]] const auto v738 = state.Gate(v726, v733.m_bin);
-                                                                bool v740;
-                                                                if (v738 == 0u)
+                                                                [[maybe_unused]] const auto v707 = state.Phase(v697, v700, v704.m_bin);
+                                                                [[maybe_unused]] const auto v708 = state.AnalysisPhase(v697, v704.m_bin);
+                                                                [[maybe_unused]] const auto v709 = state.Gate(v697, v704.m_bin);
+                                                                bool v711;
+                                                                if (v709 == 0u)
                                                                 {
-                                                                    v740 = false;
+                                                                    v711 = false;
                                                                 }
                                                                 else
                                                                 {
-                                                                    bool v739;
-                                                                    if (v738 == 1u)
+                                                                    bool v710;
+                                                                    if (v709 == 1u)
                                                                     {
-                                                                        v739 = true;
+                                                                        v710 = true;
                                                                     }
                                                                     else
                                                                     {
-                                                                        v739 = false;
+                                                                        v710 = false;
                                                                     }
 
-                                                                    v740 = v739;
+                                                                    v711 = v710;
                                                                 }
 
-                                                                const bool v741 = (v740 == true);
-                                                                double v749;
-                                                                if (v741)
+                                                                const bool v712 = (v711 == true);
+                                                                double v720;
+                                                                if (v712)
                                                                 {
-                                                                    v749 = v737;
+                                                                    v720 = v708;
                                                                 }
                                                                 else
                                                                 {
-                                                                    const bool v742 = (v729 == 0);
-                                                                    double v746;
-                                                                    if (v742)
+                                                                    const bool v713 = (v700 == 0);
+                                                                    double v717;
+                                                                    if (v713)
                                                                     {
-                                                                        v746 = 1.0;
+                                                                        v717 = 1.0;
                                                                     }
                                                                     else
                                                                     {
-                                                                        const bool v743 = (v729 == 1);
-                                                                        double v745;
-                                                                        if (v743)
+                                                                        const bool v714 = (v700 == 1);
+                                                                        double v716;
+                                                                        if (v714)
                                                                         {
-                                                                            v745 = v727.m_unisonDetune;
+                                                                            v716 = v698.m_unisonDetune;
                                                                         }
                                                                         else
                                                                         {
-                                                                            const double v744 = (1.0 / v727.m_unisonDetune);
-                                                                            v745 = v744;
+                                                                            const double v715 = (1.0 / v698.m_unisonDetune);
+                                                                            v716 = v715;
                                                                         }
 
-                                                                        v746 = v745;
+                                                                        v717 = v716;
                                                                     }
 
-                                                                    const double v747 = (v733.m_link.m_delta * v746);
-                                                                    const double v748 = (v736 + v747);
-                                                                    v749 = v748;
+                                                                    const double v718 = (v704.m_link.m_delta * v717);
+                                                                    const double v719 = (v707 + v718);
+                                                                    v720 = v719;
                                                                 }
 
-                                                                state.SetPhase(v726, v729, v733.m_bin, v749);
+                                                                state.SetPhase(v697, v700, v704.m_bin, v720);
                                                             }
                                                             else
                                                             {
-                                                                [[maybe_unused]] const auto v750 = state.Phase(v726, v729, v733.m_link.m_root);
-                                                                [[maybe_unused]] const auto v751 = state.Omega(v726, v733.m_link.m_root);
-                                                                state.SetOmega(v726, v733.m_bin, v751);
-                                                                const double v752 = (v750 + v733.m_link.m_delta);
-                                                                state.SetPhase(v726, v729, v733.m_bin, v752);
+                                                                [[maybe_unused]] const auto v721 = state.Phase(v697, v700, v704.m_link.m_root);
+                                                                [[maybe_unused]] const auto v722 = state.Omega(v697, v704.m_link.m_root);
+                                                                state.SetOmega(v697, v704.m_bin, v722);
+                                                                const double v723 = (v721 + v704.m_link.m_delta);
+                                                                state.SetPhase(v697, v700, v704.m_bin, v723);
                                                             }
 
                                                         }
 
                                                     }
 
-                                                    const double v753 = (v727.m_fade * v727.m_fade);
-                                                    const double v754 = (v753 * v727.m_fade);
-                                                    const double v755 = (v754 * v727.m_fade);
-                                                    struct loop_v756_Type
+                                                    const double v724 = (v698.m_fade * v698.m_fade);
+                                                    const double v725 = (v724 * v698.m_fade);
+                                                    const double v726 = (v725 * v698.m_fade);
+                                                    struct loop_v727_Type
                                                     {
                                                     };
 
-                                                    [[maybe_unused]] loop_v756_Type loop_v756;
-                                                    for (std::size_t v757 = 0; v757 < 3; ++v757)
+                                                    [[maybe_unused]] loop_v727_Type loop_v727;
+                                                    for (std::size_t v728 = 0; v728 < 3; ++v728)
                                                     {
-                                                        const bool v758 = (v757 == 0);
-                                                        double v766;
-                                                        if (v758)
+                                                        const bool v729 = (v728 == 0);
+                                                        double v737;
+                                                        if (v729)
                                                         {
-                                                            const double v759 = (0x10000000000000p-51 * v727.m_unisonGain);
-                                                            const double v760 = (v759 * v727.m_unisonGain);
-                                                            const double v761 = (v760 / 0x18000000000000p-51);
-                                                            const double v762 = (1.0 - v761);
-                                                            const double v763 = std::sqrt(v762);
-                                                            v766 = v763;
+                                                            const double v730 = (0x10000000000000p-51 * v698.m_unisonGain);
+                                                            const double v731 = (v730 * v698.m_unisonGain);
+                                                            const double v732 = (v731 / 0x18000000000000p-51);
+                                                            const double v733 = (1.0 - v732);
+                                                            const double v734 = std::sqrt(v733);
+                                                            v737 = v734;
                                                         }
                                                         else
                                                         {
-                                                            const double v764 = std::sqrt(0x18000000000000p-51);
-                                                            const double v765 = (v727.m_unisonGain / v764);
-                                                            v766 = v765;
+                                                            const double v735 = std::sqrt(0x18000000000000p-51);
+                                                            const double v736 = (v698.m_unisonGain / v735);
+                                                            v737 = v736;
                                                         }
 
-                                                        struct loop_v767_Type
+                                                        struct loop_v738_Type
                                                         {
                                                         };
 
-                                                        [[maybe_unused]] loop_v767_Type loop_v767;
-                                                        for (std::size_t v768 = 0; v768 < 2047; ++v768)
+                                                        [[maybe_unused]] loop_v738_Type loop_v738;
+                                                        for (std::size_t v739 = 0; v739 < 2047; ++v739)
                                                         {
-                                                            [[maybe_unused]] const auto v769 = state.SynthesisMagnitude(v726, v768);
-                                                            [[maybe_unused]] const auto v770 = state.Phase(v726, v757, v768);
-                                                            [[maybe_unused]] const auto v771 = state.Coefficient(v726, v768);
-                                                            const double v772 = (1.0 - v755);
-                                                            const bool v773 = (0.0 <= v772);
-                                                            double v775;
-                                                            if (v773)
+                                                            [[maybe_unused]] const auto v740 = state.SynthesisMagnitude(v697, v739);
+                                                            [[maybe_unused]] const auto v741 = state.Phase(v697, v728, v739);
+                                                            [[maybe_unused]] const auto v742 = state.Coefficient(v697, v739);
+                                                            const double v743 = (1.0 - v726);
+                                                            const bool v744 = (0.0 <= v743);
+                                                            double v746;
+                                                            if (v744)
                                                             {
-                                                                const double v774 = (1.0 - v755);
-                                                                v775 = v774;
+                                                                const double v745 = (1.0 - v726);
+                                                                v746 = v745;
                                                             }
                                                             else
                                                             {
-                                                                v775 = 0.0;
+                                                                v746 = 0.0;
                                                             }
 
-                                                            const double v776 = (v775 * v766);
-                                                            const double v777 = (v776 * v769);
-                                                            [[maybe_unused]] const auto v778 = state.Polar(v777, v770);
-                                                            const double v779 = (v771.m_real + v778.m_real);
-                                                            const double v780 = (v771.m_imag + v778.m_imag);
-                                                            state.SetCoefficient(v726, v768, {v779, v780});
+                                                            const double v747 = (v746 * v737);
+                                                            const double v748 = (v747 * v740);
+                                                            [[maybe_unused]] const auto v749 = state.Polar(v748, v741);
+                                                            const double v750 = (v742.m_real + v749.m_real);
+                                                            const double v751 = (v742.m_imag + v749.m_imag);
+                                                            state.SetCoefficient(v697, v739, {v750, v751});
                                                         }
 
-                                                        const std::int64_t v781 = CodegenInteger::FromIndex(1);
-                                                        const bool v782 = (v727.m_shift.m_numerator == v781);
-                                                        if (v782)
+                                                        const bool v752 = (v698.m_shift.m_numerator == static_cast<std::int64_t>(1LL));
+                                                        if (v752)
                                                         {
-                                                            const std::int64_t v783 = CodegenInteger::FromIndex(1);
-                                                            const bool v784 = (v727.m_shift.m_denominator == v783);
-                                                            if (v784)
+                                                            const bool v753 = (v698.m_shift.m_denominator == static_cast<std::int64_t>(1LL));
+                                                            if (v753)
                                                             {
-                                                                struct loop_v785_Type
+                                                                struct loop_v754_Type
                                                                 {
                                                                 };
 
-                                                                [[maybe_unused]] loop_v785_Type loop_v785;
-                                                                for (std::size_t v786 = 0; v786 < 2047; ++v786)
+                                                                [[maybe_unused]] loop_v754_Type loop_v754;
+                                                                for (std::size_t v755 = 0; v755 < 2047; ++v755)
                                                                 {
-                                                                    [[maybe_unused]] const auto v787 = state.SynthesisMagnitude(v726, v786);
-                                                                    [[maybe_unused]] const auto v788 = state.Phase(v726, v757, v786);
-                                                                    [[maybe_unused]] const auto v789 = state.Coefficient(v726, v786);
-                                                                    const bool v790 = (0.0 <= v755);
-                                                                    double v791;
-                                                                    if (v790)
+                                                                    [[maybe_unused]] const auto v756 = state.SynthesisMagnitude(v697, v755);
+                                                                    [[maybe_unused]] const auto v757 = state.Phase(v697, v728, v755);
+                                                                    [[maybe_unused]] const auto v758 = state.Coefficient(v697, v755);
+                                                                    const bool v759 = (0.0 <= v726);
+                                                                    double v760;
+                                                                    if (v759)
                                                                     {
-                                                                        v791 = v755;
+                                                                        v760 = v726;
                                                                     }
                                                                     else
                                                                     {
-                                                                        v791 = 0.0;
+                                                                        v760 = 0.0;
                                                                     }
 
-                                                                    const double v792 = (v791 * v766);
-                                                                    const double v793 = (v792 * v787);
-                                                                    [[maybe_unused]] const auto v794 = state.Polar(v793, v788);
-                                                                    const double v795 = (v789.m_real + v794.m_real);
-                                                                    const double v796 = (v789.m_imag + v794.m_imag);
-                                                                    state.SetCoefficient(v726, v786, {v795, v796});
+                                                                    const double v761 = (v760 * v737);
+                                                                    const double v762 = (v761 * v756);
+                                                                    [[maybe_unused]] const auto v763 = state.Polar(v762, v757);
+                                                                    const double v764 = (v758.m_real + v763.m_real);
+                                                                    const double v765 = (v758.m_imag + v763.m_imag);
+                                                                    state.SetCoefficient(v697, v755, {v764, v765});
                                                                 }
 
                                                             }
                                                             else
                                                             {
-                                                                [[maybe_unused]] const auto v797 = state.Ratio({v727.m_shift.m_numerator, v727.m_shift.m_denominator});
-                                                                [[maybe_unused]] const auto v798 = state.GraphSize(v726);
-                                                                struct loop_v799_Type
+                                                                [[maybe_unused]] const auto v766 = state.Ratio({v698.m_shift.m_numerator, v698.m_shift.m_denominator});
+                                                                [[maybe_unused]] const auto v767 = state.GraphSize(v697);
+                                                                struct loop_v768_Type
                                                                 {
                                                                 };
 
-                                                                [[maybe_unused]] loop_v799_Type loop_v799;
-                                                                for (std::size_t v800 = 0; v800 < v798; ++v800)
+                                                                [[maybe_unused]] loop_v768_Type loop_v768;
+                                                                for (std::size_t v769 = 0; v769 < v767; ++v769)
                                                                 {
-                                                                    [[maybe_unused]] const auto v801 = state.VisitAt(v726, v800);
-                                                                    const bool v802 = (v801.m_link.m_small == true);
-                                                                    if (v802)
+                                                                    [[maybe_unused]] const auto v770 = state.VisitAt(v697, v769);
+                                                                    const bool v771 = (v770.m_link.m_small == true);
+                                                                    if (v771)
                                                                     {
                                                                     }
                                                                     else
                                                                     {
-                                                                        [[maybe_unused]] const auto v803 = state.Omega(v726, v801.m_link.m_root);
-                                                                        const double v804 = (v803 * v797);
-                                                                        const double v805 = (v804 * 0x10000000000000p-40);
-                                                                        [[maybe_unused]] const auto v806 = state.Round(v805);
-                                                                        const std::int64_t v807 = CodegenInteger::FromIndex(1);
-                                                                        const bool v808 = (v807 <= v806);
-                                                                        std::int64_t v810;
-                                                                        if (v808)
+                                                                        [[maybe_unused]] const auto v772 = state.Omega(v697, v770.m_link.m_root);
+                                                                        const double v773 = (v772 * v766);
+                                                                        const double v774 = (v773 * 0x10000000000000p-40);
+                                                                        [[maybe_unused]] const auto v775 = state.Round(v774);
+                                                                        const bool v776 = (static_cast<std::int64_t>(1LL) <= v775);
+                                                                        std::int64_t v777;
+                                                                        if (v776)
                                                                         {
-                                                                            v810 = v806;
+                                                                            v777 = v775;
                                                                         }
                                                                         else
                                                                         {
-                                                                            const std::int64_t v809 = CodegenInteger::FromIndex(1);
-                                                                            v810 = v809;
+                                                                            v777 = static_cast<std::int64_t>(1LL);
                                                                         }
 
-                                                                        const std::int64_t v811 = CodegenInteger::FromIndex(4096);
-                                                                        const std::int64_t v812 = CodegenInteger::FromIndex(1);
-                                                                        const std::int64_t v813 = CodegenInteger::Subtract(v811, v812);
-                                                                        const bool v814 = (v810 <= v813);
-                                                                        std::int64_t v822;
-                                                                        if (v814)
+                                                                        const bool v778 = (v777 <= static_cast<std::int64_t>(4095LL));
+                                                                        std::int64_t v781;
+                                                                        if (v778)
                                                                         {
-                                                                            const std::int64_t v815 = CodegenInteger::FromIndex(1);
-                                                                            const bool v816 = (v815 <= v806);
-                                                                            std::int64_t v818;
-                                                                            if (v816)
+                                                                            const bool v779 = (static_cast<std::int64_t>(1LL) <= v775);
+                                                                            std::int64_t v780;
+                                                                            if (v779)
                                                                             {
-                                                                                v818 = v806;
+                                                                                v780 = v775;
                                                                             }
                                                                             else
                                                                             {
-                                                                                const std::int64_t v817 = CodegenInteger::FromIndex(1);
-                                                                                v818 = v817;
+                                                                                v780 = static_cast<std::int64_t>(1LL);
                                                                             }
 
-                                                                            v822 = v818;
+                                                                            v781 = v780;
                                                                         }
                                                                         else
                                                                         {
-                                                                            const std::int64_t v819 = CodegenInteger::FromIndex(4096);
-                                                                            const std::int64_t v820 = CodegenInteger::FromIndex(1);
-                                                                            const std::int64_t v821 = CodegenInteger::Subtract(v819, v820);
-                                                                            v822 = v821;
+                                                                            v781 = static_cast<std::int64_t>(4095LL);
                                                                         }
 
-                                                                        [[maybe_unused]] const auto v823 = state.Phase(v726, v757, v801.m_link.m_root);
-                                                                        const double v824 = (v823 * v797);
-                                                                        const bool v825 = (v801.m_link.m_root == v801.m_bin);
-                                                                        const bool v826 = (v825 == true);
-                                                                        std::int64_t v833;
-                                                                        if (v826)
+                                                                        [[maybe_unused]] const auto v782 = state.Phase(v697, v728, v770.m_link.m_root);
+                                                                        const double v783 = (v782 * v766);
+                                                                        const bool v784 = (v770.m_link.m_root == v770.m_bin);
+                                                                        const bool v785 = (v784 == true);
+                                                                        std::int64_t v792;
+                                                                        if (v785)
                                                                         {
-                                                                            v833 = v822;
+                                                                            v792 = v781;
                                                                         }
                                                                         else
                                                                         {
-                                                                            const size_t v827 = CodegenInteger::Add<size_t>(v801.m_link.m_root, 1);
-                                                                            const std::int64_t v828 = CodegenInteger::FromIndex(v827);
-                                                                            const std::int64_t v829 = CodegenInteger::Subtract(v822, v828);
-                                                                            const size_t v830 = CodegenInteger::Add<size_t>(v801.m_bin, 1);
-                                                                            const std::int64_t v831 = CodegenInteger::FromIndex(v830);
-                                                                            const std::int64_t v832 = CodegenInteger::Add<std::int64_t>(v829, v831);
-                                                                            v833 = v832;
+                                                                            const size_t v786 = (static_cast<size_t>(v770.m_link.m_root) + static_cast<size_t>(1));
+                                                                            const std::int64_t v787 = static_cast<std::int64_t>(v786);
+                                                                            const size_t v788 = (static_cast<size_t>(v770.m_bin) + static_cast<size_t>(1));
+                                                                            const std::int64_t v789 = static_cast<std::int64_t>(v788);
+                                                                            const std::int64_t v790 = (static_cast<std::int64_t>(v781) - static_cast<std::int64_t>(v787));
+                                                                            const std::int64_t v791 = (static_cast<std::int64_t>(v790) + static_cast<std::int64_t>(v789));
+                                                                            v792 = v791;
                                                                         }
 
-                                                                        const bool v834 = (v801.m_link.m_root == v801.m_bin);
-                                                                        const bool v835 = (v834 == true);
-                                                                        double v837;
-                                                                        if (v835)
+                                                                        const bool v793 = (v770.m_link.m_root == v770.m_bin);
+                                                                        const bool v794 = (v793 == true);
+                                                                        double v796;
+                                                                        if (v794)
                                                                         {
-                                                                            v837 = v824;
+                                                                            v796 = v783;
                                                                         }
                                                                         else
                                                                         {
-                                                                            const double v836 = (v824 + v801.m_link.m_delta);
-                                                                            v837 = v836;
+                                                                            const double v795 = (v783 + v770.m_link.m_delta);
+                                                                            v796 = v795;
                                                                         }
 
-                                                                        const std::int64_t v838 = CodegenInteger::FromIndex(0);
-                                                                        const bool v839 = (v838 < v833);
-                                                                        bool v840;
-                                                                        if (v839)
+                                                                        const bool v797 = (static_cast<std::int64_t>(0LL) < v792);
+                                                                        bool v798;
+                                                                        if (v797)
                                                                         {
-                                                                            v840 = true;
+                                                                            v798 = true;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v840 = false;
+                                                                            v798 = false;
                                                                         }
 
-                                                                        bool v860;
-                                                                        size_t v861;
-                                                                        if (v840)
+                                                                        bool v817;
+                                                                        size_t v818;
+                                                                        if (v798)
                                                                         {
-                                                                            const std::int64_t v841 = CodegenInteger::FromIndex(2048);
-                                                                            const bool v842 = (v833 < v841);
-                                                                            bool v843;
-                                                                            if (v842)
+                                                                            const bool v799 = (v792 < static_cast<std::int64_t>(2048LL));
+                                                                            bool v800;
+                                                                            if (v799)
                                                                             {
-                                                                                v843 = true;
+                                                                                v800 = true;
                                                                             }
                                                                             else
                                                                             {
-                                                                                v843 = false;
+                                                                                v800 = false;
                                                                             }
 
-                                                                            bool v858;
-                                                                            size_t v859;
-                                                                            if (v843)
+                                                                            bool v815;
+                                                                            size_t v816;
+                                                                            if (v800)
                                                                             {
-                                                                                const size_t v844 = CodegenInteger::ToIndex(v833);
-                                                                                const size_t v845 = (v844 < 1 ? 0 : v844 - 1);
-                                                                                const size_t v846 = CodegenInteger::Add<size_t>(v845, 1);
-                                                                                const double v847 = static_cast<double>(v846);
-                                                                                const double v848 = (v847 / 0x10000000000000p-40);
-                                                                                const double v849 = (v804 - v848);
-                                                                                const double v850 = (0x10000000000000p-53 / 0x10000000000000p-42);
-                                                                                const bool v851 = (v850 < v849);
-                                                                                bool v856;
-                                                                                size_t v857;
-                                                                                if (v851)
+                                                                                const size_t v801 = static_cast<size_t>(v792);
+                                                                                const size_t v802 = (static_cast<size_t>(v801) - static_cast<size_t>(1));
+                                                                                const size_t v803 = (static_cast<size_t>(v802) + static_cast<size_t>(1));
+                                                                                const double v804 = static_cast<double>(v803);
+                                                                                const double v805 = (v804 / 0x10000000000000p-40);
+                                                                                const double v806 = (v773 - v805);
+                                                                                const double v807 = (0x10000000000000p-53 / 0x10000000000000p-42);
+                                                                                const bool v808 = (v807 < v806);
+                                                                                bool v813;
+                                                                                size_t v814;
+                                                                                if (v808)
                                                                                 {
-                                                                                    v856 = false;
-                                                                                    v857 = size_t{};
+                                                                                    v813 = false;
+                                                                                    v814 = size_t{};
                                                                                 }
                                                                                 else
                                                                                 {
-                                                                                    const double v852 = (-v849);
-                                                                                    const bool v853 = (v850 < v852);
-                                                                                    bool v854;
-                                                                                    size_t v855;
-                                                                                    if (v853)
+                                                                                    const double v809 = (-v806);
+                                                                                    const bool v810 = (v807 < v809);
+                                                                                    bool v811;
+                                                                                    size_t v812;
+                                                                                    if (v810)
                                                                                     {
-                                                                                        v854 = false;
-                                                                                        v855 = size_t{};
+                                                                                        v811 = false;
+                                                                                        v812 = size_t{};
                                                                                     }
                                                                                     else
                                                                                     {
-                                                                                        v854 = true;
-                                                                                        v855 = v845;
+                                                                                        v811 = true;
+                                                                                        v812 = v802;
                                                                                     }
 
-                                                                                    v856 = v854;
-                                                                                    v857 = v855;
+                                                                                    v813 = v811;
+                                                                                    v814 = v812;
                                                                                 }
 
-                                                                                v858 = v856;
-                                                                                v859 = v857;
+                                                                                v815 = v813;
+                                                                                v816 = v814;
                                                                             }
                                                                             else
                                                                             {
-                                                                                v858 = false;
-                                                                                v859 = size_t{};
+                                                                                v815 = false;
+                                                                                v816 = size_t{};
                                                                             }
 
-                                                                            v860 = v858;
-                                                                            v861 = v859;
+                                                                            v817 = v815;
+                                                                            v818 = v816;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v860 = false;
-                                                                            v861 = size_t{};
+                                                                            v817 = false;
+                                                                            v818 = size_t{};
                                                                         }
 
-                                                                        if (v860)
+                                                                        if (v817)
                                                                         {
-                                                                            [[maybe_unused]] const auto v862 = state.SynthesisMagnitude(v726, v801.m_bin);
-                                                                            [[maybe_unused]] const auto v863 = state.Coefficient(v726, v861);
-                                                                            const bool v864 = (0.0 <= v755);
-                                                                            double v865;
-                                                                            if (v864)
+                                                                            [[maybe_unused]] const auto v819 = state.SynthesisMagnitude(v697, v770.m_bin);
+                                                                            [[maybe_unused]] const auto v820 = state.Coefficient(v697, v818);
+                                                                            const bool v821 = (0.0 <= v726);
+                                                                            double v822;
+                                                                            if (v821)
                                                                             {
-                                                                                v865 = v755;
+                                                                                v822 = v726;
                                                                             }
                                                                             else
                                                                             {
-                                                                                v865 = 0.0;
+                                                                                v822 = 0.0;
                                                                             }
 
-                                                                            const double v866 = (v865 * v766);
-                                                                            const double v867 = (v866 * v862);
-                                                                            [[maybe_unused]] const auto v868 = state.Polar(v867, v837);
-                                                                            const double v869 = (v863.m_real + v868.m_real);
-                                                                            const double v870 = (v863.m_imag + v868.m_imag);
-                                                                            state.SetCoefficient(v726, v861, {v869, v870});
+                                                                            const double v823 = (v822 * v737);
+                                                                            const double v824 = (v823 * v819);
+                                                                            [[maybe_unused]] const auto v825 = state.Polar(v824, v796);
+                                                                            const double v826 = (v820.m_real + v825.m_real);
+                                                                            const double v827 = (v820.m_imag + v825.m_imag);
+                                                                            state.SetCoefficient(v697, v818, {v826, v827});
                                                                         }
                                                                         else
                                                                         {
@@ -2788,209 +2747,197 @@ struct ResynthesisFrame64
                                                         }
                                                         else
                                                         {
-                                                            [[maybe_unused]] const auto v871 = state.Ratio({v727.m_shift.m_numerator, v727.m_shift.m_denominator});
-                                                            [[maybe_unused]] const auto v872 = state.GraphSize(v726);
-                                                            struct loop_v873_Type
+                                                            [[maybe_unused]] const auto v828 = state.Ratio({v698.m_shift.m_numerator, v698.m_shift.m_denominator});
+                                                            [[maybe_unused]] const auto v829 = state.GraphSize(v697);
+                                                            struct loop_v830_Type
                                                             {
                                                             };
 
-                                                            [[maybe_unused]] loop_v873_Type loop_v873;
-                                                            for (std::size_t v874 = 0; v874 < v872; ++v874)
+                                                            [[maybe_unused]] loop_v830_Type loop_v830;
+                                                            for (std::size_t v831 = 0; v831 < v829; ++v831)
                                                             {
-                                                                [[maybe_unused]] const auto v875 = state.VisitAt(v726, v874);
-                                                                const bool v876 = (v875.m_link.m_small == true);
-                                                                if (v876)
+                                                                [[maybe_unused]] const auto v832 = state.VisitAt(v697, v831);
+                                                                const bool v833 = (v832.m_link.m_small == true);
+                                                                if (v833)
                                                                 {
                                                                 }
                                                                 else
                                                                 {
-                                                                    [[maybe_unused]] const auto v877 = state.Omega(v726, v875.m_link.m_root);
-                                                                    const double v878 = (v877 * v871);
-                                                                    const double v879 = (v878 * 0x10000000000000p-40);
-                                                                    [[maybe_unused]] const auto v880 = state.Round(v879);
-                                                                    const std::int64_t v881 = CodegenInteger::FromIndex(1);
-                                                                    const bool v882 = (v881 <= v880);
-                                                                    std::int64_t v884;
-                                                                    if (v882)
+                                                                    [[maybe_unused]] const auto v834 = state.Omega(v697, v832.m_link.m_root);
+                                                                    const double v835 = (v834 * v828);
+                                                                    const double v836 = (v835 * 0x10000000000000p-40);
+                                                                    [[maybe_unused]] const auto v837 = state.Round(v836);
+                                                                    const bool v838 = (static_cast<std::int64_t>(1LL) <= v837);
+                                                                    std::int64_t v839;
+                                                                    if (v838)
                                                                     {
-                                                                        v884 = v880;
+                                                                        v839 = v837;
                                                                     }
                                                                     else
                                                                     {
-                                                                        const std::int64_t v883 = CodegenInteger::FromIndex(1);
-                                                                        v884 = v883;
+                                                                        v839 = static_cast<std::int64_t>(1LL);
                                                                     }
 
-                                                                    const std::int64_t v885 = CodegenInteger::FromIndex(4096);
-                                                                    const std::int64_t v886 = CodegenInteger::FromIndex(1);
-                                                                    const std::int64_t v887 = CodegenInteger::Subtract(v885, v886);
-                                                                    const bool v888 = (v884 <= v887);
-                                                                    std::int64_t v896;
-                                                                    if (v888)
+                                                                    const bool v840 = (v839 <= static_cast<std::int64_t>(4095LL));
+                                                                    std::int64_t v843;
+                                                                    if (v840)
                                                                     {
-                                                                        const std::int64_t v889 = CodegenInteger::FromIndex(1);
-                                                                        const bool v890 = (v889 <= v880);
-                                                                        std::int64_t v892;
-                                                                        if (v890)
+                                                                        const bool v841 = (static_cast<std::int64_t>(1LL) <= v837);
+                                                                        std::int64_t v842;
+                                                                        if (v841)
                                                                         {
-                                                                            v892 = v880;
+                                                                            v842 = v837;
                                                                         }
                                                                         else
                                                                         {
-                                                                            const std::int64_t v891 = CodegenInteger::FromIndex(1);
-                                                                            v892 = v891;
+                                                                            v842 = static_cast<std::int64_t>(1LL);
                                                                         }
 
-                                                                        v896 = v892;
+                                                                        v843 = v842;
                                                                     }
                                                                     else
                                                                     {
-                                                                        const std::int64_t v893 = CodegenInteger::FromIndex(4096);
-                                                                        const std::int64_t v894 = CodegenInteger::FromIndex(1);
-                                                                        const std::int64_t v895 = CodegenInteger::Subtract(v893, v894);
-                                                                        v896 = v895;
+                                                                        v843 = static_cast<std::int64_t>(4095LL);
                                                                     }
 
-                                                                    [[maybe_unused]] const auto v897 = state.Phase(v726, v757, v875.m_link.m_root);
-                                                                    const double v898 = (v897 * v871);
-                                                                    const bool v899 = (v875.m_link.m_root == v875.m_bin);
-                                                                    const bool v900 = (v899 == true);
-                                                                    std::int64_t v907;
-                                                                    if (v900)
+                                                                    [[maybe_unused]] const auto v844 = state.Phase(v697, v728, v832.m_link.m_root);
+                                                                    const double v845 = (v844 * v828);
+                                                                    const bool v846 = (v832.m_link.m_root == v832.m_bin);
+                                                                    const bool v847 = (v846 == true);
+                                                                    std::int64_t v854;
+                                                                    if (v847)
                                                                     {
-                                                                        v907 = v896;
+                                                                        v854 = v843;
                                                                     }
                                                                     else
                                                                     {
-                                                                        const size_t v901 = CodegenInteger::Add<size_t>(v875.m_link.m_root, 1);
-                                                                        const std::int64_t v902 = CodegenInteger::FromIndex(v901);
-                                                                        const std::int64_t v903 = CodegenInteger::Subtract(v896, v902);
-                                                                        const size_t v904 = CodegenInteger::Add<size_t>(v875.m_bin, 1);
-                                                                        const std::int64_t v905 = CodegenInteger::FromIndex(v904);
-                                                                        const std::int64_t v906 = CodegenInteger::Add<std::int64_t>(v903, v905);
-                                                                        v907 = v906;
+                                                                        const size_t v848 = (static_cast<size_t>(v832.m_link.m_root) + static_cast<size_t>(1));
+                                                                        const std::int64_t v849 = static_cast<std::int64_t>(v848);
+                                                                        const size_t v850 = (static_cast<size_t>(v832.m_bin) + static_cast<size_t>(1));
+                                                                        const std::int64_t v851 = static_cast<std::int64_t>(v850);
+                                                                        const std::int64_t v852 = (static_cast<std::int64_t>(v843) - static_cast<std::int64_t>(v849));
+                                                                        const std::int64_t v853 = (static_cast<std::int64_t>(v852) + static_cast<std::int64_t>(v851));
+                                                                        v854 = v853;
                                                                     }
 
-                                                                    const bool v908 = (v875.m_link.m_root == v875.m_bin);
-                                                                    const bool v909 = (v908 == true);
-                                                                    double v911;
-                                                                    if (v909)
+                                                                    const bool v855 = (v832.m_link.m_root == v832.m_bin);
+                                                                    const bool v856 = (v855 == true);
+                                                                    double v858;
+                                                                    if (v856)
                                                                     {
-                                                                        v911 = v898;
+                                                                        v858 = v845;
                                                                     }
                                                                     else
                                                                     {
-                                                                        const double v910 = (v898 + v875.m_link.m_delta);
-                                                                        v911 = v910;
+                                                                        const double v857 = (v845 + v832.m_link.m_delta);
+                                                                        v858 = v857;
                                                                     }
 
-                                                                    const std::int64_t v912 = CodegenInteger::FromIndex(0);
-                                                                    const bool v913 = (v912 < v907);
-                                                                    bool v914;
-                                                                    if (v913)
+                                                                    const bool v859 = (static_cast<std::int64_t>(0LL) < v854);
+                                                                    bool v860;
+                                                                    if (v859)
                                                                     {
-                                                                        v914 = true;
+                                                                        v860 = true;
                                                                     }
                                                                     else
                                                                     {
-                                                                        v914 = false;
+                                                                        v860 = false;
                                                                     }
 
-                                                                    bool v934;
-                                                                    size_t v935;
-                                                                    if (v914)
+                                                                    bool v879;
+                                                                    size_t v880;
+                                                                    if (v860)
                                                                     {
-                                                                        const std::int64_t v915 = CodegenInteger::FromIndex(2048);
-                                                                        const bool v916 = (v907 < v915);
-                                                                        bool v917;
-                                                                        if (v916)
+                                                                        const bool v861 = (v854 < static_cast<std::int64_t>(2048LL));
+                                                                        bool v862;
+                                                                        if (v861)
                                                                         {
-                                                                            v917 = true;
+                                                                            v862 = true;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v917 = false;
+                                                                            v862 = false;
                                                                         }
 
-                                                                        bool v932;
-                                                                        size_t v933;
-                                                                        if (v917)
+                                                                        bool v877;
+                                                                        size_t v878;
+                                                                        if (v862)
                                                                         {
-                                                                            const size_t v918 = CodegenInteger::ToIndex(v907);
-                                                                            const size_t v919 = (v918 < 1 ? 0 : v918 - 1);
-                                                                            const size_t v920 = CodegenInteger::Add<size_t>(v919, 1);
-                                                                            const double v921 = static_cast<double>(v920);
-                                                                            const double v922 = (v921 / 0x10000000000000p-40);
-                                                                            const double v923 = (v878 - v922);
-                                                                            const double v924 = (0x10000000000000p-53 / 0x10000000000000p-42);
-                                                                            const bool v925 = (v924 < v923);
-                                                                            bool v930;
-                                                                            size_t v931;
-                                                                            if (v925)
+                                                                            const size_t v863 = static_cast<size_t>(v854);
+                                                                            const size_t v864 = (static_cast<size_t>(v863) - static_cast<size_t>(1));
+                                                                            const size_t v865 = (static_cast<size_t>(v864) + static_cast<size_t>(1));
+                                                                            const double v866 = static_cast<double>(v865);
+                                                                            const double v867 = (v866 / 0x10000000000000p-40);
+                                                                            const double v868 = (v835 - v867);
+                                                                            const double v869 = (0x10000000000000p-53 / 0x10000000000000p-42);
+                                                                            const bool v870 = (v869 < v868);
+                                                                            bool v875;
+                                                                            size_t v876;
+                                                                            if (v870)
                                                                             {
-                                                                                v930 = false;
-                                                                                v931 = size_t{};
+                                                                                v875 = false;
+                                                                                v876 = size_t{};
                                                                             }
                                                                             else
                                                                             {
-                                                                                const double v926 = (-v923);
-                                                                                const bool v927 = (v924 < v926);
-                                                                                bool v928;
-                                                                                size_t v929;
-                                                                                if (v927)
+                                                                                const double v871 = (-v868);
+                                                                                const bool v872 = (v869 < v871);
+                                                                                bool v873;
+                                                                                size_t v874;
+                                                                                if (v872)
                                                                                 {
-                                                                                    v928 = false;
-                                                                                    v929 = size_t{};
+                                                                                    v873 = false;
+                                                                                    v874 = size_t{};
                                                                                 }
                                                                                 else
                                                                                 {
-                                                                                    v928 = true;
-                                                                                    v929 = v919;
+                                                                                    v873 = true;
+                                                                                    v874 = v864;
                                                                                 }
 
-                                                                                v930 = v928;
-                                                                                v931 = v929;
+                                                                                v875 = v873;
+                                                                                v876 = v874;
                                                                             }
 
-                                                                            v932 = v930;
-                                                                            v933 = v931;
+                                                                            v877 = v875;
+                                                                            v878 = v876;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v932 = false;
-                                                                            v933 = size_t{};
+                                                                            v877 = false;
+                                                                            v878 = size_t{};
                                                                         }
 
-                                                                        v934 = v932;
-                                                                        v935 = v933;
+                                                                        v879 = v877;
+                                                                        v880 = v878;
                                                                     }
                                                                     else
                                                                     {
-                                                                        v934 = false;
-                                                                        v935 = size_t{};
+                                                                        v879 = false;
+                                                                        v880 = size_t{};
                                                                     }
 
-                                                                    if (v934)
+                                                                    if (v879)
                                                                     {
-                                                                        [[maybe_unused]] const auto v936 = state.SynthesisMagnitude(v726, v875.m_bin);
-                                                                        [[maybe_unused]] const auto v937 = state.Coefficient(v726, v935);
-                                                                        const bool v938 = (0.0 <= v755);
-                                                                        double v939;
-                                                                        if (v938)
+                                                                        [[maybe_unused]] const auto v881 = state.SynthesisMagnitude(v697, v832.m_bin);
+                                                                        [[maybe_unused]] const auto v882 = state.Coefficient(v697, v880);
+                                                                        const bool v883 = (0.0 <= v726);
+                                                                        double v884;
+                                                                        if (v883)
                                                                         {
-                                                                            v939 = v755;
+                                                                            v884 = v726;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v939 = 0.0;
+                                                                            v884 = 0.0;
                                                                         }
 
-                                                                        const double v940 = (v939 * v766);
-                                                                        const double v941 = (v940 * v936);
-                                                                        [[maybe_unused]] const auto v942 = state.Polar(v941, v911);
-                                                                        const double v943 = (v937.m_real + v942.m_real);
-                                                                        const double v944 = (v937.m_imag + v942.m_imag);
-                                                                        state.SetCoefficient(v726, v935, {v943, v944});
+                                                                        const double v885 = (v884 * v737);
+                                                                        const double v886 = (v885 * v881);
+                                                                        [[maybe_unused]] const auto v887 = state.Polar(v886, v858);
+                                                                        const double v888 = (v882.m_real + v887.m_real);
+                                                                        const double v889 = (v882.m_imag + v887.m_imag);
+                                                                        state.SetCoefficient(v697, v880, {v888, v889});
                                                                     }
                                                                     else
                                                                     {
@@ -3007,26 +2954,26 @@ struct ResynthesisFrame64
                                                 }
 
                                                 state.IFFT();
-                                                const size_t v945 = input.m_frame.m_frameSize;
-                                                struct loop_v946_Type
+                                                const size_t v890 = input.m_frame.m_frameSize;
+                                                struct loop_v891_Type
                                                 {
                                                 };
 
-                                                [[maybe_unused]] loop_v946_Type loop_v946;
-                                                for (std::size_t v947 = 0; v947 < v945; ++v947)
+                                                [[maybe_unused]] loop_v891_Type loop_v891;
+                                                for (std::size_t v892 = 0; v892 < v890; ++v892)
                                                 {
-                                                    [[maybe_unused]] const auto v948 = state.Window(v947);
-                                                    const size_t v949 = input.m_frame.m_count;
-                                                    struct loop_v950_Type
+                                                    [[maybe_unused]] const auto v893 = state.Window(v892);
+                                                    const size_t v894 = input.m_frame.m_count;
+                                                    struct loop_v895_Type
                                                     {
                                                     };
 
-                                                    [[maybe_unused]] loop_v950_Type loop_v950;
-                                                    for (std::size_t v951 = 0; v951 < v949; ++v951)
+                                                    [[maybe_unused]] loop_v895_Type loop_v895;
+                                                    for (std::size_t v896 = 0; v896 < v894; ++v896)
                                                     {
-                                                        [[maybe_unused]] const auto v952 = state.GetSample(v951, v947);
-                                                        const double v953 = (v952 * v948);
-                                                        state.PutSample(v951, v947, v953);
+                                                        [[maybe_unused]] const auto v897 = state.GetSample(v896, v892);
+                                                        const double v898 = (v897 * v893);
+                                                        state.PutSample(v896, v892, v898);
                                                     }
 
                                                 }
@@ -3036,253 +2983,252 @@ struct ResynthesisFrame64
                                             {
                                                 if (input.m_frame.m_stage == 10u)
                                                 {
-                                                    const size_t v954 = input.m_frame.m_count;
-                                                    struct loop_v955_Type
+                                                    const size_t v899 = input.m_frame.m_count;
+                                                    struct loop_v900_Type
                                                     {
                                                     };
 
-                                                    [[maybe_unused]] loop_v955_Type loop_v955;
-                                                    for (std::size_t v956 = 0; v956 < v954; ++v956)
+                                                    [[maybe_unused]] loop_v900_Type loop_v900;
+                                                    for (std::size_t v901 = 0; v901 < v899; ++v901)
                                                     {
-                                                        state.ClearOrder(v956);
-                                                        [[maybe_unused]] double loop_v957;
-                                                        loop_v957 = 0.0;
-                                                        for (std::size_t v958 = 0; v958 < 2047; ++v958)
+                                                        state.ClearOrder(v901);
+                                                        [[maybe_unused]] double loop_v902;
+                                                        loop_v902 = 0.0;
+                                                        for (std::size_t v903 = 0; v903 < 2047; ++v903)
                                                         {
-                                                            [[maybe_unused]] const auto v959 = state.Magnitude(v956, v958);
-                                                            [[maybe_unused]] const auto v960 = state.PreviousMagnitude(v956, v958);
-                                                            const bool v961 = (loop_v957 <= v959);
-                                                            double v962;
-                                                            if (v961)
+                                                            [[maybe_unused]] const auto v904 = state.Magnitude(v901, v903);
+                                                            [[maybe_unused]] const auto v905 = state.PreviousMagnitude(v901, v903);
+                                                            const bool v906 = (loop_v902 <= v904);
+                                                            double v907;
+                                                            if (v906)
                                                             {
-                                                                v962 = v959;
+                                                                v907 = v904;
                                                             }
                                                             else
                                                             {
-                                                                v962 = loop_v957;
+                                                                v907 = loop_v902;
                                                             }
 
-                                                            const bool v963 = (v962 <= v960);
-                                                            double v966;
-                                                            if (v963)
+                                                            const bool v908 = (v907 <= v905);
+                                                            double v911;
+                                                            if (v908)
                                                             {
-                                                                v966 = v960;
+                                                                v911 = v905;
                                                             }
                                                             else
                                                             {
-                                                                const bool v964 = (loop_v957 <= v959);
-                                                                double v965;
-                                                                if (v964)
+                                                                const bool v909 = (loop_v902 <= v904);
+                                                                double v910;
+                                                                if (v909)
                                                                 {
-                                                                    v965 = v959;
+                                                                    v910 = v904;
                                                                 }
                                                                 else
                                                                 {
-                                                                    v965 = loop_v957;
+                                                                    v910 = loop_v902;
                                                                 }
 
-                                                                v966 = v965;
+                                                                v911 = v910;
                                                             }
 
-                                                            loop_v957 = v966;
+                                                            loop_v902 = v911;
                                                         }
 
-                                                        const bool v967 = (input.m_schmitt == true);
-                                                        double v968;
-                                                        if (v967)
+                                                        const bool v912 = (input.m_schmitt == true);
+                                                        double v913;
+                                                        if (v912)
                                                         {
-                                                            v968 = 0x10763f01e8e5aep-64;
+                                                            v913 = 0x10763f01e8e5aep-64;
                                                         }
                                                         else
                                                         {
-                                                            v968 = input.m_fixedFloor;
+                                                            v913 = input.m_fixedFloor;
                                                         }
 
-                                                        const double v969 = (loop_v957 * v968);
-                                                        const double v970 = (loop_v957 * 0x10624dd2f1a9fcp-62);
-                                                        struct loop_v971_Type
+                                                        const double v914 = (loop_v902 * v913);
+                                                        const double v915 = (loop_v902 * 0x10624dd2f1a9fcp-62);
+                                                        struct loop_v916_Type
                                                         {
                                                         };
 
-                                                        [[maybe_unused]] loop_v971_Type loop_v971;
-                                                        for (std::size_t v972 = 0; v972 < 2047; ++v972)
+                                                        [[maybe_unused]] loop_v916_Type loop_v916;
+                                                        for (std::size_t v917 = 0; v917 < 2047; ++v917)
                                                         {
-                                                            [[maybe_unused]] const auto v973 = state.Magnitude(v956, v972);
-                                                            [[maybe_unused]] const auto v974 = state.Gate(v956, v972);
-                                                            const bool v975 = (input.m_schmitt == true);
-                                                            unsigned v986;
-                                                            if (v975)
+                                                            [[maybe_unused]] const auto v918 = state.Magnitude(v901, v917);
+                                                            [[maybe_unused]] const auto v919 = state.Gate(v901, v917);
+                                                            const bool v920 = (input.m_schmitt == true);
+                                                            unsigned v931;
+                                                            if (v920)
                                                             {
-                                                                const bool v976 = (v973 <= 0.0);
-                                                                unsigned v983;
-                                                                if (v976)
+                                                                const bool v921 = (v918 <= 0.0);
+                                                                unsigned v928;
+                                                                if (v921)
                                                                 {
-                                                                    v983 = 0u;
+                                                                    v928 = 0u;
                                                                 }
                                                                 else
                                                                 {
-                                                                    const bool v977 = (v973 < v969);
-                                                                    unsigned v982;
-                                                                    if (v977)
+                                                                    const bool v922 = (v918 < v914);
+                                                                    unsigned v927;
+                                                                    if (v922)
                                                                     {
-                                                                        v982 = 0u;
+                                                                        v927 = 0u;
                                                                     }
                                                                     else
                                                                     {
-                                                                        unsigned v981;
-                                                                        if (v974 == 0u)
+                                                                        unsigned v926;
+                                                                        if (v919 == 0u)
                                                                         {
-                                                                            const bool v978 = (v970 < v973);
-                                                                            unsigned v979;
-                                                                            if (v978)
+                                                                            const bool v923 = (v915 < v918);
+                                                                            unsigned v924;
+                                                                            if (v923)
                                                                             {
-                                                                                v979 = 1u;
+                                                                                v924 = 1u;
                                                                             }
                                                                             else
                                                                             {
-                                                                                v979 = 0u;
+                                                                                v924 = 0u;
                                                                             }
 
-                                                                            v981 = v979;
+                                                                            v926 = v924;
                                                                         }
                                                                         else
                                                                         {
-                                                                            unsigned v980;
-                                                                            if (v974 == 1u)
+                                                                            unsigned v925;
+                                                                            if (v919 == 1u)
                                                                             {
-                                                                                v980 = 2u;
+                                                                                v925 = 2u;
                                                                             }
                                                                             else
                                                                             {
-                                                                                v980 = 2u;
+                                                                                v925 = 2u;
                                                                             }
 
-                                                                            v981 = v980;
+                                                                            v926 = v925;
                                                                         }
 
-                                                                        v982 = v981;
+                                                                        v927 = v926;
                                                                     }
 
-                                                                    v983 = v982;
+                                                                    v928 = v927;
                                                                 }
 
-                                                                v986 = v983;
+                                                                v931 = v928;
                                                             }
                                                             else
                                                             {
-                                                                const bool v984 = (v973 < v969);
-                                                                unsigned v985;
-                                                                if (v984)
+                                                                const bool v929 = (v918 < v914);
+                                                                unsigned v930;
+                                                                if (v929)
                                                                 {
-                                                                    v985 = 0u;
+                                                                    v930 = 0u;
                                                                 }
                                                                 else
                                                                 {
-                                                                    v985 = 2u;
+                                                                    v930 = 2u;
                                                                 }
 
-                                                                v986 = v985;
+                                                                v931 = v930;
                                                             }
 
-                                                            state.SetGate(v956, v972, v986);
-                                                            if (v986 == 0u)
+                                                            state.SetGate(v901, v917, v931);
+                                                            if (v931 == 0u)
                                                             {
-                                                                [[maybe_unused]] const auto v987 = state.NextPhase();
-                                                                state.Put(v956, v972, {v972, v987, true});
+                                                                [[maybe_unused]] const auto v932 = state.NextPhase();
+                                                                state.Put(v901, v917, {v917, v932, true});
                                                             }
                                                             else
                                                             {
-                                                                if (v986 == 1u)
+                                                                if (v931 == 1u)
                                                                 {
-                                                                    [[maybe_unused]] const auto v988 = state.PreviousMagnitude(v956, v972);
-                                                                    state.Push({v972, true, v988});
+                                                                    [[maybe_unused]] const auto v933 = state.PreviousMagnitude(v901, v917);
+                                                                    state.Push({v917, true, v933});
                                                                 }
                                                                 else
                                                                 {
-                                                                    [[maybe_unused]] const auto v989 = state.PreviousMagnitude(v956, v972);
-                                                                    state.Push({v972, true, v989});
+                                                                    [[maybe_unused]] const auto v934 = state.PreviousMagnitude(v901, v917);
+                                                                    state.Push({v917, true, v934});
                                                                 }
 
                                                             }
 
                                                         }
 
-                                                        struct loop_v990_Type
+                                                        struct loop_v935_Type
                                                         {
                                                         };
 
-                                                        [[maybe_unused]] loop_v990_Type loop_v990;
-                                                        for (std::size_t v991 = 0; v991 < 4094; ++v991)
+                                                        [[maybe_unused]] loop_v935_Type loop_v935;
+                                                        for (std::size_t v936 = 0; v936 < 4094; ++v936)
                                                         {
-                                                            [[maybe_unused]] const auto v992 = state.Pop();
-                                                            bool v1030;
-                                                            if (v992.m_present)
+                                                            [[maybe_unused]] const auto v937 = state.Pop();
+                                                            bool v974;
+                                                            if (v937.m_present)
                                                             {
-                                                                const bool v993 = (v992.m_value.m_previous == true);
-                                                                if (v993)
+                                                                const bool v938 = (v937.m_value.m_previous == true);
+                                                                if (v938)
                                                                 {
-                                                                    [[maybe_unused]] const auto v994 = state.Computed(v956, v992.m_value.m_bin);
-                                                                    const bool v995 = (v994 == true);
-                                                                    if (v995)
+                                                                    [[maybe_unused]] const auto v939 = state.Computed(v901, v937.m_value.m_bin);
+                                                                    const bool v940 = (v939 == true);
+                                                                    if (v940)
                                                                     {
                                                                     }
                                                                     else
                                                                     {
-                                                                        [[maybe_unused]] const auto v996 = state.Omega(v956, v992.m_value.m_bin);
-                                                                        const double v997 = (v996 * 0x10000000000000p-42);
-                                                                        state.Put(v956, v992.m_value.m_bin, {v992.m_value.m_bin, v997, false});
-                                                                        [[maybe_unused]] const auto v998 = state.Magnitude(v956, v992.m_value.m_bin);
-                                                                        state.Push({v992.m_value.m_bin, false, v998});
+                                                                        [[maybe_unused]] const auto v941 = state.Omega(v901, v937.m_value.m_bin);
+                                                                        const double v942 = (v941 * 0x10000000000000p-42);
+                                                                        state.Put(v901, v937.m_value.m_bin, {v937.m_value.m_bin, v942, false});
+                                                                        [[maybe_unused]] const auto v943 = state.Magnitude(v901, v937.m_value.m_bin);
+                                                                        state.Push({v937.m_value.m_bin, false, v943});
                                                                     }
 
                                                                 }
                                                                 else
                                                                 {
-                                                                    const size_t v999 = CodegenInteger::Add<size_t>(v992.m_value.m_bin, 1);
-                                                                    const bool v1000 = (v999 < 2047);
-                                                                    bool v1002;
-                                                                    size_t v1003;
-                                                                    if (v1000)
+                                                                    const size_t v944 = (static_cast<size_t>(v937.m_value.m_bin) + static_cast<size_t>(1));
+                                                                    const bool v945 = (v944 < 2047);
+                                                                    bool v946;
+                                                                    size_t v947;
+                                                                    if (v945)
                                                                     {
-                                                                        const size_t v1001 = CodegenInteger::Add<size_t>(v992.m_value.m_bin, 1);
-                                                                        v1002 = true;
-                                                                        v1003 = v1001;
+                                                                        v946 = true;
+                                                                        v947 = v944;
                                                                     }
                                                                     else
                                                                     {
-                                                                        v1002 = false;
-                                                                        v1003 = size_t{};
+                                                                        v946 = false;
+                                                                        v947 = size_t{};
                                                                     }
 
-                                                                    if (v1002)
+                                                                    if (v946)
                                                                     {
-                                                                        [[maybe_unused]] const auto v1004 = state.Computed(v956, v1003);
-                                                                        const bool v1005 = (v1004 == true);
-                                                                        if (v1005)
+                                                                        [[maybe_unused]] const auto v948 = state.Computed(v901, v947);
+                                                                        const bool v949 = (v948 == true);
+                                                                        if (v949)
                                                                         {
                                                                         }
                                                                         else
                                                                         {
-                                                                            [[maybe_unused]] const auto v1006 = state.Link(v956, v992.m_value.m_bin);
-                                                                            [[maybe_unused]] const auto v1007 = state.AnalysisPhase(v956, v1003);
-                                                                            [[maybe_unused]] const auto v1008 = state.AnalysisPhase(v956, v992.m_value.m_bin);
-                                                                            const double v1009 = (v1007 - v1008);
-                                                                            const bool v1010 = (v1006.m_root == v992.m_value.m_bin);
-                                                                            const bool v1011 = (v1010 == true);
-                                                                            double v1013;
-                                                                            if (v1011)
+                                                                            [[maybe_unused]] const auto v950 = state.Link(v901, v937.m_value.m_bin);
+                                                                            [[maybe_unused]] const auto v951 = state.AnalysisPhase(v901, v947);
+                                                                            [[maybe_unused]] const auto v952 = state.AnalysisPhase(v901, v937.m_value.m_bin);
+                                                                            const double v953 = (v951 - v952);
+                                                                            const bool v954 = (v950.m_root == v937.m_value.m_bin);
+                                                                            const bool v955 = (v954 == true);
+                                                                            double v957;
+                                                                            if (v955)
                                                                             {
-                                                                                v1013 = v1009;
+                                                                                v957 = v953;
                                                                             }
                                                                             else
                                                                             {
-                                                                                const double v1012 = (v1009 + v1006.m_delta);
-                                                                                v1013 = v1012;
+                                                                                const double v956 = (v953 + v950.m_delta);
+                                                                                v957 = v956;
                                                                             }
 
-                                                                            state.Put(v956, v1003, {v1006.m_root, v1013, false});
-                                                                            [[maybe_unused]] const auto v1014 = state.Magnitude(v956, v1003);
-                                                                            state.Push({v1003, false, v1014});
+                                                                            state.Put(v901, v947, {v950.m_root, v957, false});
+                                                                            [[maybe_unused]] const auto v958 = state.Magnitude(v901, v947);
+                                                                            state.Push({v947, false, v958});
                                                                         }
 
                                                                     }
@@ -3290,50 +3236,50 @@ struct ResynthesisFrame64
                                                                     {
                                                                     }
 
-                                                                    const bool v1015 = (0 < v992.m_value.m_bin);
-                                                                    bool v1017;
-                                                                    size_t v1018;
-                                                                    if (v1015)
+                                                                    const bool v959 = (0 < v937.m_value.m_bin);
+                                                                    bool v961;
+                                                                    size_t v962;
+                                                                    if (v959)
                                                                     {
-                                                                        const size_t v1016 = (v992.m_value.m_bin < 1 ? 0 : v992.m_value.m_bin - 1);
-                                                                        v1017 = true;
-                                                                        v1018 = v1016;
+                                                                        const size_t v960 = (static_cast<size_t>(v937.m_value.m_bin) - static_cast<size_t>(1));
+                                                                        v961 = true;
+                                                                        v962 = v960;
                                                                     }
                                                                     else
                                                                     {
-                                                                        v1017 = false;
-                                                                        v1018 = size_t{};
+                                                                        v961 = false;
+                                                                        v962 = size_t{};
                                                                     }
 
-                                                                    if (v1017)
+                                                                    if (v961)
                                                                     {
-                                                                        [[maybe_unused]] const auto v1019 = state.Computed(v956, v1018);
-                                                                        const bool v1020 = (v1019 == true);
-                                                                        if (v1020)
+                                                                        [[maybe_unused]] const auto v963 = state.Computed(v901, v962);
+                                                                        const bool v964 = (v963 == true);
+                                                                        if (v964)
                                                                         {
                                                                         }
                                                                         else
                                                                         {
-                                                                            [[maybe_unused]] const auto v1021 = state.Link(v956, v992.m_value.m_bin);
-                                                                            [[maybe_unused]] const auto v1022 = state.AnalysisPhase(v956, v1018);
-                                                                            [[maybe_unused]] const auto v1023 = state.AnalysisPhase(v956, v992.m_value.m_bin);
-                                                                            const double v1024 = (v1022 - v1023);
-                                                                            const bool v1025 = (v1021.m_root == v992.m_value.m_bin);
-                                                                            const bool v1026 = (v1025 == true);
-                                                                            double v1028;
-                                                                            if (v1026)
+                                                                            [[maybe_unused]] const auto v965 = state.Link(v901, v937.m_value.m_bin);
+                                                                            [[maybe_unused]] const auto v966 = state.AnalysisPhase(v901, v962);
+                                                                            [[maybe_unused]] const auto v967 = state.AnalysisPhase(v901, v937.m_value.m_bin);
+                                                                            const double v968 = (v966 - v967);
+                                                                            const bool v969 = (v965.m_root == v937.m_value.m_bin);
+                                                                            const bool v970 = (v969 == true);
+                                                                            double v972;
+                                                                            if (v970)
                                                                             {
-                                                                                v1028 = v1024;
+                                                                                v972 = v968;
                                                                             }
                                                                             else
                                                                             {
-                                                                                const double v1027 = (v1024 + v1021.m_delta);
-                                                                                v1028 = v1027;
+                                                                                const double v971 = (v968 + v965.m_delta);
+                                                                                v972 = v971;
                                                                             }
 
-                                                                            state.Put(v956, v1018, {v1021.m_root, v1028, false});
-                                                                            [[maybe_unused]] const auto v1029 = state.Magnitude(v956, v1018);
-                                                                            state.Push({v1018, false, v1029});
+                                                                            state.Put(v901, v962, {v965.m_root, v972, false});
+                                                                            [[maybe_unused]] const auto v973 = state.Magnitude(v901, v962);
+                                                                            state.Push({v962, false, v973});
                                                                         }
 
                                                                     }
@@ -3343,14 +3289,14 @@ struct ResynthesisFrame64
 
                                                                 }
 
-                                                                v1030 = false;
+                                                                v974 = false;
                                                             }
                                                             else
                                                             {
-                                                                v1030 = true;
+                                                                v974 = true;
                                                             }
 
-                                                            if (v1030)
+                                                            if (v974)
                                                             {
                                                                 break;
                                                             }
@@ -3363,73 +3309,73 @@ struct ResynthesisFrame64
                                                 {
                                                     if (input.m_frame.m_stage == 11u)
                                                     {
-                                                        const size_t v1031 = input.m_frame.m_count;
-                                                        struct loop_v1032_Type
+                                                        const size_t v975 = input.m_frame.m_count;
+                                                        struct loop_v976_Type
                                                         {
                                                         };
 
-                                                        [[maybe_unused]] loop_v1032_Type loop_v1032;
-                                                        for (std::size_t v1033 = 0; v1033 < v1031; ++v1033)
+                                                        [[maybe_unused]] loop_v976_Type loop_v976;
+                                                        for (std::size_t v977 = 0; v977 < v975; ++v977)
                                                         {
-                                                            [[maybe_unused]] const auto v1034 = state.Drive(v1033);
-                                                            [[maybe_unused]] const auto v1035 = state.GraphSize(v1033);
-                                                            struct loop_v1036_Type
+                                                            [[maybe_unused]] const auto v978 = state.Drive(v977);
+                                                            [[maybe_unused]] const auto v979 = state.GraphSize(v977);
+                                                            struct loop_v980_Type
                                                             {
                                                             };
 
-                                                            [[maybe_unused]] loop_v1036_Type loop_v1036;
-                                                            for (std::size_t v1037 = 0; v1037 < v1035; ++v1037)
+                                                            [[maybe_unused]] loop_v980_Type loop_v980;
+                                                            for (std::size_t v981 = 0; v981 < v979; ++v981)
                                                             {
-                                                                [[maybe_unused]] const auto v1038 = state.VisitAt(v1033, v1037);
-                                                                const bool v1039 = (v1038.m_link.m_root == v1038.m_bin);
-                                                                const bool v1040 = (v1039 == true);
-                                                                if (v1040)
+                                                                [[maybe_unused]] const auto v982 = state.VisitAt(v977, v981);
+                                                                const bool v983 = (v982.m_link.m_root == v982.m_bin);
+                                                                const bool v984 = (v983 == true);
+                                                                if (v984)
                                                                 {
-                                                                    [[maybe_unused]] const auto v1041 = state.Phase(v1033, input.m_oscillator, v1038.m_bin);
-                                                                    [[maybe_unused]] const auto v1042 = state.AnalysisPhase(v1033, v1038.m_bin);
-                                                                    [[maybe_unused]] const auto v1043 = state.Gate(v1033, v1038.m_bin);
-                                                                    bool v1045;
-                                                                    if (v1043 == 0u)
+                                                                    [[maybe_unused]] const auto v985 = state.Phase(v977, input.m_oscillator, v982.m_bin);
+                                                                    [[maybe_unused]] const auto v986 = state.AnalysisPhase(v977, v982.m_bin);
+                                                                    [[maybe_unused]] const auto v987 = state.Gate(v977, v982.m_bin);
+                                                                    bool v989;
+                                                                    if (v987 == 0u)
                                                                     {
-                                                                        v1045 = false;
+                                                                        v989 = false;
                                                                     }
                                                                     else
                                                                     {
-                                                                        bool v1044;
-                                                                        if (v1043 == 1u)
+                                                                        bool v988;
+                                                                        if (v987 == 1u)
                                                                         {
-                                                                            v1044 = true;
+                                                                            v988 = true;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v1044 = false;
+                                                                            v988 = false;
                                                                         }
 
-                                                                        v1045 = v1044;
+                                                                        v989 = v988;
                                                                     }
 
-                                                                    const bool v1046 = (v1045 == true);
-                                                                    double v1049;
-                                                                    if (v1046)
+                                                                    const bool v990 = (v989 == true);
+                                                                    double v993;
+                                                                    if (v990)
                                                                     {
-                                                                        v1049 = v1042;
+                                                                        v993 = v986;
                                                                     }
                                                                     else
                                                                     {
-                                                                        const double v1047 = (v1038.m_link.m_delta * v1034);
-                                                                        const double v1048 = (v1041 + v1047);
-                                                                        v1049 = v1048;
+                                                                        const double v991 = (v982.m_link.m_delta * v978);
+                                                                        const double v992 = (v985 + v991);
+                                                                        v993 = v992;
                                                                     }
 
-                                                                    state.SetPhase(v1033, input.m_oscillator, v1038.m_bin, v1049);
+                                                                    state.SetPhase(v977, input.m_oscillator, v982.m_bin, v993);
                                                                 }
                                                                 else
                                                                 {
-                                                                    [[maybe_unused]] const auto v1050 = state.Phase(v1033, input.m_oscillator, v1038.m_link.m_root);
-                                                                    [[maybe_unused]] const auto v1051 = state.Omega(v1033, v1038.m_link.m_root);
-                                                                    state.SetOmega(v1033, v1038.m_bin, v1051);
-                                                                    const double v1052 = (v1050 + v1038.m_link.m_delta);
-                                                                    state.SetPhase(v1033, input.m_oscillator, v1038.m_bin, v1052);
+                                                                    [[maybe_unused]] const auto v994 = state.Phase(v977, input.m_oscillator, v982.m_link.m_root);
+                                                                    [[maybe_unused]] const auto v995 = state.Omega(v977, v982.m_link.m_root);
+                                                                    state.SetOmega(v977, v982.m_bin, v995);
+                                                                    const double v996 = (v994 + v982.m_link.m_delta);
+                                                                    state.SetPhase(v977, input.m_oscillator, v982.m_bin, v996);
                                                                 }
 
                                                             }
@@ -3439,30 +3385,30 @@ struct ResynthesisFrame64
                                                     }
                                                     else
                                                     {
-                                                        const size_t v1053 = input.m_frame.m_count;
-                                                        struct loop_v1054_Type
+                                                        const size_t v997 = input.m_frame.m_count;
+                                                        struct loop_v998_Type
                                                         {
                                                         };
 
-                                                        [[maybe_unused]] loop_v1054_Type loop_v1054;
-                                                        for (std::size_t v1055 = 0; v1055 < v1053; ++v1055)
+                                                        [[maybe_unused]] loop_v998_Type loop_v998;
+                                                        for (std::size_t v999 = 0; v999 < v997; ++v999)
                                                         {
-                                                            [[maybe_unused]] const auto v1056 = state.Drive(v1055);
-                                                            struct loop_v1057_Type
+                                                            [[maybe_unused]] const auto v1000 = state.Drive(v999);
+                                                            struct loop_v1001_Type
                                                             {
                                                             };
 
-                                                            [[maybe_unused]] loop_v1057_Type loop_v1057;
-                                                            for (std::size_t v1058 = 0; v1058 < 2047; ++v1058)
+                                                            [[maybe_unused]] loop_v1001_Type loop_v1001;
+                                                            for (std::size_t v1002 = 0; v1002 < 2047; ++v1002)
                                                             {
-                                                                [[maybe_unused]] const auto v1059 = state.SynthesisMagnitude(v1055, v1058);
-                                                                [[maybe_unused]] const auto v1060 = state.Phase(v1055, input.m_oscillator, v1058);
-                                                                [[maybe_unused]] const auto v1061 = state.Coefficient(v1055, v1058);
-                                                                const double v1062 = (v1056 * v1059);
-                                                                [[maybe_unused]] const auto v1063 = state.Polar(v1062, v1060);
-                                                                const double v1064 = (v1061.m_real + v1063.m_real);
-                                                                const double v1065 = (v1061.m_imag + v1063.m_imag);
-                                                                state.SetCoefficient(v1055, v1058, {v1064, v1065});
+                                                                [[maybe_unused]] const auto v1003 = state.SynthesisMagnitude(v999, v1002);
+                                                                [[maybe_unused]] const auto v1004 = state.Phase(v999, input.m_oscillator, v1002);
+                                                                [[maybe_unused]] const auto v1005 = state.Coefficient(v999, v1002);
+                                                                const double v1006 = (v1000 * v1003);
+                                                                [[maybe_unused]] const auto v1007 = state.Polar(v1006, v1004);
+                                                                const double v1008 = (v1005.m_real + v1007.m_real);
+                                                                const double v1009 = (v1005.m_imag + v1007.m_imag);
+                                                                state.SetCoefficient(v999, v1002, {v1008, v1009});
                                                             }
 
                                                         }

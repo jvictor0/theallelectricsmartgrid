@@ -24,9 +24,9 @@ coordinates are in master cycles, independent of the current tempo.
 | Running sample | `q := p + b`, retaining `b` | `PhaseClock::Advance` |
 | Restart | `b := q - p`, retaining `q` | `PhaseClock::Resume` |
 | Stopped sample | `q := q + nominalIncrement` | `PhaseClock::FreeRun` |
-| Forward observation | `F(t) := q`, `G(q) := t` | `TimeWarpInverter::ScatterBufferToInverse` at each crossed grid point |
-| Reverse/stationary observation | observe `F`, retain `G` | `TimeWarpInverter::Write` descending/zero-length interval |
-| Island reassignment | select a causal historical preimage, retaining F and the clock | `TimeWarpInverter::BeginBranch` |
+| Forward observation | `F(t) := q`, `G(q) := t` | `TimeWarpInverter::Write` calls the generated forward scatter |
+| Reverse/stationary observation | observe `F`, retain `G` | The generated writer records the phase and time endpoint |
+| Island reassignment | select a causal historical preimage, retaining F and the clock | Generated cell replacement selects the retained traversal |
 | Publication | capture real cutoff and cursor | `ScopeWriter::Publish` and `AcceptSamples` |
 
 `TheoryOfTimeBase::Process` chooses one clock transition each engine sample;
@@ -36,10 +36,13 @@ transition system, including its initializer and every action. It proves clock
 coherence and inverse soundness for all reachable states, not only isolated
 preservation lemmas. Ghost `F` is proof evidence, not extra runtime storage.
 
-A tempo change changes future phase increments. It does not scale old coordinates
-or change the interpretation of `G`. A restart changes only the offset; the next
-running sample follows signed musical travel. Genuine warp reversal remains a
-reversal. Stopped transport continues at nominal positive phase speed.
+A tempo change affects future phase increments. The recorded coordinates and
+`G` retain their original units. A transport start rebases both continuous
+clocks and preserves their phase, including an explicit restart while the
+clock is running. The next ordinary sample follows signed musical travel.
+Stopped transport continues at nominal positive phase speed. The model
+covers continuous coordinates and inverse observations. Sequencer ticks and
+the number of voice-cell crossings within one sample are governed separately.
 
 ## The proved contracts
 
@@ -195,6 +198,12 @@ The native floating-point lowerings, storage adapter, and sequentially consisten
 publication protocol are checked through source review and native tests. [traceability.json](traceability.json)
 pins the covered files and identifies correspondence anchors. `check_phase_spec.py`
 rejects drift or missing anchors. Review the matched operations before updating hashes.
+The analysis and synthesis anchors follow the Resynthesis adapter into the
+generated frame action. The native PolyXFader uses absolute modulated travel
+for running consumers and nominal travel for the warp producer and stopped
+transport. Its capped polynomial approximation has error bounds in
+[PolyXFader.Proofs](../DSP/PolyXFader/Proofs.lean). Exact subdivision in the
+contract catalogue describes the ideal exponential.
 
 The clock/history/Veil model retains an ideal pointwise inverse. Its reassignment
 transition may select any causal historical preimage without changing F or the

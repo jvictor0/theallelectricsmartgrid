@@ -1,19 +1,11 @@
 #include "doctest.h"
 
 #include "AHD.hpp"
-#include "../support/nonagon/MultiPhasorGate.hpp"
 
 #include <array>
 
 namespace
 {
-
-void SetGlobalPhase(TheoryOfTimeBase& time, double phase)
-{
-    time.m_sample.m_modulatedPhaseIncrement = phase - time.m_sample.m_modulatedPhase;
-    time.m_sample.m_unmodulatedPhase = phase;
-    time.m_sample.m_modulatedPhase = phase;
-}
 
 struct IntegratedEnvelopeRig
 {
@@ -49,20 +41,6 @@ struct IntegratedEnvelopeRig
     }
 };
 
-MultiPhasorGateInternal::Input GateInput(
-    TheoryOfTimeBase& time,
-    bool trig,
-    int64_t voiceCycleRatio)
-{
-    MultiPhasorGateInternal::Input input;
-    input.m_theoryOfTime = &time;
-    input.m_numTrigs = 1;
-    input.m_trigs[0] = trig;
-    input.m_newTrigCanStart[0] = true;
-    input.m_trioCycleRatio[0] = voiceCycleRatio;
-    return input;
-}
-
 }
 
 DOCTEST_TEST_CASE("AHD uses the hold width captured at a trigger")
@@ -97,58 +75,18 @@ DOCTEST_TEST_CASE("AHD uses the hold width captured at a trigger")
     DOCTEST_CHECK(envelope.Process(input) == 0.75f);
 }
 
-DOCTEST_TEST_CASE("MultiPhasorGate captures gate bounds and publishes the voice cell width")
-{
-    TheoryOfTimeBase time;
-    SetGlobalPhase(time, 10.0);
-    MultiPhasorGateInternal gate;
-
-    MultiPhasorGateInternal::Input input = GateInput(time, true, 4);
-    gate.Process(input);
-    DOCTEST_REQUIRE(gate.m_gate[0]);
-    DOCTEST_CHECK(gate.m_ahdControl[0].m_holdFactor == 0.25);
-
-    input.m_trigs[0] = false;
-    input.m_trioCycleRatio[0] = 8;
-    SetGlobalPhase(time, 10.0625);
-    gate.Process(input);
-    DOCTEST_CHECK(gate.m_gate[0]);
-    DOCTEST_CHECK(gate.m_ahdControl[0].m_holdFactor == 0.25);
-
-    SetGlobalPhase(time, 10.125);
-    gate.Process(input);
-    DOCTEST_CHECK_FALSE(gate.m_gate[0]);
-    DOCTEST_CHECK_FALSE(gate.m_ahdControl[0].m_release[0]);
-
-    input.m_trigs[0] = true;
-    gate.Process(input);
-    DOCTEST_CHECK(gate.m_ahdControl[0].m_holdFactor == 0.125);
-
-    input.m_trigs[0] = false;
-    input.m_newTrigCanStart[0] = false;
-    SetGlobalPhase(time, 10.1875);
-    gate.Process(input);
-    DOCTEST_CHECK(gate.m_ahdControl[0].m_release[0]);
-    DOCTEST_CHECK_FALSE(gate.m_set[0]);
-}
-
 DOCTEST_TEST_CASE("AHD default knob timing scales with global tempo")
 {
     for (double tempoScale : {1.0, 2.0, 0.5})
     {
-        TheoryOfTimeBase time;
-        MultiPhasorGateInternal gate;
-        auto gateInput = GateInput(time, true, 4);
         AHD::Input input;
         AHD::InputSetter setter;
         setter.Set(1.0f, 0.0f, 1.0f, 1.0f, true, input);
         input.m_holdLoops = 0.25;
-        time.m_globalPeriodSamples = SampleTimer::SecondsToSamples(4.0) / tempoScale;
-        gate.Process(gateInput);
-        input.Set(gate.m_ahdControl[0], 0);
+        input.m_holdFactor = 0.25;
+        input.m_trig = true;
         AHD envelope;
         DOCTEST_CHECK(envelope.Process(input) == 0.0f);
-        gateInput.m_trigs[0] = false;
 
         const double attackSeconds = 2.5;
         const double holdSeconds = 0.25;
@@ -160,32 +98,17 @@ DOCTEST_TEST_CASE("AHD default knob timing scales with global tempo")
             attackSeconds + holdSeconds + decaySeconds + 0.01,
         };
         const float x_outputs[] = {0.5f, 1.0f, 0.5f, 0.0f};
+        double previous = 0.0;
         for (size_t stage = 0; stage < 4; ++stage)
         {
-            const double elapsedSamples = SampleTimer::SecondsToSamples(x_positions[stage]) / tempoScale;
-            SetGlobalPhase(time, elapsedSamples / time.m_globalPeriodSamples);
-            gate.Process(gateInput);
-            input.Set(gate.m_ahdControl[0], 0);
+            const double elapsed = x_positions[stage] / tempoScale;
+            input.m_deltaPhase = (elapsed - previous) * tempoScale / 4.0;
+            previous = elapsed;
             DOCTEST_CHECK(envelope.Process(input) == doctest::Approx(x_outputs[stage]));
         }
 
         DOCTEST_CHECK(envelope.m_state == AHD::State::Idle);
     }
-}
-
-DOCTEST_TEST_CASE("MultiPhasorGate applies the same threshold in reverse")
-{
-    TheoryOfTimeBase time;
-    SetGlobalPhase(time, 3.0);
-    MultiPhasorGateInternal gate;
-    MultiPhasorGateInternal::Input input = GateInput(time, true, 4);
-    gate.Process(input);
-    DOCTEST_REQUIRE(gate.m_gate[0]);
-
-    input.m_trigs[0] = false;
-    SetGlobalPhase(time, 2.875);
-    gate.Process(input);
-    DOCTEST_CHECK_FALSE(gate.m_gate[0]);
 }
 
 DOCTEST_TEST_CASE("AHD live hold edits do not reposition a running decay")
@@ -311,48 +234,6 @@ DOCTEST_TEST_CASE("AHD keeps a fractional decay endpoint")
     rig.m_input.m_release = true;
     DOCTEST_CHECK(rig.Process(0.0) == 0.0f);
     DOCTEST_CHECK(rig.m_envelope.m_state == AHD::State::Idle);
-}
-
-DOCTEST_TEST_CASE("AHD reverse trigger derives its decay endpoint from the forward start and its own rates")
-{
-    constexpr std::array<double, 10> x_positions = {
-        0.0, 4.0, 8.0, 16.0, 24.0, 40.0, 47.75, 48.0, 56.0, 72.0
-    };
-    for (float attackIncrement : {4.0f, 8.0f})
-    {
-        IntegratedEnvelopeRig forward;
-        forward.m_input.m_attackIncrement = attackIncrement;
-        forward.m_control.m_holdFactor = 0.5;
-        forward.Trigger();
-        std::array<float, x_positions.size()> forwardOutput{};
-        for (size_t i = 0; i < x_positions.size(); ++i)
-        {
-            forwardOutput[i] = forward.Process(x_positions[i]);
-        }
-
-        for (size_t first : {x_positions.size() - 1, size_t{5}})
-        {
-            IntegratedEnvelopeRig backward;
-            backward.m_input.m_attackIncrement = attackIncrement;
-            DOCTEST_REQUIRE(backward.Process(4.0) > 0.0f);
-            AHDControl<1> control = forward.m_control;
-            control.m_reverseTrig.Set(0, true);
-            control.m_phaseSinceForwardStart = x_positions[first] / 64.0;
-            backward.m_input.Set(control);
-            for (size_t i = first + 1; i > 0; --i)
-            {
-                DOCTEST_CAPTURE(attackIncrement);
-                DOCTEST_CAPTURE(first);
-                DOCTEST_CAPTURE(i);
-                DOCTEST_CHECK(backward.Process(x_positions[i - 1]) == doctest::Approx(forwardOutput[i - 1]));
-                DOCTEST_CHECK_FALSE(backward.m_input.m_reverseTrig);
-                DOCTEST_CHECK_FALSE(backward.m_envelope.m_triggered);
-            }
-
-            DOCTEST_CHECK(backward.Process(-0.25) == 0.0f);
-            DOCTEST_CHECK(backward.m_envelope.m_state == AHD::State::Idle);
-        }
-    }
 }
 
 DOCTEST_TEST_CASE("AHD carries fractional time across stage boundaries in both directions")

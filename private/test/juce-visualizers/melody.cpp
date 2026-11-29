@@ -370,6 +370,15 @@ DOCTEST_TEST_CASE("Melody: percentile interpolation preserves duplicate ranks an
     DOCTEST_CHECK(pitches.InterpolatePercentile(-0.625f) == doctest::Approx(1.25f));
 }
 
+DOCTEST_TEST_CASE("Melody: an empty percentile slice returns one")
+{
+    const Visualizer::PitchSlice pitches{};
+    DOCTEST_CHECK(pitches.InterpolatePercentile(-0.5f) == 1.0f);
+    const auto range = pitches.GetPercentileRange(-0.5f, 1.5f);
+    DOCTEST_CHECK(range.first == 1.0f);
+    DOCTEST_CHECK(range.second == 1.0f);
+}
+
 DOCTEST_TEST_CASE("Melody: percentile range includes extrema between bounds at octave jumps")
 {
     MelodyRig rig;

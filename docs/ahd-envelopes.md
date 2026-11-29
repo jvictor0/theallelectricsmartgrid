@@ -3,8 +3,11 @@
 The Nonagon's amp, modulation, and physical-modeling envelopes run the same
 [generated playback](../formal/DSP/AHD/Playback.lean). Each envelope receives
 signed phase travel, release travel, trigger flags, and the global phase of
-a crossed voice-cell boundary. The clock and trigger routing belong to the
-sequencer.
+a crossed voice-cell boundary or a turnaround. The clock and trigger routing belong to the
+sequencer. Ordinary samples call the shared
+[stage integrator](../formal/DSP/AHD.lean) directly. A separate event path
+handles crossings, release, transport changes, and recovery. A crossing
+that only records history still renders one full ordinary phase step.
 
 ## Stage timing
 
@@ -24,30 +27,40 @@ At construction, the input setter calibrates attack and decay knob ranges as `4 
 
 Each envelope records its state immediately before a forward voice-cell
 crossing, including crossings without an attack. Records carry the global
-phase and the prior captured hold factor. Mute and grid edits preserve the
-recorded past. Transport stop clears it, even when the phase clock remains
-active for a gate tail.
+phase, prior captured hold factor, and attack start level. Mute and grid edits
+preserve the recorded past. Transport stop clears it, even when the phase
+clock remains active for a gate tail.
 
 When crossing backward, the envelope discards records ahead of the crossed
 phase. A reverse trigger uses the newest surviving record. If the envelope
 has already passed that record's phase, it can use an older predecessor.
 The current sample's remaining travel is applied after the reverse trigger.
-Within a cell, the envelope tracks the lowest phase reached so that a turn
-cannot revive discarded observations.
+When the clock finishes a backward run between crossings, it sends the phase
+through the AHD control so each affected ring can discard later observations.
+If a turn and crossing share a sample, their lower phase is the cutoff. A trio
+that already handled a crossing on the last backward sample keeps that cutoff.
 
 A reverse trigger resumes the recorded attack or decay at the present level.
 Idle and hold resume their saved stage progress at zero and one. If the
 present level differs, playback follows a reverse attack toward idle or a
 reverse decay toward hold, then restores the plateau's elapsed time at the
-phase where the ramp reaches it. Turning forward uses the ordinary ramp.
+phase where the ramp reaches it. Any remaining phase continues through the
+restored stage. Turning forward uses the ordinary ramp.
 Without an eligible record, a reverse trigger leaves the current envelope
 trajectory alone.
 
-With stable settings and cell boundaries, a matched rewind recovers the
-forward envelope level at the same phase, even when an envelope spans several
-cells. The exact-arithmetic proof uses the same trigger decisions on both
-passes, retained boundary records, and a segment without release or transport
-stop. It includes the part of a reverse sample after the cell crossing.
+Lean proves that ordinary samples use the shared signed phase step, that the
+ring retains the same prefix as the phase-ordered cutoff, and that restoring
+a recorded stage preserves the current level at the crossing. With fixed
+controls and matched effective triggers, an initially silent envelope gives
+the same levels along the forward and reverse traces in exact arithmetic.
+The ring supplies the required observations for strictly ordered, supported
+boundaries in a two-cycle window. This can include envelopes that span
+multiple cells. The trace has no release or transport stop.
+[Ring refinement](../formal/DSP/AHD/HistoryRefinement.lean) · [Trace theorem](../formal/Nonagon/AHDRewindHistory.lean)
+
+Native tests cover reversing through attack, hold, and decay and compare
+ordinary playback with the original generated integrator while settings move.
 
 Release ramps down by releaseDelta × decayIncrement × releaseFactor. Its
 positive clock is independent of reverse travel and remains available while

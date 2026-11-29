@@ -62,7 +62,7 @@ struct GangedRandomLFOInstall
         const Vector v29 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v27);
         const Vector v30 = (input.m_source * v29);
         const Vector v31 = (v28 + v30);
-        const size_t v32 = (input.m_frameStartSamples + 32);
+        const size_t v32 = (static_cast<size_t>(input.m_frameStartSamples) + static_cast<size_t>(32));
         const WideVector v33 = WideVector::Splat(static_cast<double>(v32));
         const WideVector v34 = (v33 - input.m_waitingSamples);
         const WideVector v35 = WideVector::IfLess(v34, WideVector::Splat(0.0), WideVector::Splat(0.0), v34);

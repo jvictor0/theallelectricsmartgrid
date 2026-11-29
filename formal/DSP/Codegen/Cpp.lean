@@ -51,6 +51,11 @@ structure StateExport extends RecordExport where
 structure ViewExport extends RecordExport where
   parameters : Array Expr
 
+register_option dsp.codegen.requireDirectTabulation : Bool := {
+  defValue := false
+  descr := "Reject indexed state tabulations that would need a temporary destination array."
+}
+
 structure Emission where
   lines : Array String := #[]
   next : Nat := 0
@@ -70,6 +75,8 @@ structure Emission where
   focusedReceiver : Option String := none
   /-- Saved record leaves still denote their original fields until the next state update. -/
   stateSnapshots : Std.HashMap String (Nat × String) := {}
+  /-- A direct tabulation can overwrite its destination before the next iteration reads. -/
+  tabulationDestinations : List String := []
   stateCalls : Array (Name × StateExport) := #[]
   viewCalls : Array (Name × ViewExport) := #[]
   stateHeaders : Array String := #[]
@@ -77,6 +84,15 @@ structure Emission where
 
 abbrev GenM := StateT Emission MetaM
 abbrev Locals := List (FVarId × Value)
+
+private def Emission.canBorrow (emission : Emission) (source : String) : Bool :=
+  let within (field parent : String) :=
+    field == parent || field.startsWith (parent ++ ".") || field.startsWith (parent ++ "[")
+  !(emission.tabulationDestinations.any fun target => within source target || within target source)
+
+private def Emission.liveSnapshot (emission : Emission) (saved : String) : Option String := do
+  let (version, source) ← emission.stateSnapshots[saved]?
+  if version == emission.stateVersion && emission.canBorrow source then some source else none
 
 /-- Shared data records are exported before functions that use them. The
 association is by Lean type, so kernels reuse one C++ type and header. -/
@@ -751,11 +767,10 @@ private def viewArgument (cppName name : String) (shape : Shape) (value : Value)
   let emission ← get
   let place := match value with
     | .record _ place | .vector _ place =>
-      (place.filter fun source => !source.packed && source.current emission.stateVersion).map (·.text)
+      (place.filter fun source =>
+        !source.packed && source.current emission.stateVersion && emission.canBorrow source.text).map (·.text)
     | .indexed _ _ text =>
-      some (match emission.stateSnapshots[text]? with
-        | some (version, source) => if version == emission.stateVersion then source else text
-        | none => text)
+      some ((emission.liveSnapshot text).getD text)
     | _ => none
   if let some text := place then return text
   let storage ← fresh
@@ -1033,7 +1048,9 @@ private def readBitTable (size : Nat) (value : Value) (index : String) : GenM Va
 
 private def indexVector (element : Shape) (values : Array Value) (storage : Option AggregatePlace)
     (index : String) : GenM Value := do
-  if let some place := storage then
+  let emission ← get
+  if let some place := storage.filter (fun place =>
+      place.current emission.stateVersion && emission.canBorrow place.text) then
     return readValue element s!"{place.text}[{index}]" place.packed
   let type ← cppElementType element true
   if (recordFields element).isSome || shapeUsesTuples element then
@@ -1109,7 +1126,7 @@ private def renderViewAdapter (input : Shape) (output : String) : Array String :
 
 private def sameStatePlace (text target : String) : GenM Bool := do
   let emission ← get
-  return text == target || emission.stateSnapshots[text]? == some (emission.stateVersion, target)
+  return text == target || emission.liveSnapshot text == some target
 
 /-- Collect changed leaves, capturing projected reads before committing them.
 An identity projection is omitted, including unchanged process coefficients. -/
@@ -1609,15 +1626,21 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let array ← match target, captured with
         | some target, some _ => pure target
         | _, _ => do
+          if target.isSome && dsp.codegen.requireDirectTabulation.get (← getOptions) then
+            throwError "C++ codegen: cannot tabulate {target.getD ""} directly into state"
           let array ← fresh
           emit s!"{type} {array};"
           pure array
       let locals := captured.getD locals
       let indexType ← mkAppM ``Fin #[args[0]!]
+      let destinations := (← get).tabulationDestinations
+      if target.isSome && captured.isSome then
+        modify fun s => { s with tabulationDestinations := array :: destinations }
       emitIndexLoop (toString count) fun index =>
         withLocal `index indexType fun var => do
           let value ← evaluate (mkApp args[2]! var) ((var.fvarId!, .scalar "size_t" index) :: locals)
           commitValue element value s!"{array}[{index}]" true
+      modify fun s => { s with tabulationDestinations := destinations }
       let value := Value.indexed type element array
       if let some target := target then
         if captured.isNone then writeState shape target value
@@ -1648,9 +1671,8 @@ partial def evaluate (expression : Expr) (locals : Locals)
         pure index
       if name == ``Vector.get then
         let emission ← get
-        if let some (version, source) := emission.stateSnapshots[array]? then
-          if version == emission.stateVersion then
-            return ← snapshot (readValue element s!"{source}[{index}]" true)
+        if let some source := emission.liveSnapshot array then
+          return ← snapshot (readValue element s!"{source}[{index}]" true)
         return readValue element s!"{array}[{index}]" true
       let value ← evaluate args[4]! locals
       return .indexedWrite type element array index value
@@ -1852,10 +1874,12 @@ partial def evaluate (expression : Expr) (locals : Locals)
         let a := proposition.getAppArgs[2]!
         let b := proposition.getAppArgs[3]!
         let less := proposition.getAppFn.isConstOf ``LT.lt
-        let predicate := if less then mkApp2 (mkConst ``Rat.blt) a b else
-          mkApp (mkConst ``Bool.not) (mkApp2 (mkConst ``Rat.blt) b a)
-        let (_, condition) ← scalar (← evaluate predicate locals)
-        return ← emitBranch condition yes no
+        let comparison := if less then mkApp2 (mkConst ``Rat.blt) a b else mkApp2 (mkConst ``Rat.blt) b a
+        let standard := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) comparison (toExpr less)
+        if ← isDefEq proposition standard then
+          let predicate := if less then comparison else mkApp (mkConst ``Bool.not) comparison
+          let (_, condition) ← scalar (← evaluate predicate locals)
+          return ← emitBranch condition yes no
       let decision ← expose args[2]! opaqueCalls
       let .const decisionName _ := decision.getAppFn
         | throwError "C++ codegen: unsupported conditional decision {decision}"
