@@ -1,3 +1,4 @@
+import DSP.Codegen.Index
 import DSP.Filters.OnePoleZOHLowPass
 import DSP.Nonlinear
 import DSP.UnitPhase
@@ -190,13 +191,14 @@ variable {R : Type} [Widening R] [LaneOps R] [LaneOps (WideType R)]
     [Mul (WideType R)] [FMA (WideType R)] [Mul (ScalarType (WideType R))]
     [UnitPhaseBounds R] [UnitTrig R]
 
-def weight (size index : Nat) (slope center : R) : R :=
-  let distance := LaneOps.abs (LaneOps.splatNat index - center)
+def weight (size : Fin (MaxLoops + 1)) (index : Fin size.val) (slope center : R) : R :=
+  let distance := LaneOps.abs (LaneOps.splatNat index.val - center)
   let tapered := maxOf 0 (1 - maxOf 0 (distance - 0.25) * slope)
   -- Both edge rules apply for a one-loop mix.
-  let first := if Nat.beq index 0 then IfLess.ifLess center 0.25 1 tapered else tapered
-  if Nat.beq index (size - 1) then
-    IfLess.ifLess center (LaneOps.splatNat size - 0.25) first 1
+  let first := if Nat.beq index.val 0 then IfLess.ifLess center 0.25 1 tapered else tapered
+  let last := DSP.Codegen.Index.subNat size.val 1 (by have h := index.isLt; omega)
+  if Nat.beq index.val last then
+    IfLess.ifLess center (LaneOps.splatNat size.val - 0.25) first 1
   else first
 
 def updateWeights (input : Input R) : StateM (State R) PUnit := do
@@ -210,7 +212,7 @@ def updateWeights (input : Input R) : StateM (State R) PUnit := do
     let slope := IfLess.ifLess preSlope 0.5 2 (1 / maxOf preSlope 0.5)
     let total ← Fin.foldlM count.val (fun sum i => do
       let index := activeIndex count i
-      let weights := weight count.val index.val slope center
+      let weights := weight count i slope center
       modify fun s => { s with weights := s.weights.set index.val weights index.isLt }
       return sum + weights
     ) 0
