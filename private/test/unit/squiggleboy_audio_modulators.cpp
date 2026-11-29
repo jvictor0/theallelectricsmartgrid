@@ -117,8 +117,9 @@ void CheckSourceTaps()
 
     for (size_t sample = 0; sample < 64; ++sample)
     {
-        auto envelope = source->m_physicalModeling.m_ahd;
-        Vector expectedEnvelope = envelope.Process(input.m_physicalModelingInput.m_ahdInput);
+        auto envelope = static_cast<const AHDGeneric<Size>&>(source->m_physicalModeling.m_ahd);
+        auto envelopeInput = input.m_physicalModelingInput.m_ahdInput;
+        Vector expectedEnvelope = envelope.Process(envelopeInput);
         process();
         Vector filteredNoise = source->m_physicalModeling.m_mainSVF.GetOutput();
         for (size_t lane = 0; lane < Size; ++lane)

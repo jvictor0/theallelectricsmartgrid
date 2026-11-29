@@ -25,6 +25,7 @@ struct PhaseClock
     {
         m_offset = m_phase - musicalPhase;
         m_musicalPhase = musicalPhase;
+        m_increment = 0.0;
         m_running = true;
     }
 

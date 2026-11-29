@@ -1,4 +1,5 @@
 import Nonagon.SelectorMath
+import DSP.Codegen.Index
 import Lean.Elab.Tactic.Omega
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith

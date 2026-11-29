@@ -60,6 +60,11 @@ struct ExternalClockSync
         }
     }
 
+    void Restart()
+    {
+        m_state = State::Armed;
+    }
+
     void Stop()
     {
         if (m_state != State::Stopped)

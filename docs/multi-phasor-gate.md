@@ -1,6 +1,6 @@
 # Legacy Multi-Phasor Gate reference
 
-The iPad comparison benchmark and legacy unit tests retain the [Multi-Phasor Gate](../private/test/support/nonagon/MultiPhasorGate.hpp). The live app uses the [generated Nonagon processor](nonagon.md).
+The legacy unit tests retain the [Multi-Phasor Gate](../private/test/support/nonagon/MultiPhasorGate.hpp). The live app and current device benchmarks use the [generated Nonagon processor](nonagon.md).
 
 The legacy gate decides, per voice, whether to **emit a trigger** -- the gate that starts a note and drives the [AHD](glossary.md#ahd) envelope and the rest of the voice chain. The Nonagon feeds it from the [Theory of Time](theory-of-time.md), [LameJuis](lamejuis.md), and index arp, then the Multi-Phasor Gate combines phasor-based gate timing with **trigger logic** so that only one condition (or the right combination) actually fires a note.
 

@@ -1,4 +1,5 @@
 import DSP.AHD
+import DSP.AHD.History
 
 namespace DSP.AHD.Playback
 
@@ -17,25 +18,34 @@ structure Curve (R : Type) where
   holdEnd : R
   decayEnd : R
 
-abbrev Mode := Fin 5
-def silent : Mode := 0
-def known : Mode := 1
-def waitingIdle : Mode := 2
-def waitingHold : Mode := 3
-def releasing : Mode := 4
+def isStage (current expected : Stage) : Bool := current.val == expected.val
 
-/-- While waiting, endpoints count down relative to the current phase. -/
+def silent : Stage := 0
+def known : Stage := 1
+def releasing : Stage := 2
+def attackToIdle : Stage := 3
+def decayToHold : Stage := 4
+def attackToSilence : Stage := 5
+def attack : Stage := 6
+def hold : Stage := 7
+def decay : Stage := 8
+
+/-- Known coordinates continue through the silent tail. Recovery ramps carry
+the entry phase of the plateau they are approaching. -/
 structure Envelope (R : Type) where
-  mode : Mode
+  mode : Stage
   coordinate : R
-  previous : Option R
-  next : Option R
-  deriving Inhabited
+  targetEntry : R
 
-structure Memory (R : Type) where
+structure VoiceState (R : Type) where
   envelope : Envelope R
   holdFactor : R
   lastCurve : Option (Curve R)
+  lowestPhase : Option R
+
+structure Memory (R : Type) where
+  voice : VoiceState R
+  history : History R
 
 structure Sample (R : Type) where
   settings : Settings R
@@ -44,24 +54,28 @@ structure Sample (R : Type) where
   forwardCrossing : Bool
   backwardCrossing : Bool
   trigger : Bool
-  undoTrigger : Bool
+  reverseTrigger : Bool
   releaseRequested : Bool
-  /-- Signed phase from the crossed boundary to this sample. -/
   subsampleTrigger : R
+  edgePhase : R
+  phase : R
+  transportRunning : Bool
+  started : Bool := false
 
 structure Output (R : Type) where
   level : R
   idle : Bool
   releasing : Bool
 
-abbrev Recovery (R : Type) := (forward : Bool) → (duration : R) → Option R
-
 section
 
 variable {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Sub R] [Mul R] [Div R]
   [LT R] [LE R] [DecidableLT R] [DecidableLE R]
 
-def initial : Memory R := ⟨⟨silent, 0, none, none⟩, 1, none⟩
+def VoiceState.initial : VoiceState R := ⟨⟨silent, 0, 0⟩, 1, none, none⟩
+
+def initial [Inhabited R] : Memory R :=
+  ⟨VoiceState.initial, History.empty⟩
 
 def Settings.curve (settings : Settings R) (holdFactor : R) : Curve R :=
   let a := 1 / settings.attackIncrement
@@ -69,86 +83,104 @@ def Settings.curve (settings : Settings R) (holdFactor : R) : Curve R :=
   let h := a + (if 0 < holdPhase then holdPhase else 0)
   ⟨settings.attackIncrement, settings.decayIncrement, a, h, h + 1 / settings.decayIncrement⟩
 
+def nonnegative (x : R) : R := if x < 0 then 0 else x
+
 def unitLevel (x : R) : R :=
-  let lo := if x < 0 then 0 else x
+  let lo := nonnegative x
   if 1 < lo then 1 else lo
 
+def Envelope.onCurve (e : Envelope R) : Bool :=
+  isStage e.mode known || isStage e.mode attackToIdle ||
+    isStage e.mode decayToHold || isStage e.mode attackToSilence
+
 def Envelope.level (e : Envelope R) (c : Curve R) : R :=
-  if isStage e.mode known then
+  if e.onCurve then
     unitLevel (if e.coordinate ≤ c.attackEnd then e.coordinate * c.attackIncrement
       else if e.coordinate ≤ c.holdEnd then 1 else 1 - (e.coordinate - c.holdEnd) * c.decayIncrement)
-  else if isStage e.mode waitingHold then 1
   else if isStage e.mode releasing then unitLevel e.coordinate
   else 0
 
-def atCoordinate (coordinate : R) : Envelope R := ⟨known, coordinate, none, none⟩
+def atCoordinate (coordinate : R) : Envelope R := ⟨known, coordinate, 0⟩
 
-def planWaiting (c : Curve R) (query : Recovery R) (e : Envelope R) : Envelope R :=
-  if isStage e.mode waitingIdle then ⟨waitingIdle, 0, query false c.decayEnd, none⟩
-  else if isStage e.mode waitingHold then
-    ⟨waitingHold, 0, query false c.attackEnd, query true c.holdEnd⟩
-  else e
+def idleAt (c : Curve R) (entry phase travel : R) : Envelope R :=
+  atCoordinate (c.decayEnd + nonnegative (phase - entry) + travel)
 
-def forwardCell (c : Curve R) (query : Recovery R) (trigger : Bool) (e : Envelope R) :
-    Envelope R :=
-  if trigger then atCoordinate (e.level c / c.attackIncrement)
-  else planWaiting c query e
+def holdAt (c : Curve R) (entry phase travel : R) : Envelope R :=
+  let age := nonnegative (phase - entry)
+  let duration := c.holdEnd - c.attackEnd
+  let elapsed := if duration < age then duration else age
+  atCoordinate (c.attackEnd + elapsed + travel)
 
-def backwardCell (c : Curve R) (query : Recovery R) (undo : Bool) (e : Envelope R) :
-    Envelope R :=
-  if isStage e.mode releasing then e
-  else if undo then
-    let value := e.level c
-    if value ≤ 0 then planWaiting c query ⟨waitingIdle, 0, none, none⟩
-    else if 1 ≤ value then planWaiting c query ⟨waitingHold, 0, none, none⟩
-    else atCoordinate (c.holdEnd + (1 - value) / c.decayIncrement)
-  else planWaiting c query e
+def observe (e : Envelope R) (c : Curve R) (holdFactor phase : R) : Observation R :=
+  if isStage e.mode known then
+    if e.coordinate < 0 then ⟨phase, silent, 0, holdFactor⟩
+    else if e.coordinate < c.attackEnd then ⟨phase, attack, 0, holdFactor⟩
+    else if e.coordinate < c.holdEnd then
+      ⟨phase, hold, phase - (e.coordinate - c.attackEnd), holdFactor⟩
+    else if e.coordinate < c.decayEnd then ⟨phase, decay, 0, holdFactor⟩
+    else ⟨phase, known, phase - (e.coordinate - c.decayEnd), holdFactor⟩
+  else ⟨phase, e.mode, e.targetEntry, holdFactor⟩
 
-/-- Resolve a scheduled stage edge and carry the phase past it into the stage.
-The rendered value is still emitted once, at the sample position. -/
-def travel (c : Curve R) (delta : R) (e : Envelope R) : Envelope R :=
+/-- Resume the recorded stage at the present level. A ramp into a plateau
+remembers its historical entry phase until the level reaches that plateau. -/
+def restore (c : Curve R) (entry : RecordedStage R) (phase value : R) : Envelope R :=
+  let a := value / c.attackIncrement
+  let d := c.holdEnd + (1 - value) / c.decayIncrement
+  if isStage entry.stage attack then atCoordinate a
+  else if isStage entry.stage decay then atCoordinate d
+  else if isStage entry.stage releasing then ⟨releasing, value, 0⟩
+  else if isStage entry.stage hold || isStage entry.stage decayToHold then
+    if 1 ≤ value then holdAt c entry.anchor phase 0 else ⟨decayToHold, d, entry.anchor⟩
+  else if isStage entry.stage known || isStage entry.stage attackToIdle then
+    if value ≤ 0 then idleAt c entry.anchor phase 0 else ⟨attackToIdle, a, entry.anchor⟩
+  else if value ≤ 0 then ⟨silent, 0, 0⟩ else ⟨attackToSilence, a, 0⟩
+
+/-- Phase is the destination of this segment. Carry any travel beyond a
+recovery endpoint into the restored stage. -/
+def advance (c : Curve R) (phase delta : R) (e : Envelope R) : Envelope R :=
   if isStage e.mode known then atCoordinate (e.coordinate + delta)
-  else if isStage e.mode waitingIdle || isStage e.mode waitingHold then
-    let hold := isStage e.mode waitingHold
-    let forward := below 0 delta
-    let remaining := if forward then e.next else e.previous
-    match remaining with
-    | some distance =>
-      if (if forward then atMost 0 distance && atMost distance delta
-          else atMost delta distance && atMost distance 0) && (!forward || hold) then
-        let endpoint := if forward then c.holdEnd else if hold then c.attackEnd else c.decayEnd
-        atCoordinate (endpoint + (delta - distance))
-      else { e with previous := e.previous.map (· - delta), next := e.next.map (· - delta) }
-    | none => { e with previous := e.previous.map (· - delta), next := e.next.map (· - delta) }
+  else if isStage e.mode attackToIdle || isStage e.mode attackToSilence then
+    let next := e.coordinate + delta
+    if below delta 0 && atMost next 0 then
+      if isStage e.mode attackToSilence then ⟨silent, 0, 0⟩
+      else idleAt c e.targetEntry (phase - next) next
+    else if c.attackEnd < next then atCoordinate next
+    else { e with coordinate := next }
+  else if isStage e.mode decayToHold then
+    let next := e.coordinate + delta
+    if below delta 0 && atMost next c.holdEnd then
+      let rest := next - c.holdEnd
+      holdAt c e.targetEntry (phase - rest) rest
+    else if c.decayEnd < next then atCoordinate next
+    else { e with coordinate := next }
   else e
 
 def release (c : Curve R) (delta : R) (e : Envelope R) : Envelope R :=
-  ⟨releasing, unitLevel (e.level c - delta * c.decayIncrement), none, none⟩
+  ⟨releasing, unitLevel (e.level c - delta * c.decayIncrement), 0⟩
 
 /-- Keep normalized progress through the current stage when a knob moves. -/
 def retime (before after : Curve R) (e : Envelope R) : Envelope R :=
-  if !isStage e.mode known then e
+  if !e.onCurve then e
   else
     let p := e.coordinate
-    if p ≤ before.attackEnd then
-      if before.attackEnd ≤ after.attackEnd && after.attackEnd ≤ before.attackEnd then e
-      else atCoordinate (p * before.attackIncrement / after.attackIncrement)
-    else if p ≤ before.holdEnd then
-      let oldHold := before.holdEnd - before.attackEnd
-      let newHold := after.holdEnd - after.attackEnd
-      if oldHold ≤ 0 then atCoordinate after.holdEnd
-      else if before.attackEnd ≤ after.attackEnd && after.attackEnd ≤ before.attackEnd &&
-          oldHold ≤ newHold && newHold ≤ oldHold then e
-      else atCoordinate (after.attackEnd + ((p - before.attackEnd) / oldHold) * newHold)
-    else if p ≤ before.decayEnd then
-      if before.holdEnd ≤ after.holdEnd && after.holdEnd ≤ before.holdEnd &&
-          before.decayEnd ≤ after.decayEnd && after.decayEnd ≤ before.decayEnd then e
-      else atCoordinate (after.holdEnd + (p - before.holdEnd) * before.decayIncrement / after.decayIncrement)
-    else if before.decayEnd ≤ after.decayEnd && after.decayEnd ≤ before.decayEnd then e
-    else atCoordinate (after.decayEnd + (p - before.decayEnd))
-
-def advance (c : Curve R) (delta : R) (e : Envelope R) : Envelope R :=
-  if delta < 0 || 0 < delta then travel c delta e else e
+    let next :=
+      if p ≤ before.attackEnd then
+        if before.attackEnd ≤ after.attackEnd && after.attackEnd ≤ before.attackEnd then p
+        else p * before.attackIncrement / after.attackIncrement
+      else if p ≤ before.holdEnd then
+        let oldHold := before.holdEnd - before.attackEnd
+        let newHold := after.holdEnd - after.attackEnd
+        if oldHold ≤ 0 then after.holdEnd
+        else if before.attackEnd ≤ after.attackEnd && after.attackEnd ≤ before.attackEnd &&
+            oldHold ≤ newHold && newHold ≤ oldHold then p
+        else after.attackEnd + ((p - before.attackEnd) / oldHold) * newHold
+      else if p ≤ before.decayEnd then
+        if before.holdEnd ≤ after.holdEnd && after.holdEnd ≤ before.holdEnd &&
+            before.decayEnd ≤ after.decayEnd && after.decayEnd ≤ before.decayEnd then p
+        else after.holdEnd + (p - before.holdEnd) * before.decayIncrement / after.decayIncrement
+      else if before.decayEnd ≤ after.decayEnd && after.decayEnd ≤ before.decayEnd then p
+      else after.decayEnd + (p - before.decayEnd)
+    { e with coordinate := next }
 
 /-- The segment after the crossing. Synthetic transport events can report an
 edge outside the sample's travel. In that case, use the arriving sample for
@@ -162,34 +194,74 @@ def Sample.afterCrossing (i : Sample R) : R :=
     if 0 ≤ after ∧ after ≤ delta then after else 0
   else 0
 
-/-- Advance to the accepted boundary, apply the crossing there, and carry the
-remaining phase into the new cell. Recovery offsets are relative to the
-boundary. Only the final level is emitted. -/
-def step (i : Sample R) (query : Recovery R) (s : Memory R) : Memory R × Output R :=
-  let curve := i.settings.curve s.holdFactor
-  let e := match s.lastCurve with
-    | none => s.envelope
-    | some before => retime before curve s.envelope
-  let (e, holdFactor, curve) :=
-    if !i.trigger && (i.releaseRequested || isStage e.mode releasing) then
-      (release curve (i.deltas.releaseDelta * i.settings.releaseFactor) e, s.holdFactor, curve)
-    else if i.backwardCrossing || i.forwardCrossing || i.trigger then
-      let after := i.afterCrossing
-      let atEdge := advance curve (i.deltas.deltaPhase - after) e
-      if i.trigger then
-        let captured := i.settings.curve i.holdFactor
-        let attack := atCoordinate (atEdge.level curve / captured.attackIncrement)
-        (advance captured after attack, i.holdFactor, captured)
-      else
-        let atEdge := if i.backwardCrossing then backwardCell curve query i.undoTrigger atEdge
-          else if i.forwardCrossing then forwardCell curve query false atEdge
-          else atEdge
-        (advance curve after atEdge, s.holdFactor, curve)
-    else (advance curve i.deltas.deltaPhase e, s.holdFactor, curve)
+def rememberLow (old : Option R) (phase : R) : R :=
+  match old with
+  | some value => if value < phase then value else phase
+  | none => phase
+
+def crossHistory (i : Sample R) (voice : VoiceState R) (edge : Envelope R)
+    (curve : Curve R) : StateM (History R) (Option (RecordedStage R)) := do
+  if !i.transportRunning then
+    History.clear
+    return none
+  else if i.forwardCrossing || i.backwardCrossing then
+    History.trim (rememberLow voice.lowestPhase i.edgePhase)
+    let history ← get
+    if i.forwardCrossing then
+      let replace := if present : 0 < history.count.val then
+        atMost i.edgePhase (history.read (history.lastIndex present)).phase
+        else false
+      History.append (observe edge curve voice.holdFactor i.edgePhase) replace
+      return none
+    else if i.reverseTrigger then return history.newestStage
+    else return none
+  else return none
+
+/-- Observe and prune only on cell crossings. During travel within a cell a
+scalar remembers the discarded branch so a turnaround cannot revive it. -/
+def process (i : Sample R) : StateM (Memory R) (Output R) := do
+  if i.started then
+    DSP.focus (·.history) (fun s history => { s with history }) History.clear
+  let oldVoice ← DSP.focus (·.voice) (fun s voice => { s with voice }) get
+  let voice := if i.started then VoiceState.initial else oldVoice
+  let curve := i.settings.curve voice.holdFactor
+  let e := match voice.lastCurve with
+    | none => voice.envelope
+    | some before => retime before curve voice.envelope
+  let after := i.afterCrossing
+  let before := i.deltas.deltaPhase - after
+  let edge := if i.forwardCrossing || i.backwardCrossing || i.trigger then
+    advance curve (i.phase - after) before e else e
+  let trigger := i.transportRunning && i.trigger
+  let prior ← DSP.focus (·.history) (fun s history => { s with history })
+    (crossHistory i voice edge curve)
+  let releaseNow := !trigger && (i.releaseRequested || (prior.isNone && isStage e.mode releasing))
+  let (e, factor, curve) :=
+    if releaseNow then
+      (release curve (i.deltas.releaseDelta * i.settings.releaseFactor) e, voice.holdFactor, curve)
+    else if trigger then
+      let captured := i.settings.curve i.holdFactor
+      let starting := atCoordinate (edge.level curve / captured.attackIncrement)
+      (advance captured i.phase after starting, i.holdFactor, captured)
+    else if let some saved := prior then
+      let restored := i.settings.curve saved.holdFactor
+      let starting := restore restored saved i.edgePhase (edge.level curve)
+      (advance restored i.phase after starting, saved.holdFactor, restored)
+    else if i.forwardCrossing || i.backwardCrossing then
+      (advance curve i.phase after edge, voice.holdFactor, curve)
+    else (advance curve i.phase i.deltas.deltaPhase e, voice.holdFactor, curve)
+  let previousLow := if i.forwardCrossing || i.backwardCrossing then none else voice.lowestPhase
+  let low := if !i.transportRunning then none
+    else if i.deltas.deltaPhase < 0 then some (rememberLow previousLow i.phase)
+    else previousLow
+  DSP.focus (·.voice) (fun s voice => { s with voice })
+    (set (⟨e, factor, some curve, low⟩ : VoiceState R))
   let y := e.level curve
   let idle := if isStage e.mode known then
     below e.coordinate 0 || atMost curve.decayEnd e.coordinate else atMost y 0
-  (⟨e, holdFactor, some curve⟩, ⟨y, idle, isStage e.mode releasing && 0 < y⟩)
+  return ⟨y, idle, isStage e.mode releasing && 0 < y⟩
+
+def processFloat := process (R := Float)
 
 end
 end DSP.AHD.Playback

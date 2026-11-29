@@ -45,6 +45,16 @@ def voicePointsAt (config : NonagonConfig R) (tick : ClockTick arpHistory) : Vec
   Vector.ofFn fun voice =>
     voicePointWithTime config voice ⟨tick.val, slice, clocks.get (source.get (trioOf voice))⟩
 
+theorem voicePointsAt_logCorrect (config : NonagonConfig ℝ)
+    (correct : ∀ i, (config.harmonic.entries.get i).value.logCorrect)
+    (tick : ClockTick arpHistory) (voice : Voice) :
+    let pitch := ((voicePointsAt config tick).get voice).pitch.value
+    pitch.fractionOctaves = pitch.fraction.log2 := by
+  have getOfFn {A : Type} {n : Nat} (f : Fin n → A) (i : Fin n) : (Vector.ofFn f).get i = f i :=
+    Vector.getElem_ofFn i.isLt
+  simp only [voicePointsAt, getOfFn, voicePointWithTime]
+  exact chooseSection_logCorrect _ correct
+
 /-- Each voice is a total function on the absolute modulated Theory of Time lattice. -/
 def melodies (config : NonagonConfig R) : Voice → Melody R :=
   fun voice tick => voicePoint config voice (ClockTick.forQuery tick)

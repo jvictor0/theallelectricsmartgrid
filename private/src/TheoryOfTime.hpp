@@ -135,6 +135,13 @@ struct TheoryOfTime : public TheoryOfTimeBase
 
     void Process(Input& input)
     {
+        if (input.m_restart)
+        {
+            input.m_unmodulatedPhase = 0.0;
+            input.m_phaseOffset = 0.0;
+            m_phaseModLFO = PolyXFaderInternal{};
+        }
+
         if (input.m_running)
         {
             input.m_unmodulatedPhase += input.m_freq;
@@ -147,26 +154,29 @@ struct TheoryOfTime : public TheoryOfTimeBase
         m_globalPeriodSamples = 1.0 / input.m_freq;
         bool wasRunning = m_sample.m_running;
 
-        ProcessPhaseModLFO(input);
+        if (!input.m_restart)
+        {
+            ProcessPhaseModLFO(input);
+        }
+
         TheoryOfTimeBase::Process(input);
+        input.m_restart = false;
         ObservePhase();
         m_unmodulatedPhaseInverter->Write(m_unmodulatedPhaseClock.m_phase,
             static_cast<double>(SampleTimer::GetSample()));
 
-        if (wasRunning != input.m_running)
+        if (m_sample.m_started)
         {
-            if (input.m_running)
+            m_phasor2Tick.UpdateDivisions(input.m_freq);
+            m_phasor2Tick.m_lastPhase = 0.0;
+            if (m_messageOutBuffer)
             {
-                m_phasor2Tick.UpdateDivisions(input.m_freq);
-                if (m_messageOutBuffer)
-                {
-                    m_messageOutBuffer->Push(SmartGrid::MessageOut::Start());
-                }
+                m_messageOutBuffer->Push(SmartGrid::MessageOut::Start());
             }
-            else if (m_messageOutBuffer)
-            {
-                m_messageOutBuffer->Push(SmartGrid::MessageOut::Stop());
-            }
+        }
+        else if (wasRunning && !input.m_running && m_messageOutBuffer)
+        {
+            m_messageOutBuffer->Push(SmartGrid::MessageOut::Stop());
         }
 
         if (input.m_running)

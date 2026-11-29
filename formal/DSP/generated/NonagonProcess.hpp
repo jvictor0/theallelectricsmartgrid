@@ -146,6 +146,7 @@ struct NonagonProcess
 
             bool m_transportRunning;
             bool m_clockRunning;
+            bool m_started;
         } m_sample;
 
     };
@@ -174,20 +175,15 @@ struct NonagonProcess
                     struct
                     {
                         std::int64_t m_tick;
+                        double m_phase;
                         unsigned m_direction;
                     } m_value;
 
                 };
 
                 std::array<m_crossings_Element, 3> m_crossings{};
-                struct m_enteredCellTrigger_Element
-                {
-                    bool m_present;
-                    unsigned char m_value;
-                };
-
-                std::array<m_enteredCellTrigger_Element, 3> m_enteredCellTrigger{};
                 bool m_rebased;
+                bool m_started;
             } m_value;
 
         } m_change{};
@@ -195,6 +191,7 @@ struct NonagonProcess
         struct
         {
             unsigned short m_gate;
+            unsigned short m_preGate;
             struct m_ahd_Element
             {
                 struct
@@ -215,6 +212,8 @@ struct NonagonProcess
             };
 
             std::array<m_ahd_Element, 3> m_ahd;
+            double m_phase;
+            bool m_transportRunning;
         } m_controls;
 
     };
@@ -223,55 +222,54 @@ struct NonagonProcess
     static Output Process(State& state, [[maybe_unused]] const Input& input)
     {
         const bool v0 = (input.m_anyChange == true);
-        bool v4591;
-        unsigned char v4592;
-        unsigned char v4593;
-        double v4594;
-        bool v4595;
-        double v4596;
-        unsigned char v4597;
-        unsigned char v4598;
-        double v4599;
-        bool v4600;
-        double v4601;
-        unsigned char v4602;
-        unsigned char v4603;
-        double v4604;
-        bool v4605;
-        double v4606;
-        unsigned short v4607;
-        bool v4608;
-        std::int64_t v4609;
-        unsigned v4610;
-        bool v4611;
-        std::int64_t v4612;
-        unsigned v4613;
-        bool v4614;
-        std::int64_t v4615;
-        unsigned v4616;
-        bool v4617;
-        unsigned char v4618;
-        bool v4619;
-        unsigned char v4620;
-        bool v4621;
-        unsigned char v4622;
-        bool v4623;
-        unsigned short v4624;
-        unsigned char v4625;
-        unsigned char v4626;
-        double v4627;
-        bool v4628;
-        double v4629;
-        unsigned char v4630;
-        unsigned char v4631;
-        double v4632;
-        bool v4633;
-        double v4634;
-        unsigned char v4635;
-        unsigned char v4636;
-        double v4637;
-        bool v4638;
-        double v4639;
+        bool v4762;
+        unsigned char v4763;
+        unsigned char v4764;
+        double v4765;
+        bool v4766;
+        double v4767;
+        unsigned char v4768;
+        unsigned char v4769;
+        double v4770;
+        bool v4771;
+        double v4772;
+        unsigned char v4773;
+        unsigned char v4774;
+        double v4775;
+        bool v4776;
+        double v4777;
+        unsigned short v4778;
+        bool v4779;
+        std::int64_t v4780;
+        double v4781;
+        unsigned v4782;
+        bool v4783;
+        std::int64_t v4784;
+        double v4785;
+        unsigned v4786;
+        bool v4787;
+        std::int64_t v4788;
+        double v4789;
+        unsigned v4790;
+        bool v4791;
+        bool v4792;
+        unsigned short v4793;
+        unsigned short v4794;
+        unsigned char v4795;
+        unsigned char v4796;
+        double v4797;
+        bool v4798;
+        double v4799;
+        unsigned char v4800;
+        unsigned char v4801;
+        double v4802;
+        bool v4803;
+        double v4804;
+        unsigned char v4805;
+        unsigned char v4806;
+        double v4807;
+        bool v4808;
+        double v4809;
         if (v0)
         {
             const bool v1 = !input.m_sample.m_transportRunning;
@@ -7208,461 +7206,348 @@ struct NonagonProcess
             {
             }
 
-            std::array<size_t, 3> v1835;
-            for (std::size_t v1836 = 0; v1836 < 3; ++v1836)
+            std::array<size_t, 3> v1862;
+            for (std::size_t v1863 = 0; v1863 < 3; ++v1863)
             {
-                [[maybe_unused]] size_t loop_v1837;
-                loop_v1837 = input.m_change.m_time.m_period[5];
-                for (std::size_t v1838 = 0; v1838 < 6; ++v1838)
+                [[maybe_unused]] size_t loop_v1864;
+                loop_v1864 = input.m_change.m_time.m_period[5];
+                for (std::size_t v1865 = 0; v1865 < 6; ++v1865)
                 {
-                    const size_t v1839 = (static_cast<size_t>(3) * static_cast<size_t>(v1836));
-                    const size_t v1840 = (static_cast<size_t>(v1839) + static_cast<size_t>(0));
-                    const unsigned char v1841 = state.m_logic.m_snd.m_chooser[v1840].m_lens;
-                    const bool v1844 = (((static_cast<unsigned long long>(v1841) >> v1838) & 1u) != 0);
-                    bool v1859;
-                    if (v1844)
+                    const size_t v1866 = (static_cast<size_t>(3) * static_cast<size_t>(v1863));
+                    const size_t v1867 = (static_cast<size_t>(v1866) + static_cast<size_t>(0));
+                    const unsigned char v1868 = state.m_logic.m_snd.m_chooser[v1867].m_lens;
+                    const bool v1871 = (((static_cast<unsigned long long>(v1868) >> v1865) & 1u) != 0);
+                    bool v1886;
+                    if (v1871)
                     {
-                        v1859 = true;
+                        v1886 = true;
                     }
                     else
                     {
-                        const size_t v1845 = (static_cast<size_t>(3) * static_cast<size_t>(v1836));
-                        const size_t v1846 = (static_cast<size_t>(v1845) + static_cast<size_t>(1));
-                        const unsigned char v1847 = state.m_logic.m_snd.m_chooser[v1846].m_lens;
-                        const bool v1850 = (((static_cast<unsigned long long>(v1847) >> v1838) & 1u) != 0);
-                        bool v1858;
-                        if (v1850)
+                        const size_t v1872 = (static_cast<size_t>(3) * static_cast<size_t>(v1863));
+                        const size_t v1873 = (static_cast<size_t>(v1872) + static_cast<size_t>(1));
+                        const unsigned char v1874 = state.m_logic.m_snd.m_chooser[v1873].m_lens;
+                        const bool v1877 = (((static_cast<unsigned long long>(v1874) >> v1865) & 1u) != 0);
+                        bool v1885;
+                        if (v1877)
                         {
-                            v1858 = true;
+                            v1885 = true;
                         }
                         else
                         {
-                            const size_t v1851 = (static_cast<size_t>(3) * static_cast<size_t>(v1836));
-                            const size_t v1852 = (static_cast<size_t>(v1851) + static_cast<size_t>(2));
-                            const unsigned char v1853 = state.m_logic.m_snd.m_chooser[v1852].m_lens;
-                            const bool v1856 = (((static_cast<unsigned long long>(v1853) >> v1838) & 1u) != 0);
-                            bool v1857;
-                            if (v1856)
+                            const size_t v1878 = (static_cast<size_t>(3) * static_cast<size_t>(v1863));
+                            const size_t v1879 = (static_cast<size_t>(v1878) + static_cast<size_t>(2));
+                            const unsigned char v1880 = state.m_logic.m_snd.m_chooser[v1879].m_lens;
+                            const bool v1883 = (((static_cast<unsigned long long>(v1880) >> v1865) & 1u) != 0);
+                            bool v1884;
+                            if (v1883)
                             {
-                                v1857 = true;
+                                v1884 = true;
                             }
                             else
                             {
-                                v1857 = false;
+                                v1884 = false;
                             }
 
-                            v1858 = v1857;
+                            v1885 = v1884;
                         }
 
-                        v1859 = v1858;
+                        v1886 = v1885;
                     }
 
-                    bool v1862;
-                    if (input.m_settings.m_arp.m_clock[v1836].m_present)
+                    bool v1889;
+                    if (input.m_settings.m_arp.m_clock[v1863].m_present)
                     {
-                        const bool v1860 = (input.m_settings.m_arp.m_clock[v1836].m_value == v1838);
-                        bool v1861;
-                        if (v1860)
+                        const bool v1887 = (input.m_settings.m_arp.m_clock[v1863].m_value == v1865);
+                        bool v1888;
+                        if (v1887)
                         {
-                            v1861 = true;
+                            v1888 = true;
                         }
                         else
                         {
-                            v1861 = false;
+                            v1888 = false;
                         }
 
-                        v1862 = v1861;
+                        v1889 = v1888;
                     }
                     else
                     {
-                        v1862 = false;
+                        v1889 = false;
                     }
 
-                    bool v1863;
-                    if (v1862)
+                    bool v1890;
+                    if (v1889)
                     {
-                        v1863 = true;
+                        v1890 = true;
                     }
                     else
                     {
-                        v1863 = v1859;
+                        v1890 = v1886;
                     }
 
-                    const bool v1864 = (v1863 == true);
-                    size_t v1866;
-                    if (v1864)
+                    const bool v1891 = (v1890 == true);
+                    size_t v1893;
+                    if (v1891)
                     {
-                        const size_t v1865 = std::gcd<size_t, size_t>(loop_v1837, input.m_change.m_time.m_period[v1838]);
-                        v1866 = v1865;
+                        const size_t v1892 = std::gcd<size_t, size_t>(loop_v1864, input.m_change.m_time.m_period[v1865]);
+                        v1893 = v1892;
                     }
                     else
                     {
-                        v1866 = loop_v1837;
+                        v1893 = loop_v1864;
                     }
 
-                    loop_v1837 = v1866;
+                    loop_v1864 = v1893;
                 }
 
-                v1835[v1836] = loop_v1837;
+                v1862[v1863] = loop_v1864;
             }
 
-            std::array<std::tuple<bool, std::tuple<std::int64_t, unsigned>>, 3> v1867;
-            for (std::size_t v1868 = 0; v1868 < 3; ++v1868)
+            std::array<std::tuple<bool, std::tuple<std::int64_t, unsigned>>, 3> v1894;
+            for (std::size_t v1895 = 0; v1895 < 3; ++v1895)
             {
-                const bool v1869 = (input.m_sample.m_clockRunning == true);
-                bool v1891;
-                std::int64_t v1892;
-                unsigned v1893;
-                if (v1869)
+                const bool v1896 = (input.m_sample.m_clockRunning == true);
+                bool v1918;
+                std::int64_t v1919;
+                unsigned v1920;
+                if (v1896)
                 {
-                    bool v1870;
-                    std::int64_t v1871;
-                    std::int64_t v1872;
+                    bool v1897;
+                    std::int64_t v1898;
+                    std::int64_t v1899;
                     if (input.m_change.m_previousTick.m_present)
                     {
-                        v1870 = true;
-                        v1871 = input.m_change.m_previousTick.m_value;
-                        v1872 = input.m_change.m_currentTick;
+                        v1897 = true;
+                        v1898 = input.m_change.m_previousTick.m_value;
+                        v1899 = input.m_change.m_currentTick;
                     }
                     else
                     {
-                        v1870 = false;
-                        v1871 = std::int64_t{};
-                        v1872 = std::int64_t{};
+                        v1897 = false;
+                        v1898 = std::int64_t{};
+                        v1899 = std::int64_t{};
                     }
 
-                    bool v1888;
-                    std::int64_t v1889;
-                    unsigned v1890;
-                    if (v1870)
+                    bool v1915;
+                    std::int64_t v1916;
+                    unsigned v1917;
+                    if (v1897)
                     {
-                        const std::int64_t v1873 = static_cast<std::int64_t>(v1835[v1868]);
-                        const std::int64_t v1874 = CodegenInteger::FloorDiv(v1871, v1873);
-                        const std::int64_t v1875 = CodegenInteger::FloorDiv(v1872, v1873);
-                        const bool v1876 = (v1874 < v1875);
-                        bool v1885;
-                        std::int64_t v1886;
-                        unsigned v1887;
-                        if (v1876)
+                        const std::int64_t v1900 = static_cast<std::int64_t>(v1862[v1895]);
+                        const std::int64_t v1901 = CodegenInteger::FloorDiv(v1898, v1900);
+                        const std::int64_t v1902 = CodegenInteger::FloorDiv(v1899, v1900);
+                        const bool v1903 = (v1901 < v1902);
+                        bool v1912;
+                        std::int64_t v1913;
+                        unsigned v1914;
+                        if (v1903)
                         {
-                            const std::int64_t v1877 = (static_cast<std::int64_t>(v1875) * static_cast<std::int64_t>(v1873));
-                            v1885 = true;
-                            v1886 = v1877;
-                            v1887 = 0u;
+                            const std::int64_t v1904 = (static_cast<std::int64_t>(v1902) * static_cast<std::int64_t>(v1900));
+                            v1912 = true;
+                            v1913 = v1904;
+                            v1914 = 0u;
                         }
                         else
                         {
-                            const bool v1878 = (v1875 < v1874);
-                            bool v1882;
-                            std::int64_t v1883;
-                            unsigned v1884;
-                            if (v1878)
+                            const bool v1905 = (v1902 < v1901);
+                            bool v1909;
+                            std::int64_t v1910;
+                            unsigned v1911;
+                            if (v1905)
                             {
-                                const std::int64_t v1879 = static_cast<std::int64_t>(1);
-                                const std::int64_t v1880 = (static_cast<std::int64_t>(v1875) + static_cast<std::int64_t>(v1879));
-                                const std::int64_t v1881 = (static_cast<std::int64_t>(v1880) * static_cast<std::int64_t>(v1873));
-                                v1882 = true;
-                                v1883 = v1881;
-                                v1884 = 1u;
+                                const std::int64_t v1906 = static_cast<std::int64_t>(1);
+                                const std::int64_t v1907 = (static_cast<std::int64_t>(v1902) + static_cast<std::int64_t>(v1906));
+                                const std::int64_t v1908 = (static_cast<std::int64_t>(v1907) * static_cast<std::int64_t>(v1900));
+                                v1909 = true;
+                                v1910 = v1908;
+                                v1911 = 1u;
                             }
                             else
                             {
-                                v1882 = false;
-                                v1883 = std::int64_t{};
-                                v1884 = unsigned{};
+                                v1909 = false;
+                                v1910 = std::int64_t{};
+                                v1911 = unsigned{};
                             }
 
-                            v1885 = v1882;
-                            v1886 = v1883;
-                            v1887 = v1884;
+                            v1912 = v1909;
+                            v1913 = v1910;
+                            v1914 = v1911;
                         }
 
-                        v1888 = v1885;
-                        v1889 = v1886;
-                        v1890 = v1887;
+                        v1915 = v1912;
+                        v1916 = v1913;
+                        v1917 = v1914;
                     }
                     else
                     {
-                        v1888 = false;
-                        v1889 = std::int64_t{};
-                        v1890 = unsigned{};
+                        v1915 = false;
+                        v1916 = std::int64_t{};
+                        v1917 = unsigned{};
                     }
 
-                    v1891 = v1888;
-                    v1892 = v1889;
-                    v1893 = v1890;
+                    v1918 = v1915;
+                    v1919 = v1916;
+                    v1920 = v1917;
                 }
                 else
                 {
-                    v1891 = false;
-                    v1892 = std::int64_t{};
-                    v1893 = unsigned{};
+                    v1918 = false;
+                    v1919 = std::int64_t{};
+                    v1920 = unsigned{};
                 }
 
-                std::get<0>(v1867[v1868]) = v1891;
-                std::get<0>(std::get<1>(v1867[v1868])) = v1892;
-                std::get<1>(std::get<1>(v1867[v1868])) = v1893;
+                std::get<0>(v1894[v1895]) = v1918;
+                std::get<0>(std::get<1>(v1894[v1895])) = v1919;
+                std::get<1>(std::get<1>(v1894[v1895])) = v1920;
             }
 
-            bool v1894;
-            std::int64_t v1895;
-            std::int64_t v1896;
+            bool v1921;
+            std::int64_t v1922;
+            std::int64_t v1923;
             if (input.m_change.m_previousTick.m_present)
             {
-                v1894 = true;
-                v1895 = input.m_change.m_previousTick.m_value;
-                v1896 = input.m_change.m_currentTick;
+                v1921 = true;
+                v1922 = input.m_change.m_previousTick.m_value;
+                v1923 = input.m_change.m_currentTick;
             }
             else
             {
-                v1894 = false;
-                v1895 = std::int64_t{};
-                v1896 = std::int64_t{};
+                v1921 = false;
+                v1922 = std::int64_t{};
+                v1923 = std::int64_t{};
             }
 
-            bool v1899;
-            if (v1894)
+            bool v1926;
+            if (v1921)
             {
-                const bool v1897 = (v1895 < v1896);
-                bool v1898;
-                if (v1897)
+                const bool v1924 = (v1922 < v1923);
+                bool v1925;
+                if (v1924)
                 {
-                    v1898 = true;
+                    v1925 = true;
                 }
                 else
                 {
-                    v1898 = false;
+                    v1925 = false;
                 }
 
-                v1899 = v1898;
+                v1926 = v1925;
             }
             else
             {
-                v1899 = false;
+                v1926 = false;
             }
 
-            std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v1900;
-            for (std::size_t v1901 = 0; v1901 < 9; ++v1901)
+            std::array<bool, 9> v1927;
+            for (std::size_t v1928 = 0; v1928 < 9; ++v1928)
             {
-                std::get<0>(v1900[v1901]) = false;
-                std::get<0>(std::get<0>(std::get<0>(std::get<1>(v1900[v1901]))))[0] = std::uint8_t{};
-                std::get<0>(std::get<0>(std::get<0>(std::get<1>(v1900[v1901]))))[1] = std::uint8_t{};
-                std::get<0>(std::get<0>(std::get<0>(std::get<1>(v1900[v1901]))))[2] = std::uint8_t{};
-                std::get<1>(std::get<0>(std::get<0>(std::get<1>(v1900[v1901]))))[0] = std::uint8_t{};
-                std::get<1>(std::get<0>(std::get<0>(std::get<1>(v1900[v1901]))))[1] = std::uint8_t{};
-                std::get<1>(std::get<0>(std::get<0>(std::get<1>(v1900[v1901]))))[2] = std::uint8_t{};
-                std::get<0>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v1900[v1901]))))) = size_t{};
-                std::get<1>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v1900[v1901]))))) = size_t{};
-                std::get<1>(std::get<1>(std::get<0>(std::get<1>(v1900[v1901])))) = std::int64_t{};
-                std::get<2>(std::get<1>(std::get<0>(std::get<1>(v1900[v1901])))) = double{};
-                std::get<1>(std::get<1>(v1900[v1901])) = std::int64_t{};
+                v1927[v1928] = false;
             }
 
-            std::array<std::tuple<bool, std::tuple<std::int64_t, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>>, 3> v1902;
-            for (std::size_t v1903 = 0; v1903 < 3; ++v1903)
+            std::array<std::tuple<bool, std::tuple<std::int64_t, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>>, 3> v1929;
+            for (std::size_t v1930 = 0; v1930 < 3; ++v1930)
             {
-                std::get<0>(v1902[v1903]) = false;
-                std::get<0>(std::get<1>(v1902[v1903])) = std::int64_t{};
-                std::get<0>(std::get<1>(std::get<1>(v1902[v1903]))) = static_cast<unsigned short>(0);
-                std::get<1>(std::get<1>(std::get<1>(v1902[v1903]))) = bool{};
-                std::get<2>(std::get<1>(std::get<1>(v1902[v1903]))) = static_cast<unsigned short>(0);
-                std::get<3>(std::get<1>(std::get<1>(v1902[v1903])))[0] = size_t{};
-                std::get<3>(std::get<1>(std::get<1>(v1902[v1903])))[1] = size_t{};
-                std::get<3>(std::get<1>(std::get<1>(v1902[v1903])))[2] = size_t{};
-                std::get<3>(std::get<1>(std::get<1>(v1902[v1903])))[3] = size_t{};
-                std::get<3>(std::get<1>(std::get<1>(v1902[v1903])))[4] = size_t{};
-                std::get<3>(std::get<1>(std::get<1>(v1902[v1903])))[5] = size_t{};
-                std::get<3>(std::get<1>(std::get<1>(v1902[v1903])))[6] = size_t{};
-                std::get<3>(std::get<1>(std::get<1>(v1902[v1903])))[7] = size_t{};
-                std::get<3>(std::get<1>(std::get<1>(v1902[v1903])))[8] = size_t{};
+                std::get<0>(v1929[v1930]) = false;
+                std::get<0>(std::get<1>(v1929[v1930])) = std::int64_t{};
+                std::get<0>(std::get<1>(std::get<1>(v1929[v1930]))) = static_cast<unsigned short>(0);
+                std::get<1>(std::get<1>(std::get<1>(v1929[v1930]))) = bool{};
+                std::get<2>(std::get<1>(std::get<1>(v1929[v1930]))) = static_cast<unsigned short>(0);
+                std::get<3>(std::get<1>(std::get<1>(v1929[v1930])))[0] = size_t{};
+                std::get<3>(std::get<1>(std::get<1>(v1929[v1930])))[1] = size_t{};
+                std::get<3>(std::get<1>(std::get<1>(v1929[v1930])))[2] = size_t{};
+                std::get<3>(std::get<1>(std::get<1>(v1929[v1930])))[3] = size_t{};
+                std::get<3>(std::get<1>(std::get<1>(v1929[v1930])))[4] = size_t{};
+                std::get<3>(std::get<1>(std::get<1>(v1929[v1930])))[5] = size_t{};
+                std::get<3>(std::get<1>(std::get<1>(v1929[v1930])))[6] = size_t{};
+                std::get<3>(std::get<1>(std::get<1>(v1929[v1930])))[7] = size_t{};
+                std::get<3>(std::get<1>(std::get<1>(v1929[v1930])))[8] = size_t{};
             }
 
-            bool v1904;
+            std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v1931;
+            for (std::size_t v1932 = 0; v1932 < 9; ++v1932)
+            {
+                std::get<0>(v1931[v1932]) = false;
+                std::get<0>(std::get<0>(std::get<0>(std::get<1>(v1931[v1932]))))[0] = std::uint8_t{};
+                std::get<0>(std::get<0>(std::get<0>(std::get<1>(v1931[v1932]))))[1] = std::uint8_t{};
+                std::get<0>(std::get<0>(std::get<0>(std::get<1>(v1931[v1932]))))[2] = std::uint8_t{};
+                std::get<1>(std::get<0>(std::get<0>(std::get<1>(v1931[v1932]))))[0] = std::uint8_t{};
+                std::get<1>(std::get<0>(std::get<0>(std::get<1>(v1931[v1932]))))[1] = std::uint8_t{};
+                std::get<1>(std::get<0>(std::get<0>(std::get<1>(v1931[v1932]))))[2] = std::uint8_t{};
+                std::get<0>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v1931[v1932]))))) = size_t{};
+                std::get<1>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v1931[v1932]))))) = size_t{};
+                std::get<1>(std::get<1>(std::get<0>(std::get<1>(v1931[v1932])))) = std::int64_t{};
+                std::get<2>(std::get<1>(std::get<0>(std::get<1>(v1931[v1932])))) = double{};
+                std::get<1>(std::get<1>(v1931[v1932])) = std::int64_t{};
+            }
+
+            bool v1933;
             if (input.m_sample.m_transportRunning)
             {
-                v1904 = input.m_sample.m_clockRunning;
+                v1933 = input.m_sample.m_clockRunning;
             }
             else
             {
-                v1904 = false;
+                v1933 = false;
             }
 
-            const bool v1905 = (v1904 == true);
-            std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v3718;
-            std::array<std::tuple<bool, std::tuple<std::int64_t, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>>, 3> v3719;
-            if (v1905)
+            const bool v1934 = (v1933 == true);
+            std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v3752;
+            std::array<bool, 9> v3753;
+            std::array<std::tuple<bool, std::tuple<std::int64_t, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>>, 3> v3754;
+            if (v1934)
             {
-                bool v1906;
-                std::int64_t v1907;
-                std::int64_t v1908;
+                bool v1935;
+                std::int64_t v1936;
+                std::int64_t v1937;
                 if (input.m_change.m_previousTick.m_present)
                 {
-                    v1906 = true;
-                    v1907 = input.m_change.m_previousTick.m_value;
-                    v1908 = input.m_change.m_currentTick;
+                    v1935 = true;
+                    v1936 = input.m_change.m_previousTick.m_value;
+                    v1937 = input.m_change.m_currentTick;
                 }
                 else
                 {
-                    v1906 = false;
-                    v1907 = std::int64_t{};
-                    v1908 = std::int64_t{};
+                    v1935 = false;
+                    v1936 = std::int64_t{};
+                    v1937 = std::int64_t{};
                 }
 
-                std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v3716;
-                std::array<std::tuple<bool, std::tuple<std::int64_t, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>>, 3> v3717;
-                if (v1906)
+                std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v3749;
+                std::array<bool, 9> v3750;
+                std::array<std::tuple<bool, std::tuple<std::int64_t, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>>, 3> v3751;
+                if (v1935)
                 {
-                    const bool v1909 = (v1899 == true);
-                    std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v3714;
-                    std::array<std::tuple<bool, std::tuple<std::int64_t, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>>, 3> v3715;
-                    if (v1909)
+                    const bool v1938 = (v1926 == true);
+                    std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v3746;
+                    std::array<bool, 9> v3747;
+                    std::array<std::tuple<bool, std::tuple<std::int64_t, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>>, 3> v3748;
+                    if (v1938)
                     {
-                        [[maybe_unused]] unsigned char loop_v1910;
-                        loop_v1910 = static_cast<unsigned char>(0ULL);
-                        for (std::size_t v1911 = 0; v1911 < 6; ++v1911)
+                        [[maybe_unused]] unsigned char loop_v1939;
+                        loop_v1939 = static_cast<unsigned char>(0ULL);
+                        for (std::size_t v1940 = 0; v1940 < 6; ++v1940)
                         {
-                            const std::int64_t v1912 = static_cast<std::int64_t>(input.m_change.m_time.m_period[v1911]);
-                            const std::int64_t v1913 = CodegenInteger::FloorDiv(v1907, v1912);
-                            bool v1914;
-                            size_t v1915;
-                            if (input.m_change.m_time.m_rhythm[v1911].m_reset.m_present)
+                            const std::int64_t v1941 = static_cast<std::int64_t>(input.m_change.m_time.m_period[v1940]);
+                            const std::int64_t v1942 = CodegenInteger::FloorDiv(v1936, v1941);
+                            bool v1943;
+                            size_t v1944;
+                            if (input.m_change.m_time.m_rhythm[v1940].m_reset.m_present)
                             {
-                                v1914 = true;
-                                v1915 = input.m_change.m_time.m_period[input.m_change.m_time.m_rhythm[v1911].m_reset.m_value];
+                                v1943 = true;
+                                v1944 = input.m_change.m_time.m_period[input.m_change.m_time.m_rhythm[v1940].m_reset.m_value];
                             }
                             else
                             {
-                                v1914 = false;
-                                v1915 = size_t{};
+                                v1943 = false;
+                                v1944 = size_t{};
                             }
 
-                            size_t v1922;
-                            if (v1914)
+                            size_t v1951;
+                            if (v1943)
                             {
-                                const size_t v1916 = (static_cast<size_t>(v1915) % static_cast<size_t>(input.m_change.m_time.m_period[v1911]));
-                                const bool v1917 = (v1916 == 0);
-                                bool v1918;
-                                if (v1917)
-                                {
-                                    v1918 = true;
-                                }
-                                else
-                                {
-                                    v1918 = false;
-                                }
-
-                                const bool v1919 = (v1918 == true);
-                                size_t v1921;
-                                if (v1919)
-                                {
-                                    const size_t v1920 = (static_cast<size_t>(v1915) / static_cast<size_t>(input.m_change.m_time.m_period[v1911]));
-                                    v1921 = v1920;
-                                }
-                                else
-                                {
-                                    v1921 = 0;
-                                }
-
-                                v1922 = v1921;
-                            }
-                            else
-                            {
-                                v1922 = 0;
-                            }
-
-                            const bool v1923 = (0 < v1922);
-                            std::int64_t v1926;
-                            if (v1923)
-                            {
-                                const std::int64_t v1924 = static_cast<std::int64_t>(v1922);
-                                const std::int64_t v1925 = CodegenInteger::FloorMod(v1913, v1924);
-                                v1926 = v1925;
-                            }
-                            else
-                            {
-                                v1926 = v1913;
-                            }
-
-                            const std::int64_t v1927 = static_cast<std::int64_t>(input.m_change.m_time.m_rhythm[v1911].m_gates.m_size);
-                            const std::int64_t v1928 = CodegenInteger::FloorMod(v1926, v1927);
-                            const size_t v1929 = static_cast<size_t>(v1928);
-                            const bool v1930 = (((((input.m_change.m_time.m_rhythm[v1911].m_gates.m_gate) >> v1929) & 1u) != 0) == true);
-                            unsigned char v1933;
-                            if (v1930)
-                            {
-                                const unsigned char v1931 = static_cast<unsigned char>((v1911 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v1911 : 0ULL) & 63ULL);
-                                const unsigned char v1932 = (loop_v1910 | v1931);
-                                v1933 = v1932;
-                            }
-                            else
-                            {
-                                v1933 = loop_v1910;
-                            }
-
-                            loop_v1910 = v1933;
-                        }
-
-                        std::array<std::tuple<size_t, size_t>, 3> v1934;
-                        for (std::size_t v1935 = 0; v1935 < 3; ++v1935)
-                        {
-                            bool v1936;
-                            size_t v1937;
-                            if (input.m_settings.m_arp.m_clock[v1935].m_present)
-                            {
-                                v1936 = true;
-                                v1937 = input.m_settings.m_arp.m_clock[v1935].m_value;
-                            }
-                            else
-                            {
-                                v1936 = false;
-                                v1937 = size_t{};
-                            }
-
-                            size_t v1938;
-                            if (v1936)
-                            {
-                                v1938 = v1937;
-                            }
-                            else
-                            {
-                                v1938 = 6;
-                            }
-
-                            bool v1939;
-                            size_t v1940;
-                            if (input.m_settings.m_arp.m_reset[v1935].m_present)
-                            {
-                                v1939 = true;
-                                v1940 = input.m_settings.m_arp.m_reset[v1935].m_value;
-                            }
-                            else
-                            {
-                                v1939 = false;
-                                v1940 = size_t{};
-                            }
-
-                            size_t v1941;
-                            if (v1939)
-                            {
-                                v1941 = v1940;
-                            }
-                            else
-                            {
-                                v1941 = 6;
-                            }
-
-                            std::get<0>(v1934[v1935]) = v1938;
-                            std::get<1>(v1934[v1935]) = v1941;
-                        }
-
-                        std::array<size_t, 3> v1942;
-                        for (std::size_t v1943 = 0; v1943 < 3; ++v1943)
-                        {
-                            [[maybe_unused]] size_t loop_v1944;
-                            loop_v1944 = v1943;
-                            for (std::size_t v1945 = 0; v1945 < 3; ++v1945)
-                            {
-                                const bool v1946 = (v1945 < loop_v1944);
+                                const size_t v1945 = (static_cast<size_t>(v1944) % static_cast<size_t>(input.m_change.m_time.m_period[v1940]));
+                                const bool v1946 = (v1945 == 0);
                                 bool v1947;
                                 if (v1946)
                                 {
@@ -7673,1033 +7558,1033 @@ struct NonagonProcess
                                     v1947 = false;
                                 }
 
-                                bool v1950;
-                                if (v1947)
+                                const bool v1948 = (v1947 == true);
+                                size_t v1950;
+                                if (v1948)
                                 {
-                                    const bool v1948 = (std::get<0>(v1934[v1945]) == std::get<0>(v1934[v1943]));
-                                    bool v1949;
-                                    if (v1948)
-                                    {
-                                        v1949 = true;
-                                    }
-                                    else
-                                    {
-                                        v1949 = false;
-                                    }
-
+                                    const size_t v1949 = (static_cast<size_t>(v1944) / static_cast<size_t>(input.m_change.m_time.m_period[v1940]));
                                     v1950 = v1949;
                                 }
                                 else
                                 {
-                                    v1950 = false;
+                                    v1950 = 0;
                                 }
 
-                                bool v1953;
-                                if (v1950)
-                                {
-                                    const bool v1951 = (std::get<1>(v1934[v1945]) == std::get<1>(v1934[v1943]));
-                                    bool v1952;
-                                    if (v1951)
-                                    {
-                                        v1952 = true;
-                                    }
-                                    else
-                                    {
-                                        v1952 = false;
-                                    }
-
-                                    v1953 = v1952;
-                                }
-                                else
-                                {
-                                    v1953 = false;
-                                }
-
-                                const bool v1954 = (v1953 == true);
-                                size_t v1955;
-                                if (v1954)
-                                {
-                                    v1955 = v1945;
-                                }
-                                else
-                                {
-                                    v1955 = loop_v1944;
-                                }
-
-                                loop_v1944 = v1955;
-                            }
-
-                            v1942[v1943] = loop_v1944;
-                        }
-
-                        std::array<std::tuple<size_t, std::int64_t>, 3> v1956;
-                        for (std::size_t v1957 = 0; v1957 < 3; ++v1957)
-                        {
-                            const bool v1958 = (v1942[v1957] == v1957);
-                            bool v1959;
-                            if (v1958)
-                            {
-                                v1959 = true;
+                                v1951 = v1950;
                             }
                             else
                             {
-                                v1959 = false;
+                                v1951 = 0;
                             }
 
-                            const bool v1960 = (v1959 == true);
-                            size_t v1978;
-                            std::int64_t v1979;
-                            if (v1960)
+                            const bool v1952 = (0 < v1951);
+                            std::int64_t v1955;
+                            if (v1952)
                             {
-                                size_t v1976;
-                                std::int64_t v1977;
-                                if (input.m_settings.m_arp.m_clock[v1957].m_present)
-                                {
-                                    const std::int64_t v1961 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v1957].m_value]);
-                                    const std::int64_t v1962 = CodegenInteger::FloorDiv(v1907, v1961);
-                                    bool v1963;
-                                    size_t v1964;
-                                    if (input.m_settings.m_arp.m_reset[v1957].m_present)
-                                    {
-                                        v1963 = true;
-                                        v1964 = input.m_change.m_time.m_period[input.m_settings.m_arp.m_reset[v1957].m_value];
-                                    }
-                                    else
-                                    {
-                                        v1963 = false;
-                                        v1964 = size_t{};
-                                    }
-
-                                    size_t v1971;
-                                    if (v1963)
-                                    {
-                                        const size_t v1965 = (static_cast<size_t>(v1964) % static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v1957].m_value]));
-                                        const bool v1966 = (v1965 == 0);
-                                        bool v1967;
-                                        if (v1966)
-                                        {
-                                            v1967 = true;
-                                        }
-                                        else
-                                        {
-                                            v1967 = false;
-                                        }
-
-                                        const bool v1968 = (v1967 == true);
-                                        size_t v1970;
-                                        if (v1968)
-                                        {
-                                            const size_t v1969 = (static_cast<size_t>(v1964) / static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v1957].m_value]));
-                                            v1970 = v1969;
-                                        }
-                                        else
-                                        {
-                                            v1970 = 0;
-                                        }
-
-                                        v1971 = v1970;
-                                    }
-                                    else
-                                    {
-                                        v1971 = 0;
-                                    }
-
-                                    const bool v1972 = (0 < v1971);
-                                    std::int64_t v1975;
-                                    if (v1972)
-                                    {
-                                        const std::int64_t v1973 = static_cast<std::int64_t>(v1971);
-                                        const std::int64_t v1974 = CodegenInteger::FloorMod(v1962, v1973);
-                                        v1975 = v1974;
-                                    }
-                                    else
-                                    {
-                                        v1975 = v1962;
-                                    }
-
-                                    v1976 = v1971;
-                                    v1977 = v1975;
-                                }
-                                else
-                                {
-                                    v1976 = 0;
-                                    v1977 = static_cast<std::int64_t>(0LL);
-                                }
-
-                                v1978 = v1976;
-                                v1979 = v1977;
+                                const std::int64_t v1953 = static_cast<std::int64_t>(v1951);
+                                const std::int64_t v1954 = CodegenInteger::FloorMod(v1942, v1953);
+                                v1955 = v1954;
                             }
                             else
                             {
-                                v1978 = 0;
-                                v1979 = static_cast<std::int64_t>(0LL);
+                                v1955 = v1942;
                             }
 
-                            std::get<0>(v1956[v1957]) = v1978;
-                            std::get<1>(v1956[v1957]) = v1979;
+                            const std::int64_t v1956 = static_cast<std::int64_t>(input.m_change.m_time.m_rhythm[v1940].m_gates.m_size);
+                            const std::int64_t v1957 = CodegenInteger::FloorMod(v1955, v1956);
+                            const size_t v1958 = static_cast<size_t>(v1957);
+                            const bool v1959 = (((((input.m_change.m_time.m_rhythm[v1940].m_gates.m_gate) >> v1958) & 1u) != 0) == true);
+                            unsigned char v1962;
+                            if (v1959)
+                            {
+                                const unsigned char v1960 = static_cast<unsigned char>((v1940 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v1940 : 0ULL) & 63ULL);
+                                const unsigned char v1961 = (loop_v1939 | v1960);
+                                v1962 = v1961;
+                            }
+                            else
+                            {
+                                v1962 = loop_v1939;
+                            }
+
+                            loop_v1939 = v1962;
                         }
 
-                        std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v1980;
-                        for (std::size_t v1981 = 0; v1981 < 9; ++v1981)
+                        std::array<std::tuple<size_t, size_t>, 3> v1963;
+                        for (std::size_t v1964 = 0; v1964 < 3; ++v1964)
                         {
-                            const size_t v1982 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                            const bool v1983 = !input.m_settings.m_arp.m_clock[v1982].m_present;
-                            const bool v1984 = (v1983 == true);
-                            double v2248;
-                            if (v1984)
+                            bool v1965;
+                            size_t v1966;
+                            if (input.m_settings.m_arp.m_clock[v1964].m_present)
                             {
-                                const bool v1985 = (input.m_settings.m_arp.m_settings[v1981].m_cycle == true);
-                                double v2067;
-                                if (v1985)
+                                v1965 = true;
+                                v1966 = input.m_settings.m_arp.m_clock[v1964].m_value;
+                            }
+                            else
+                            {
+                                v1965 = false;
+                                v1966 = size_t{};
+                            }
+
+                            size_t v1967;
+                            if (v1965)
+                            {
+                                v1967 = v1966;
+                            }
+                            else
+                            {
+                                v1967 = 6;
+                            }
+
+                            bool v1968;
+                            size_t v1969;
+                            if (input.m_settings.m_arp.m_reset[v1964].m_present)
+                            {
+                                v1968 = true;
+                                v1969 = input.m_settings.m_arp.m_reset[v1964].m_value;
+                            }
+                            else
+                            {
+                                v1968 = false;
+                                v1969 = size_t{};
+                            }
+
+                            size_t v1970;
+                            if (v1968)
+                            {
+                                v1970 = v1969;
+                            }
+                            else
+                            {
+                                v1970 = 6;
+                            }
+
+                            std::get<0>(v1963[v1964]) = v1967;
+                            std::get<1>(v1963[v1964]) = v1970;
+                        }
+
+                        std::array<size_t, 3> v1971;
+                        for (std::size_t v1972 = 0; v1972 < 3; ++v1972)
+                        {
+                            [[maybe_unused]] size_t loop_v1973;
+                            loop_v1973 = v1972;
+                            for (std::size_t v1974 = 0; v1974 < 3; ++v1974)
+                            {
+                                const bool v1975 = (v1974 < loop_v1973);
+                                bool v1976;
+                                if (v1975)
                                 {
-                                    [[maybe_unused]] unsigned char loop_v1986;
-                                    loop_v1986 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v1987 = 0; v1987 < 8; ++v1987)
-                                    {
-                                        const bool v1988 = (((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v1987) & 1u) != 0) == true);
-                                        unsigned char v1992;
-                                        if (v1988)
-                                        {
-                                            const size_t v1989 = static_cast<size_t>(loop_v1986);
-                                            const size_t v1990 = (static_cast<size_t>(v1989) + static_cast<size_t>(1));
-                                            const unsigned char v1991 = static_cast<unsigned char>((static_cast<unsigned long long>(v1990)) & 127ULL);
-                                            v1992 = v1991;
-                                        }
-                                        else
-                                        {
-                                            v1992 = loop_v1986;
-                                        }
-
-                                        loop_v1986 = v1992;
-                                    }
-
-                                    const size_t v1993 = static_cast<size_t>(loop_v1986);
-                                    const bool v1994 = (input.m_settings.m_arp.m_settings[v1981].m_retro == true);
-                                    std::int64_t v1997;
-                                    if (v1994)
-                                    {
-                                        const std::int64_t v1995 = static_cast<std::int64_t>(v1993);
-                                        const std::int64_t v1996 = (static_cast<std::int64_t>(v1995) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                        v1997 = v1996;
-                                    }
-                                    else
-                                    {
-                                        v1997 = static_cast<std::int64_t>(0LL);
-                                    }
-
-                                    const double v1998 = static_cast<double>(v1997);
-                                    const double v1999 = (v1998 * input.m_settings.m_arp.m_settings[v1981].m_interval);
-                                    const double v2000 = (input.m_settings.m_arp.m_settings[v1981].m_offset + v1999);
-                                    const double v2001 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                    const double v2002 = (v2001 * input.m_settings.m_arp.m_settings[v1981].m_pageInterval);
-                                    const double v2003 = (v2000 + v2002);
-                                    [[maybe_unused]] unsigned char loop_v2004;
-                                    loop_v2004 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2005 = 0; v2005 < 8; ++v2005)
-                                    {
-                                        const bool v2006 = (((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v2005) & 1u) != 0) == true);
-                                        unsigned char v2010;
-                                        if (v2006)
-                                        {
-                                            const size_t v2007 = static_cast<size_t>(loop_v2004);
-                                            const size_t v2008 = (static_cast<size_t>(v2007) + static_cast<size_t>(1));
-                                            const unsigned char v2009 = static_cast<unsigned char>((static_cast<unsigned long long>(v2008)) & 127ULL);
-                                            v2010 = v2009;
-                                        }
-                                        else
-                                        {
-                                            v2010 = loop_v2004;
-                                        }
-
-                                        loop_v2004 = v2010;
-                                    }
-
-                                    const size_t v2011 = static_cast<size_t>(loop_v2004);
-                                    const bool v2012 = (input.m_settings.m_arp.m_settings[v1981].m_retro == true);
-                                    std::int64_t v2015;
-                                    if (v2012)
-                                    {
-                                        const std::int64_t v2013 = static_cast<std::int64_t>(v2011);
-                                        const std::int64_t v2014 = (static_cast<std::int64_t>(v2013) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                        v2015 = v2014;
-                                    }
-                                    else
-                                    {
-                                        v2015 = static_cast<std::int64_t>(0LL);
-                                    }
-
-                                    const double v2016 = static_cast<double>(v2015);
-                                    const double v2017 = (v2016 * input.m_settings.m_arp.m_settings[v1981].m_interval);
-                                    const double v2018 = (input.m_settings.m_arp.m_settings[v1981].m_offset + v2017);
-                                    const double v2019 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                    const double v2020 = (v2019 * input.m_settings.m_arp.m_settings[v1981].m_pageInterval);
-                                    const double v2021 = (v2018 + v2020);
-                                    const double v2022 = (v2021 / 0x10000000000000p-51);
-                                    const double v2023 = std::floor(v2022);
-                                    const double v2024 = (0x10000000000000p-51 * v2023);
-                                    const double v2025 = (v2003 - v2024);
-                                    const bool v2026 = (1.0 < v2025);
-                                    double v2028;
-                                    if (v2026)
-                                    {
-                                        const double v2027 = (0x10000000000000p-51 - v2025);
-                                        v2028 = v2027;
-                                    }
-                                    else
-                                    {
-                                        v2028 = v2025;
-                                    }
-
-                                    v2067 = v2028;
+                                    v1976 = true;
                                 }
                                 else
                                 {
-                                    [[maybe_unused]] unsigned char loop_v2029;
-                                    loop_v2029 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2030 = 0; v2030 < 8; ++v2030)
-                                    {
-                                        const bool v2031 = (((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v2030) & 1u) != 0) == true);
-                                        unsigned char v2035;
-                                        if (v2031)
-                                        {
-                                            const size_t v2032 = static_cast<size_t>(loop_v2029);
-                                            const size_t v2033 = (static_cast<size_t>(v2032) + static_cast<size_t>(1));
-                                            const unsigned char v2034 = static_cast<unsigned char>((static_cast<unsigned long long>(v2033)) & 127ULL);
-                                            v2035 = v2034;
-                                        }
-                                        else
-                                        {
-                                            v2035 = loop_v2029;
-                                        }
+                                    v1976 = false;
+                                }
 
-                                        loop_v2029 = v2035;
-                                    }
-
-                                    const size_t v2036 = static_cast<size_t>(loop_v2029);
-                                    const bool v2037 = (input.m_settings.m_arp.m_settings[v1981].m_retro == true);
-                                    std::int64_t v2040;
-                                    if (v2037)
+                                bool v1979;
+                                if (v1976)
+                                {
+                                    const bool v1977 = (std::get<0>(v1963[v1974]) == std::get<0>(v1963[v1972]));
+                                    bool v1978;
+                                    if (v1977)
                                     {
-                                        const std::int64_t v2038 = static_cast<std::int64_t>(v2036);
-                                        const std::int64_t v2039 = (static_cast<std::int64_t>(v2038) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                        v2040 = v2039;
+                                        v1978 = true;
                                     }
                                     else
                                     {
-                                        v2040 = static_cast<std::int64_t>(0LL);
+                                        v1978 = false;
                                     }
 
-                                    const double v2041 = static_cast<double>(v2040);
-                                    const double v2042 = (v2041 * input.m_settings.m_arp.m_settings[v1981].m_interval);
-                                    const double v2043 = (input.m_settings.m_arp.m_settings[v1981].m_offset + v2042);
-                                    const double v2044 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                    const double v2045 = (v2044 * input.m_settings.m_arp.m_settings[v1981].m_pageInterval);
-                                    const double v2046 = (v2043 + v2045);
-                                    [[maybe_unused]] unsigned char loop_v2047;
-                                    loop_v2047 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2048 = 0; v2048 < 8; ++v2048)
+                                    v1979 = v1978;
+                                }
+                                else
+                                {
+                                    v1979 = false;
+                                }
+
+                                bool v1982;
+                                if (v1979)
+                                {
+                                    const bool v1980 = (std::get<1>(v1963[v1974]) == std::get<1>(v1963[v1972]));
+                                    bool v1981;
+                                    if (v1980)
                                     {
-                                        const bool v2049 = (((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v2048) & 1u) != 0) == true);
-                                        unsigned char v2053;
-                                        if (v2049)
+                                        v1981 = true;
+                                    }
+                                    else
+                                    {
+                                        v1981 = false;
+                                    }
+
+                                    v1982 = v1981;
+                                }
+                                else
+                                {
+                                    v1982 = false;
+                                }
+
+                                const bool v1983 = (v1982 == true);
+                                size_t v1984;
+                                if (v1983)
+                                {
+                                    v1984 = v1974;
+                                }
+                                else
+                                {
+                                    v1984 = loop_v1973;
+                                }
+
+                                loop_v1973 = v1984;
+                            }
+
+                            v1971[v1972] = loop_v1973;
+                        }
+
+                        std::array<std::tuple<size_t, std::int64_t>, 3> v1985;
+                        for (std::size_t v1986 = 0; v1986 < 3; ++v1986)
+                        {
+                            const bool v1987 = (v1971[v1986] == v1986);
+                            bool v1988;
+                            if (v1987)
+                            {
+                                v1988 = true;
+                            }
+                            else
+                            {
+                                v1988 = false;
+                            }
+
+                            const bool v1989 = (v1988 == true);
+                            size_t v2007;
+                            std::int64_t v2008;
+                            if (v1989)
+                            {
+                                size_t v2005;
+                                std::int64_t v2006;
+                                if (input.m_settings.m_arp.m_clock[v1986].m_present)
+                                {
+                                    const std::int64_t v1990 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v1986].m_value]);
+                                    const std::int64_t v1991 = CodegenInteger::FloorDiv(v1936, v1990);
+                                    bool v1992;
+                                    size_t v1993;
+                                    if (input.m_settings.m_arp.m_reset[v1986].m_present)
+                                    {
+                                        v1992 = true;
+                                        v1993 = input.m_change.m_time.m_period[input.m_settings.m_arp.m_reset[v1986].m_value];
+                                    }
+                                    else
+                                    {
+                                        v1992 = false;
+                                        v1993 = size_t{};
+                                    }
+
+                                    size_t v2000;
+                                    if (v1992)
+                                    {
+                                        const size_t v1994 = (static_cast<size_t>(v1993) % static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v1986].m_value]));
+                                        const bool v1995 = (v1994 == 0);
+                                        bool v1996;
+                                        if (v1995)
                                         {
-                                            const size_t v2050 = static_cast<size_t>(loop_v2047);
-                                            const size_t v2051 = (static_cast<size_t>(v2050) + static_cast<size_t>(1));
-                                            const unsigned char v2052 = static_cast<unsigned char>((static_cast<unsigned long long>(v2051)) & 127ULL);
-                                            v2053 = v2052;
+                                            v1996 = true;
                                         }
                                         else
                                         {
-                                            v2053 = loop_v2047;
+                                            v1996 = false;
                                         }
 
-                                        loop_v2047 = v2053;
+                                        const bool v1997 = (v1996 == true);
+                                        size_t v1999;
+                                        if (v1997)
+                                        {
+                                            const size_t v1998 = (static_cast<size_t>(v1993) / static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v1986].m_value]));
+                                            v1999 = v1998;
+                                        }
+                                        else
+                                        {
+                                            v1999 = 0;
+                                        }
+
+                                        v2000 = v1999;
+                                    }
+                                    else
+                                    {
+                                        v2000 = 0;
                                     }
 
-                                    const size_t v2054 = static_cast<size_t>(loop_v2047);
-                                    const bool v2055 = (input.m_settings.m_arp.m_settings[v1981].m_retro == true);
-                                    std::int64_t v2058;
+                                    const bool v2001 = (0 < v2000);
+                                    std::int64_t v2004;
+                                    if (v2001)
+                                    {
+                                        const std::int64_t v2002 = static_cast<std::int64_t>(v2000);
+                                        const std::int64_t v2003 = CodegenInteger::FloorMod(v1991, v2002);
+                                        v2004 = v2003;
+                                    }
+                                    else
+                                    {
+                                        v2004 = v1991;
+                                    }
+
+                                    v2005 = v2000;
+                                    v2006 = v2004;
+                                }
+                                else
+                                {
+                                    v2005 = 0;
+                                    v2006 = static_cast<std::int64_t>(0LL);
+                                }
+
+                                v2007 = v2005;
+                                v2008 = v2006;
+                            }
+                            else
+                            {
+                                v2007 = 0;
+                                v2008 = static_cast<std::int64_t>(0LL);
+                            }
+
+                            std::get<0>(v1985[v1986]) = v2007;
+                            std::get<1>(v1985[v1986]) = v2008;
+                        }
+
+                        std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v2009;
+                        for (std::size_t v2010 = 0; v2010 < 9; ++v2010)
+                        {
+                            const size_t v2011 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                            const bool v2012 = !input.m_settings.m_arp.m_clock[v2011].m_present;
+                            const bool v2013 = (v2012 == true);
+                            double v2277;
+                            if (v2013)
+                            {
+                                const bool v2014 = (input.m_settings.m_arp.m_settings[v2010].m_cycle == true);
+                                double v2096;
+                                if (v2014)
+                                {
+                                    [[maybe_unused]] unsigned char loop_v2015;
+                                    loop_v2015 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2016 = 0; v2016 < 8; ++v2016)
+                                    {
+                                        const bool v2017 = (((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2016) & 1u) != 0) == true);
+                                        unsigned char v2021;
+                                        if (v2017)
+                                        {
+                                            const size_t v2018 = static_cast<size_t>(loop_v2015);
+                                            const size_t v2019 = (static_cast<size_t>(v2018) + static_cast<size_t>(1));
+                                            const unsigned char v2020 = static_cast<unsigned char>((static_cast<unsigned long long>(v2019)) & 127ULL);
+                                            v2021 = v2020;
+                                        }
+                                        else
+                                        {
+                                            v2021 = loop_v2015;
+                                        }
+
+                                        loop_v2015 = v2021;
+                                    }
+
+                                    const size_t v2022 = static_cast<size_t>(loop_v2015);
+                                    const bool v2023 = (input.m_settings.m_arp.m_settings[v2010].m_retro == true);
+                                    std::int64_t v2026;
+                                    if (v2023)
+                                    {
+                                        const std::int64_t v2024 = static_cast<std::int64_t>(v2022);
+                                        const std::int64_t v2025 = (static_cast<std::int64_t>(v2024) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v2026 = v2025;
+                                    }
+                                    else
+                                    {
+                                        v2026 = static_cast<std::int64_t>(0LL);
+                                    }
+
+                                    const double v2027 = static_cast<double>(v2026);
+                                    const double v2028 = (v2027 * input.m_settings.m_arp.m_settings[v2010].m_interval);
+                                    const double v2029 = (input.m_settings.m_arp.m_settings[v2010].m_offset + v2028);
+                                    const double v2030 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v2031 = (v2030 * input.m_settings.m_arp.m_settings[v2010].m_pageInterval);
+                                    const double v2032 = (v2029 + v2031);
+                                    [[maybe_unused]] unsigned char loop_v2033;
+                                    loop_v2033 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2034 = 0; v2034 < 8; ++v2034)
+                                    {
+                                        const bool v2035 = (((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2034) & 1u) != 0) == true);
+                                        unsigned char v2039;
+                                        if (v2035)
+                                        {
+                                            const size_t v2036 = static_cast<size_t>(loop_v2033);
+                                            const size_t v2037 = (static_cast<size_t>(v2036) + static_cast<size_t>(1));
+                                            const unsigned char v2038 = static_cast<unsigned char>((static_cast<unsigned long long>(v2037)) & 127ULL);
+                                            v2039 = v2038;
+                                        }
+                                        else
+                                        {
+                                            v2039 = loop_v2033;
+                                        }
+
+                                        loop_v2033 = v2039;
+                                    }
+
+                                    const size_t v2040 = static_cast<size_t>(loop_v2033);
+                                    const bool v2041 = (input.m_settings.m_arp.m_settings[v2010].m_retro == true);
+                                    std::int64_t v2044;
+                                    if (v2041)
+                                    {
+                                        const std::int64_t v2042 = static_cast<std::int64_t>(v2040);
+                                        const std::int64_t v2043 = (static_cast<std::int64_t>(v2042) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v2044 = v2043;
+                                    }
+                                    else
+                                    {
+                                        v2044 = static_cast<std::int64_t>(0LL);
+                                    }
+
+                                    const double v2045 = static_cast<double>(v2044);
+                                    const double v2046 = (v2045 * input.m_settings.m_arp.m_settings[v2010].m_interval);
+                                    const double v2047 = (input.m_settings.m_arp.m_settings[v2010].m_offset + v2046);
+                                    const double v2048 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v2049 = (v2048 * input.m_settings.m_arp.m_settings[v2010].m_pageInterval);
+                                    const double v2050 = (v2047 + v2049);
+                                    const double v2051 = (v2050 / 0x10000000000000p-51);
+                                    const double v2052 = std::floor(v2051);
+                                    const double v2053 = (0x10000000000000p-51 * v2052);
+                                    const double v2054 = (v2032 - v2053);
+                                    const bool v2055 = (1.0 < v2054);
+                                    double v2057;
                                     if (v2055)
                                     {
-                                        const std::int64_t v2056 = static_cast<std::int64_t>(v2054);
-                                        const std::int64_t v2057 = (static_cast<std::int64_t>(v2056) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                        v2058 = v2057;
+                                        const double v2056 = (0x10000000000000p-51 - v2054);
+                                        v2057 = v2056;
                                     }
                                     else
                                     {
-                                        v2058 = static_cast<std::int64_t>(0LL);
+                                        v2057 = v2054;
                                     }
 
-                                    const double v2059 = static_cast<double>(v2058);
-                                    const double v2060 = (v2059 * input.m_settings.m_arp.m_settings[v1981].m_interval);
-                                    const double v2061 = (input.m_settings.m_arp.m_settings[v1981].m_offset + v2060);
-                                    const double v2062 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                    const double v2063 = (v2062 * input.m_settings.m_arp.m_settings[v1981].m_pageInterval);
-                                    const double v2064 = (v2061 + v2063);
-                                    const double v2065 = std::floor(v2064);
-                                    const double v2066 = (v2046 - v2065);
-                                    v2067 = v2066;
-                                }
-
-                                const bool v2068 = (input.m_settings.m_arp.m_settings[v1981].m_invert == true);
-                                double v2070;
-                                if (v2068)
-                                {
-                                    const double v2069 = (1.0 - v2067);
-                                    v2070 = v2069;
+                                    v2096 = v2057;
                                 }
                                 else
                                 {
-                                    v2070 = v2067;
-                                }
-
-                                const double v2071 = (input.m_settings.m_arp.m_settings[v1981].m_max - input.m_settings.m_arp.m_settings[v1981].m_min);
-                                const double v2072 = (v2070 * v2071);
-                                const double v2073 = (input.m_settings.m_arp.m_settings[v1981].m_min + v2072);
-                                v2248 = v2073;
-                            }
-                            else
-                            {
-                                const std::int64_t v2074 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_size);
-                                const size_t v2075 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                                const std::int64_t v2076 = CodegenInteger::FloorMod(std::get<1>(v1956[v1942[v2075]]), v2074);
-                                const size_t v2077 = static_cast<size_t>(v2076);
-                                const std::int64_t v2078 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_size);
-                                const size_t v2079 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                                const std::int64_t v2080 = CodegenInteger::FloorDiv(std::get<1>(v1956[v1942[v2079]]), v2078);
-                                [[maybe_unused]] unsigned char loop_v2081;
-                                loop_v2081 = static_cast<unsigned char>(0ULL);
-                                for (std::size_t v2082 = 0; v2082 < 8; ++v2082)
-                                {
-                                    const bool v2083 = (v2082 <= v2077);
-                                    bool v2084;
-                                    if (v2083)
+                                    [[maybe_unused]] unsigned char loop_v2058;
+                                    loop_v2058 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2059 = 0; v2059 < 8; ++v2059)
                                     {
-                                        v2084 = true;
-                                    }
-                                    else
-                                    {
-                                        v2084 = false;
-                                    }
-
-                                    bool v2085;
-                                    if (v2084)
-                                    {
-                                        v2085 = ((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v2082) & 1u) != 0);
-                                    }
-                                    else
-                                    {
-                                        v2085 = false;
-                                    }
-
-                                    const bool v2086 = (v2085 == true);
-                                    unsigned char v2090;
-                                    if (v2086)
-                                    {
-                                        const size_t v2087 = static_cast<size_t>(loop_v2081);
-                                        const size_t v2088 = (static_cast<size_t>(v2087) + static_cast<size_t>(1));
-                                        const unsigned char v2089 = static_cast<unsigned char>((static_cast<unsigned long long>(v2088)) & 127ULL);
-                                        v2090 = v2089;
-                                    }
-                                    else
-                                    {
-                                        v2090 = loop_v2081;
-                                    }
-
-                                    loop_v2081 = v2090;
-                                }
-
-                                const size_t v2091 = static_cast<size_t>(loop_v2081);
-                                const std::int64_t v2092 = static_cast<std::int64_t>(v2091);
-                                const std::int64_t v2093 = (static_cast<std::int64_t>(v2092) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
-                                const bool v2094 = (((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v2077) & 1u) != 0) == true);
-                                std::int64_t v2157;
-                                std::int64_t v2158;
-                                if (v2094)
-                                {
-                                    v2157 = v2080;
-                                    v2158 = v2093;
-                                }
-                                else
-                                {
-                                    const size_t v2095 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_size));
-                                    const size_t v2096 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                                    const bool v2097 = (std::get<0>(v1956[v1942[v2096]]) == 0);
-                                    bool v2098;
-                                    if (v2097)
-                                    {
-                                        v2098 = true;
-                                    }
-                                    else
-                                    {
-                                        v2098 = false;
-                                    }
-
-                                    const bool v2099 = (v2098 == true);
-                                    size_t v2104;
-                                    if (v2099)
-                                    {
-                                        v2104 = input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_size;
-                                    }
-                                    else
-                                    {
-                                        const size_t v2100 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                                        const bool v2101 = (v2095 <= std::get<0>(v1956[v1942[v2100]]));
-                                        size_t v2103;
-                                        if (v2101)
+                                        const bool v2060 = (((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2059) & 1u) != 0) == true);
+                                        unsigned char v2064;
+                                        if (v2060)
                                         {
-                                            v2103 = v2095;
+                                            const size_t v2061 = static_cast<size_t>(loop_v2058);
+                                            const size_t v2062 = (static_cast<size_t>(v2061) + static_cast<size_t>(1));
+                                            const unsigned char v2063 = static_cast<unsigned char>((static_cast<unsigned long long>(v2062)) & 127ULL);
+                                            v2064 = v2063;
                                         }
                                         else
                                         {
-                                            const size_t v2102 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                                            v2103 = std::get<0>(v1956[v1942[v2102]]);
+                                            v2064 = loop_v2058;
                                         }
 
-                                        v2104 = v2103;
+                                        loop_v2058 = v2064;
                                     }
 
-                                    struct loop_v2105_Type
+                                    const size_t v2065 = static_cast<size_t>(loop_v2058);
+                                    const bool v2066 = (input.m_settings.m_arp.m_settings[v2010].m_retro == true);
+                                    std::int64_t v2069;
+                                    if (v2066)
+                                    {
+                                        const std::int64_t v2067 = static_cast<std::int64_t>(v2065);
+                                        const std::int64_t v2068 = (static_cast<std::int64_t>(v2067) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v2069 = v2068;
+                                    }
+                                    else
+                                    {
+                                        v2069 = static_cast<std::int64_t>(0LL);
+                                    }
+
+                                    const double v2070 = static_cast<double>(v2069);
+                                    const double v2071 = (v2070 * input.m_settings.m_arp.m_settings[v2010].m_interval);
+                                    const double v2072 = (input.m_settings.m_arp.m_settings[v2010].m_offset + v2071);
+                                    const double v2073 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v2074 = (v2073 * input.m_settings.m_arp.m_settings[v2010].m_pageInterval);
+                                    const double v2075 = (v2072 + v2074);
+                                    [[maybe_unused]] unsigned char loop_v2076;
+                                    loop_v2076 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2077 = 0; v2077 < 8; ++v2077)
+                                    {
+                                        const bool v2078 = (((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2077) & 1u) != 0) == true);
+                                        unsigned char v2082;
+                                        if (v2078)
+                                        {
+                                            const size_t v2079 = static_cast<size_t>(loop_v2076);
+                                            const size_t v2080 = (static_cast<size_t>(v2079) + static_cast<size_t>(1));
+                                            const unsigned char v2081 = static_cast<unsigned char>((static_cast<unsigned long long>(v2080)) & 127ULL);
+                                            v2082 = v2081;
+                                        }
+                                        else
+                                        {
+                                            v2082 = loop_v2076;
+                                        }
+
+                                        loop_v2076 = v2082;
+                                    }
+
+                                    const size_t v2083 = static_cast<size_t>(loop_v2076);
+                                    const bool v2084 = (input.m_settings.m_arp.m_settings[v2010].m_retro == true);
+                                    std::int64_t v2087;
+                                    if (v2084)
+                                    {
+                                        const std::int64_t v2085 = static_cast<std::int64_t>(v2083);
+                                        const std::int64_t v2086 = (static_cast<std::int64_t>(v2085) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v2087 = v2086;
+                                    }
+                                    else
+                                    {
+                                        v2087 = static_cast<std::int64_t>(0LL);
+                                    }
+
+                                    const double v2088 = static_cast<double>(v2087);
+                                    const double v2089 = (v2088 * input.m_settings.m_arp.m_settings[v2010].m_interval);
+                                    const double v2090 = (input.m_settings.m_arp.m_settings[v2010].m_offset + v2089);
+                                    const double v2091 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v2092 = (v2091 * input.m_settings.m_arp.m_settings[v2010].m_pageInterval);
+                                    const double v2093 = (v2090 + v2092);
+                                    const double v2094 = std::floor(v2093);
+                                    const double v2095 = (v2075 - v2094);
+                                    v2096 = v2095;
+                                }
+
+                                const bool v2097 = (input.m_settings.m_arp.m_settings[v2010].m_invert == true);
+                                double v2099;
+                                if (v2097)
+                                {
+                                    const double v2098 = (1.0 - v2096);
+                                    v2099 = v2098;
+                                }
+                                else
+                                {
+                                    v2099 = v2096;
+                                }
+
+                                const double v2100 = (input.m_settings.m_arp.m_settings[v2010].m_max - input.m_settings.m_arp.m_settings[v2010].m_min);
+                                const double v2101 = (v2099 * v2100);
+                                const double v2102 = (input.m_settings.m_arp.m_settings[v2010].m_min + v2101);
+                                v2277 = v2102;
+                            }
+                            else
+                            {
+                                const std::int64_t v2103 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_size);
+                                const size_t v2104 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                                const std::int64_t v2105 = CodegenInteger::FloorMod(std::get<1>(v1985[v1971[v2104]]), v2103);
+                                const size_t v2106 = static_cast<size_t>(v2105);
+                                const std::int64_t v2107 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_size);
+                                const size_t v2108 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                                const std::int64_t v2109 = CodegenInteger::FloorDiv(std::get<1>(v1985[v1971[v2108]]), v2107);
+                                [[maybe_unused]] unsigned char loop_v2110;
+                                loop_v2110 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v2111 = 0; v2111 < 8; ++v2111)
+                                {
+                                    const bool v2112 = (v2111 <= v2106);
+                                    bool v2113;
+                                    if (v2112)
+                                    {
+                                        v2113 = true;
+                                    }
+                                    else
+                                    {
+                                        v2113 = false;
+                                    }
+
+                                    bool v2114;
+                                    if (v2113)
+                                    {
+                                        v2114 = ((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2111) & 1u) != 0);
+                                    }
+                                    else
+                                    {
+                                        v2114 = false;
+                                    }
+
+                                    const bool v2115 = (v2114 == true);
+                                    unsigned char v2119;
+                                    if (v2115)
+                                    {
+                                        const size_t v2116 = static_cast<size_t>(loop_v2110);
+                                        const size_t v2117 = (static_cast<size_t>(v2116) + static_cast<size_t>(1));
+                                        const unsigned char v2118 = static_cast<unsigned char>((static_cast<unsigned long long>(v2117)) & 127ULL);
+                                        v2119 = v2118;
+                                    }
+                                    else
+                                    {
+                                        v2119 = loop_v2110;
+                                    }
+
+                                    loop_v2110 = v2119;
+                                }
+
+                                const size_t v2120 = static_cast<size_t>(loop_v2110);
+                                const std::int64_t v2121 = static_cast<std::int64_t>(v2120);
+                                const std::int64_t v2122 = (static_cast<std::int64_t>(v2121) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                const bool v2123 = (((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2106) & 1u) != 0) == true);
+                                std::int64_t v2186;
+                                std::int64_t v2187;
+                                if (v2123)
+                                {
+                                    v2186 = v2109;
+                                    v2187 = v2122;
+                                }
+                                else
+                                {
+                                    const size_t v2124 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_size));
+                                    const size_t v2125 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                                    const bool v2126 = (std::get<0>(v1985[v1971[v2125]]) == 0);
+                                    bool v2127;
+                                    if (v2126)
+                                    {
+                                        v2127 = true;
+                                    }
+                                    else
+                                    {
+                                        v2127 = false;
+                                    }
+
+                                    const bool v2128 = (v2127 == true);
+                                    size_t v2133;
+                                    if (v2128)
+                                    {
+                                        v2133 = input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_size;
+                                    }
+                                    else
+                                    {
+                                        const size_t v2129 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                                        const bool v2130 = (v2124 <= std::get<0>(v1985[v1971[v2129]]));
+                                        size_t v2132;
+                                        if (v2130)
+                                        {
+                                            v2132 = v2124;
+                                        }
+                                        else
+                                        {
+                                            const size_t v2131 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                                            v2132 = std::get<0>(v1985[v1971[v2131]]);
+                                        }
+
+                                        v2133 = v2132;
+                                    }
+
+                                    struct loop_v2134_Type
                                     {
                                         size_t m_rhythmSlot;
                                         std::int64_t m_motivePosition;
                                         std::int64_t m_noteIndex;
                                     };
 
-                                    [[maybe_unused]] loop_v2105_Type loop_v2105;
-                                    loop_v2105.m_rhythmSlot = v2077;
-                                    loop_v2105.m_motivePosition = static_cast<std::int64_t>(0LL);
-                                    loop_v2105.m_noteIndex = static_cast<std::int64_t>(0LL);
-                                    for (std::size_t v2106 = 0; v2106 < 15; ++v2106)
+                                    [[maybe_unused]] loop_v2134_Type loop_v2134;
+                                    loop_v2134.m_rhythmSlot = v2106;
+                                    loop_v2134.m_motivePosition = static_cast<std::int64_t>(0LL);
+                                    loop_v2134.m_noteIndex = static_cast<std::int64_t>(0LL);
+                                    for (std::size_t v2135 = 0; v2135 < 15; ++v2135)
                                     {
-                                        const size_t v2107 = (static_cast<size_t>(15) - static_cast<size_t>(v2106));
-                                        const bool v2108 = (v2107 < v2104);
-                                        size_t v2153;
-                                        std::int64_t v2154;
-                                        std::int64_t v2155;
-                                        if (v2108)
+                                        const size_t v2136 = (static_cast<size_t>(15) - static_cast<size_t>(v2135));
+                                        const bool v2137 = (v2136 < v2133);
+                                        size_t v2182;
+                                        std::int64_t v2183;
+                                        std::int64_t v2184;
+                                        if (v2137)
                                         {
-                                            const std::int64_t v2109 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_size);
-                                            const std::int64_t v2110 = static_cast<std::int64_t>(v2107);
-                                            const size_t v2111 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                                            const std::int64_t v2112 = (static_cast<std::int64_t>(std::get<1>(v1956[v1942[v2111]])) - static_cast<std::int64_t>(v2110));
-                                            const size_t v2113 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                                            const bool v2114 = (0 < std::get<0>(v1956[v1942[v2113]]));
-                                            std::int64_t v2120;
-                                            if (v2114)
+                                            const std::int64_t v2138 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_size);
+                                            const std::int64_t v2139 = static_cast<std::int64_t>(v2136);
+                                            const size_t v2140 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                                            const std::int64_t v2141 = (static_cast<std::int64_t>(std::get<1>(v1985[v1971[v2140]])) - static_cast<std::int64_t>(v2139));
+                                            const size_t v2142 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                                            const bool v2143 = (0 < std::get<0>(v1985[v1971[v2142]]));
+                                            std::int64_t v2149;
+                                            if (v2143)
                                             {
-                                                const bool v2115 = (v2112 < static_cast<std::int64_t>(0LL));
-                                                std::int64_t v2119;
-                                                if (v2115)
+                                                const bool v2144 = (v2141 < static_cast<std::int64_t>(0LL));
+                                                std::int64_t v2148;
+                                                if (v2144)
                                                 {
-                                                    const size_t v2116 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                                                    const std::int64_t v2117 = static_cast<std::int64_t>(std::get<0>(v1956[v1942[v2116]]));
-                                                    const std::int64_t v2118 = (static_cast<std::int64_t>(v2112) + static_cast<std::int64_t>(v2117));
-                                                    v2119 = v2118;
+                                                    const size_t v2145 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                                                    const std::int64_t v2146 = static_cast<std::int64_t>(std::get<0>(v1985[v1971[v2145]]));
+                                                    const std::int64_t v2147 = (static_cast<std::int64_t>(v2141) + static_cast<std::int64_t>(v2146));
+                                                    v2148 = v2147;
                                                 }
                                                 else
                                                 {
-                                                    v2119 = v2112;
+                                                    v2148 = v2141;
                                                 }
 
-                                                v2120 = v2119;
+                                                v2149 = v2148;
                                             }
                                             else
                                             {
-                                                v2120 = v2112;
+                                                v2149 = v2141;
                                             }
 
-                                            const std::int64_t v2121 = CodegenInteger::FloorMod(v2120, v2109);
-                                            const size_t v2122 = static_cast<size_t>(v2121);
-                                            const std::int64_t v2123 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_size);
-                                            const std::int64_t v2124 = static_cast<std::int64_t>(v2107);
-                                            const size_t v2125 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                                            const std::int64_t v2126 = (static_cast<std::int64_t>(std::get<1>(v1956[v1942[v2125]])) - static_cast<std::int64_t>(v2124));
-                                            const size_t v2127 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                                            const bool v2128 = (0 < std::get<0>(v1956[v1942[v2127]]));
-                                            std::int64_t v2134;
-                                            if (v2128)
+                                            const std::int64_t v2150 = CodegenInteger::FloorMod(v2149, v2138);
+                                            const size_t v2151 = static_cast<size_t>(v2150);
+                                            const std::int64_t v2152 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_size);
+                                            const std::int64_t v2153 = static_cast<std::int64_t>(v2136);
+                                            const size_t v2154 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                                            const std::int64_t v2155 = (static_cast<std::int64_t>(std::get<1>(v1985[v1971[v2154]])) - static_cast<std::int64_t>(v2153));
+                                            const size_t v2156 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                                            const bool v2157 = (0 < std::get<0>(v1985[v1971[v2156]]));
+                                            std::int64_t v2163;
+                                            if (v2157)
                                             {
-                                                const bool v2129 = (v2126 < static_cast<std::int64_t>(0LL));
-                                                std::int64_t v2133;
-                                                if (v2129)
+                                                const bool v2158 = (v2155 < static_cast<std::int64_t>(0LL));
+                                                std::int64_t v2162;
+                                                if (v2158)
                                                 {
-                                                    const size_t v2130 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                                                    const std::int64_t v2131 = static_cast<std::int64_t>(std::get<0>(v1956[v1942[v2130]]));
-                                                    const std::int64_t v2132 = (static_cast<std::int64_t>(v2126) + static_cast<std::int64_t>(v2131));
-                                                    v2133 = v2132;
+                                                    const size_t v2159 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                                                    const std::int64_t v2160 = static_cast<std::int64_t>(std::get<0>(v1985[v1971[v2159]]));
+                                                    const std::int64_t v2161 = (static_cast<std::int64_t>(v2155) + static_cast<std::int64_t>(v2160));
+                                                    v2162 = v2161;
                                                 }
                                                 else
                                                 {
-                                                    v2133 = v2126;
+                                                    v2162 = v2155;
                                                 }
 
-                                                v2134 = v2133;
+                                                v2163 = v2162;
                                             }
                                             else
                                             {
-                                                v2134 = v2126;
+                                                v2163 = v2155;
                                             }
 
-                                            const std::int64_t v2135 = CodegenInteger::FloorDiv(v2134, v2123);
-                                            [[maybe_unused]] unsigned char loop_v2136;
-                                            loop_v2136 = static_cast<unsigned char>(0ULL);
-                                            for (std::size_t v2137 = 0; v2137 < 8; ++v2137)
+                                            const std::int64_t v2164 = CodegenInteger::FloorDiv(v2163, v2152);
+                                            [[maybe_unused]] unsigned char loop_v2165;
+                                            loop_v2165 = static_cast<unsigned char>(0ULL);
+                                            for (std::size_t v2166 = 0; v2166 < 8; ++v2166)
                                             {
-                                                const bool v2138 = (v2137 <= v2122);
-                                                bool v2139;
-                                                if (v2138)
+                                                const bool v2167 = (v2166 <= v2151);
+                                                bool v2168;
+                                                if (v2167)
                                                 {
-                                                    v2139 = true;
+                                                    v2168 = true;
                                                 }
                                                 else
                                                 {
-                                                    v2139 = false;
+                                                    v2168 = false;
                                                 }
 
-                                                bool v2140;
-                                                if (v2139)
+                                                bool v2169;
+                                                if (v2168)
                                                 {
-                                                    v2140 = ((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v2137) & 1u) != 0);
+                                                    v2169 = ((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2166) & 1u) != 0);
                                                 }
                                                 else
                                                 {
-                                                    v2140 = false;
+                                                    v2169 = false;
                                                 }
 
-                                                const bool v2141 = (v2140 == true);
-                                                unsigned char v2145;
-                                                if (v2141)
+                                                const bool v2170 = (v2169 == true);
+                                                unsigned char v2174;
+                                                if (v2170)
                                                 {
-                                                    const size_t v2142 = static_cast<size_t>(loop_v2136);
-                                                    const size_t v2143 = (static_cast<size_t>(v2142) + static_cast<size_t>(1));
-                                                    const unsigned char v2144 = static_cast<unsigned char>((static_cast<unsigned long long>(v2143)) & 127ULL);
-                                                    v2145 = v2144;
+                                                    const size_t v2171 = static_cast<size_t>(loop_v2165);
+                                                    const size_t v2172 = (static_cast<size_t>(v2171) + static_cast<size_t>(1));
+                                                    const unsigned char v2173 = static_cast<unsigned char>((static_cast<unsigned long long>(v2172)) & 127ULL);
+                                                    v2174 = v2173;
                                                 }
                                                 else
                                                 {
-                                                    v2145 = loop_v2136;
+                                                    v2174 = loop_v2165;
                                                 }
 
-                                                loop_v2136 = v2145;
+                                                loop_v2165 = v2174;
                                             }
 
-                                            const size_t v2146 = static_cast<size_t>(loop_v2136);
-                                            const std::int64_t v2147 = static_cast<std::int64_t>(v2146);
-                                            const std::int64_t v2148 = (static_cast<std::int64_t>(v2147) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
-                                            const bool v2149 = (((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v2122) & 1u) != 0) == true);
-                                            size_t v2150;
-                                            std::int64_t v2151;
-                                            std::int64_t v2152;
-                                            if (v2149)
+                                            const size_t v2175 = static_cast<size_t>(loop_v2165);
+                                            const std::int64_t v2176 = static_cast<std::int64_t>(v2175);
+                                            const std::int64_t v2177 = (static_cast<std::int64_t>(v2176) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                            const bool v2178 = (((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2151) & 1u) != 0) == true);
+                                            size_t v2179;
+                                            std::int64_t v2180;
+                                            std::int64_t v2181;
+                                            if (v2178)
                                             {
-                                                v2150 = v2122;
-                                                v2151 = v2135;
-                                                v2152 = v2148;
+                                                v2179 = v2151;
+                                                v2180 = v2164;
+                                                v2181 = v2177;
                                             }
                                             else
                                             {
-                                                v2150 = loop_v2105.m_rhythmSlot;
-                                                v2151 = loop_v2105.m_motivePosition;
-                                                v2152 = loop_v2105.m_noteIndex;
+                                                v2179 = loop_v2134.m_rhythmSlot;
+                                                v2180 = loop_v2134.m_motivePosition;
+                                                v2181 = loop_v2134.m_noteIndex;
                                             }
 
-                                            v2153 = v2150;
-                                            v2154 = v2151;
-                                            v2155 = v2152;
+                                            v2182 = v2179;
+                                            v2183 = v2180;
+                                            v2184 = v2181;
                                         }
                                         else
                                         {
-                                            v2153 = loop_v2105.m_rhythmSlot;
-                                            v2154 = loop_v2105.m_motivePosition;
-                                            v2155 = loop_v2105.m_noteIndex;
+                                            v2182 = loop_v2134.m_rhythmSlot;
+                                            v2183 = loop_v2134.m_motivePosition;
+                                            v2184 = loop_v2134.m_noteIndex;
                                         }
 
-                                        loop_v2105.m_rhythmSlot = v2153;
-                                        loop_v2105.m_motivePosition = v2154;
-                                        loop_v2105.m_noteIndex = v2155;
+                                        loop_v2134.m_rhythmSlot = v2182;
+                                        loop_v2134.m_motivePosition = v2183;
+                                        loop_v2134.m_noteIndex = v2184;
                                     }
 
-                                    v2157 = loop_v2105.m_motivePosition;
-                                    v2158 = loop_v2105.m_noteIndex;
+                                    v2186 = loop_v2134.m_motivePosition;
+                                    v2187 = loop_v2134.m_noteIndex;
                                 }
 
-                                const bool v2159 = (input.m_settings.m_arp.m_settings[v1981].m_cycle == true);
-                                double v2241;
-                                if (v2159)
+                                const bool v2188 = (input.m_settings.m_arp.m_settings[v2010].m_cycle == true);
+                                double v2270;
+                                if (v2188)
                                 {
-                                    [[maybe_unused]] unsigned char loop_v2160;
-                                    loop_v2160 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2161 = 0; v2161 < 8; ++v2161)
+                                    [[maybe_unused]] unsigned char loop_v2189;
+                                    loop_v2189 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2190 = 0; v2190 < 8; ++v2190)
                                     {
-                                        const bool v2162 = (((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v2161) & 1u) != 0) == true);
-                                        unsigned char v2166;
-                                        if (v2162)
+                                        const bool v2191 = (((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2190) & 1u) != 0) == true);
+                                        unsigned char v2195;
+                                        if (v2191)
                                         {
-                                            const size_t v2163 = static_cast<size_t>(loop_v2160);
-                                            const size_t v2164 = (static_cast<size_t>(v2163) + static_cast<size_t>(1));
-                                            const unsigned char v2165 = static_cast<unsigned char>((static_cast<unsigned long long>(v2164)) & 127ULL);
-                                            v2166 = v2165;
+                                            const size_t v2192 = static_cast<size_t>(loop_v2189);
+                                            const size_t v2193 = (static_cast<size_t>(v2192) + static_cast<size_t>(1));
+                                            const unsigned char v2194 = static_cast<unsigned char>((static_cast<unsigned long long>(v2193)) & 127ULL);
+                                            v2195 = v2194;
                                         }
                                         else
                                         {
-                                            v2166 = loop_v2160;
+                                            v2195 = loop_v2189;
                                         }
 
-                                        loop_v2160 = v2166;
+                                        loop_v2189 = v2195;
                                     }
 
-                                    const size_t v2167 = static_cast<size_t>(loop_v2160);
-                                    const bool v2168 = (input.m_settings.m_arp.m_settings[v1981].m_retro == true);
-                                    std::int64_t v2171;
-                                    if (v2168)
+                                    const size_t v2196 = static_cast<size_t>(loop_v2189);
+                                    const bool v2197 = (input.m_settings.m_arp.m_settings[v2010].m_retro == true);
+                                    std::int64_t v2200;
+                                    if (v2197)
                                     {
-                                        const std::int64_t v2169 = static_cast<std::int64_t>(v2167);
-                                        const std::int64_t v2170 = (static_cast<std::int64_t>(v2169) - static_cast<std::int64_t>(v2158));
-                                        v2171 = v2170;
+                                        const std::int64_t v2198 = static_cast<std::int64_t>(v2196);
+                                        const std::int64_t v2199 = (static_cast<std::int64_t>(v2198) - static_cast<std::int64_t>(v2187));
+                                        v2200 = v2199;
                                     }
                                     else
                                     {
-                                        v2171 = v2158;
+                                        v2200 = v2187;
                                     }
 
-                                    const double v2172 = static_cast<double>(v2171);
-                                    const double v2173 = (v2172 * input.m_settings.m_arp.m_settings[v1981].m_interval);
-                                    const double v2174 = (input.m_settings.m_arp.m_settings[v1981].m_offset + v2173);
-                                    const double v2175 = static_cast<double>(v2157);
-                                    const double v2176 = (v2175 * input.m_settings.m_arp.m_settings[v1981].m_pageInterval);
-                                    const double v2177 = (v2174 + v2176);
-                                    [[maybe_unused]] unsigned char loop_v2178;
-                                    loop_v2178 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2179 = 0; v2179 < 8; ++v2179)
+                                    const double v2201 = static_cast<double>(v2200);
+                                    const double v2202 = (v2201 * input.m_settings.m_arp.m_settings[v2010].m_interval);
+                                    const double v2203 = (input.m_settings.m_arp.m_settings[v2010].m_offset + v2202);
+                                    const double v2204 = static_cast<double>(v2186);
+                                    const double v2205 = (v2204 * input.m_settings.m_arp.m_settings[v2010].m_pageInterval);
+                                    const double v2206 = (v2203 + v2205);
+                                    [[maybe_unused]] unsigned char loop_v2207;
+                                    loop_v2207 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2208 = 0; v2208 < 8; ++v2208)
                                     {
-                                        const bool v2180 = (((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v2179) & 1u) != 0) == true);
-                                        unsigned char v2184;
-                                        if (v2180)
+                                        const bool v2209 = (((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2208) & 1u) != 0) == true);
+                                        unsigned char v2213;
+                                        if (v2209)
                                         {
-                                            const size_t v2181 = static_cast<size_t>(loop_v2178);
-                                            const size_t v2182 = (static_cast<size_t>(v2181) + static_cast<size_t>(1));
-                                            const unsigned char v2183 = static_cast<unsigned char>((static_cast<unsigned long long>(v2182)) & 127ULL);
-                                            v2184 = v2183;
+                                            const size_t v2210 = static_cast<size_t>(loop_v2207);
+                                            const size_t v2211 = (static_cast<size_t>(v2210) + static_cast<size_t>(1));
+                                            const unsigned char v2212 = static_cast<unsigned char>((static_cast<unsigned long long>(v2211)) & 127ULL);
+                                            v2213 = v2212;
                                         }
                                         else
                                         {
-                                            v2184 = loop_v2178;
+                                            v2213 = loop_v2207;
                                         }
 
-                                        loop_v2178 = v2184;
+                                        loop_v2207 = v2213;
                                     }
 
-                                    const size_t v2185 = static_cast<size_t>(loop_v2178);
-                                    const bool v2186 = (input.m_settings.m_arp.m_settings[v1981].m_retro == true);
-                                    std::int64_t v2189;
-                                    if (v2186)
+                                    const size_t v2214 = static_cast<size_t>(loop_v2207);
+                                    const bool v2215 = (input.m_settings.m_arp.m_settings[v2010].m_retro == true);
+                                    std::int64_t v2218;
+                                    if (v2215)
                                     {
-                                        const std::int64_t v2187 = static_cast<std::int64_t>(v2185);
-                                        const std::int64_t v2188 = (static_cast<std::int64_t>(v2187) - static_cast<std::int64_t>(v2158));
-                                        v2189 = v2188;
+                                        const std::int64_t v2216 = static_cast<std::int64_t>(v2214);
+                                        const std::int64_t v2217 = (static_cast<std::int64_t>(v2216) - static_cast<std::int64_t>(v2187));
+                                        v2218 = v2217;
                                     }
                                     else
                                     {
-                                        v2189 = v2158;
+                                        v2218 = v2187;
                                     }
 
-                                    const double v2190 = static_cast<double>(v2189);
-                                    const double v2191 = (v2190 * input.m_settings.m_arp.m_settings[v1981].m_interval);
-                                    const double v2192 = (input.m_settings.m_arp.m_settings[v1981].m_offset + v2191);
-                                    const double v2193 = static_cast<double>(v2157);
-                                    const double v2194 = (v2193 * input.m_settings.m_arp.m_settings[v1981].m_pageInterval);
-                                    const double v2195 = (v2192 + v2194);
-                                    const double v2196 = (v2195 / 0x10000000000000p-51);
-                                    const double v2197 = std::floor(v2196);
-                                    const double v2198 = (0x10000000000000p-51 * v2197);
-                                    const double v2199 = (v2177 - v2198);
-                                    const bool v2200 = (1.0 < v2199);
-                                    double v2202;
-                                    if (v2200)
-                                    {
-                                        const double v2201 = (0x10000000000000p-51 - v2199);
-                                        v2202 = v2201;
-                                    }
-                                    else
-                                    {
-                                        v2202 = v2199;
-                                    }
-
-                                    v2241 = v2202;
-                                }
-                                else
-                                {
-                                    [[maybe_unused]] unsigned char loop_v2203;
-                                    loop_v2203 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2204 = 0; v2204 < 8; ++v2204)
-                                    {
-                                        const bool v2205 = (((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v2204) & 1u) != 0) == true);
-                                        unsigned char v2209;
-                                        if (v2205)
-                                        {
-                                            const size_t v2206 = static_cast<size_t>(loop_v2203);
-                                            const size_t v2207 = (static_cast<size_t>(v2206) + static_cast<size_t>(1));
-                                            const unsigned char v2208 = static_cast<unsigned char>((static_cast<unsigned long long>(v2207)) & 127ULL);
-                                            v2209 = v2208;
-                                        }
-                                        else
-                                        {
-                                            v2209 = loop_v2203;
-                                        }
-
-                                        loop_v2203 = v2209;
-                                    }
-
-                                    const size_t v2210 = static_cast<size_t>(loop_v2203);
-                                    const bool v2211 = (input.m_settings.m_arp.m_settings[v1981].m_retro == true);
-                                    std::int64_t v2214;
-                                    if (v2211)
-                                    {
-                                        const std::int64_t v2212 = static_cast<std::int64_t>(v2210);
-                                        const std::int64_t v2213 = (static_cast<std::int64_t>(v2212) - static_cast<std::int64_t>(v2158));
-                                        v2214 = v2213;
-                                    }
-                                    else
-                                    {
-                                        v2214 = v2158;
-                                    }
-
-                                    const double v2215 = static_cast<double>(v2214);
-                                    const double v2216 = (v2215 * input.m_settings.m_arp.m_settings[v1981].m_interval);
-                                    const double v2217 = (input.m_settings.m_arp.m_settings[v1981].m_offset + v2216);
-                                    const double v2218 = static_cast<double>(v2157);
-                                    const double v2219 = (v2218 * input.m_settings.m_arp.m_settings[v1981].m_pageInterval);
-                                    const double v2220 = (v2217 + v2219);
-                                    [[maybe_unused]] unsigned char loop_v2221;
-                                    loop_v2221 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2222 = 0; v2222 < 8; ++v2222)
-                                    {
-                                        const bool v2223 = (((((input.m_settings.m_arp.m_settings[v1981].m_rhythm.m_gate) >> v2222) & 1u) != 0) == true);
-                                        unsigned char v2227;
-                                        if (v2223)
-                                        {
-                                            const size_t v2224 = static_cast<size_t>(loop_v2221);
-                                            const size_t v2225 = (static_cast<size_t>(v2224) + static_cast<size_t>(1));
-                                            const unsigned char v2226 = static_cast<unsigned char>((static_cast<unsigned long long>(v2225)) & 127ULL);
-                                            v2227 = v2226;
-                                        }
-                                        else
-                                        {
-                                            v2227 = loop_v2221;
-                                        }
-
-                                        loop_v2221 = v2227;
-                                    }
-
-                                    const size_t v2228 = static_cast<size_t>(loop_v2221);
-                                    const bool v2229 = (input.m_settings.m_arp.m_settings[v1981].m_retro == true);
-                                    std::int64_t v2232;
+                                    const double v2219 = static_cast<double>(v2218);
+                                    const double v2220 = (v2219 * input.m_settings.m_arp.m_settings[v2010].m_interval);
+                                    const double v2221 = (input.m_settings.m_arp.m_settings[v2010].m_offset + v2220);
+                                    const double v2222 = static_cast<double>(v2186);
+                                    const double v2223 = (v2222 * input.m_settings.m_arp.m_settings[v2010].m_pageInterval);
+                                    const double v2224 = (v2221 + v2223);
+                                    const double v2225 = (v2224 / 0x10000000000000p-51);
+                                    const double v2226 = std::floor(v2225);
+                                    const double v2227 = (0x10000000000000p-51 * v2226);
+                                    const double v2228 = (v2206 - v2227);
+                                    const bool v2229 = (1.0 < v2228);
+                                    double v2231;
                                     if (v2229)
                                     {
-                                        const std::int64_t v2230 = static_cast<std::int64_t>(v2228);
-                                        const std::int64_t v2231 = (static_cast<std::int64_t>(v2230) - static_cast<std::int64_t>(v2158));
-                                        v2232 = v2231;
+                                        const double v2230 = (0x10000000000000p-51 - v2228);
+                                        v2231 = v2230;
                                     }
                                     else
                                     {
-                                        v2232 = v2158;
+                                        v2231 = v2228;
                                     }
 
-                                    const double v2233 = static_cast<double>(v2232);
-                                    const double v2234 = (v2233 * input.m_settings.m_arp.m_settings[v1981].m_interval);
-                                    const double v2235 = (input.m_settings.m_arp.m_settings[v1981].m_offset + v2234);
-                                    const double v2236 = static_cast<double>(v2157);
-                                    const double v2237 = (v2236 * input.m_settings.m_arp.m_settings[v1981].m_pageInterval);
-                                    const double v2238 = (v2235 + v2237);
-                                    const double v2239 = std::floor(v2238);
-                                    const double v2240 = (v2220 - v2239);
-                                    v2241 = v2240;
-                                }
-
-                                const bool v2242 = (input.m_settings.m_arp.m_settings[v1981].m_invert == true);
-                                double v2244;
-                                if (v2242)
-                                {
-                                    const double v2243 = (1.0 - v2241);
-                                    v2244 = v2243;
+                                    v2270 = v2231;
                                 }
                                 else
                                 {
-                                    v2244 = v2241;
+                                    [[maybe_unused]] unsigned char loop_v2232;
+                                    loop_v2232 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2233 = 0; v2233 < 8; ++v2233)
+                                    {
+                                        const bool v2234 = (((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2233) & 1u) != 0) == true);
+                                        unsigned char v2238;
+                                        if (v2234)
+                                        {
+                                            const size_t v2235 = static_cast<size_t>(loop_v2232);
+                                            const size_t v2236 = (static_cast<size_t>(v2235) + static_cast<size_t>(1));
+                                            const unsigned char v2237 = static_cast<unsigned char>((static_cast<unsigned long long>(v2236)) & 127ULL);
+                                            v2238 = v2237;
+                                        }
+                                        else
+                                        {
+                                            v2238 = loop_v2232;
+                                        }
+
+                                        loop_v2232 = v2238;
+                                    }
+
+                                    const size_t v2239 = static_cast<size_t>(loop_v2232);
+                                    const bool v2240 = (input.m_settings.m_arp.m_settings[v2010].m_retro == true);
+                                    std::int64_t v2243;
+                                    if (v2240)
+                                    {
+                                        const std::int64_t v2241 = static_cast<std::int64_t>(v2239);
+                                        const std::int64_t v2242 = (static_cast<std::int64_t>(v2241) - static_cast<std::int64_t>(v2187));
+                                        v2243 = v2242;
+                                    }
+                                    else
+                                    {
+                                        v2243 = v2187;
+                                    }
+
+                                    const double v2244 = static_cast<double>(v2243);
+                                    const double v2245 = (v2244 * input.m_settings.m_arp.m_settings[v2010].m_interval);
+                                    const double v2246 = (input.m_settings.m_arp.m_settings[v2010].m_offset + v2245);
+                                    const double v2247 = static_cast<double>(v2186);
+                                    const double v2248 = (v2247 * input.m_settings.m_arp.m_settings[v2010].m_pageInterval);
+                                    const double v2249 = (v2246 + v2248);
+                                    [[maybe_unused]] unsigned char loop_v2250;
+                                    loop_v2250 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2251 = 0; v2251 < 8; ++v2251)
+                                    {
+                                        const bool v2252 = (((((input.m_settings.m_arp.m_settings[v2010].m_rhythm.m_gate) >> v2251) & 1u) != 0) == true);
+                                        unsigned char v2256;
+                                        if (v2252)
+                                        {
+                                            const size_t v2253 = static_cast<size_t>(loop_v2250);
+                                            const size_t v2254 = (static_cast<size_t>(v2253) + static_cast<size_t>(1));
+                                            const unsigned char v2255 = static_cast<unsigned char>((static_cast<unsigned long long>(v2254)) & 127ULL);
+                                            v2256 = v2255;
+                                        }
+                                        else
+                                        {
+                                            v2256 = loop_v2250;
+                                        }
+
+                                        loop_v2250 = v2256;
+                                    }
+
+                                    const size_t v2257 = static_cast<size_t>(loop_v2250);
+                                    const bool v2258 = (input.m_settings.m_arp.m_settings[v2010].m_retro == true);
+                                    std::int64_t v2261;
+                                    if (v2258)
+                                    {
+                                        const std::int64_t v2259 = static_cast<std::int64_t>(v2257);
+                                        const std::int64_t v2260 = (static_cast<std::int64_t>(v2259) - static_cast<std::int64_t>(v2187));
+                                        v2261 = v2260;
+                                    }
+                                    else
+                                    {
+                                        v2261 = v2187;
+                                    }
+
+                                    const double v2262 = static_cast<double>(v2261);
+                                    const double v2263 = (v2262 * input.m_settings.m_arp.m_settings[v2010].m_interval);
+                                    const double v2264 = (input.m_settings.m_arp.m_settings[v2010].m_offset + v2263);
+                                    const double v2265 = static_cast<double>(v2186);
+                                    const double v2266 = (v2265 * input.m_settings.m_arp.m_settings[v2010].m_pageInterval);
+                                    const double v2267 = (v2264 + v2266);
+                                    const double v2268 = std::floor(v2267);
+                                    const double v2269 = (v2249 - v2268);
+                                    v2270 = v2269;
                                 }
 
-                                const double v2245 = (input.m_settings.m_arp.m_settings[v1981].m_max - input.m_settings.m_arp.m_settings[v1981].m_min);
-                                const double v2246 = (v2244 * v2245);
-                                const double v2247 = (input.m_settings.m_arp.m_settings[v1981].m_min + v2246);
-                                v2248 = v2247;
-                            }
-
-                            const size_t v2249 = (static_cast<size_t>(v1981) / static_cast<size_t>(3));
-                            [[maybe_unused]] const auto v2250 = SelectNonagonPitch::EvaluateFields(state.m_logic.m_snd, v1981, loop_v1910, v2248);
-                            std::get<0>(std::get<0>(v1980[v1981])) = v1907;
-                            std::get<1>(std::get<0>(v1980[v1981])) = loop_v1910;
-                            std::get<0>(std::get<2>(std::get<0>(v1980[v1981]))) = std::get<0>(v1956[v1942[v2249]]);
-                            std::get<1>(std::get<2>(std::get<0>(v1980[v1981]))) = std::get<1>(v1956[v1942[v2249]]);
-                            std::get<1>(v1980[v1981]) = v2248;
-                            std::get<0>(std::get<0>(std::get<2>(v1980[v1981])))[0] = v2250.m_selectedSection.m_high[0];
-                            std::get<0>(std::get<0>(std::get<2>(v1980[v1981])))[1] = v2250.m_selectedSection.m_high[1];
-                            std::get<0>(std::get<0>(std::get<2>(v1980[v1981])))[2] = v2250.m_selectedSection.m_high[2];
-                            std::get<1>(std::get<0>(std::get<2>(v1980[v1981])))[0] = v2250.m_selectedSection.m_total[0];
-                            std::get<1>(std::get<0>(std::get<2>(v1980[v1981])))[1] = v2250.m_selectedSection.m_total[1];
-                            std::get<1>(std::get<0>(std::get<2>(v1980[v1981])))[2] = v2250.m_selectedSection.m_total[2];
-                            std::get<0>(std::get<0>(std::get<1>(std::get<2>(v1980[v1981])))) = v2250.m_value.m_fraction.m_numerator;
-                            std::get<1>(std::get<0>(std::get<1>(std::get<2>(v1980[v1981])))) = v2250.m_value.m_fraction.m_denominator;
-                            std::get<1>(std::get<1>(std::get<2>(v1980[v1981]))) = v2250.m_value.m_octave;
-                            std::get<2>(std::get<1>(std::get<2>(v1980[v1981]))) = v2250.m_value.m_fractionOctaves;
-                        }
-
-                        [[maybe_unused]] unsigned char loop_v2251;
-                        loop_v2251 = static_cast<unsigned char>(0ULL);
-                        for (std::size_t v2252 = 0; v2252 < 6; ++v2252)
-                        {
-                            const std::int64_t v2253 = static_cast<std::int64_t>(input.m_change.m_time.m_period[v2252]);
-                            const std::int64_t v2254 = CodegenInteger::FloorDiv(v1908, v2253);
-                            bool v2255;
-                            size_t v2256;
-                            if (input.m_change.m_time.m_rhythm[v2252].m_reset.m_present)
-                            {
-                                v2255 = true;
-                                v2256 = input.m_change.m_time.m_period[input.m_change.m_time.m_rhythm[v2252].m_reset.m_value];
-                            }
-                            else
-                            {
-                                v2255 = false;
-                                v2256 = size_t{};
-                            }
-
-                            size_t v2263;
-                            if (v2255)
-                            {
-                                const size_t v2257 = (static_cast<size_t>(v2256) % static_cast<size_t>(input.m_change.m_time.m_period[v2252]));
-                                const bool v2258 = (v2257 == 0);
-                                bool v2259;
-                                if (v2258)
+                                const bool v2271 = (input.m_settings.m_arp.m_settings[v2010].m_invert == true);
+                                double v2273;
+                                if (v2271)
                                 {
-                                    v2259 = true;
+                                    const double v2272 = (1.0 - v2270);
+                                    v2273 = v2272;
                                 }
                                 else
                                 {
-                                    v2259 = false;
+                                    v2273 = v2270;
                                 }
 
-                                const bool v2260 = (v2259 == true);
-                                size_t v2262;
-                                if (v2260)
-                                {
-                                    const size_t v2261 = (static_cast<size_t>(v2256) / static_cast<size_t>(input.m_change.m_time.m_period[v2252]));
-                                    v2262 = v2261;
-                                }
-                                else
-                                {
-                                    v2262 = 0;
-                                }
-
-                                v2263 = v2262;
-                            }
-                            else
-                            {
-                                v2263 = 0;
+                                const double v2274 = (input.m_settings.m_arp.m_settings[v2010].m_max - input.m_settings.m_arp.m_settings[v2010].m_min);
+                                const double v2275 = (v2273 * v2274);
+                                const double v2276 = (input.m_settings.m_arp.m_settings[v2010].m_min + v2275);
+                                v2277 = v2276;
                             }
 
-                            const bool v2264 = (0 < v2263);
-                            std::int64_t v2267;
-                            if (v2264)
-                            {
-                                const std::int64_t v2265 = static_cast<std::int64_t>(v2263);
-                                const std::int64_t v2266 = CodegenInteger::FloorMod(v2254, v2265);
-                                v2267 = v2266;
-                            }
-                            else
-                            {
-                                v2267 = v2254;
-                            }
-
-                            const std::int64_t v2268 = static_cast<std::int64_t>(input.m_change.m_time.m_rhythm[v2252].m_gates.m_size);
-                            const std::int64_t v2269 = CodegenInteger::FloorMod(v2267, v2268);
-                            const size_t v2270 = static_cast<size_t>(v2269);
-                            const bool v2271 = (((((input.m_change.m_time.m_rhythm[v2252].m_gates.m_gate) >> v2270) & 1u) != 0) == true);
-                            unsigned char v2274;
-                            if (v2271)
-                            {
-                                const unsigned char v2272 = static_cast<unsigned char>((v2252 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v2252 : 0ULL) & 63ULL);
-                                const unsigned char v2273 = (loop_v2251 | v2272);
-                                v2274 = v2273;
-                            }
-                            else
-                            {
-                                v2274 = loop_v2251;
-                            }
-
-                            loop_v2251 = v2274;
+                            const size_t v2278 = (static_cast<size_t>(v2010) / static_cast<size_t>(3));
+                            [[maybe_unused]] const auto v2279 = SelectNonagonPitch::EvaluateFields(state.m_logic.m_snd, v2010, loop_v1939, v2277);
+                            std::get<0>(std::get<0>(v2009[v2010])) = v1936;
+                            std::get<1>(std::get<0>(v2009[v2010])) = loop_v1939;
+                            std::get<0>(std::get<2>(std::get<0>(v2009[v2010]))) = std::get<0>(v1985[v1971[v2278]]);
+                            std::get<1>(std::get<2>(std::get<0>(v2009[v2010]))) = std::get<1>(v1985[v1971[v2278]]);
+                            std::get<1>(v2009[v2010]) = v2277;
+                            std::get<0>(std::get<0>(std::get<2>(v2009[v2010])))[0] = v2279.m_selectedSection.m_high[0];
+                            std::get<0>(std::get<0>(std::get<2>(v2009[v2010])))[1] = v2279.m_selectedSection.m_high[1];
+                            std::get<0>(std::get<0>(std::get<2>(v2009[v2010])))[2] = v2279.m_selectedSection.m_high[2];
+                            std::get<1>(std::get<0>(std::get<2>(v2009[v2010])))[0] = v2279.m_selectedSection.m_total[0];
+                            std::get<1>(std::get<0>(std::get<2>(v2009[v2010])))[1] = v2279.m_selectedSection.m_total[1];
+                            std::get<1>(std::get<0>(std::get<2>(v2009[v2010])))[2] = v2279.m_selectedSection.m_total[2];
+                            std::get<0>(std::get<0>(std::get<1>(std::get<2>(v2009[v2010])))) = v2279.m_value.m_fraction.m_numerator;
+                            std::get<1>(std::get<0>(std::get<1>(std::get<2>(v2009[v2010])))) = v2279.m_value.m_fraction.m_denominator;
+                            std::get<1>(std::get<1>(std::get<2>(v2009[v2010]))) = v2279.m_value.m_octave;
+                            std::get<2>(std::get<1>(std::get<2>(v2009[v2010]))) = v2279.m_value.m_fractionOctaves;
                         }
 
-                        std::array<std::tuple<size_t, size_t>, 3> v2275;
-                        for (std::size_t v2276 = 0; v2276 < 3; ++v2276)
+                        [[maybe_unused]] unsigned char loop_v2280;
+                        loop_v2280 = static_cast<unsigned char>(0ULL);
+                        for (std::size_t v2281 = 0; v2281 < 6; ++v2281)
                         {
-                            bool v2277;
-                            size_t v2278;
-                            if (input.m_settings.m_arp.m_clock[v2276].m_present)
+                            const std::int64_t v2282 = static_cast<std::int64_t>(input.m_change.m_time.m_period[v2281]);
+                            const std::int64_t v2283 = CodegenInteger::FloorDiv(v1937, v2282);
+                            bool v2284;
+                            size_t v2285;
+                            if (input.m_change.m_time.m_rhythm[v2281].m_reset.m_present)
                             {
-                                v2277 = true;
-                                v2278 = input.m_settings.m_arp.m_clock[v2276].m_value;
+                                v2284 = true;
+                                v2285 = input.m_change.m_time.m_period[input.m_change.m_time.m_rhythm[v2281].m_reset.m_value];
                             }
                             else
                             {
-                                v2277 = false;
-                                v2278 = size_t{};
+                                v2284 = false;
+                                v2285 = size_t{};
                             }
 
-                            size_t v2279;
-                            if (v2277)
+                            size_t v2292;
+                            if (v2284)
                             {
-                                v2279 = v2278;
-                            }
-                            else
-                            {
-                                v2279 = 6;
-                            }
-
-                            bool v2280;
-                            size_t v2281;
-                            if (input.m_settings.m_arp.m_reset[v2276].m_present)
-                            {
-                                v2280 = true;
-                                v2281 = input.m_settings.m_arp.m_reset[v2276].m_value;
-                            }
-                            else
-                            {
-                                v2280 = false;
-                                v2281 = size_t{};
-                            }
-
-                            size_t v2282;
-                            if (v2280)
-                            {
-                                v2282 = v2281;
-                            }
-                            else
-                            {
-                                v2282 = 6;
-                            }
-
-                            std::get<0>(v2275[v2276]) = v2279;
-                            std::get<1>(v2275[v2276]) = v2282;
-                        }
-
-                        std::array<size_t, 3> v2283;
-                        for (std::size_t v2284 = 0; v2284 < 3; ++v2284)
-                        {
-                            [[maybe_unused]] size_t loop_v2285;
-                            loop_v2285 = v2284;
-                            for (std::size_t v2286 = 0; v2286 < 3; ++v2286)
-                            {
-                                const bool v2287 = (v2286 < loop_v2285);
+                                const size_t v2286 = (static_cast<size_t>(v2285) % static_cast<size_t>(input.m_change.m_time.m_period[v2281]));
+                                const bool v2287 = (v2286 == 0);
                                 bool v2288;
                                 if (v2287)
                                 {
@@ -8710,1342 +8595,1326 @@ struct NonagonProcess
                                     v2288 = false;
                                 }
 
-                                bool v2291;
-                                if (v2288)
+                                const bool v2289 = (v2288 == true);
+                                size_t v2291;
+                                if (v2289)
                                 {
-                                    const bool v2289 = (std::get<0>(v2275[v2286]) == std::get<0>(v2275[v2284]));
-                                    bool v2290;
-                                    if (v2289)
-                                    {
-                                        v2290 = true;
-                                    }
-                                    else
-                                    {
-                                        v2290 = false;
-                                    }
-
+                                    const size_t v2290 = (static_cast<size_t>(v2285) / static_cast<size_t>(input.m_change.m_time.m_period[v2281]));
                                     v2291 = v2290;
                                 }
                                 else
                                 {
-                                    v2291 = false;
+                                    v2291 = 0;
                                 }
 
-                                bool v2294;
-                                if (v2291)
-                                {
-                                    const bool v2292 = (std::get<1>(v2275[v2286]) == std::get<1>(v2275[v2284]));
-                                    bool v2293;
-                                    if (v2292)
-                                    {
-                                        v2293 = true;
-                                    }
-                                    else
-                                    {
-                                        v2293 = false;
-                                    }
-
-                                    v2294 = v2293;
-                                }
-                                else
-                                {
-                                    v2294 = false;
-                                }
-
-                                const bool v2295 = (v2294 == true);
-                                size_t v2296;
-                                if (v2295)
-                                {
-                                    v2296 = v2286;
-                                }
-                                else
-                                {
-                                    v2296 = loop_v2285;
-                                }
-
-                                loop_v2285 = v2296;
-                            }
-
-                            v2283[v2284] = loop_v2285;
-                        }
-
-                        std::array<std::tuple<size_t, std::int64_t>, 3> v2297;
-                        for (std::size_t v2298 = 0; v2298 < 3; ++v2298)
-                        {
-                            const bool v2299 = (v2283[v2298] == v2298);
-                            bool v2300;
-                            if (v2299)
-                            {
-                                v2300 = true;
+                                v2292 = v2291;
                             }
                             else
                             {
-                                v2300 = false;
+                                v2292 = 0;
                             }
 
-                            const bool v2301 = (v2300 == true);
-                            size_t v2319;
-                            std::int64_t v2320;
-                            if (v2301)
+                            const bool v2293 = (0 < v2292);
+                            std::int64_t v2296;
+                            if (v2293)
                             {
-                                size_t v2317;
-                                std::int64_t v2318;
-                                if (input.m_settings.m_arp.m_clock[v2298].m_present)
-                                {
-                                    const std::int64_t v2302 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2298].m_value]);
-                                    const std::int64_t v2303 = CodegenInteger::FloorDiv(v1908, v2302);
-                                    bool v2304;
-                                    size_t v2305;
-                                    if (input.m_settings.m_arp.m_reset[v2298].m_present)
-                                    {
-                                        v2304 = true;
-                                        v2305 = input.m_change.m_time.m_period[input.m_settings.m_arp.m_reset[v2298].m_value];
-                                    }
-                                    else
-                                    {
-                                        v2304 = false;
-                                        v2305 = size_t{};
-                                    }
-
-                                    size_t v2312;
-                                    if (v2304)
-                                    {
-                                        const size_t v2306 = (static_cast<size_t>(v2305) % static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2298].m_value]));
-                                        const bool v2307 = (v2306 == 0);
-                                        bool v2308;
-                                        if (v2307)
-                                        {
-                                            v2308 = true;
-                                        }
-                                        else
-                                        {
-                                            v2308 = false;
-                                        }
-
-                                        const bool v2309 = (v2308 == true);
-                                        size_t v2311;
-                                        if (v2309)
-                                        {
-                                            const size_t v2310 = (static_cast<size_t>(v2305) / static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2298].m_value]));
-                                            v2311 = v2310;
-                                        }
-                                        else
-                                        {
-                                            v2311 = 0;
-                                        }
-
-                                        v2312 = v2311;
-                                    }
-                                    else
-                                    {
-                                        v2312 = 0;
-                                    }
-
-                                    const bool v2313 = (0 < v2312);
-                                    std::int64_t v2316;
-                                    if (v2313)
-                                    {
-                                        const std::int64_t v2314 = static_cast<std::int64_t>(v2312);
-                                        const std::int64_t v2315 = CodegenInteger::FloorMod(v2303, v2314);
-                                        v2316 = v2315;
-                                    }
-                                    else
-                                    {
-                                        v2316 = v2303;
-                                    }
-
-                                    v2317 = v2312;
-                                    v2318 = v2316;
-                                }
-                                else
-                                {
-                                    v2317 = 0;
-                                    v2318 = static_cast<std::int64_t>(0LL);
-                                }
-
-                                v2319 = v2317;
-                                v2320 = v2318;
+                                const std::int64_t v2294 = static_cast<std::int64_t>(v2292);
+                                const std::int64_t v2295 = CodegenInteger::FloorMod(v2283, v2294);
+                                v2296 = v2295;
                             }
                             else
                             {
-                                v2319 = 0;
-                                v2320 = static_cast<std::int64_t>(0LL);
+                                v2296 = v2283;
                             }
 
-                            std::get<0>(v2297[v2298]) = v2319;
-                            std::get<1>(v2297[v2298]) = v2320;
+                            const std::int64_t v2297 = static_cast<std::int64_t>(input.m_change.m_time.m_rhythm[v2281].m_gates.m_size);
+                            const std::int64_t v2298 = CodegenInteger::FloorMod(v2296, v2297);
+                            const size_t v2299 = static_cast<size_t>(v2298);
+                            const bool v2300 = (((((input.m_change.m_time.m_rhythm[v2281].m_gates.m_gate) >> v2299) & 1u) != 0) == true);
+                            unsigned char v2303;
+                            if (v2300)
+                            {
+                                const unsigned char v2301 = static_cast<unsigned char>((v2281 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v2281 : 0ULL) & 63ULL);
+                                const unsigned char v2302 = (loop_v2280 | v2301);
+                                v2303 = v2302;
+                            }
+                            else
+                            {
+                                v2303 = loop_v2280;
+                            }
+
+                            loop_v2280 = v2303;
                         }
 
-                        std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v2321;
-                        for (std::size_t v2322 = 0; v2322 < 9; ++v2322)
+                        std::array<std::tuple<size_t, size_t>, 3> v2304;
+                        for (std::size_t v2305 = 0; v2305 < 3; ++v2305)
                         {
-                            const size_t v2323 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                            const bool v2324 = !input.m_settings.m_arp.m_clock[v2323].m_present;
-                            const bool v2325 = (v2324 == true);
-                            double v2589;
-                            if (v2325)
+                            bool v2306;
+                            size_t v2307;
+                            if (input.m_settings.m_arp.m_clock[v2305].m_present)
                             {
-                                const bool v2326 = (input.m_settings.m_arp.m_settings[v2322].m_cycle == true);
-                                double v2408;
-                                if (v2326)
+                                v2306 = true;
+                                v2307 = input.m_settings.m_arp.m_clock[v2305].m_value;
+                            }
+                            else
+                            {
+                                v2306 = false;
+                                v2307 = size_t{};
+                            }
+
+                            size_t v2308;
+                            if (v2306)
+                            {
+                                v2308 = v2307;
+                            }
+                            else
+                            {
+                                v2308 = 6;
+                            }
+
+                            bool v2309;
+                            size_t v2310;
+                            if (input.m_settings.m_arp.m_reset[v2305].m_present)
+                            {
+                                v2309 = true;
+                                v2310 = input.m_settings.m_arp.m_reset[v2305].m_value;
+                            }
+                            else
+                            {
+                                v2309 = false;
+                                v2310 = size_t{};
+                            }
+
+                            size_t v2311;
+                            if (v2309)
+                            {
+                                v2311 = v2310;
+                            }
+                            else
+                            {
+                                v2311 = 6;
+                            }
+
+                            std::get<0>(v2304[v2305]) = v2308;
+                            std::get<1>(v2304[v2305]) = v2311;
+                        }
+
+                        std::array<size_t, 3> v2312;
+                        for (std::size_t v2313 = 0; v2313 < 3; ++v2313)
+                        {
+                            [[maybe_unused]] size_t loop_v2314;
+                            loop_v2314 = v2313;
+                            for (std::size_t v2315 = 0; v2315 < 3; ++v2315)
+                            {
+                                const bool v2316 = (v2315 < loop_v2314);
+                                bool v2317;
+                                if (v2316)
                                 {
-                                    [[maybe_unused]] unsigned char loop_v2327;
-                                    loop_v2327 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2328 = 0; v2328 < 8; ++v2328)
-                                    {
-                                        const bool v2329 = (((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2328) & 1u) != 0) == true);
-                                        unsigned char v2333;
-                                        if (v2329)
-                                        {
-                                            const size_t v2330 = static_cast<size_t>(loop_v2327);
-                                            const size_t v2331 = (static_cast<size_t>(v2330) + static_cast<size_t>(1));
-                                            const unsigned char v2332 = static_cast<unsigned char>((static_cast<unsigned long long>(v2331)) & 127ULL);
-                                            v2333 = v2332;
-                                        }
-                                        else
-                                        {
-                                            v2333 = loop_v2327;
-                                        }
-
-                                        loop_v2327 = v2333;
-                                    }
-
-                                    const size_t v2334 = static_cast<size_t>(loop_v2327);
-                                    const bool v2335 = (input.m_settings.m_arp.m_settings[v2322].m_retro == true);
-                                    std::int64_t v2338;
-                                    if (v2335)
-                                    {
-                                        const std::int64_t v2336 = static_cast<std::int64_t>(v2334);
-                                        const std::int64_t v2337 = (static_cast<std::int64_t>(v2336) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                        v2338 = v2337;
-                                    }
-                                    else
-                                    {
-                                        v2338 = static_cast<std::int64_t>(0LL);
-                                    }
-
-                                    const double v2339 = static_cast<double>(v2338);
-                                    const double v2340 = (v2339 * input.m_settings.m_arp.m_settings[v2322].m_interval);
-                                    const double v2341 = (input.m_settings.m_arp.m_settings[v2322].m_offset + v2340);
-                                    const double v2342 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                    const double v2343 = (v2342 * input.m_settings.m_arp.m_settings[v2322].m_pageInterval);
-                                    const double v2344 = (v2341 + v2343);
-                                    [[maybe_unused]] unsigned char loop_v2345;
-                                    loop_v2345 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2346 = 0; v2346 < 8; ++v2346)
-                                    {
-                                        const bool v2347 = (((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2346) & 1u) != 0) == true);
-                                        unsigned char v2351;
-                                        if (v2347)
-                                        {
-                                            const size_t v2348 = static_cast<size_t>(loop_v2345);
-                                            const size_t v2349 = (static_cast<size_t>(v2348) + static_cast<size_t>(1));
-                                            const unsigned char v2350 = static_cast<unsigned char>((static_cast<unsigned long long>(v2349)) & 127ULL);
-                                            v2351 = v2350;
-                                        }
-                                        else
-                                        {
-                                            v2351 = loop_v2345;
-                                        }
-
-                                        loop_v2345 = v2351;
-                                    }
-
-                                    const size_t v2352 = static_cast<size_t>(loop_v2345);
-                                    const bool v2353 = (input.m_settings.m_arp.m_settings[v2322].m_retro == true);
-                                    std::int64_t v2356;
-                                    if (v2353)
-                                    {
-                                        const std::int64_t v2354 = static_cast<std::int64_t>(v2352);
-                                        const std::int64_t v2355 = (static_cast<std::int64_t>(v2354) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                        v2356 = v2355;
-                                    }
-                                    else
-                                    {
-                                        v2356 = static_cast<std::int64_t>(0LL);
-                                    }
-
-                                    const double v2357 = static_cast<double>(v2356);
-                                    const double v2358 = (v2357 * input.m_settings.m_arp.m_settings[v2322].m_interval);
-                                    const double v2359 = (input.m_settings.m_arp.m_settings[v2322].m_offset + v2358);
-                                    const double v2360 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                    const double v2361 = (v2360 * input.m_settings.m_arp.m_settings[v2322].m_pageInterval);
-                                    const double v2362 = (v2359 + v2361);
-                                    const double v2363 = (v2362 / 0x10000000000000p-51);
-                                    const double v2364 = std::floor(v2363);
-                                    const double v2365 = (0x10000000000000p-51 * v2364);
-                                    const double v2366 = (v2344 - v2365);
-                                    const bool v2367 = (1.0 < v2366);
-                                    double v2369;
-                                    if (v2367)
-                                    {
-                                        const double v2368 = (0x10000000000000p-51 - v2366);
-                                        v2369 = v2368;
-                                    }
-                                    else
-                                    {
-                                        v2369 = v2366;
-                                    }
-
-                                    v2408 = v2369;
+                                    v2317 = true;
                                 }
                                 else
                                 {
-                                    [[maybe_unused]] unsigned char loop_v2370;
-                                    loop_v2370 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2371 = 0; v2371 < 8; ++v2371)
-                                    {
-                                        const bool v2372 = (((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2371) & 1u) != 0) == true);
-                                        unsigned char v2376;
-                                        if (v2372)
-                                        {
-                                            const size_t v2373 = static_cast<size_t>(loop_v2370);
-                                            const size_t v2374 = (static_cast<size_t>(v2373) + static_cast<size_t>(1));
-                                            const unsigned char v2375 = static_cast<unsigned char>((static_cast<unsigned long long>(v2374)) & 127ULL);
-                                            v2376 = v2375;
-                                        }
-                                        else
-                                        {
-                                            v2376 = loop_v2370;
-                                        }
+                                    v2317 = false;
+                                }
 
-                                        loop_v2370 = v2376;
-                                    }
-
-                                    const size_t v2377 = static_cast<size_t>(loop_v2370);
-                                    const bool v2378 = (input.m_settings.m_arp.m_settings[v2322].m_retro == true);
-                                    std::int64_t v2381;
-                                    if (v2378)
+                                bool v2320;
+                                if (v2317)
+                                {
+                                    const bool v2318 = (std::get<0>(v2304[v2315]) == std::get<0>(v2304[v2313]));
+                                    bool v2319;
+                                    if (v2318)
                                     {
-                                        const std::int64_t v2379 = static_cast<std::int64_t>(v2377);
-                                        const std::int64_t v2380 = (static_cast<std::int64_t>(v2379) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                        v2381 = v2380;
+                                        v2319 = true;
                                     }
                                     else
                                     {
-                                        v2381 = static_cast<std::int64_t>(0LL);
+                                        v2319 = false;
                                     }
 
-                                    const double v2382 = static_cast<double>(v2381);
-                                    const double v2383 = (v2382 * input.m_settings.m_arp.m_settings[v2322].m_interval);
-                                    const double v2384 = (input.m_settings.m_arp.m_settings[v2322].m_offset + v2383);
-                                    const double v2385 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                    const double v2386 = (v2385 * input.m_settings.m_arp.m_settings[v2322].m_pageInterval);
-                                    const double v2387 = (v2384 + v2386);
-                                    [[maybe_unused]] unsigned char loop_v2388;
-                                    loop_v2388 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2389 = 0; v2389 < 8; ++v2389)
+                                    v2320 = v2319;
+                                }
+                                else
+                                {
+                                    v2320 = false;
+                                }
+
+                                bool v2323;
+                                if (v2320)
+                                {
+                                    const bool v2321 = (std::get<1>(v2304[v2315]) == std::get<1>(v2304[v2313]));
+                                    bool v2322;
+                                    if (v2321)
                                     {
-                                        const bool v2390 = (((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2389) & 1u) != 0) == true);
-                                        unsigned char v2394;
-                                        if (v2390)
+                                        v2322 = true;
+                                    }
+                                    else
+                                    {
+                                        v2322 = false;
+                                    }
+
+                                    v2323 = v2322;
+                                }
+                                else
+                                {
+                                    v2323 = false;
+                                }
+
+                                const bool v2324 = (v2323 == true);
+                                size_t v2325;
+                                if (v2324)
+                                {
+                                    v2325 = v2315;
+                                }
+                                else
+                                {
+                                    v2325 = loop_v2314;
+                                }
+
+                                loop_v2314 = v2325;
+                            }
+
+                            v2312[v2313] = loop_v2314;
+                        }
+
+                        std::array<std::tuple<size_t, std::int64_t>, 3> v2326;
+                        for (std::size_t v2327 = 0; v2327 < 3; ++v2327)
+                        {
+                            const bool v2328 = (v2312[v2327] == v2327);
+                            bool v2329;
+                            if (v2328)
+                            {
+                                v2329 = true;
+                            }
+                            else
+                            {
+                                v2329 = false;
+                            }
+
+                            const bool v2330 = (v2329 == true);
+                            size_t v2348;
+                            std::int64_t v2349;
+                            if (v2330)
+                            {
+                                size_t v2346;
+                                std::int64_t v2347;
+                                if (input.m_settings.m_arp.m_clock[v2327].m_present)
+                                {
+                                    const std::int64_t v2331 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2327].m_value]);
+                                    const std::int64_t v2332 = CodegenInteger::FloorDiv(v1937, v2331);
+                                    bool v2333;
+                                    size_t v2334;
+                                    if (input.m_settings.m_arp.m_reset[v2327].m_present)
+                                    {
+                                        v2333 = true;
+                                        v2334 = input.m_change.m_time.m_period[input.m_settings.m_arp.m_reset[v2327].m_value];
+                                    }
+                                    else
+                                    {
+                                        v2333 = false;
+                                        v2334 = size_t{};
+                                    }
+
+                                    size_t v2341;
+                                    if (v2333)
+                                    {
+                                        const size_t v2335 = (static_cast<size_t>(v2334) % static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2327].m_value]));
+                                        const bool v2336 = (v2335 == 0);
+                                        bool v2337;
+                                        if (v2336)
                                         {
-                                            const size_t v2391 = static_cast<size_t>(loop_v2388);
-                                            const size_t v2392 = (static_cast<size_t>(v2391) + static_cast<size_t>(1));
-                                            const unsigned char v2393 = static_cast<unsigned char>((static_cast<unsigned long long>(v2392)) & 127ULL);
-                                            v2394 = v2393;
+                                            v2337 = true;
                                         }
                                         else
                                         {
-                                            v2394 = loop_v2388;
+                                            v2337 = false;
                                         }
 
-                                        loop_v2388 = v2394;
+                                        const bool v2338 = (v2337 == true);
+                                        size_t v2340;
+                                        if (v2338)
+                                        {
+                                            const size_t v2339 = (static_cast<size_t>(v2334) / static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2327].m_value]));
+                                            v2340 = v2339;
+                                        }
+                                        else
+                                        {
+                                            v2340 = 0;
+                                        }
+
+                                        v2341 = v2340;
+                                    }
+                                    else
+                                    {
+                                        v2341 = 0;
                                     }
 
-                                    const size_t v2395 = static_cast<size_t>(loop_v2388);
-                                    const bool v2396 = (input.m_settings.m_arp.m_settings[v2322].m_retro == true);
-                                    std::int64_t v2399;
+                                    const bool v2342 = (0 < v2341);
+                                    std::int64_t v2345;
+                                    if (v2342)
+                                    {
+                                        const std::int64_t v2343 = static_cast<std::int64_t>(v2341);
+                                        const std::int64_t v2344 = CodegenInteger::FloorMod(v2332, v2343);
+                                        v2345 = v2344;
+                                    }
+                                    else
+                                    {
+                                        v2345 = v2332;
+                                    }
+
+                                    v2346 = v2341;
+                                    v2347 = v2345;
+                                }
+                                else
+                                {
+                                    v2346 = 0;
+                                    v2347 = static_cast<std::int64_t>(0LL);
+                                }
+
+                                v2348 = v2346;
+                                v2349 = v2347;
+                            }
+                            else
+                            {
+                                v2348 = 0;
+                                v2349 = static_cast<std::int64_t>(0LL);
+                            }
+
+                            std::get<0>(v2326[v2327]) = v2348;
+                            std::get<1>(v2326[v2327]) = v2349;
+                        }
+
+                        std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v2350;
+                        for (std::size_t v2351 = 0; v2351 < 9; ++v2351)
+                        {
+                            const size_t v2352 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                            const bool v2353 = !input.m_settings.m_arp.m_clock[v2352].m_present;
+                            const bool v2354 = (v2353 == true);
+                            double v2618;
+                            if (v2354)
+                            {
+                                const bool v2355 = (input.m_settings.m_arp.m_settings[v2351].m_cycle == true);
+                                double v2437;
+                                if (v2355)
+                                {
+                                    [[maybe_unused]] unsigned char loop_v2356;
+                                    loop_v2356 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2357 = 0; v2357 < 8; ++v2357)
+                                    {
+                                        const bool v2358 = (((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2357) & 1u) != 0) == true);
+                                        unsigned char v2362;
+                                        if (v2358)
+                                        {
+                                            const size_t v2359 = static_cast<size_t>(loop_v2356);
+                                            const size_t v2360 = (static_cast<size_t>(v2359) + static_cast<size_t>(1));
+                                            const unsigned char v2361 = static_cast<unsigned char>((static_cast<unsigned long long>(v2360)) & 127ULL);
+                                            v2362 = v2361;
+                                        }
+                                        else
+                                        {
+                                            v2362 = loop_v2356;
+                                        }
+
+                                        loop_v2356 = v2362;
+                                    }
+
+                                    const size_t v2363 = static_cast<size_t>(loop_v2356);
+                                    const bool v2364 = (input.m_settings.m_arp.m_settings[v2351].m_retro == true);
+                                    std::int64_t v2367;
+                                    if (v2364)
+                                    {
+                                        const std::int64_t v2365 = static_cast<std::int64_t>(v2363);
+                                        const std::int64_t v2366 = (static_cast<std::int64_t>(v2365) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v2367 = v2366;
+                                    }
+                                    else
+                                    {
+                                        v2367 = static_cast<std::int64_t>(0LL);
+                                    }
+
+                                    const double v2368 = static_cast<double>(v2367);
+                                    const double v2369 = (v2368 * input.m_settings.m_arp.m_settings[v2351].m_interval);
+                                    const double v2370 = (input.m_settings.m_arp.m_settings[v2351].m_offset + v2369);
+                                    const double v2371 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v2372 = (v2371 * input.m_settings.m_arp.m_settings[v2351].m_pageInterval);
+                                    const double v2373 = (v2370 + v2372);
+                                    [[maybe_unused]] unsigned char loop_v2374;
+                                    loop_v2374 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2375 = 0; v2375 < 8; ++v2375)
+                                    {
+                                        const bool v2376 = (((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2375) & 1u) != 0) == true);
+                                        unsigned char v2380;
+                                        if (v2376)
+                                        {
+                                            const size_t v2377 = static_cast<size_t>(loop_v2374);
+                                            const size_t v2378 = (static_cast<size_t>(v2377) + static_cast<size_t>(1));
+                                            const unsigned char v2379 = static_cast<unsigned char>((static_cast<unsigned long long>(v2378)) & 127ULL);
+                                            v2380 = v2379;
+                                        }
+                                        else
+                                        {
+                                            v2380 = loop_v2374;
+                                        }
+
+                                        loop_v2374 = v2380;
+                                    }
+
+                                    const size_t v2381 = static_cast<size_t>(loop_v2374);
+                                    const bool v2382 = (input.m_settings.m_arp.m_settings[v2351].m_retro == true);
+                                    std::int64_t v2385;
+                                    if (v2382)
+                                    {
+                                        const std::int64_t v2383 = static_cast<std::int64_t>(v2381);
+                                        const std::int64_t v2384 = (static_cast<std::int64_t>(v2383) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v2385 = v2384;
+                                    }
+                                    else
+                                    {
+                                        v2385 = static_cast<std::int64_t>(0LL);
+                                    }
+
+                                    const double v2386 = static_cast<double>(v2385);
+                                    const double v2387 = (v2386 * input.m_settings.m_arp.m_settings[v2351].m_interval);
+                                    const double v2388 = (input.m_settings.m_arp.m_settings[v2351].m_offset + v2387);
+                                    const double v2389 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v2390 = (v2389 * input.m_settings.m_arp.m_settings[v2351].m_pageInterval);
+                                    const double v2391 = (v2388 + v2390);
+                                    const double v2392 = (v2391 / 0x10000000000000p-51);
+                                    const double v2393 = std::floor(v2392);
+                                    const double v2394 = (0x10000000000000p-51 * v2393);
+                                    const double v2395 = (v2373 - v2394);
+                                    const bool v2396 = (1.0 < v2395);
+                                    double v2398;
                                     if (v2396)
                                     {
-                                        const std::int64_t v2397 = static_cast<std::int64_t>(v2395);
-                                        const std::int64_t v2398 = (static_cast<std::int64_t>(v2397) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                        v2399 = v2398;
+                                        const double v2397 = (0x10000000000000p-51 - v2395);
+                                        v2398 = v2397;
                                     }
                                     else
                                     {
-                                        v2399 = static_cast<std::int64_t>(0LL);
+                                        v2398 = v2395;
                                     }
 
-                                    const double v2400 = static_cast<double>(v2399);
-                                    const double v2401 = (v2400 * input.m_settings.m_arp.m_settings[v2322].m_interval);
-                                    const double v2402 = (input.m_settings.m_arp.m_settings[v2322].m_offset + v2401);
-                                    const double v2403 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                    const double v2404 = (v2403 * input.m_settings.m_arp.m_settings[v2322].m_pageInterval);
-                                    const double v2405 = (v2402 + v2404);
-                                    const double v2406 = std::floor(v2405);
-                                    const double v2407 = (v2387 - v2406);
-                                    v2408 = v2407;
-                                }
-
-                                const bool v2409 = (input.m_settings.m_arp.m_settings[v2322].m_invert == true);
-                                double v2411;
-                                if (v2409)
-                                {
-                                    const double v2410 = (1.0 - v2408);
-                                    v2411 = v2410;
+                                    v2437 = v2398;
                                 }
                                 else
                                 {
-                                    v2411 = v2408;
-                                }
-
-                                const double v2412 = (input.m_settings.m_arp.m_settings[v2322].m_max - input.m_settings.m_arp.m_settings[v2322].m_min);
-                                const double v2413 = (v2411 * v2412);
-                                const double v2414 = (input.m_settings.m_arp.m_settings[v2322].m_min + v2413);
-                                v2589 = v2414;
-                            }
-                            else
-                            {
-                                const std::int64_t v2415 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_size);
-                                const size_t v2416 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                                const std::int64_t v2417 = CodegenInteger::FloorMod(std::get<1>(v2297[v2283[v2416]]), v2415);
-                                const size_t v2418 = static_cast<size_t>(v2417);
-                                const std::int64_t v2419 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_size);
-                                const size_t v2420 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                                const std::int64_t v2421 = CodegenInteger::FloorDiv(std::get<1>(v2297[v2283[v2420]]), v2419);
-                                [[maybe_unused]] unsigned char loop_v2422;
-                                loop_v2422 = static_cast<unsigned char>(0ULL);
-                                for (std::size_t v2423 = 0; v2423 < 8; ++v2423)
-                                {
-                                    const bool v2424 = (v2423 <= v2418);
-                                    bool v2425;
-                                    if (v2424)
+                                    [[maybe_unused]] unsigned char loop_v2399;
+                                    loop_v2399 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2400 = 0; v2400 < 8; ++v2400)
                                     {
-                                        v2425 = true;
-                                    }
-                                    else
-                                    {
-                                        v2425 = false;
-                                    }
-
-                                    bool v2426;
-                                    if (v2425)
-                                    {
-                                        v2426 = ((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2423) & 1u) != 0);
-                                    }
-                                    else
-                                    {
-                                        v2426 = false;
-                                    }
-
-                                    const bool v2427 = (v2426 == true);
-                                    unsigned char v2431;
-                                    if (v2427)
-                                    {
-                                        const size_t v2428 = static_cast<size_t>(loop_v2422);
-                                        const size_t v2429 = (static_cast<size_t>(v2428) + static_cast<size_t>(1));
-                                        const unsigned char v2430 = static_cast<unsigned char>((static_cast<unsigned long long>(v2429)) & 127ULL);
-                                        v2431 = v2430;
-                                    }
-                                    else
-                                    {
-                                        v2431 = loop_v2422;
-                                    }
-
-                                    loop_v2422 = v2431;
-                                }
-
-                                const size_t v2432 = static_cast<size_t>(loop_v2422);
-                                const std::int64_t v2433 = static_cast<std::int64_t>(v2432);
-                                const std::int64_t v2434 = (static_cast<std::int64_t>(v2433) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
-                                const bool v2435 = (((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2418) & 1u) != 0) == true);
-                                std::int64_t v2498;
-                                std::int64_t v2499;
-                                if (v2435)
-                                {
-                                    v2498 = v2421;
-                                    v2499 = v2434;
-                                }
-                                else
-                                {
-                                    const size_t v2436 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_size));
-                                    const size_t v2437 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                                    const bool v2438 = (std::get<0>(v2297[v2283[v2437]]) == 0);
-                                    bool v2439;
-                                    if (v2438)
-                                    {
-                                        v2439 = true;
-                                    }
-                                    else
-                                    {
-                                        v2439 = false;
-                                    }
-
-                                    const bool v2440 = (v2439 == true);
-                                    size_t v2445;
-                                    if (v2440)
-                                    {
-                                        v2445 = input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_size;
-                                    }
-                                    else
-                                    {
-                                        const size_t v2441 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                                        const bool v2442 = (v2436 <= std::get<0>(v2297[v2283[v2441]]));
-                                        size_t v2444;
-                                        if (v2442)
+                                        const bool v2401 = (((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2400) & 1u) != 0) == true);
+                                        unsigned char v2405;
+                                        if (v2401)
                                         {
-                                            v2444 = v2436;
+                                            const size_t v2402 = static_cast<size_t>(loop_v2399);
+                                            const size_t v2403 = (static_cast<size_t>(v2402) + static_cast<size_t>(1));
+                                            const unsigned char v2404 = static_cast<unsigned char>((static_cast<unsigned long long>(v2403)) & 127ULL);
+                                            v2405 = v2404;
                                         }
                                         else
                                         {
-                                            const size_t v2443 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                                            v2444 = std::get<0>(v2297[v2283[v2443]]);
+                                            v2405 = loop_v2399;
                                         }
 
-                                        v2445 = v2444;
+                                        loop_v2399 = v2405;
                                     }
 
-                                    struct loop_v2446_Type
+                                    const size_t v2406 = static_cast<size_t>(loop_v2399);
+                                    const bool v2407 = (input.m_settings.m_arp.m_settings[v2351].m_retro == true);
+                                    std::int64_t v2410;
+                                    if (v2407)
+                                    {
+                                        const std::int64_t v2408 = static_cast<std::int64_t>(v2406);
+                                        const std::int64_t v2409 = (static_cast<std::int64_t>(v2408) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v2410 = v2409;
+                                    }
+                                    else
+                                    {
+                                        v2410 = static_cast<std::int64_t>(0LL);
+                                    }
+
+                                    const double v2411 = static_cast<double>(v2410);
+                                    const double v2412 = (v2411 * input.m_settings.m_arp.m_settings[v2351].m_interval);
+                                    const double v2413 = (input.m_settings.m_arp.m_settings[v2351].m_offset + v2412);
+                                    const double v2414 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v2415 = (v2414 * input.m_settings.m_arp.m_settings[v2351].m_pageInterval);
+                                    const double v2416 = (v2413 + v2415);
+                                    [[maybe_unused]] unsigned char loop_v2417;
+                                    loop_v2417 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2418 = 0; v2418 < 8; ++v2418)
+                                    {
+                                        const bool v2419 = (((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2418) & 1u) != 0) == true);
+                                        unsigned char v2423;
+                                        if (v2419)
+                                        {
+                                            const size_t v2420 = static_cast<size_t>(loop_v2417);
+                                            const size_t v2421 = (static_cast<size_t>(v2420) + static_cast<size_t>(1));
+                                            const unsigned char v2422 = static_cast<unsigned char>((static_cast<unsigned long long>(v2421)) & 127ULL);
+                                            v2423 = v2422;
+                                        }
+                                        else
+                                        {
+                                            v2423 = loop_v2417;
+                                        }
+
+                                        loop_v2417 = v2423;
+                                    }
+
+                                    const size_t v2424 = static_cast<size_t>(loop_v2417);
+                                    const bool v2425 = (input.m_settings.m_arp.m_settings[v2351].m_retro == true);
+                                    std::int64_t v2428;
+                                    if (v2425)
+                                    {
+                                        const std::int64_t v2426 = static_cast<std::int64_t>(v2424);
+                                        const std::int64_t v2427 = (static_cast<std::int64_t>(v2426) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                        v2428 = v2427;
+                                    }
+                                    else
+                                    {
+                                        v2428 = static_cast<std::int64_t>(0LL);
+                                    }
+
+                                    const double v2429 = static_cast<double>(v2428);
+                                    const double v2430 = (v2429 * input.m_settings.m_arp.m_settings[v2351].m_interval);
+                                    const double v2431 = (input.m_settings.m_arp.m_settings[v2351].m_offset + v2430);
+                                    const double v2432 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                    const double v2433 = (v2432 * input.m_settings.m_arp.m_settings[v2351].m_pageInterval);
+                                    const double v2434 = (v2431 + v2433);
+                                    const double v2435 = std::floor(v2434);
+                                    const double v2436 = (v2416 - v2435);
+                                    v2437 = v2436;
+                                }
+
+                                const bool v2438 = (input.m_settings.m_arp.m_settings[v2351].m_invert == true);
+                                double v2440;
+                                if (v2438)
+                                {
+                                    const double v2439 = (1.0 - v2437);
+                                    v2440 = v2439;
+                                }
+                                else
+                                {
+                                    v2440 = v2437;
+                                }
+
+                                const double v2441 = (input.m_settings.m_arp.m_settings[v2351].m_max - input.m_settings.m_arp.m_settings[v2351].m_min);
+                                const double v2442 = (v2440 * v2441);
+                                const double v2443 = (input.m_settings.m_arp.m_settings[v2351].m_min + v2442);
+                                v2618 = v2443;
+                            }
+                            else
+                            {
+                                const std::int64_t v2444 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_size);
+                                const size_t v2445 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                                const std::int64_t v2446 = CodegenInteger::FloorMod(std::get<1>(v2326[v2312[v2445]]), v2444);
+                                const size_t v2447 = static_cast<size_t>(v2446);
+                                const std::int64_t v2448 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_size);
+                                const size_t v2449 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                                const std::int64_t v2450 = CodegenInteger::FloorDiv(std::get<1>(v2326[v2312[v2449]]), v2448);
+                                [[maybe_unused]] unsigned char loop_v2451;
+                                loop_v2451 = static_cast<unsigned char>(0ULL);
+                                for (std::size_t v2452 = 0; v2452 < 8; ++v2452)
+                                {
+                                    const bool v2453 = (v2452 <= v2447);
+                                    bool v2454;
+                                    if (v2453)
+                                    {
+                                        v2454 = true;
+                                    }
+                                    else
+                                    {
+                                        v2454 = false;
+                                    }
+
+                                    bool v2455;
+                                    if (v2454)
+                                    {
+                                        v2455 = ((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2452) & 1u) != 0);
+                                    }
+                                    else
+                                    {
+                                        v2455 = false;
+                                    }
+
+                                    const bool v2456 = (v2455 == true);
+                                    unsigned char v2460;
+                                    if (v2456)
+                                    {
+                                        const size_t v2457 = static_cast<size_t>(loop_v2451);
+                                        const size_t v2458 = (static_cast<size_t>(v2457) + static_cast<size_t>(1));
+                                        const unsigned char v2459 = static_cast<unsigned char>((static_cast<unsigned long long>(v2458)) & 127ULL);
+                                        v2460 = v2459;
+                                    }
+                                    else
+                                    {
+                                        v2460 = loop_v2451;
+                                    }
+
+                                    loop_v2451 = v2460;
+                                }
+
+                                const size_t v2461 = static_cast<size_t>(loop_v2451);
+                                const std::int64_t v2462 = static_cast<std::int64_t>(v2461);
+                                const std::int64_t v2463 = (static_cast<std::int64_t>(v2462) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                const bool v2464 = (((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2447) & 1u) != 0) == true);
+                                std::int64_t v2527;
+                                std::int64_t v2528;
+                                if (v2464)
+                                {
+                                    v2527 = v2450;
+                                    v2528 = v2463;
+                                }
+                                else
+                                {
+                                    const size_t v2465 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_size));
+                                    const size_t v2466 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                                    const bool v2467 = (std::get<0>(v2326[v2312[v2466]]) == 0);
+                                    bool v2468;
+                                    if (v2467)
+                                    {
+                                        v2468 = true;
+                                    }
+                                    else
+                                    {
+                                        v2468 = false;
+                                    }
+
+                                    const bool v2469 = (v2468 == true);
+                                    size_t v2474;
+                                    if (v2469)
+                                    {
+                                        v2474 = input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_size;
+                                    }
+                                    else
+                                    {
+                                        const size_t v2470 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                                        const bool v2471 = (v2465 <= std::get<0>(v2326[v2312[v2470]]));
+                                        size_t v2473;
+                                        if (v2471)
+                                        {
+                                            v2473 = v2465;
+                                        }
+                                        else
+                                        {
+                                            const size_t v2472 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                                            v2473 = std::get<0>(v2326[v2312[v2472]]);
+                                        }
+
+                                        v2474 = v2473;
+                                    }
+
+                                    struct loop_v2475_Type
                                     {
                                         size_t m_rhythmSlot;
                                         std::int64_t m_motivePosition;
                                         std::int64_t m_noteIndex;
                                     };
 
-                                    [[maybe_unused]] loop_v2446_Type loop_v2446;
-                                    loop_v2446.m_rhythmSlot = v2418;
-                                    loop_v2446.m_motivePosition = static_cast<std::int64_t>(0LL);
-                                    loop_v2446.m_noteIndex = static_cast<std::int64_t>(0LL);
-                                    for (std::size_t v2447 = 0; v2447 < 15; ++v2447)
+                                    [[maybe_unused]] loop_v2475_Type loop_v2475;
+                                    loop_v2475.m_rhythmSlot = v2447;
+                                    loop_v2475.m_motivePosition = static_cast<std::int64_t>(0LL);
+                                    loop_v2475.m_noteIndex = static_cast<std::int64_t>(0LL);
+                                    for (std::size_t v2476 = 0; v2476 < 15; ++v2476)
                                     {
-                                        const size_t v2448 = (static_cast<size_t>(15) - static_cast<size_t>(v2447));
-                                        const bool v2449 = (v2448 < v2445);
-                                        size_t v2494;
-                                        std::int64_t v2495;
-                                        std::int64_t v2496;
-                                        if (v2449)
+                                        const size_t v2477 = (static_cast<size_t>(15) - static_cast<size_t>(v2476));
+                                        const bool v2478 = (v2477 < v2474);
+                                        size_t v2523;
+                                        std::int64_t v2524;
+                                        std::int64_t v2525;
+                                        if (v2478)
                                         {
-                                            const std::int64_t v2450 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_size);
-                                            const std::int64_t v2451 = static_cast<std::int64_t>(v2448);
-                                            const size_t v2452 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                                            const std::int64_t v2453 = (static_cast<std::int64_t>(std::get<1>(v2297[v2283[v2452]])) - static_cast<std::int64_t>(v2451));
-                                            const size_t v2454 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                                            const bool v2455 = (0 < std::get<0>(v2297[v2283[v2454]]));
-                                            std::int64_t v2461;
-                                            if (v2455)
+                                            const std::int64_t v2479 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_size);
+                                            const std::int64_t v2480 = static_cast<std::int64_t>(v2477);
+                                            const size_t v2481 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                                            const std::int64_t v2482 = (static_cast<std::int64_t>(std::get<1>(v2326[v2312[v2481]])) - static_cast<std::int64_t>(v2480));
+                                            const size_t v2483 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                                            const bool v2484 = (0 < std::get<0>(v2326[v2312[v2483]]));
+                                            std::int64_t v2490;
+                                            if (v2484)
                                             {
-                                                const bool v2456 = (v2453 < static_cast<std::int64_t>(0LL));
-                                                std::int64_t v2460;
-                                                if (v2456)
+                                                const bool v2485 = (v2482 < static_cast<std::int64_t>(0LL));
+                                                std::int64_t v2489;
+                                                if (v2485)
                                                 {
-                                                    const size_t v2457 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                                                    const std::int64_t v2458 = static_cast<std::int64_t>(std::get<0>(v2297[v2283[v2457]]));
-                                                    const std::int64_t v2459 = (static_cast<std::int64_t>(v2453) + static_cast<std::int64_t>(v2458));
-                                                    v2460 = v2459;
+                                                    const size_t v2486 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                                                    const std::int64_t v2487 = static_cast<std::int64_t>(std::get<0>(v2326[v2312[v2486]]));
+                                                    const std::int64_t v2488 = (static_cast<std::int64_t>(v2482) + static_cast<std::int64_t>(v2487));
+                                                    v2489 = v2488;
                                                 }
                                                 else
                                                 {
-                                                    v2460 = v2453;
+                                                    v2489 = v2482;
                                                 }
 
-                                                v2461 = v2460;
+                                                v2490 = v2489;
                                             }
                                             else
                                             {
-                                                v2461 = v2453;
+                                                v2490 = v2482;
                                             }
 
-                                            const std::int64_t v2462 = CodegenInteger::FloorMod(v2461, v2450);
-                                            const size_t v2463 = static_cast<size_t>(v2462);
-                                            const std::int64_t v2464 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_size);
-                                            const std::int64_t v2465 = static_cast<std::int64_t>(v2448);
-                                            const size_t v2466 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                                            const std::int64_t v2467 = (static_cast<std::int64_t>(std::get<1>(v2297[v2283[v2466]])) - static_cast<std::int64_t>(v2465));
-                                            const size_t v2468 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                                            const bool v2469 = (0 < std::get<0>(v2297[v2283[v2468]]));
-                                            std::int64_t v2475;
-                                            if (v2469)
+                                            const std::int64_t v2491 = CodegenInteger::FloorMod(v2490, v2479);
+                                            const size_t v2492 = static_cast<size_t>(v2491);
+                                            const std::int64_t v2493 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_size);
+                                            const std::int64_t v2494 = static_cast<std::int64_t>(v2477);
+                                            const size_t v2495 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                                            const std::int64_t v2496 = (static_cast<std::int64_t>(std::get<1>(v2326[v2312[v2495]])) - static_cast<std::int64_t>(v2494));
+                                            const size_t v2497 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                                            const bool v2498 = (0 < std::get<0>(v2326[v2312[v2497]]));
+                                            std::int64_t v2504;
+                                            if (v2498)
                                             {
-                                                const bool v2470 = (v2467 < static_cast<std::int64_t>(0LL));
-                                                std::int64_t v2474;
-                                                if (v2470)
+                                                const bool v2499 = (v2496 < static_cast<std::int64_t>(0LL));
+                                                std::int64_t v2503;
+                                                if (v2499)
                                                 {
-                                                    const size_t v2471 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                                                    const std::int64_t v2472 = static_cast<std::int64_t>(std::get<0>(v2297[v2283[v2471]]));
-                                                    const std::int64_t v2473 = (static_cast<std::int64_t>(v2467) + static_cast<std::int64_t>(v2472));
-                                                    v2474 = v2473;
+                                                    const size_t v2500 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                                                    const std::int64_t v2501 = static_cast<std::int64_t>(std::get<0>(v2326[v2312[v2500]]));
+                                                    const std::int64_t v2502 = (static_cast<std::int64_t>(v2496) + static_cast<std::int64_t>(v2501));
+                                                    v2503 = v2502;
                                                 }
                                                 else
                                                 {
-                                                    v2474 = v2467;
+                                                    v2503 = v2496;
                                                 }
 
-                                                v2475 = v2474;
+                                                v2504 = v2503;
                                             }
                                             else
                                             {
-                                                v2475 = v2467;
+                                                v2504 = v2496;
                                             }
 
-                                            const std::int64_t v2476 = CodegenInteger::FloorDiv(v2475, v2464);
-                                            [[maybe_unused]] unsigned char loop_v2477;
-                                            loop_v2477 = static_cast<unsigned char>(0ULL);
-                                            for (std::size_t v2478 = 0; v2478 < 8; ++v2478)
+                                            const std::int64_t v2505 = CodegenInteger::FloorDiv(v2504, v2493);
+                                            [[maybe_unused]] unsigned char loop_v2506;
+                                            loop_v2506 = static_cast<unsigned char>(0ULL);
+                                            for (std::size_t v2507 = 0; v2507 < 8; ++v2507)
                                             {
-                                                const bool v2479 = (v2478 <= v2463);
-                                                bool v2480;
-                                                if (v2479)
+                                                const bool v2508 = (v2507 <= v2492);
+                                                bool v2509;
+                                                if (v2508)
                                                 {
-                                                    v2480 = true;
+                                                    v2509 = true;
                                                 }
                                                 else
                                                 {
-                                                    v2480 = false;
+                                                    v2509 = false;
                                                 }
 
-                                                bool v2481;
-                                                if (v2480)
+                                                bool v2510;
+                                                if (v2509)
                                                 {
-                                                    v2481 = ((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2478) & 1u) != 0);
+                                                    v2510 = ((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2507) & 1u) != 0);
                                                 }
                                                 else
                                                 {
-                                                    v2481 = false;
+                                                    v2510 = false;
                                                 }
 
-                                                const bool v2482 = (v2481 == true);
-                                                unsigned char v2486;
-                                                if (v2482)
+                                                const bool v2511 = (v2510 == true);
+                                                unsigned char v2515;
+                                                if (v2511)
                                                 {
-                                                    const size_t v2483 = static_cast<size_t>(loop_v2477);
-                                                    const size_t v2484 = (static_cast<size_t>(v2483) + static_cast<size_t>(1));
-                                                    const unsigned char v2485 = static_cast<unsigned char>((static_cast<unsigned long long>(v2484)) & 127ULL);
-                                                    v2486 = v2485;
+                                                    const size_t v2512 = static_cast<size_t>(loop_v2506);
+                                                    const size_t v2513 = (static_cast<size_t>(v2512) + static_cast<size_t>(1));
+                                                    const unsigned char v2514 = static_cast<unsigned char>((static_cast<unsigned long long>(v2513)) & 127ULL);
+                                                    v2515 = v2514;
                                                 }
                                                 else
                                                 {
-                                                    v2486 = loop_v2477;
+                                                    v2515 = loop_v2506;
                                                 }
 
-                                                loop_v2477 = v2486;
+                                                loop_v2506 = v2515;
                                             }
 
-                                            const size_t v2487 = static_cast<size_t>(loop_v2477);
-                                            const std::int64_t v2488 = static_cast<std::int64_t>(v2487);
-                                            const std::int64_t v2489 = (static_cast<std::int64_t>(v2488) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
-                                            const bool v2490 = (((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2463) & 1u) != 0) == true);
-                                            size_t v2491;
-                                            std::int64_t v2492;
-                                            std::int64_t v2493;
-                                            if (v2490)
+                                            const size_t v2516 = static_cast<size_t>(loop_v2506);
+                                            const std::int64_t v2517 = static_cast<std::int64_t>(v2516);
+                                            const std::int64_t v2518 = (static_cast<std::int64_t>(v2517) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                            const bool v2519 = (((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2492) & 1u) != 0) == true);
+                                            size_t v2520;
+                                            std::int64_t v2521;
+                                            std::int64_t v2522;
+                                            if (v2519)
                                             {
-                                                v2491 = v2463;
-                                                v2492 = v2476;
-                                                v2493 = v2489;
+                                                v2520 = v2492;
+                                                v2521 = v2505;
+                                                v2522 = v2518;
                                             }
                                             else
                                             {
-                                                v2491 = loop_v2446.m_rhythmSlot;
-                                                v2492 = loop_v2446.m_motivePosition;
-                                                v2493 = loop_v2446.m_noteIndex;
+                                                v2520 = loop_v2475.m_rhythmSlot;
+                                                v2521 = loop_v2475.m_motivePosition;
+                                                v2522 = loop_v2475.m_noteIndex;
                                             }
 
-                                            v2494 = v2491;
-                                            v2495 = v2492;
-                                            v2496 = v2493;
+                                            v2523 = v2520;
+                                            v2524 = v2521;
+                                            v2525 = v2522;
                                         }
                                         else
                                         {
-                                            v2494 = loop_v2446.m_rhythmSlot;
-                                            v2495 = loop_v2446.m_motivePosition;
-                                            v2496 = loop_v2446.m_noteIndex;
+                                            v2523 = loop_v2475.m_rhythmSlot;
+                                            v2524 = loop_v2475.m_motivePosition;
+                                            v2525 = loop_v2475.m_noteIndex;
                                         }
 
-                                        loop_v2446.m_rhythmSlot = v2494;
-                                        loop_v2446.m_motivePosition = v2495;
-                                        loop_v2446.m_noteIndex = v2496;
+                                        loop_v2475.m_rhythmSlot = v2523;
+                                        loop_v2475.m_motivePosition = v2524;
+                                        loop_v2475.m_noteIndex = v2525;
                                     }
 
-                                    v2498 = loop_v2446.m_motivePosition;
-                                    v2499 = loop_v2446.m_noteIndex;
+                                    v2527 = loop_v2475.m_motivePosition;
+                                    v2528 = loop_v2475.m_noteIndex;
                                 }
 
-                                const bool v2500 = (input.m_settings.m_arp.m_settings[v2322].m_cycle == true);
-                                double v2582;
-                                if (v2500)
+                                const bool v2529 = (input.m_settings.m_arp.m_settings[v2351].m_cycle == true);
+                                double v2611;
+                                if (v2529)
                                 {
-                                    [[maybe_unused]] unsigned char loop_v2501;
-                                    loop_v2501 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2502 = 0; v2502 < 8; ++v2502)
+                                    [[maybe_unused]] unsigned char loop_v2530;
+                                    loop_v2530 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2531 = 0; v2531 < 8; ++v2531)
                                     {
-                                        const bool v2503 = (((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2502) & 1u) != 0) == true);
-                                        unsigned char v2507;
-                                        if (v2503)
+                                        const bool v2532 = (((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2531) & 1u) != 0) == true);
+                                        unsigned char v2536;
+                                        if (v2532)
                                         {
-                                            const size_t v2504 = static_cast<size_t>(loop_v2501);
-                                            const size_t v2505 = (static_cast<size_t>(v2504) + static_cast<size_t>(1));
-                                            const unsigned char v2506 = static_cast<unsigned char>((static_cast<unsigned long long>(v2505)) & 127ULL);
-                                            v2507 = v2506;
+                                            const size_t v2533 = static_cast<size_t>(loop_v2530);
+                                            const size_t v2534 = (static_cast<size_t>(v2533) + static_cast<size_t>(1));
+                                            const unsigned char v2535 = static_cast<unsigned char>((static_cast<unsigned long long>(v2534)) & 127ULL);
+                                            v2536 = v2535;
                                         }
                                         else
                                         {
-                                            v2507 = loop_v2501;
+                                            v2536 = loop_v2530;
                                         }
 
-                                        loop_v2501 = v2507;
+                                        loop_v2530 = v2536;
                                     }
 
-                                    const size_t v2508 = static_cast<size_t>(loop_v2501);
-                                    const bool v2509 = (input.m_settings.m_arp.m_settings[v2322].m_retro == true);
-                                    std::int64_t v2512;
-                                    if (v2509)
+                                    const size_t v2537 = static_cast<size_t>(loop_v2530);
+                                    const bool v2538 = (input.m_settings.m_arp.m_settings[v2351].m_retro == true);
+                                    std::int64_t v2541;
+                                    if (v2538)
                                     {
-                                        const std::int64_t v2510 = static_cast<std::int64_t>(v2508);
-                                        const std::int64_t v2511 = (static_cast<std::int64_t>(v2510) - static_cast<std::int64_t>(v2499));
-                                        v2512 = v2511;
+                                        const std::int64_t v2539 = static_cast<std::int64_t>(v2537);
+                                        const std::int64_t v2540 = (static_cast<std::int64_t>(v2539) - static_cast<std::int64_t>(v2528));
+                                        v2541 = v2540;
                                     }
                                     else
                                     {
-                                        v2512 = v2499;
+                                        v2541 = v2528;
                                     }
 
-                                    const double v2513 = static_cast<double>(v2512);
-                                    const double v2514 = (v2513 * input.m_settings.m_arp.m_settings[v2322].m_interval);
-                                    const double v2515 = (input.m_settings.m_arp.m_settings[v2322].m_offset + v2514);
-                                    const double v2516 = static_cast<double>(v2498);
-                                    const double v2517 = (v2516 * input.m_settings.m_arp.m_settings[v2322].m_pageInterval);
-                                    const double v2518 = (v2515 + v2517);
-                                    [[maybe_unused]] unsigned char loop_v2519;
-                                    loop_v2519 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2520 = 0; v2520 < 8; ++v2520)
+                                    const double v2542 = static_cast<double>(v2541);
+                                    const double v2543 = (v2542 * input.m_settings.m_arp.m_settings[v2351].m_interval);
+                                    const double v2544 = (input.m_settings.m_arp.m_settings[v2351].m_offset + v2543);
+                                    const double v2545 = static_cast<double>(v2527);
+                                    const double v2546 = (v2545 * input.m_settings.m_arp.m_settings[v2351].m_pageInterval);
+                                    const double v2547 = (v2544 + v2546);
+                                    [[maybe_unused]] unsigned char loop_v2548;
+                                    loop_v2548 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2549 = 0; v2549 < 8; ++v2549)
                                     {
-                                        const bool v2521 = (((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2520) & 1u) != 0) == true);
-                                        unsigned char v2525;
-                                        if (v2521)
+                                        const bool v2550 = (((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2549) & 1u) != 0) == true);
+                                        unsigned char v2554;
+                                        if (v2550)
                                         {
-                                            const size_t v2522 = static_cast<size_t>(loop_v2519);
-                                            const size_t v2523 = (static_cast<size_t>(v2522) + static_cast<size_t>(1));
-                                            const unsigned char v2524 = static_cast<unsigned char>((static_cast<unsigned long long>(v2523)) & 127ULL);
-                                            v2525 = v2524;
+                                            const size_t v2551 = static_cast<size_t>(loop_v2548);
+                                            const size_t v2552 = (static_cast<size_t>(v2551) + static_cast<size_t>(1));
+                                            const unsigned char v2553 = static_cast<unsigned char>((static_cast<unsigned long long>(v2552)) & 127ULL);
+                                            v2554 = v2553;
                                         }
                                         else
                                         {
-                                            v2525 = loop_v2519;
+                                            v2554 = loop_v2548;
                                         }
 
-                                        loop_v2519 = v2525;
+                                        loop_v2548 = v2554;
                                     }
 
-                                    const size_t v2526 = static_cast<size_t>(loop_v2519);
-                                    const bool v2527 = (input.m_settings.m_arp.m_settings[v2322].m_retro == true);
-                                    std::int64_t v2530;
-                                    if (v2527)
+                                    const size_t v2555 = static_cast<size_t>(loop_v2548);
+                                    const bool v2556 = (input.m_settings.m_arp.m_settings[v2351].m_retro == true);
+                                    std::int64_t v2559;
+                                    if (v2556)
                                     {
-                                        const std::int64_t v2528 = static_cast<std::int64_t>(v2526);
-                                        const std::int64_t v2529 = (static_cast<std::int64_t>(v2528) - static_cast<std::int64_t>(v2499));
-                                        v2530 = v2529;
+                                        const std::int64_t v2557 = static_cast<std::int64_t>(v2555);
+                                        const std::int64_t v2558 = (static_cast<std::int64_t>(v2557) - static_cast<std::int64_t>(v2528));
+                                        v2559 = v2558;
                                     }
                                     else
                                     {
-                                        v2530 = v2499;
+                                        v2559 = v2528;
                                     }
 
-                                    const double v2531 = static_cast<double>(v2530);
-                                    const double v2532 = (v2531 * input.m_settings.m_arp.m_settings[v2322].m_interval);
-                                    const double v2533 = (input.m_settings.m_arp.m_settings[v2322].m_offset + v2532);
-                                    const double v2534 = static_cast<double>(v2498);
-                                    const double v2535 = (v2534 * input.m_settings.m_arp.m_settings[v2322].m_pageInterval);
-                                    const double v2536 = (v2533 + v2535);
-                                    const double v2537 = (v2536 / 0x10000000000000p-51);
-                                    const double v2538 = std::floor(v2537);
-                                    const double v2539 = (0x10000000000000p-51 * v2538);
-                                    const double v2540 = (v2518 - v2539);
-                                    const bool v2541 = (1.0 < v2540);
-                                    double v2543;
-                                    if (v2541)
-                                    {
-                                        const double v2542 = (0x10000000000000p-51 - v2540);
-                                        v2543 = v2542;
-                                    }
-                                    else
-                                    {
-                                        v2543 = v2540;
-                                    }
-
-                                    v2582 = v2543;
-                                }
-                                else
-                                {
-                                    [[maybe_unused]] unsigned char loop_v2544;
-                                    loop_v2544 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2545 = 0; v2545 < 8; ++v2545)
-                                    {
-                                        const bool v2546 = (((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2545) & 1u) != 0) == true);
-                                        unsigned char v2550;
-                                        if (v2546)
-                                        {
-                                            const size_t v2547 = static_cast<size_t>(loop_v2544);
-                                            const size_t v2548 = (static_cast<size_t>(v2547) + static_cast<size_t>(1));
-                                            const unsigned char v2549 = static_cast<unsigned char>((static_cast<unsigned long long>(v2548)) & 127ULL);
-                                            v2550 = v2549;
-                                        }
-                                        else
-                                        {
-                                            v2550 = loop_v2544;
-                                        }
-
-                                        loop_v2544 = v2550;
-                                    }
-
-                                    const size_t v2551 = static_cast<size_t>(loop_v2544);
-                                    const bool v2552 = (input.m_settings.m_arp.m_settings[v2322].m_retro == true);
-                                    std::int64_t v2555;
-                                    if (v2552)
-                                    {
-                                        const std::int64_t v2553 = static_cast<std::int64_t>(v2551);
-                                        const std::int64_t v2554 = (static_cast<std::int64_t>(v2553) - static_cast<std::int64_t>(v2499));
-                                        v2555 = v2554;
-                                    }
-                                    else
-                                    {
-                                        v2555 = v2499;
-                                    }
-
-                                    const double v2556 = static_cast<double>(v2555);
-                                    const double v2557 = (v2556 * input.m_settings.m_arp.m_settings[v2322].m_interval);
-                                    const double v2558 = (input.m_settings.m_arp.m_settings[v2322].m_offset + v2557);
-                                    const double v2559 = static_cast<double>(v2498);
-                                    const double v2560 = (v2559 * input.m_settings.m_arp.m_settings[v2322].m_pageInterval);
-                                    const double v2561 = (v2558 + v2560);
-                                    [[maybe_unused]] unsigned char loop_v2562;
-                                    loop_v2562 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2563 = 0; v2563 < 8; ++v2563)
-                                    {
-                                        const bool v2564 = (((((input.m_settings.m_arp.m_settings[v2322].m_rhythm.m_gate) >> v2563) & 1u) != 0) == true);
-                                        unsigned char v2568;
-                                        if (v2564)
-                                        {
-                                            const size_t v2565 = static_cast<size_t>(loop_v2562);
-                                            const size_t v2566 = (static_cast<size_t>(v2565) + static_cast<size_t>(1));
-                                            const unsigned char v2567 = static_cast<unsigned char>((static_cast<unsigned long long>(v2566)) & 127ULL);
-                                            v2568 = v2567;
-                                        }
-                                        else
-                                        {
-                                            v2568 = loop_v2562;
-                                        }
-
-                                        loop_v2562 = v2568;
-                                    }
-
-                                    const size_t v2569 = static_cast<size_t>(loop_v2562);
-                                    const bool v2570 = (input.m_settings.m_arp.m_settings[v2322].m_retro == true);
-                                    std::int64_t v2573;
+                                    const double v2560 = static_cast<double>(v2559);
+                                    const double v2561 = (v2560 * input.m_settings.m_arp.m_settings[v2351].m_interval);
+                                    const double v2562 = (input.m_settings.m_arp.m_settings[v2351].m_offset + v2561);
+                                    const double v2563 = static_cast<double>(v2527);
+                                    const double v2564 = (v2563 * input.m_settings.m_arp.m_settings[v2351].m_pageInterval);
+                                    const double v2565 = (v2562 + v2564);
+                                    const double v2566 = (v2565 / 0x10000000000000p-51);
+                                    const double v2567 = std::floor(v2566);
+                                    const double v2568 = (0x10000000000000p-51 * v2567);
+                                    const double v2569 = (v2547 - v2568);
+                                    const bool v2570 = (1.0 < v2569);
+                                    double v2572;
                                     if (v2570)
                                     {
-                                        const std::int64_t v2571 = static_cast<std::int64_t>(v2569);
-                                        const std::int64_t v2572 = (static_cast<std::int64_t>(v2571) - static_cast<std::int64_t>(v2499));
-                                        v2573 = v2572;
+                                        const double v2571 = (0x10000000000000p-51 - v2569);
+                                        v2572 = v2571;
                                     }
                                     else
                                     {
-                                        v2573 = v2499;
+                                        v2572 = v2569;
                                     }
 
-                                    const double v2574 = static_cast<double>(v2573);
-                                    const double v2575 = (v2574 * input.m_settings.m_arp.m_settings[v2322].m_interval);
-                                    const double v2576 = (input.m_settings.m_arp.m_settings[v2322].m_offset + v2575);
-                                    const double v2577 = static_cast<double>(v2498);
-                                    const double v2578 = (v2577 * input.m_settings.m_arp.m_settings[v2322].m_pageInterval);
-                                    const double v2579 = (v2576 + v2578);
-                                    const double v2580 = std::floor(v2579);
-                                    const double v2581 = (v2561 - v2580);
-                                    v2582 = v2581;
-                                }
-
-                                const bool v2583 = (input.m_settings.m_arp.m_settings[v2322].m_invert == true);
-                                double v2585;
-                                if (v2583)
-                                {
-                                    const double v2584 = (1.0 - v2582);
-                                    v2585 = v2584;
+                                    v2611 = v2572;
                                 }
                                 else
                                 {
-                                    v2585 = v2582;
-                                }
-
-                                const double v2586 = (input.m_settings.m_arp.m_settings[v2322].m_max - input.m_settings.m_arp.m_settings[v2322].m_min);
-                                const double v2587 = (v2585 * v2586);
-                                const double v2588 = (input.m_settings.m_arp.m_settings[v2322].m_min + v2587);
-                                v2589 = v2588;
-                            }
-
-                            const size_t v2590 = (static_cast<size_t>(v2322) / static_cast<size_t>(3));
-                            [[maybe_unused]] const auto v2591 = SelectNonagonPitch::EvaluateFields(state.m_logic.m_snd, v2322, loop_v2251, v2589);
-                            std::get<0>(std::get<0>(v2321[v2322])) = v1908;
-                            std::get<1>(std::get<0>(v2321[v2322])) = loop_v2251;
-                            std::get<0>(std::get<2>(std::get<0>(v2321[v2322]))) = std::get<0>(v2297[v2283[v2590]]);
-                            std::get<1>(std::get<2>(std::get<0>(v2321[v2322]))) = std::get<1>(v2297[v2283[v2590]]);
-                            std::get<1>(v2321[v2322]) = v2589;
-                            std::get<0>(std::get<0>(std::get<2>(v2321[v2322])))[0] = v2591.m_selectedSection.m_high[0];
-                            std::get<0>(std::get<0>(std::get<2>(v2321[v2322])))[1] = v2591.m_selectedSection.m_high[1];
-                            std::get<0>(std::get<0>(std::get<2>(v2321[v2322])))[2] = v2591.m_selectedSection.m_high[2];
-                            std::get<1>(std::get<0>(std::get<2>(v2321[v2322])))[0] = v2591.m_selectedSection.m_total[0];
-                            std::get<1>(std::get<0>(std::get<2>(v2321[v2322])))[1] = v2591.m_selectedSection.m_total[1];
-                            std::get<1>(std::get<0>(std::get<2>(v2321[v2322])))[2] = v2591.m_selectedSection.m_total[2];
-                            std::get<0>(std::get<0>(std::get<1>(std::get<2>(v2321[v2322])))) = v2591.m_value.m_fraction.m_numerator;
-                            std::get<1>(std::get<0>(std::get<1>(std::get<2>(v2321[v2322])))) = v2591.m_value.m_fraction.m_denominator;
-                            std::get<1>(std::get<1>(std::get<2>(v2321[v2322]))) = v2591.m_value.m_octave;
-                            std::get<2>(std::get<1>(std::get<2>(v2321[v2322]))) = v2591.m_value.m_fractionOctaves;
-                        }
-
-                        std::array<std::tuple<bool, bool>, 9> v2592;
-                        for (std::size_t v2593 = 0; v2593 < 9; ++v2593)
-                        {
-                            const unsigned char v2594 = state.m_logic.m_snd.m_chooser[v2593].m_lens;
-                            const bool v2597 = (((static_cast<unsigned long long>(v2594) >> 0) & 1u) != 0);
-                            bool v2606;
-                            if (v2597)
-                            {
-                                bool v2605;
-                                if (input.m_change.m_previousTick.m_present)
-                                {
-                                    const std::int64_t v2598 = static_cast<std::int64_t>(input.m_change.m_time.m_period[0]);
-                                    const std::int64_t v2599 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2598);
-                                    const std::int64_t v2600 = static_cast<std::int64_t>(input.m_change.m_time.m_period[0]);
-                                    const std::int64_t v2601 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2600);
-                                    const bool v2602 = (v2599 == v2601);
-                                    bool v2603;
-                                    if (v2602)
+                                    [[maybe_unused]] unsigned char loop_v2573;
+                                    loop_v2573 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2574 = 0; v2574 < 8; ++v2574)
                                     {
-                                        v2603 = true;
-                                    }
-                                    else
-                                    {
-                                        v2603 = false;
-                                    }
-
-                                    const bool v2604 = !v2603;
-                                    v2605 = v2604;
-                                }
-                                else
-                                {
-                                    v2605 = false;
-                                }
-
-                                v2606 = v2605;
-                            }
-                            else
-                            {
-                                v2606 = false;
-                            }
-
-                            bool v2662;
-                            if (v2606)
-                            {
-                                v2662 = true;
-                            }
-                            else
-                            {
-                                const bool v2607 = (((static_cast<unsigned long long>(v2594) >> 1) & 1u) != 0);
-                                bool v2616;
-                                if (v2607)
-                                {
-                                    bool v2615;
-                                    if (input.m_change.m_previousTick.m_present)
-                                    {
-                                        const std::int64_t v2608 = static_cast<std::int64_t>(input.m_change.m_time.m_period[1]);
-                                        const std::int64_t v2609 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2608);
-                                        const std::int64_t v2610 = static_cast<std::int64_t>(input.m_change.m_time.m_period[1]);
-                                        const std::int64_t v2611 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2610);
-                                        const bool v2612 = (v2609 == v2611);
-                                        bool v2613;
-                                        if (v2612)
+                                        const bool v2575 = (((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2574) & 1u) != 0) == true);
+                                        unsigned char v2579;
+                                        if (v2575)
                                         {
-                                            v2613 = true;
+                                            const size_t v2576 = static_cast<size_t>(loop_v2573);
+                                            const size_t v2577 = (static_cast<size_t>(v2576) + static_cast<size_t>(1));
+                                            const unsigned char v2578 = static_cast<unsigned char>((static_cast<unsigned long long>(v2577)) & 127ULL);
+                                            v2579 = v2578;
                                         }
                                         else
                                         {
-                                            v2613 = false;
+                                            v2579 = loop_v2573;
                                         }
 
-                                        const bool v2614 = !v2613;
-                                        v2615 = v2614;
+                                        loop_v2573 = v2579;
+                                    }
+
+                                    const size_t v2580 = static_cast<size_t>(loop_v2573);
+                                    const bool v2581 = (input.m_settings.m_arp.m_settings[v2351].m_retro == true);
+                                    std::int64_t v2584;
+                                    if (v2581)
+                                    {
+                                        const std::int64_t v2582 = static_cast<std::int64_t>(v2580);
+                                        const std::int64_t v2583 = (static_cast<std::int64_t>(v2582) - static_cast<std::int64_t>(v2528));
+                                        v2584 = v2583;
                                     }
                                     else
                                     {
-                                        v2615 = false;
+                                        v2584 = v2528;
                                     }
 
-                                    v2616 = v2615;
-                                }
-                                else
-                                {
-                                    v2616 = false;
+                                    const double v2585 = static_cast<double>(v2584);
+                                    const double v2586 = (v2585 * input.m_settings.m_arp.m_settings[v2351].m_interval);
+                                    const double v2587 = (input.m_settings.m_arp.m_settings[v2351].m_offset + v2586);
+                                    const double v2588 = static_cast<double>(v2527);
+                                    const double v2589 = (v2588 * input.m_settings.m_arp.m_settings[v2351].m_pageInterval);
+                                    const double v2590 = (v2587 + v2589);
+                                    [[maybe_unused]] unsigned char loop_v2591;
+                                    loop_v2591 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2592 = 0; v2592 < 8; ++v2592)
+                                    {
+                                        const bool v2593 = (((((input.m_settings.m_arp.m_settings[v2351].m_rhythm.m_gate) >> v2592) & 1u) != 0) == true);
+                                        unsigned char v2597;
+                                        if (v2593)
+                                        {
+                                            const size_t v2594 = static_cast<size_t>(loop_v2591);
+                                            const size_t v2595 = (static_cast<size_t>(v2594) + static_cast<size_t>(1));
+                                            const unsigned char v2596 = static_cast<unsigned char>((static_cast<unsigned long long>(v2595)) & 127ULL);
+                                            v2597 = v2596;
+                                        }
+                                        else
+                                        {
+                                            v2597 = loop_v2591;
+                                        }
+
+                                        loop_v2591 = v2597;
+                                    }
+
+                                    const size_t v2598 = static_cast<size_t>(loop_v2591);
+                                    const bool v2599 = (input.m_settings.m_arp.m_settings[v2351].m_retro == true);
+                                    std::int64_t v2602;
+                                    if (v2599)
+                                    {
+                                        const std::int64_t v2600 = static_cast<std::int64_t>(v2598);
+                                        const std::int64_t v2601 = (static_cast<std::int64_t>(v2600) - static_cast<std::int64_t>(v2528));
+                                        v2602 = v2601;
+                                    }
+                                    else
+                                    {
+                                        v2602 = v2528;
+                                    }
+
+                                    const double v2603 = static_cast<double>(v2602);
+                                    const double v2604 = (v2603 * input.m_settings.m_arp.m_settings[v2351].m_interval);
+                                    const double v2605 = (input.m_settings.m_arp.m_settings[v2351].m_offset + v2604);
+                                    const double v2606 = static_cast<double>(v2527);
+                                    const double v2607 = (v2606 * input.m_settings.m_arp.m_settings[v2351].m_pageInterval);
+                                    const double v2608 = (v2605 + v2607);
+                                    const double v2609 = std::floor(v2608);
+                                    const double v2610 = (v2590 - v2609);
+                                    v2611 = v2610;
                                 }
 
-                                bool v2661;
-                                if (v2616)
+                                const bool v2612 = (input.m_settings.m_arp.m_settings[v2351].m_invert == true);
+                                double v2614;
+                                if (v2612)
                                 {
-                                    v2661 = true;
+                                    const double v2613 = (1.0 - v2611);
+                                    v2614 = v2613;
                                 }
                                 else
                                 {
-                                    const bool v2617 = (((static_cast<unsigned long long>(v2594) >> 2) & 1u) != 0);
-                                    bool v2626;
-                                    if (v2617)
+                                    v2614 = v2611;
+                                }
+
+                                const double v2615 = (input.m_settings.m_arp.m_settings[v2351].m_max - input.m_settings.m_arp.m_settings[v2351].m_min);
+                                const double v2616 = (v2614 * v2615);
+                                const double v2617 = (input.m_settings.m_arp.m_settings[v2351].m_min + v2616);
+                                v2618 = v2617;
+                            }
+
+                            const size_t v2619 = (static_cast<size_t>(v2351) / static_cast<size_t>(3));
+                            [[maybe_unused]] const auto v2620 = SelectNonagonPitch::EvaluateFields(state.m_logic.m_snd, v2351, loop_v2280, v2618);
+                            std::get<0>(std::get<0>(v2350[v2351])) = v1937;
+                            std::get<1>(std::get<0>(v2350[v2351])) = loop_v2280;
+                            std::get<0>(std::get<2>(std::get<0>(v2350[v2351]))) = std::get<0>(v2326[v2312[v2619]]);
+                            std::get<1>(std::get<2>(std::get<0>(v2350[v2351]))) = std::get<1>(v2326[v2312[v2619]]);
+                            std::get<1>(v2350[v2351]) = v2618;
+                            std::get<0>(std::get<0>(std::get<2>(v2350[v2351])))[0] = v2620.m_selectedSection.m_high[0];
+                            std::get<0>(std::get<0>(std::get<2>(v2350[v2351])))[1] = v2620.m_selectedSection.m_high[1];
+                            std::get<0>(std::get<0>(std::get<2>(v2350[v2351])))[2] = v2620.m_selectedSection.m_high[2];
+                            std::get<1>(std::get<0>(std::get<2>(v2350[v2351])))[0] = v2620.m_selectedSection.m_total[0];
+                            std::get<1>(std::get<0>(std::get<2>(v2350[v2351])))[1] = v2620.m_selectedSection.m_total[1];
+                            std::get<1>(std::get<0>(std::get<2>(v2350[v2351])))[2] = v2620.m_selectedSection.m_total[2];
+                            std::get<0>(std::get<0>(std::get<1>(std::get<2>(v2350[v2351])))) = v2620.m_value.m_fraction.m_numerator;
+                            std::get<1>(std::get<0>(std::get<1>(std::get<2>(v2350[v2351])))) = v2620.m_value.m_fraction.m_denominator;
+                            std::get<1>(std::get<1>(std::get<2>(v2350[v2351]))) = v2620.m_value.m_octave;
+                            std::get<2>(std::get<1>(std::get<2>(v2350[v2351]))) = v2620.m_value.m_fractionOctaves;
+                        }
+
+                        std::array<std::tuple<bool, bool>, 9> v2621;
+                        for (std::size_t v2622 = 0; v2622 < 9; ++v2622)
+                        {
+                            const unsigned char v2623 = state.m_logic.m_snd.m_chooser[v2622].m_lens;
+                            const bool v2626 = (((static_cast<unsigned long long>(v2623) >> 0) & 1u) != 0);
+                            bool v2635;
+                            if (v2626)
+                            {
+                                bool v2634;
+                                if (input.m_change.m_previousTick.m_present)
+                                {
+                                    const std::int64_t v2627 = static_cast<std::int64_t>(input.m_change.m_time.m_period[0]);
+                                    const std::int64_t v2628 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2627);
+                                    const std::int64_t v2629 = static_cast<std::int64_t>(input.m_change.m_time.m_period[0]);
+                                    const std::int64_t v2630 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2629);
+                                    const bool v2631 = (v2628 == v2630);
+                                    bool v2632;
+                                    if (v2631)
                                     {
-                                        bool v2625;
+                                        v2632 = true;
+                                    }
+                                    else
+                                    {
+                                        v2632 = false;
+                                    }
+
+                                    const bool v2633 = !v2632;
+                                    v2634 = v2633;
+                                }
+                                else
+                                {
+                                    v2634 = false;
+                                }
+
+                                v2635 = v2634;
+                            }
+                            else
+                            {
+                                v2635 = false;
+                            }
+
+                            bool v2691;
+                            if (v2635)
+                            {
+                                v2691 = true;
+                            }
+                            else
+                            {
+                                const bool v2636 = (((static_cast<unsigned long long>(v2623) >> 1) & 1u) != 0);
+                                bool v2645;
+                                if (v2636)
+                                {
+                                    bool v2644;
+                                    if (input.m_change.m_previousTick.m_present)
+                                    {
+                                        const std::int64_t v2637 = static_cast<std::int64_t>(input.m_change.m_time.m_period[1]);
+                                        const std::int64_t v2638 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2637);
+                                        const std::int64_t v2639 = static_cast<std::int64_t>(input.m_change.m_time.m_period[1]);
+                                        const std::int64_t v2640 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2639);
+                                        const bool v2641 = (v2638 == v2640);
+                                        bool v2642;
+                                        if (v2641)
+                                        {
+                                            v2642 = true;
+                                        }
+                                        else
+                                        {
+                                            v2642 = false;
+                                        }
+
+                                        const bool v2643 = !v2642;
+                                        v2644 = v2643;
+                                    }
+                                    else
+                                    {
+                                        v2644 = false;
+                                    }
+
+                                    v2645 = v2644;
+                                }
+                                else
+                                {
+                                    v2645 = false;
+                                }
+
+                                bool v2690;
+                                if (v2645)
+                                {
+                                    v2690 = true;
+                                }
+                                else
+                                {
+                                    const bool v2646 = (((static_cast<unsigned long long>(v2623) >> 2) & 1u) != 0);
+                                    bool v2655;
+                                    if (v2646)
+                                    {
+                                        bool v2654;
                                         if (input.m_change.m_previousTick.m_present)
                                         {
-                                            const std::int64_t v2618 = static_cast<std::int64_t>(input.m_change.m_time.m_period[2]);
-                                            const std::int64_t v2619 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2618);
-                                            const std::int64_t v2620 = static_cast<std::int64_t>(input.m_change.m_time.m_period[2]);
-                                            const std::int64_t v2621 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2620);
-                                            const bool v2622 = (v2619 == v2621);
-                                            bool v2623;
-                                            if (v2622)
+                                            const std::int64_t v2647 = static_cast<std::int64_t>(input.m_change.m_time.m_period[2]);
+                                            const std::int64_t v2648 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2647);
+                                            const std::int64_t v2649 = static_cast<std::int64_t>(input.m_change.m_time.m_period[2]);
+                                            const std::int64_t v2650 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2649);
+                                            const bool v2651 = (v2648 == v2650);
+                                            bool v2652;
+                                            if (v2651)
                                             {
-                                                v2623 = true;
+                                                v2652 = true;
                                             }
                                             else
                                             {
-                                                v2623 = false;
+                                                v2652 = false;
                                             }
 
-                                            const bool v2624 = !v2623;
-                                            v2625 = v2624;
+                                            const bool v2653 = !v2652;
+                                            v2654 = v2653;
                                         }
                                         else
                                         {
-                                            v2625 = false;
+                                            v2654 = false;
                                         }
 
-                                        v2626 = v2625;
+                                        v2655 = v2654;
                                     }
                                     else
                                     {
-                                        v2626 = false;
+                                        v2655 = false;
                                     }
 
-                                    bool v2660;
-                                    if (v2626)
+                                    bool v2689;
+                                    if (v2655)
                                     {
-                                        v2660 = true;
+                                        v2689 = true;
                                     }
                                     else
                                     {
-                                        const bool v2627 = (((static_cast<unsigned long long>(v2594) >> 3) & 1u) != 0);
-                                        bool v2636;
-                                        if (v2627)
+                                        const bool v2656 = (((static_cast<unsigned long long>(v2623) >> 3) & 1u) != 0);
+                                        bool v2665;
+                                        if (v2656)
                                         {
-                                            bool v2635;
+                                            bool v2664;
                                             if (input.m_change.m_previousTick.m_present)
                                             {
-                                                const std::int64_t v2628 = static_cast<std::int64_t>(input.m_change.m_time.m_period[3]);
-                                                const std::int64_t v2629 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2628);
-                                                const std::int64_t v2630 = static_cast<std::int64_t>(input.m_change.m_time.m_period[3]);
-                                                const std::int64_t v2631 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2630);
-                                                const bool v2632 = (v2629 == v2631);
-                                                bool v2633;
-                                                if (v2632)
+                                                const std::int64_t v2657 = static_cast<std::int64_t>(input.m_change.m_time.m_period[3]);
+                                                const std::int64_t v2658 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2657);
+                                                const std::int64_t v2659 = static_cast<std::int64_t>(input.m_change.m_time.m_period[3]);
+                                                const std::int64_t v2660 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2659);
+                                                const bool v2661 = (v2658 == v2660);
+                                                bool v2662;
+                                                if (v2661)
                                                 {
-                                                    v2633 = true;
+                                                    v2662 = true;
                                                 }
                                                 else
                                                 {
-                                                    v2633 = false;
+                                                    v2662 = false;
                                                 }
 
-                                                const bool v2634 = !v2633;
-                                                v2635 = v2634;
+                                                const bool v2663 = !v2662;
+                                                v2664 = v2663;
                                             }
                                             else
                                             {
-                                                v2635 = false;
+                                                v2664 = false;
                                             }
 
-                                            v2636 = v2635;
+                                            v2665 = v2664;
                                         }
                                         else
                                         {
-                                            v2636 = false;
+                                            v2665 = false;
                                         }
 
-                                        bool v2659;
-                                        if (v2636)
+                                        bool v2688;
+                                        if (v2665)
                                         {
-                                            v2659 = true;
+                                            v2688 = true;
                                         }
                                         else
                                         {
-                                            const bool v2637 = (((static_cast<unsigned long long>(v2594) >> 4) & 1u) != 0);
-                                            bool v2646;
-                                            if (v2637)
+                                            const bool v2666 = (((static_cast<unsigned long long>(v2623) >> 4) & 1u) != 0);
+                                            bool v2675;
+                                            if (v2666)
                                             {
-                                                bool v2645;
+                                                bool v2674;
                                                 if (input.m_change.m_previousTick.m_present)
                                                 {
-                                                    const std::int64_t v2638 = static_cast<std::int64_t>(input.m_change.m_time.m_period[4]);
-                                                    const std::int64_t v2639 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2638);
-                                                    const std::int64_t v2640 = static_cast<std::int64_t>(input.m_change.m_time.m_period[4]);
-                                                    const std::int64_t v2641 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2640);
-                                                    const bool v2642 = (v2639 == v2641);
-                                                    bool v2643;
-                                                    if (v2642)
+                                                    const std::int64_t v2667 = static_cast<std::int64_t>(input.m_change.m_time.m_period[4]);
+                                                    const std::int64_t v2668 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2667);
+                                                    const std::int64_t v2669 = static_cast<std::int64_t>(input.m_change.m_time.m_period[4]);
+                                                    const std::int64_t v2670 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2669);
+                                                    const bool v2671 = (v2668 == v2670);
+                                                    bool v2672;
+                                                    if (v2671)
                                                     {
-                                                        v2643 = true;
+                                                        v2672 = true;
                                                     }
                                                     else
                                                     {
-                                                        v2643 = false;
+                                                        v2672 = false;
                                                     }
 
-                                                    const bool v2644 = !v2643;
-                                                    v2645 = v2644;
+                                                    const bool v2673 = !v2672;
+                                                    v2674 = v2673;
                                                 }
                                                 else
                                                 {
-                                                    v2645 = false;
+                                                    v2674 = false;
                                                 }
 
-                                                v2646 = v2645;
+                                                v2675 = v2674;
                                             }
                                             else
                                             {
-                                                v2646 = false;
+                                                v2675 = false;
                                             }
 
-                                            bool v2658;
-                                            if (v2646)
+                                            bool v2687;
+                                            if (v2675)
                                             {
-                                                v2658 = true;
+                                                v2687 = true;
                                             }
                                             else
                                             {
-                                                const bool v2647 = (((static_cast<unsigned long long>(v2594) >> 5) & 1u) != 0);
-                                                bool v2656;
-                                                if (v2647)
+                                                const bool v2676 = (((static_cast<unsigned long long>(v2623) >> 5) & 1u) != 0);
+                                                bool v2685;
+                                                if (v2676)
                                                 {
-                                                    bool v2655;
+                                                    bool v2684;
                                                     if (input.m_change.m_previousTick.m_present)
                                                     {
-                                                        const std::int64_t v2648 = static_cast<std::int64_t>(input.m_change.m_time.m_period[5]);
-                                                        const std::int64_t v2649 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2648);
-                                                        const std::int64_t v2650 = static_cast<std::int64_t>(input.m_change.m_time.m_period[5]);
-                                                        const std::int64_t v2651 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2650);
-                                                        const bool v2652 = (v2649 == v2651);
-                                                        bool v2653;
-                                                        if (v2652)
+                                                        const std::int64_t v2677 = static_cast<std::int64_t>(input.m_change.m_time.m_period[5]);
+                                                        const std::int64_t v2678 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2677);
+                                                        const std::int64_t v2679 = static_cast<std::int64_t>(input.m_change.m_time.m_period[5]);
+                                                        const std::int64_t v2680 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2679);
+                                                        const bool v2681 = (v2678 == v2680);
+                                                        bool v2682;
+                                                        if (v2681)
                                                         {
-                                                            v2653 = true;
+                                                            v2682 = true;
                                                         }
                                                         else
                                                         {
-                                                            v2653 = false;
+                                                            v2682 = false;
                                                         }
 
-                                                        const bool v2654 = !v2653;
-                                                        v2655 = v2654;
+                                                        const bool v2683 = !v2682;
+                                                        v2684 = v2683;
                                                     }
                                                     else
                                                     {
-                                                        v2655 = false;
+                                                        v2684 = false;
                                                     }
 
-                                                    v2656 = v2655;
+                                                    v2685 = v2684;
                                                 }
                                                 else
                                                 {
-                                                    v2656 = false;
+                                                    v2685 = false;
                                                 }
 
-                                                bool v2657;
-                                                if (v2656)
+                                                bool v2686;
+                                                if (v2685)
                                                 {
-                                                    v2657 = true;
+                                                    v2686 = true;
                                                 }
                                                 else
                                                 {
-                                                    v2657 = false;
+                                                    v2686 = false;
                                                 }
 
-                                                v2658 = v2657;
+                                                v2687 = v2686;
                                             }
 
-                                            v2659 = v2658;
+                                            v2688 = v2687;
                                         }
 
-                                        v2660 = v2659;
+                                        v2689 = v2688;
                                     }
 
-                                    v2661 = v2660;
+                                    v2690 = v2689;
                                 }
 
-                                v2662 = v2661;
+                                v2691 = v2690;
                             }
 
-                            const size_t v2663 = (static_cast<size_t>(v2593) / static_cast<size_t>(3));
-                            bool v2672;
-                            if (input.m_settings.m_arp.m_clock[v2663].m_present)
+                            const size_t v2692 = (static_cast<size_t>(v2622) / static_cast<size_t>(3));
+                            bool v2701;
+                            if (input.m_settings.m_arp.m_clock[v2692].m_present)
                             {
-                                bool v2671;
+                                bool v2700;
                                 if (input.m_change.m_previousTick.m_present)
                                 {
-                                    const std::int64_t v2664 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2663].m_value]);
-                                    const std::int64_t v2665 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2664);
-                                    const std::int64_t v2666 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2663].m_value]);
-                                    const std::int64_t v2667 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2666);
-                                    const bool v2668 = (v2665 == v2667);
-                                    bool v2669;
-                                    if (v2668)
+                                    const std::int64_t v2693 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2692].m_value]);
+                                    const std::int64_t v2694 = CodegenInteger::FloorDiv(input.m_change.m_previousTick.m_value, v2693);
+                                    const std::int64_t v2695 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2692].m_value]);
+                                    const std::int64_t v2696 = CodegenInteger::FloorDiv(input.m_change.m_currentTick, v2695);
+                                    const bool v2697 = (v2694 == v2696);
+                                    bool v2698;
+                                    if (v2697)
                                     {
-                                        v2669 = true;
+                                        v2698 = true;
                                     }
                                     else
                                     {
-                                        v2669 = false;
+                                        v2698 = false;
                                     }
 
-                                    const bool v2670 = !v2669;
-                                    v2671 = v2670;
+                                    const bool v2699 = !v2698;
+                                    v2700 = v2699;
                                 }
                                 else
                                 {
-                                    v2671 = false;
+                                    v2700 = false;
                                 }
 
-                                v2672 = v2671;
-                            }
-                            else
-                            {
-                                v2672 = false;
-                            }
-
-                            bool v2673;
-                            if (v2662)
-                            {
-                                v2673 = true;
-                            }
-                            else
-                            {
-                                v2673 = v2672;
-                            }
-
-                            bool v2682;
-                            if (v2673)
-                            {
-                                const bool v2674 = (std::get<1>(std::get<1>(std::get<2>(v1980[v2593]))) == std::get<1>(std::get<1>(std::get<2>(v2321[v2593]))));
-                                bool v2675;
-                                if (v2674)
-                                {
-                                    v2675 = true;
-                                }
-                                else
-                                {
-                                    v2675 = false;
-                                }
-
-                                bool v2680;
-                                if (v2675)
-                                {
-                                    const size_t v2676 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(v1980[v2593]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(v2321[v2593]))))));
-                                    const size_t v2677 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(v2321[v2593]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(v1980[v2593]))))));
-                                    const bool v2678 = (v2676 == v2677);
-                                    bool v2679;
-                                    if (v2678)
-                                    {
-                                        v2679 = true;
-                                    }
-                                    else
-                                    {
-                                        v2679 = false;
-                                    }
-
-                                    v2680 = v2679;
-                                }
-                                else
-                                {
-                                    v2680 = false;
-                                }
-
-                                const bool v2681 = !v2680;
-                                v2682 = v2681;
-                            }
-                            else
-                            {
-                                v2682 = false;
-                            }
-
-                            bool v2686;
-                            if (v2672)
-                            {
-                                const std::int64_t v2683 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2593].m_rhythm.m_size);
-                                const std::int64_t v2684 = CodegenInteger::FloorMod(std::get<1>(std::get<2>(std::get<0>(v2321[v2593]))), v2683);
-                                const size_t v2685 = static_cast<size_t>(v2684);
-                                v2686 = ((((input.m_settings.m_arp.m_settings[v2593].m_rhythm.m_gate) >> v2685) & 1u) != 0);
-                            }
-                            else
-                            {
-                                v2686 = false;
-                            }
-
-                            std::get<0>(v2592[v2593]) = v2682;
-                            std::get<1>(v2592[v2593]) = v2686;
-                        }
-
-                        std::array<bool, 9> v2687;
-                        for (std::size_t v2688 = 0; v2688 < 9; ++v2688)
-                        {
-                            v2687[v2688] = false;
-                        }
-
-                        [[maybe_unused]] std::array<bool, 9> loop_v2689;
-                        loop_v2689 = v2687;
-                        for (std::size_t v2690 = 0; v2690 < 9; ++v2690)
-                        {
-                            const size_t v2691 = (static_cast<size_t>(v2690) / static_cast<size_t>(3));
-                            const size_t v2692 = (static_cast<size_t>(0) / static_cast<size_t>(3));
-                            const bool v2693 = (0 < v2690);
-                            bool v2694;
-                            if (v2693)
-                            {
-                                v2694 = true;
-                            }
-                            else
-                            {
-                                v2694 = false;
-                            }
-
-                            bool v2700;
-                            if (v2694)
-                            {
-                                const bool v2695 = (v2692 == v2691);
-                                bool v2696;
-                                if (v2695)
-                                {
-                                    v2696 = true;
-                                }
-                                else
-                                {
-                                    v2696 = false;
-                                }
-
-                                const bool v2697 = !v2696;
-                                bool v2699;
-                                if (v2697)
-                                {
-                                    v2699 = true;
-                                }
-                                else
-                                {
-                                    const bool v2698 = !input.m_settings.m_routing.m_unisonMaster[v2691].m_present;
-                                    v2699 = v2698;
-                                }
-
-                                v2700 = v2699;
-                            }
-                            else
-                            {
-                                v2700 = false;
-                            }
-
-                            bool v2701;
-                            if (v2700)
-                            {
-                                v2701 = ((((input.m_settings.m_routing.m_interrupts[v2691]) >> v2692) & 1u) != 0);
+                                v2701 = v2700;
                             }
                             else
                             {
@@ -10053,2948 +9922,2944 @@ struct NonagonProcess
                             }
 
                             bool v2702;
-                            if (v2701)
+                            if (v2691)
                             {
-                                v2702 = loop_v2689[0];
+                                v2702 = true;
                             }
                             else
                             {
-                                v2702 = false;
+                                v2702 = v2701;
                             }
 
-                            bool v2704;
+                            bool v2711;
                             if (v2702)
                             {
-                                const bool v2703 = !((((input.m_settings.m_routing.m_muted) >> 0) & 1u) != 0);
-                                v2704 = v2703;
+                                const bool v2703 = (std::get<1>(std::get<1>(std::get<2>(v2009[v2622]))) == std::get<1>(std::get<1>(std::get<2>(v2350[v2622]))));
+                                bool v2704;
+                                if (v2703)
+                                {
+                                    v2704 = true;
+                                }
+                                else
+                                {
+                                    v2704 = false;
+                                }
+
+                                bool v2709;
+                                if (v2704)
+                                {
+                                    const size_t v2705 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(v2009[v2622]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(v2350[v2622]))))));
+                                    const size_t v2706 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(v2350[v2622]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(v2009[v2622]))))));
+                                    const bool v2707 = (v2705 == v2706);
+                                    bool v2708;
+                                    if (v2707)
+                                    {
+                                        v2708 = true;
+                                    }
+                                    else
+                                    {
+                                        v2708 = false;
+                                    }
+
+                                    v2709 = v2708;
+                                }
+                                else
+                                {
+                                    v2709 = false;
+                                }
+
+                                const bool v2710 = !v2709;
+                                v2711 = v2710;
                             }
                             else
                             {
-                                v2704 = false;
+                                v2711 = false;
                             }
 
-                            bool v2817;
-                            if (v2704)
+                            bool v2715;
+                            if (v2701)
                             {
-                                v2817 = true;
+                                const std::int64_t v2712 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v2622].m_rhythm.m_size);
+                                const std::int64_t v2713 = CodegenInteger::FloorMod(std::get<1>(std::get<2>(std::get<0>(v2350[v2622]))), v2712);
+                                const size_t v2714 = static_cast<size_t>(v2713);
+                                v2715 = ((((input.m_settings.m_arp.m_settings[v2622].m_rhythm.m_gate) >> v2714) & 1u) != 0);
                             }
                             else
                             {
-                                const size_t v2705 = (static_cast<size_t>(1) / static_cast<size_t>(3));
-                                const bool v2706 = (1 < v2690);
-                                bool v2707;
-                                if (v2706)
+                                v2715 = false;
+                            }
+
+                            std::get<0>(v2621[v2622]) = v2711;
+                            std::get<1>(v2621[v2622]) = v2715;
+                        }
+
+                        std::array<bool, 9> v2716;
+                        for (std::size_t v2717 = 0; v2717 < 9; ++v2717)
+                        {
+                            v2716[v2717] = false;
+                        }
+
+                        [[maybe_unused]] std::array<bool, 9> loop_v2718;
+                        loop_v2718 = v2716;
+                        for (std::size_t v2719 = 0; v2719 < 9; ++v2719)
+                        {
+                            const size_t v2720 = (static_cast<size_t>(v2719) / static_cast<size_t>(3));
+                            const size_t v2721 = (static_cast<size_t>(0) / static_cast<size_t>(3));
+                            const bool v2722 = (0 < v2719);
+                            bool v2723;
+                            if (v2722)
+                            {
+                                v2723 = true;
+                            }
+                            else
+                            {
+                                v2723 = false;
+                            }
+
+                            bool v2729;
+                            if (v2723)
+                            {
+                                const bool v2724 = (v2721 == v2720);
+                                bool v2725;
+                                if (v2724)
                                 {
-                                    v2707 = true;
+                                    v2725 = true;
                                 }
                                 else
                                 {
-                                    v2707 = false;
+                                    v2725 = false;
                                 }
 
-                                bool v2713;
-                                if (v2707)
+                                const bool v2726 = !v2725;
+                                bool v2728;
+                                if (v2726)
                                 {
-                                    const bool v2708 = (v2705 == v2691);
-                                    bool v2709;
-                                    if (v2708)
+                                    v2728 = true;
+                                }
+                                else
+                                {
+                                    const bool v2727 = !input.m_settings.m_routing.m_unisonMaster[v2720].m_present;
+                                    v2728 = v2727;
+                                }
+
+                                v2729 = v2728;
+                            }
+                            else
+                            {
+                                v2729 = false;
+                            }
+
+                            bool v2730;
+                            if (v2729)
+                            {
+                                v2730 = ((((input.m_settings.m_routing.m_interrupts[v2720]) >> v2721) & 1u) != 0);
+                            }
+                            else
+                            {
+                                v2730 = false;
+                            }
+
+                            bool v2731;
+                            if (v2730)
+                            {
+                                v2731 = loop_v2718[0];
+                            }
+                            else
+                            {
+                                v2731 = false;
+                            }
+
+                            bool v2733;
+                            if (v2731)
+                            {
+                                const bool v2732 = !((((input.m_settings.m_routing.m_muted) >> 0) & 1u) != 0);
+                                v2733 = v2732;
+                            }
+                            else
+                            {
+                                v2733 = false;
+                            }
+
+                            bool v2846;
+                            if (v2733)
+                            {
+                                v2846 = true;
+                            }
+                            else
+                            {
+                                const size_t v2734 = (static_cast<size_t>(1) / static_cast<size_t>(3));
+                                const bool v2735 = (1 < v2719);
+                                bool v2736;
+                                if (v2735)
+                                {
+                                    v2736 = true;
+                                }
+                                else
+                                {
+                                    v2736 = false;
+                                }
+
+                                bool v2742;
+                                if (v2736)
+                                {
+                                    const bool v2737 = (v2734 == v2720);
+                                    bool v2738;
+                                    if (v2737)
                                     {
-                                        v2709 = true;
+                                        v2738 = true;
                                     }
                                     else
                                     {
-                                        v2709 = false;
+                                        v2738 = false;
                                     }
 
-                                    const bool v2710 = !v2709;
-                                    bool v2712;
-                                    if (v2710)
+                                    const bool v2739 = !v2738;
+                                    bool v2741;
+                                    if (v2739)
                                     {
-                                        v2712 = true;
-                                    }
-                                    else
-                                    {
-                                        const bool v2711 = !input.m_settings.m_routing.m_unisonMaster[v2691].m_present;
-                                        v2712 = v2711;
-                                    }
-
-                                    v2713 = v2712;
-                                }
-                                else
-                                {
-                                    v2713 = false;
-                                }
-
-                                bool v2714;
-                                if (v2713)
-                                {
-                                    v2714 = ((((input.m_settings.m_routing.m_interrupts[v2691]) >> v2705) & 1u) != 0);
-                                }
-                                else
-                                {
-                                    v2714 = false;
-                                }
-
-                                bool v2715;
-                                if (v2714)
-                                {
-                                    v2715 = loop_v2689[1];
-                                }
-                                else
-                                {
-                                    v2715 = false;
-                                }
-
-                                bool v2717;
-                                if (v2715)
-                                {
-                                    const bool v2716 = !((((input.m_settings.m_routing.m_muted) >> 1) & 1u) != 0);
-                                    v2717 = v2716;
-                                }
-                                else
-                                {
-                                    v2717 = false;
-                                }
-
-                                bool v2816;
-                                if (v2717)
-                                {
-                                    v2816 = true;
-                                }
-                                else
-                                {
-                                    const size_t v2718 = (static_cast<size_t>(2) / static_cast<size_t>(3));
-                                    const bool v2719 = (2 < v2690);
-                                    bool v2720;
-                                    if (v2719)
-                                    {
-                                        v2720 = true;
+                                        v2741 = true;
                                     }
                                     else
                                     {
-                                        v2720 = false;
+                                        const bool v2740 = !input.m_settings.m_routing.m_unisonMaster[v2720].m_present;
+                                        v2741 = v2740;
                                     }
 
-                                    bool v2726;
-                                    if (v2720)
+                                    v2742 = v2741;
+                                }
+                                else
+                                {
+                                    v2742 = false;
+                                }
+
+                                bool v2743;
+                                if (v2742)
+                                {
+                                    v2743 = ((((input.m_settings.m_routing.m_interrupts[v2720]) >> v2734) & 1u) != 0);
+                                }
+                                else
+                                {
+                                    v2743 = false;
+                                }
+
+                                bool v2744;
+                                if (v2743)
+                                {
+                                    v2744 = loop_v2718[1];
+                                }
+                                else
+                                {
+                                    v2744 = false;
+                                }
+
+                                bool v2746;
+                                if (v2744)
+                                {
+                                    const bool v2745 = !((((input.m_settings.m_routing.m_muted) >> 1) & 1u) != 0);
+                                    v2746 = v2745;
+                                }
+                                else
+                                {
+                                    v2746 = false;
+                                }
+
+                                bool v2845;
+                                if (v2746)
+                                {
+                                    v2845 = true;
+                                }
+                                else
+                                {
+                                    const size_t v2747 = (static_cast<size_t>(2) / static_cast<size_t>(3));
+                                    const bool v2748 = (2 < v2719);
+                                    bool v2749;
+                                    if (v2748)
                                     {
-                                        const bool v2721 = (v2718 == v2691);
-                                        bool v2722;
-                                        if (v2721)
+                                        v2749 = true;
+                                    }
+                                    else
+                                    {
+                                        v2749 = false;
+                                    }
+
+                                    bool v2755;
+                                    if (v2749)
+                                    {
+                                        const bool v2750 = (v2747 == v2720);
+                                        bool v2751;
+                                        if (v2750)
                                         {
-                                            v2722 = true;
+                                            v2751 = true;
                                         }
                                         else
                                         {
-                                            v2722 = false;
+                                            v2751 = false;
                                         }
 
-                                        const bool v2723 = !v2722;
-                                        bool v2725;
-                                        if (v2723)
+                                        const bool v2752 = !v2751;
+                                        bool v2754;
+                                        if (v2752)
                                         {
-                                            v2725 = true;
-                                        }
-                                        else
-                                        {
-                                            const bool v2724 = !input.m_settings.m_routing.m_unisonMaster[v2691].m_present;
-                                            v2725 = v2724;
-                                        }
-
-                                        v2726 = v2725;
-                                    }
-                                    else
-                                    {
-                                        v2726 = false;
-                                    }
-
-                                    bool v2727;
-                                    if (v2726)
-                                    {
-                                        v2727 = ((((input.m_settings.m_routing.m_interrupts[v2691]) >> v2718) & 1u) != 0);
-                                    }
-                                    else
-                                    {
-                                        v2727 = false;
-                                    }
-
-                                    bool v2728;
-                                    if (v2727)
-                                    {
-                                        v2728 = loop_v2689[2];
-                                    }
-                                    else
-                                    {
-                                        v2728 = false;
-                                    }
-
-                                    bool v2730;
-                                    if (v2728)
-                                    {
-                                        const bool v2729 = !((((input.m_settings.m_routing.m_muted) >> 2) & 1u) != 0);
-                                        v2730 = v2729;
-                                    }
-                                    else
-                                    {
-                                        v2730 = false;
-                                    }
-
-                                    bool v2815;
-                                    if (v2730)
-                                    {
-                                        v2815 = true;
-                                    }
-                                    else
-                                    {
-                                        const size_t v2731 = (static_cast<size_t>(3) / static_cast<size_t>(3));
-                                        const bool v2732 = (3 < v2690);
-                                        bool v2733;
-                                        if (v2732)
-                                        {
-                                            v2733 = true;
+                                            v2754 = true;
                                         }
                                         else
                                         {
-                                            v2733 = false;
+                                            const bool v2753 = !input.m_settings.m_routing.m_unisonMaster[v2720].m_present;
+                                            v2754 = v2753;
                                         }
 
-                                        bool v2739;
-                                        if (v2733)
+                                        v2755 = v2754;
+                                    }
+                                    else
+                                    {
+                                        v2755 = false;
+                                    }
+
+                                    bool v2756;
+                                    if (v2755)
+                                    {
+                                        v2756 = ((((input.m_settings.m_routing.m_interrupts[v2720]) >> v2747) & 1u) != 0);
+                                    }
+                                    else
+                                    {
+                                        v2756 = false;
+                                    }
+
+                                    bool v2757;
+                                    if (v2756)
+                                    {
+                                        v2757 = loop_v2718[2];
+                                    }
+                                    else
+                                    {
+                                        v2757 = false;
+                                    }
+
+                                    bool v2759;
+                                    if (v2757)
+                                    {
+                                        const bool v2758 = !((((input.m_settings.m_routing.m_muted) >> 2) & 1u) != 0);
+                                        v2759 = v2758;
+                                    }
+                                    else
+                                    {
+                                        v2759 = false;
+                                    }
+
+                                    bool v2844;
+                                    if (v2759)
+                                    {
+                                        v2844 = true;
+                                    }
+                                    else
+                                    {
+                                        const size_t v2760 = (static_cast<size_t>(3) / static_cast<size_t>(3));
+                                        const bool v2761 = (3 < v2719);
+                                        bool v2762;
+                                        if (v2761)
                                         {
-                                            const bool v2734 = (v2731 == v2691);
-                                            bool v2735;
-                                            if (v2734)
+                                            v2762 = true;
+                                        }
+                                        else
+                                        {
+                                            v2762 = false;
+                                        }
+
+                                        bool v2768;
+                                        if (v2762)
+                                        {
+                                            const bool v2763 = (v2760 == v2720);
+                                            bool v2764;
+                                            if (v2763)
                                             {
-                                                v2735 = true;
+                                                v2764 = true;
                                             }
                                             else
                                             {
-                                                v2735 = false;
+                                                v2764 = false;
                                             }
 
-                                            const bool v2736 = !v2735;
-                                            bool v2738;
-                                            if (v2736)
+                                            const bool v2765 = !v2764;
+                                            bool v2767;
+                                            if (v2765)
                                             {
-                                                v2738 = true;
-                                            }
-                                            else
-                                            {
-                                                const bool v2737 = !input.m_settings.m_routing.m_unisonMaster[v2691].m_present;
-                                                v2738 = v2737;
-                                            }
-
-                                            v2739 = v2738;
-                                        }
-                                        else
-                                        {
-                                            v2739 = false;
-                                        }
-
-                                        bool v2740;
-                                        if (v2739)
-                                        {
-                                            v2740 = ((((input.m_settings.m_routing.m_interrupts[v2691]) >> v2731) & 1u) != 0);
-                                        }
-                                        else
-                                        {
-                                            v2740 = false;
-                                        }
-
-                                        bool v2741;
-                                        if (v2740)
-                                        {
-                                            v2741 = loop_v2689[3];
-                                        }
-                                        else
-                                        {
-                                            v2741 = false;
-                                        }
-
-                                        bool v2743;
-                                        if (v2741)
-                                        {
-                                            const bool v2742 = !((((input.m_settings.m_routing.m_muted) >> 3) & 1u) != 0);
-                                            v2743 = v2742;
-                                        }
-                                        else
-                                        {
-                                            v2743 = false;
-                                        }
-
-                                        bool v2814;
-                                        if (v2743)
-                                        {
-                                            v2814 = true;
-                                        }
-                                        else
-                                        {
-                                            const size_t v2744 = (static_cast<size_t>(4) / static_cast<size_t>(3));
-                                            const bool v2745 = (4 < v2690);
-                                            bool v2746;
-                                            if (v2745)
-                                            {
-                                                v2746 = true;
+                                                v2767 = true;
                                             }
                                             else
                                             {
-                                                v2746 = false;
+                                                const bool v2766 = !input.m_settings.m_routing.m_unisonMaster[v2720].m_present;
+                                                v2767 = v2766;
                                             }
 
-                                            bool v2752;
-                                            if (v2746)
+                                            v2768 = v2767;
+                                        }
+                                        else
+                                        {
+                                            v2768 = false;
+                                        }
+
+                                        bool v2769;
+                                        if (v2768)
+                                        {
+                                            v2769 = ((((input.m_settings.m_routing.m_interrupts[v2720]) >> v2760) & 1u) != 0);
+                                        }
+                                        else
+                                        {
+                                            v2769 = false;
+                                        }
+
+                                        bool v2770;
+                                        if (v2769)
+                                        {
+                                            v2770 = loop_v2718[3];
+                                        }
+                                        else
+                                        {
+                                            v2770 = false;
+                                        }
+
+                                        bool v2772;
+                                        if (v2770)
+                                        {
+                                            const bool v2771 = !((((input.m_settings.m_routing.m_muted) >> 3) & 1u) != 0);
+                                            v2772 = v2771;
+                                        }
+                                        else
+                                        {
+                                            v2772 = false;
+                                        }
+
+                                        bool v2843;
+                                        if (v2772)
+                                        {
+                                            v2843 = true;
+                                        }
+                                        else
+                                        {
+                                            const size_t v2773 = (static_cast<size_t>(4) / static_cast<size_t>(3));
+                                            const bool v2774 = (4 < v2719);
+                                            bool v2775;
+                                            if (v2774)
                                             {
-                                                const bool v2747 = (v2744 == v2691);
-                                                bool v2748;
-                                                if (v2747)
+                                                v2775 = true;
+                                            }
+                                            else
+                                            {
+                                                v2775 = false;
+                                            }
+
+                                            bool v2781;
+                                            if (v2775)
+                                            {
+                                                const bool v2776 = (v2773 == v2720);
+                                                bool v2777;
+                                                if (v2776)
                                                 {
-                                                    v2748 = true;
+                                                    v2777 = true;
                                                 }
                                                 else
                                                 {
-                                                    v2748 = false;
+                                                    v2777 = false;
                                                 }
 
-                                                const bool v2749 = !v2748;
-                                                bool v2751;
-                                                if (v2749)
+                                                const bool v2778 = !v2777;
+                                                bool v2780;
+                                                if (v2778)
                                                 {
-                                                    v2751 = true;
-                                                }
-                                                else
-                                                {
-                                                    const bool v2750 = !input.m_settings.m_routing.m_unisonMaster[v2691].m_present;
-                                                    v2751 = v2750;
-                                                }
-
-                                                v2752 = v2751;
-                                            }
-                                            else
-                                            {
-                                                v2752 = false;
-                                            }
-
-                                            bool v2753;
-                                            if (v2752)
-                                            {
-                                                v2753 = ((((input.m_settings.m_routing.m_interrupts[v2691]) >> v2744) & 1u) != 0);
-                                            }
-                                            else
-                                            {
-                                                v2753 = false;
-                                            }
-
-                                            bool v2754;
-                                            if (v2753)
-                                            {
-                                                v2754 = loop_v2689[4];
-                                            }
-                                            else
-                                            {
-                                                v2754 = false;
-                                            }
-
-                                            bool v2756;
-                                            if (v2754)
-                                            {
-                                                const bool v2755 = !((((input.m_settings.m_routing.m_muted) >> 4) & 1u) != 0);
-                                                v2756 = v2755;
-                                            }
-                                            else
-                                            {
-                                                v2756 = false;
-                                            }
-
-                                            bool v2813;
-                                            if (v2756)
-                                            {
-                                                v2813 = true;
-                                            }
-                                            else
-                                            {
-                                                const size_t v2757 = (static_cast<size_t>(5) / static_cast<size_t>(3));
-                                                const bool v2758 = (5 < v2690);
-                                                bool v2759;
-                                                if (v2758)
-                                                {
-                                                    v2759 = true;
+                                                    v2780 = true;
                                                 }
                                                 else
                                                 {
-                                                    v2759 = false;
+                                                    const bool v2779 = !input.m_settings.m_routing.m_unisonMaster[v2720].m_present;
+                                                    v2780 = v2779;
                                                 }
 
-                                                bool v2765;
-                                                if (v2759)
+                                                v2781 = v2780;
+                                            }
+                                            else
+                                            {
+                                                v2781 = false;
+                                            }
+
+                                            bool v2782;
+                                            if (v2781)
+                                            {
+                                                v2782 = ((((input.m_settings.m_routing.m_interrupts[v2720]) >> v2773) & 1u) != 0);
+                                            }
+                                            else
+                                            {
+                                                v2782 = false;
+                                            }
+
+                                            bool v2783;
+                                            if (v2782)
+                                            {
+                                                v2783 = loop_v2718[4];
+                                            }
+                                            else
+                                            {
+                                                v2783 = false;
+                                            }
+
+                                            bool v2785;
+                                            if (v2783)
+                                            {
+                                                const bool v2784 = !((((input.m_settings.m_routing.m_muted) >> 4) & 1u) != 0);
+                                                v2785 = v2784;
+                                            }
+                                            else
+                                            {
+                                                v2785 = false;
+                                            }
+
+                                            bool v2842;
+                                            if (v2785)
+                                            {
+                                                v2842 = true;
+                                            }
+                                            else
+                                            {
+                                                const size_t v2786 = (static_cast<size_t>(5) / static_cast<size_t>(3));
+                                                const bool v2787 = (5 < v2719);
+                                                bool v2788;
+                                                if (v2787)
                                                 {
-                                                    const bool v2760 = (v2757 == v2691);
-                                                    bool v2761;
-                                                    if (v2760)
+                                                    v2788 = true;
+                                                }
+                                                else
+                                                {
+                                                    v2788 = false;
+                                                }
+
+                                                bool v2794;
+                                                if (v2788)
+                                                {
+                                                    const bool v2789 = (v2786 == v2720);
+                                                    bool v2790;
+                                                    if (v2789)
                                                     {
-                                                        v2761 = true;
+                                                        v2790 = true;
                                                     }
                                                     else
                                                     {
-                                                        v2761 = false;
+                                                        v2790 = false;
                                                     }
 
-                                                    const bool v2762 = !v2761;
-                                                    bool v2764;
-                                                    if (v2762)
+                                                    const bool v2791 = !v2790;
+                                                    bool v2793;
+                                                    if (v2791)
                                                     {
-                                                        v2764 = true;
-                                                    }
-                                                    else
-                                                    {
-                                                        const bool v2763 = !input.m_settings.m_routing.m_unisonMaster[v2691].m_present;
-                                                        v2764 = v2763;
-                                                    }
-
-                                                    v2765 = v2764;
-                                                }
-                                                else
-                                                {
-                                                    v2765 = false;
-                                                }
-
-                                                bool v2766;
-                                                if (v2765)
-                                                {
-                                                    v2766 = ((((input.m_settings.m_routing.m_interrupts[v2691]) >> v2757) & 1u) != 0);
-                                                }
-                                                else
-                                                {
-                                                    v2766 = false;
-                                                }
-
-                                                bool v2767;
-                                                if (v2766)
-                                                {
-                                                    v2767 = loop_v2689[5];
-                                                }
-                                                else
-                                                {
-                                                    v2767 = false;
-                                                }
-
-                                                bool v2769;
-                                                if (v2767)
-                                                {
-                                                    const bool v2768 = !((((input.m_settings.m_routing.m_muted) >> 5) & 1u) != 0);
-                                                    v2769 = v2768;
-                                                }
-                                                else
-                                                {
-                                                    v2769 = false;
-                                                }
-
-                                                bool v2812;
-                                                if (v2769)
-                                                {
-                                                    v2812 = true;
-                                                }
-                                                else
-                                                {
-                                                    const size_t v2770 = (static_cast<size_t>(6) / static_cast<size_t>(3));
-                                                    const bool v2771 = (6 < v2690);
-                                                    bool v2772;
-                                                    if (v2771)
-                                                    {
-                                                        v2772 = true;
+                                                        v2793 = true;
                                                     }
                                                     else
                                                     {
-                                                        v2772 = false;
+                                                        const bool v2792 = !input.m_settings.m_routing.m_unisonMaster[v2720].m_present;
+                                                        v2793 = v2792;
                                                     }
 
-                                                    bool v2778;
-                                                    if (v2772)
+                                                    v2794 = v2793;
+                                                }
+                                                else
+                                                {
+                                                    v2794 = false;
+                                                }
+
+                                                bool v2795;
+                                                if (v2794)
+                                                {
+                                                    v2795 = ((((input.m_settings.m_routing.m_interrupts[v2720]) >> v2786) & 1u) != 0);
+                                                }
+                                                else
+                                                {
+                                                    v2795 = false;
+                                                }
+
+                                                bool v2796;
+                                                if (v2795)
+                                                {
+                                                    v2796 = loop_v2718[5];
+                                                }
+                                                else
+                                                {
+                                                    v2796 = false;
+                                                }
+
+                                                bool v2798;
+                                                if (v2796)
+                                                {
+                                                    const bool v2797 = !((((input.m_settings.m_routing.m_muted) >> 5) & 1u) != 0);
+                                                    v2798 = v2797;
+                                                }
+                                                else
+                                                {
+                                                    v2798 = false;
+                                                }
+
+                                                bool v2841;
+                                                if (v2798)
+                                                {
+                                                    v2841 = true;
+                                                }
+                                                else
+                                                {
+                                                    const size_t v2799 = (static_cast<size_t>(6) / static_cast<size_t>(3));
+                                                    const bool v2800 = (6 < v2719);
+                                                    bool v2801;
+                                                    if (v2800)
                                                     {
-                                                        const bool v2773 = (v2770 == v2691);
-                                                        bool v2774;
-                                                        if (v2773)
+                                                        v2801 = true;
+                                                    }
+                                                    else
+                                                    {
+                                                        v2801 = false;
+                                                    }
+
+                                                    bool v2807;
+                                                    if (v2801)
+                                                    {
+                                                        const bool v2802 = (v2799 == v2720);
+                                                        bool v2803;
+                                                        if (v2802)
                                                         {
-                                                            v2774 = true;
+                                                            v2803 = true;
                                                         }
                                                         else
                                                         {
-                                                            v2774 = false;
+                                                            v2803 = false;
                                                         }
 
-                                                        const bool v2775 = !v2774;
-                                                        bool v2777;
-                                                        if (v2775)
+                                                        const bool v2804 = !v2803;
+                                                        bool v2806;
+                                                        if (v2804)
                                                         {
-                                                            v2777 = true;
+                                                            v2806 = true;
                                                         }
                                                         else
                                                         {
-                                                            const bool v2776 = !input.m_settings.m_routing.m_unisonMaster[v2691].m_present;
-                                                            v2777 = v2776;
+                                                            const bool v2805 = !input.m_settings.m_routing.m_unisonMaster[v2720].m_present;
+                                                            v2806 = v2805;
                                                         }
 
-                                                        v2778 = v2777;
+                                                        v2807 = v2806;
                                                     }
                                                     else
                                                     {
-                                                        v2778 = false;
+                                                        v2807 = false;
                                                     }
 
-                                                    bool v2779;
-                                                    if (v2778)
+                                                    bool v2808;
+                                                    if (v2807)
                                                     {
-                                                        v2779 = ((((input.m_settings.m_routing.m_interrupts[v2691]) >> v2770) & 1u) != 0);
+                                                        v2808 = ((((input.m_settings.m_routing.m_interrupts[v2720]) >> v2799) & 1u) != 0);
                                                     }
                                                     else
                                                     {
-                                                        v2779 = false;
+                                                        v2808 = false;
                                                     }
 
-                                                    bool v2780;
-                                                    if (v2779)
+                                                    bool v2809;
+                                                    if (v2808)
                                                     {
-                                                        v2780 = loop_v2689[6];
+                                                        v2809 = loop_v2718[6];
                                                     }
                                                     else
                                                     {
-                                                        v2780 = false;
-                                                    }
-
-                                                    bool v2782;
-                                                    if (v2780)
-                                                    {
-                                                        const bool v2781 = !((((input.m_settings.m_routing.m_muted) >> 6) & 1u) != 0);
-                                                        v2782 = v2781;
-                                                    }
-                                                    else
-                                                    {
-                                                        v2782 = false;
+                                                        v2809 = false;
                                                     }
 
                                                     bool v2811;
-                                                    if (v2782)
+                                                    if (v2809)
                                                     {
-                                                        v2811 = true;
+                                                        const bool v2810 = !((((input.m_settings.m_routing.m_muted) >> 6) & 1u) != 0);
+                                                        v2811 = v2810;
                                                     }
                                                     else
                                                     {
-                                                        const size_t v2783 = (static_cast<size_t>(7) / static_cast<size_t>(3));
-                                                        const bool v2784 = (7 < v2690);
-                                                        bool v2785;
-                                                        if (v2784)
-                                                        {
-                                                            v2785 = true;
-                                                        }
-                                                        else
-                                                        {
-                                                            v2785 = false;
-                                                        }
-
-                                                        bool v2791;
-                                                        if (v2785)
-                                                        {
-                                                            const bool v2786 = (v2783 == v2691);
-                                                            bool v2787;
-                                                            if (v2786)
-                                                            {
-                                                                v2787 = true;
-                                                            }
-                                                            else
-                                                            {
-                                                                v2787 = false;
-                                                            }
-
-                                                            const bool v2788 = !v2787;
-                                                            bool v2790;
-                                                            if (v2788)
-                                                            {
-                                                                v2790 = true;
-                                                            }
-                                                            else
-                                                            {
-                                                                const bool v2789 = !input.m_settings.m_routing.m_unisonMaster[v2691].m_present;
-                                                                v2790 = v2789;
-                                                            }
-
-                                                            v2791 = v2790;
-                                                        }
-                                                        else
-                                                        {
-                                                            v2791 = false;
-                                                        }
-
-                                                        bool v2792;
-                                                        if (v2791)
-                                                        {
-                                                            v2792 = ((((input.m_settings.m_routing.m_interrupts[v2691]) >> v2783) & 1u) != 0);
-                                                        }
-                                                        else
-                                                        {
-                                                            v2792 = false;
-                                                        }
-
-                                                        bool v2793;
-                                                        if (v2792)
-                                                        {
-                                                            v2793 = loop_v2689[7];
-                                                        }
-                                                        else
-                                                        {
-                                                            v2793 = false;
-                                                        }
-
-                                                        bool v2795;
-                                                        if (v2793)
-                                                        {
-                                                            const bool v2794 = !((((input.m_settings.m_routing.m_muted) >> 7) & 1u) != 0);
-                                                            v2795 = v2794;
-                                                        }
-                                                        else
-                                                        {
-                                                            v2795 = false;
-                                                        }
-
-                                                        bool v2810;
-                                                        if (v2795)
-                                                        {
-                                                            v2810 = true;
-                                                        }
-                                                        else
-                                                        {
-                                                            const size_t v2796 = (static_cast<size_t>(8) / static_cast<size_t>(3));
-                                                            const bool v2797 = (8 < v2690);
-                                                            bool v2798;
-                                                            if (v2797)
-                                                            {
-                                                                v2798 = true;
-                                                            }
-                                                            else
-                                                            {
-                                                                v2798 = false;
-                                                            }
-
-                                                            bool v2804;
-                                                            if (v2798)
-                                                            {
-                                                                const bool v2799 = (v2796 == v2691);
-                                                                bool v2800;
-                                                                if (v2799)
-                                                                {
-                                                                    v2800 = true;
-                                                                }
-                                                                else
-                                                                {
-                                                                    v2800 = false;
-                                                                }
-
-                                                                const bool v2801 = !v2800;
-                                                                bool v2803;
-                                                                if (v2801)
-                                                                {
-                                                                    v2803 = true;
-                                                                }
-                                                                else
-                                                                {
-                                                                    const bool v2802 = !input.m_settings.m_routing.m_unisonMaster[v2691].m_present;
-                                                                    v2803 = v2802;
-                                                                }
-
-                                                                v2804 = v2803;
-                                                            }
-                                                            else
-                                                            {
-                                                                v2804 = false;
-                                                            }
-
-                                                            bool v2805;
-                                                            if (v2804)
-                                                            {
-                                                                v2805 = ((((input.m_settings.m_routing.m_interrupts[v2691]) >> v2796) & 1u) != 0);
-                                                            }
-                                                            else
-                                                            {
-                                                                v2805 = false;
-                                                            }
-
-                                                            bool v2806;
-                                                            if (v2805)
-                                                            {
-                                                                v2806 = loop_v2689[8];
-                                                            }
-                                                            else
-                                                            {
-                                                                v2806 = false;
-                                                            }
-
-                                                            bool v2808;
-                                                            if (v2806)
-                                                            {
-                                                                const bool v2807 = !((((input.m_settings.m_routing.m_muted) >> 8) & 1u) != 0);
-                                                                v2808 = v2807;
-                                                            }
-                                                            else
-                                                            {
-                                                                v2808 = false;
-                                                            }
-
-                                                            bool v2809;
-                                                            if (v2808)
-                                                            {
-                                                                v2809 = true;
-                                                            }
-                                                            else
-                                                            {
-                                                                v2809 = false;
-                                                            }
-
-                                                            v2810 = v2809;
-                                                        }
-
-                                                        v2811 = v2810;
+                                                        v2811 = false;
                                                     }
 
-                                                    v2812 = v2811;
+                                                    bool v2840;
+                                                    if (v2811)
+                                                    {
+                                                        v2840 = true;
+                                                    }
+                                                    else
+                                                    {
+                                                        const size_t v2812 = (static_cast<size_t>(7) / static_cast<size_t>(3));
+                                                        const bool v2813 = (7 < v2719);
+                                                        bool v2814;
+                                                        if (v2813)
+                                                        {
+                                                            v2814 = true;
+                                                        }
+                                                        else
+                                                        {
+                                                            v2814 = false;
+                                                        }
+
+                                                        bool v2820;
+                                                        if (v2814)
+                                                        {
+                                                            const bool v2815 = (v2812 == v2720);
+                                                            bool v2816;
+                                                            if (v2815)
+                                                            {
+                                                                v2816 = true;
+                                                            }
+                                                            else
+                                                            {
+                                                                v2816 = false;
+                                                            }
+
+                                                            const bool v2817 = !v2816;
+                                                            bool v2819;
+                                                            if (v2817)
+                                                            {
+                                                                v2819 = true;
+                                                            }
+                                                            else
+                                                            {
+                                                                const bool v2818 = !input.m_settings.m_routing.m_unisonMaster[v2720].m_present;
+                                                                v2819 = v2818;
+                                                            }
+
+                                                            v2820 = v2819;
+                                                        }
+                                                        else
+                                                        {
+                                                            v2820 = false;
+                                                        }
+
+                                                        bool v2821;
+                                                        if (v2820)
+                                                        {
+                                                            v2821 = ((((input.m_settings.m_routing.m_interrupts[v2720]) >> v2812) & 1u) != 0);
+                                                        }
+                                                        else
+                                                        {
+                                                            v2821 = false;
+                                                        }
+
+                                                        bool v2822;
+                                                        if (v2821)
+                                                        {
+                                                            v2822 = loop_v2718[7];
+                                                        }
+                                                        else
+                                                        {
+                                                            v2822 = false;
+                                                        }
+
+                                                        bool v2824;
+                                                        if (v2822)
+                                                        {
+                                                            const bool v2823 = !((((input.m_settings.m_routing.m_muted) >> 7) & 1u) != 0);
+                                                            v2824 = v2823;
+                                                        }
+                                                        else
+                                                        {
+                                                            v2824 = false;
+                                                        }
+
+                                                        bool v2839;
+                                                        if (v2824)
+                                                        {
+                                                            v2839 = true;
+                                                        }
+                                                        else
+                                                        {
+                                                            const size_t v2825 = (static_cast<size_t>(8) / static_cast<size_t>(3));
+                                                            const bool v2826 = (8 < v2719);
+                                                            bool v2827;
+                                                            if (v2826)
+                                                            {
+                                                                v2827 = true;
+                                                            }
+                                                            else
+                                                            {
+                                                                v2827 = false;
+                                                            }
+
+                                                            bool v2833;
+                                                            if (v2827)
+                                                            {
+                                                                const bool v2828 = (v2825 == v2720);
+                                                                bool v2829;
+                                                                if (v2828)
+                                                                {
+                                                                    v2829 = true;
+                                                                }
+                                                                else
+                                                                {
+                                                                    v2829 = false;
+                                                                }
+
+                                                                const bool v2830 = !v2829;
+                                                                bool v2832;
+                                                                if (v2830)
+                                                                {
+                                                                    v2832 = true;
+                                                                }
+                                                                else
+                                                                {
+                                                                    const bool v2831 = !input.m_settings.m_routing.m_unisonMaster[v2720].m_present;
+                                                                    v2832 = v2831;
+                                                                }
+
+                                                                v2833 = v2832;
+                                                            }
+                                                            else
+                                                            {
+                                                                v2833 = false;
+                                                            }
+
+                                                            bool v2834;
+                                                            if (v2833)
+                                                            {
+                                                                v2834 = ((((input.m_settings.m_routing.m_interrupts[v2720]) >> v2825) & 1u) != 0);
+                                                            }
+                                                            else
+                                                            {
+                                                                v2834 = false;
+                                                            }
+
+                                                            bool v2835;
+                                                            if (v2834)
+                                                            {
+                                                                v2835 = loop_v2718[8];
+                                                            }
+                                                            else
+                                                            {
+                                                                v2835 = false;
+                                                            }
+
+                                                            bool v2837;
+                                                            if (v2835)
+                                                            {
+                                                                const bool v2836 = !((((input.m_settings.m_routing.m_muted) >> 8) & 1u) != 0);
+                                                                v2837 = v2836;
+                                                            }
+                                                            else
+                                                            {
+                                                                v2837 = false;
+                                                            }
+
+                                                            bool v2838;
+                                                            if (v2837)
+                                                            {
+                                                                v2838 = true;
+                                                            }
+                                                            else
+                                                            {
+                                                                v2838 = false;
+                                                            }
+
+                                                            v2839 = v2838;
+                                                        }
+
+                                                        v2840 = v2839;
+                                                    }
+
+                                                    v2841 = v2840;
                                                 }
 
-                                                v2813 = v2812;
+                                                v2842 = v2841;
                                             }
 
-                                            v2814 = v2813;
+                                            v2843 = v2842;
                                         }
 
-                                        v2815 = v2814;
+                                        v2844 = v2843;
                                     }
 
-                                    v2816 = v2815;
+                                    v2845 = v2844;
                                 }
 
-                                v2817 = v2816;
+                                v2846 = v2845;
                             }
 
-                            const size_t v2818 = (static_cast<size_t>(v2690) / static_cast<size_t>(3));
-                            const size_t v2819 = (static_cast<size_t>(v2690) / static_cast<size_t>(3));
-                            bool v2822;
-                            size_t v2823;
-                            if (input.m_settings.m_routing.m_unisonMaster[v2819].m_present)
+                            const size_t v2847 = (static_cast<size_t>(v2719) / static_cast<size_t>(3));
+                            const size_t v2848 = (static_cast<size_t>(v2719) / static_cast<size_t>(3));
+                            bool v2851;
+                            size_t v2852;
+                            if (input.m_settings.m_routing.m_unisonMaster[v2848].m_present)
                             {
-                                const size_t v2820 = (static_cast<size_t>(3) * static_cast<size_t>(v2819));
-                                const size_t v2821 = (static_cast<size_t>(v2820) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2819].m_value));
-                                v2822 = true;
-                                v2823 = v2821;
+                                const size_t v2849 = (static_cast<size_t>(3) * static_cast<size_t>(v2848));
+                                const size_t v2850 = (static_cast<size_t>(v2849) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2848].m_value));
+                                v2851 = true;
+                                v2852 = v2850;
                             }
                             else
                             {
-                                v2822 = false;
-                                v2823 = size_t{};
+                                v2851 = false;
+                                v2852 = size_t{};
                             }
 
-                            size_t v2824;
-                            if (v2822)
+                            size_t v2853;
+                            if (v2851)
                             {
-                                v2824 = v2823;
+                                v2853 = v2852;
                             }
                             else
                             {
-                                v2824 = v2690;
+                                v2853 = v2719;
                             }
 
-                            bool v2825;
-                            if (((((input.m_settings.m_routing.m_onPitchChange) >> v2818) & 1u) != 0))
+                            bool v2854;
+                            if (((((input.m_settings.m_routing.m_onPitchChange) >> v2847) & 1u) != 0))
                             {
-                                v2825 = std::get<0>(v2592[v2824]);
+                                v2854 = std::get<0>(v2621[v2853]);
                             }
                             else
                             {
-                                v2825 = false;
+                                v2854 = false;
                             }
 
-                            bool v2827;
-                            if (v2825)
+                            bool v2856;
+                            if (v2854)
                             {
-                                v2827 = true;
+                                v2856 = true;
                             }
                             else
                             {
-                                bool v2826;
-                                if (((((input.m_settings.m_routing.m_onSubTrigger) >> v2818) & 1u) != 0))
+                                bool v2855;
+                                if (((((input.m_settings.m_routing.m_onSubTrigger) >> v2847) & 1u) != 0))
                                 {
-                                    v2826 = std::get<1>(v2592[v2824]);
+                                    v2855 = std::get<1>(v2621[v2853]);
                                 }
                                 else
                                 {
-                                    v2826 = false;
+                                    v2855 = false;
                                 }
 
-                                v2827 = v2826;
+                                v2856 = v2855;
                             }
 
-                            bool v2829;
-                            if (v2827)
+                            bool v2858;
+                            if (v2856)
                             {
-                                const bool v2828 = !v2817;
-                                v2829 = v2828;
+                                const bool v2857 = !v2846;
+                                v2858 = v2857;
                             }
                             else
                             {
-                                v2829 = false;
+                                v2858 = false;
                             }
 
-                            loop_v2689[v2690] = v2829;
+                            loop_v2718[v2719] = v2858;
                         }
 
-                        unsigned short v2830{};
-                        for (std::size_t v2831 = 0; v2831 < 9; ++v2831)
+                        unsigned short v2859{};
+                        for (std::size_t v2860 = 0; v2860 < 9; ++v2860)
                         {
-                            v2830 |= static_cast<unsigned short>(static_cast<unsigned long long>(loop_v2689[v2831]) << v2831);
+                            v2859 |= static_cast<unsigned short>(static_cast<unsigned long long>(loop_v2718[v2860]) << v2860);
                         }
 
-                        const size_t v2832 = (static_cast<size_t>(0) / static_cast<size_t>(3));
-                        bool v2835;
-                        size_t v2836;
-                        if (input.m_settings.m_routing.m_unisonMaster[v2832].m_present)
+                        const size_t v2861 = (static_cast<size_t>(0) / static_cast<size_t>(3));
+                        bool v2864;
+                        size_t v2865;
+                        if (input.m_settings.m_routing.m_unisonMaster[v2861].m_present)
                         {
-                            const size_t v2833 = (static_cast<size_t>(3) * static_cast<size_t>(v2832));
-                            const size_t v2834 = (static_cast<size_t>(v2833) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2832].m_value));
-                            v2835 = true;
-                            v2836 = v2834;
+                            const size_t v2862 = (static_cast<size_t>(3) * static_cast<size_t>(v2861));
+                            const size_t v2863 = (static_cast<size_t>(v2862) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2861].m_value));
+                            v2864 = true;
+                            v2865 = v2863;
                         }
                         else
                         {
-                            v2835 = false;
-                            v2836 = size_t{};
+                            v2864 = false;
+                            v2865 = size_t{};
                         }
 
-                        size_t v2837;
-                        if (v2835)
-                        {
-                            v2837 = v2836;
-                        }
-                        else
-                        {
-                            v2837 = 0;
-                        }
-
-                        const size_t v2838 = (static_cast<size_t>(1) / static_cast<size_t>(3));
-                        bool v2841;
-                        size_t v2842;
-                        if (input.m_settings.m_routing.m_unisonMaster[v2838].m_present)
-                        {
-                            const size_t v2839 = (static_cast<size_t>(3) * static_cast<size_t>(v2838));
-                            const size_t v2840 = (static_cast<size_t>(v2839) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2838].m_value));
-                            v2841 = true;
-                            v2842 = v2840;
-                        }
-                        else
-                        {
-                            v2841 = false;
-                            v2842 = size_t{};
-                        }
-
-                        size_t v2843;
-                        if (v2841)
-                        {
-                            v2843 = v2842;
-                        }
-                        else
-                        {
-                            v2843 = 1;
-                        }
-
-                        const size_t v2844 = (static_cast<size_t>(2) / static_cast<size_t>(3));
-                        bool v2847;
-                        size_t v2848;
-                        if (input.m_settings.m_routing.m_unisonMaster[v2844].m_present)
-                        {
-                            const size_t v2845 = (static_cast<size_t>(3) * static_cast<size_t>(v2844));
-                            const size_t v2846 = (static_cast<size_t>(v2845) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2844].m_value));
-                            v2847 = true;
-                            v2848 = v2846;
-                        }
-                        else
-                        {
-                            v2847 = false;
-                            v2848 = size_t{};
-                        }
-
-                        size_t v2849;
-                        if (v2847)
-                        {
-                            v2849 = v2848;
-                        }
-                        else
-                        {
-                            v2849 = 2;
-                        }
-
-                        const size_t v2850 = (static_cast<size_t>(3) / static_cast<size_t>(3));
-                        bool v2853;
-                        size_t v2854;
-                        if (input.m_settings.m_routing.m_unisonMaster[v2850].m_present)
-                        {
-                            const size_t v2851 = (static_cast<size_t>(3) * static_cast<size_t>(v2850));
-                            const size_t v2852 = (static_cast<size_t>(v2851) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2850].m_value));
-                            v2853 = true;
-                            v2854 = v2852;
-                        }
-                        else
-                        {
-                            v2853 = false;
-                            v2854 = size_t{};
-                        }
-
-                        size_t v2855;
-                        if (v2853)
-                        {
-                            v2855 = v2854;
-                        }
-                        else
-                        {
-                            v2855 = 3;
-                        }
-
-                        const size_t v2856 = (static_cast<size_t>(4) / static_cast<size_t>(3));
-                        bool v2859;
-                        size_t v2860;
-                        if (input.m_settings.m_routing.m_unisonMaster[v2856].m_present)
-                        {
-                            const size_t v2857 = (static_cast<size_t>(3) * static_cast<size_t>(v2856));
-                            const size_t v2858 = (static_cast<size_t>(v2857) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2856].m_value));
-                            v2859 = true;
-                            v2860 = v2858;
-                        }
-                        else
-                        {
-                            v2859 = false;
-                            v2860 = size_t{};
-                        }
-
-                        size_t v2861;
-                        if (v2859)
-                        {
-                            v2861 = v2860;
-                        }
-                        else
-                        {
-                            v2861 = 4;
-                        }
-
-                        const size_t v2862 = (static_cast<size_t>(5) / static_cast<size_t>(3));
-                        bool v2865;
                         size_t v2866;
-                        if (input.m_settings.m_routing.m_unisonMaster[v2862].m_present)
+                        if (v2864)
                         {
-                            const size_t v2863 = (static_cast<size_t>(3) * static_cast<size_t>(v2862));
-                            const size_t v2864 = (static_cast<size_t>(v2863) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2862].m_value));
-                            v2865 = true;
-                            v2866 = v2864;
+                            v2866 = v2865;
                         }
                         else
                         {
-                            v2865 = false;
-                            v2866 = size_t{};
+                            v2866 = 0;
                         }
 
-                        size_t v2867;
-                        if (v2865)
+                        const size_t v2867 = (static_cast<size_t>(1) / static_cast<size_t>(3));
+                        bool v2870;
+                        size_t v2871;
+                        if (input.m_settings.m_routing.m_unisonMaster[v2867].m_present)
                         {
-                            v2867 = v2866;
+                            const size_t v2868 = (static_cast<size_t>(3) * static_cast<size_t>(v2867));
+                            const size_t v2869 = (static_cast<size_t>(v2868) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2867].m_value));
+                            v2870 = true;
+                            v2871 = v2869;
                         }
                         else
                         {
-                            v2867 = 5;
+                            v2870 = false;
+                            v2871 = size_t{};
                         }
 
-                        const size_t v2868 = (static_cast<size_t>(6) / static_cast<size_t>(3));
-                        bool v2871;
                         size_t v2872;
-                        if (input.m_settings.m_routing.m_unisonMaster[v2868].m_present)
+                        if (v2870)
                         {
-                            const size_t v2869 = (static_cast<size_t>(3) * static_cast<size_t>(v2868));
-                            const size_t v2870 = (static_cast<size_t>(v2869) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2868].m_value));
-                            v2871 = true;
-                            v2872 = v2870;
+                            v2872 = v2871;
                         }
                         else
                         {
-                            v2871 = false;
-                            v2872 = size_t{};
+                            v2872 = 1;
                         }
 
-                        size_t v2873;
-                        if (v2871)
+                        const size_t v2873 = (static_cast<size_t>(2) / static_cast<size_t>(3));
+                        bool v2876;
+                        size_t v2877;
+                        if (input.m_settings.m_routing.m_unisonMaster[v2873].m_present)
                         {
-                            v2873 = v2872;
+                            const size_t v2874 = (static_cast<size_t>(3) * static_cast<size_t>(v2873));
+                            const size_t v2875 = (static_cast<size_t>(v2874) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2873].m_value));
+                            v2876 = true;
+                            v2877 = v2875;
                         }
                         else
                         {
-                            v2873 = 6;
+                            v2876 = false;
+                            v2877 = size_t{};
                         }
 
-                        const size_t v2874 = (static_cast<size_t>(7) / static_cast<size_t>(3));
-                        bool v2877;
                         size_t v2878;
-                        if (input.m_settings.m_routing.m_unisonMaster[v2874].m_present)
+                        if (v2876)
                         {
-                            const size_t v2875 = (static_cast<size_t>(3) * static_cast<size_t>(v2874));
-                            const size_t v2876 = (static_cast<size_t>(v2875) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2874].m_value));
-                            v2877 = true;
-                            v2878 = v2876;
+                            v2878 = v2877;
                         }
                         else
                         {
-                            v2877 = false;
-                            v2878 = size_t{};
+                            v2878 = 2;
                         }
 
-                        size_t v2879;
-                        if (v2877)
+                        const size_t v2879 = (static_cast<size_t>(3) / static_cast<size_t>(3));
+                        bool v2882;
+                        size_t v2883;
+                        if (input.m_settings.m_routing.m_unisonMaster[v2879].m_present)
                         {
-                            v2879 = v2878;
+                            const size_t v2880 = (static_cast<size_t>(3) * static_cast<size_t>(v2879));
+                            const size_t v2881 = (static_cast<size_t>(v2880) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2879].m_value));
+                            v2882 = true;
+                            v2883 = v2881;
                         }
                         else
                         {
-                            v2879 = 7;
+                            v2882 = false;
+                            v2883 = size_t{};
                         }
 
-                        const size_t v2880 = (static_cast<size_t>(8) / static_cast<size_t>(3));
-                        bool v2883;
                         size_t v2884;
-                        if (input.m_settings.m_routing.m_unisonMaster[v2880].m_present)
+                        if (v2882)
                         {
-                            const size_t v2881 = (static_cast<size_t>(3) * static_cast<size_t>(v2880));
-                            const size_t v2882 = (static_cast<size_t>(v2881) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2880].m_value));
-                            v2883 = true;
-                            v2884 = v2882;
+                            v2884 = v2883;
                         }
                         else
                         {
-                            v2883 = false;
-                            v2884 = size_t{};
+                            v2884 = 3;
                         }
 
-                        size_t v2885;
-                        if (v2883)
+                        const size_t v2885 = (static_cast<size_t>(4) / static_cast<size_t>(3));
+                        bool v2888;
+                        size_t v2889;
+                        if (input.m_settings.m_routing.m_unisonMaster[v2885].m_present)
                         {
-                            v2885 = v2884;
+                            const size_t v2886 = (static_cast<size_t>(3) * static_cast<size_t>(v2885));
+                            const size_t v2887 = (static_cast<size_t>(v2886) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2885].m_value));
+                            v2888 = true;
+                            v2889 = v2887;
                         }
                         else
                         {
-                            v2885 = 8;
+                            v2888 = false;
+                            v2889 = size_t{};
                         }
 
-                        std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v2886;
-                        for (std::size_t v2887 = 0; v2887 < 9; ++v2887)
+                        size_t v2890;
+                        if (v2888)
                         {
-                            bool v2888;
-                            if (((((v2830) >> v2887) & 1u) != 0))
-                            {
-                                v2888 = true;
-                            }
-                            else
-                            {
-                                v2888 = false;
-                            }
-
-                            bool v2890;
-                            if (v2888)
-                            {
-                                const bool v2889 = !((((input.m_settings.m_routing.m_muted) >> v2887) & 1u) != 0);
-                                v2890 = v2889;
-                            }
-                            else
-                            {
-                                v2890 = false;
-                            }
-
-                            bool v2892;
-                            if (v2890)
-                            {
-                                const size_t v2891 = (static_cast<size_t>(v2887) / static_cast<size_t>(3));
-                                v2892 = std::get<0>(v1867[v2891]);
-                            }
-                            else
-                            {
-                                v2892 = false;
-                            }
-
-                            const bool v2893 = (v2892 == true);
-                            bool v2895;
-                            std::uint8_t v2896;
-                            std::uint8_t v2897;
-                            std::uint8_t v2898;
-                            std::uint8_t v2899;
-                            std::uint8_t v2900;
-                            std::uint8_t v2901;
-                            size_t v2902;
-                            size_t v2903;
-                            std::int64_t v2904;
-                            double v2905;
-                            std::int64_t v2906;
-                            if (v2893)
-                            {
-                                std::array<size_t, 9> v2894;
-                                v2894[0] = v2837;
-                                v2894[1] = v2843;
-                                v2894[2] = v2849;
-                                v2894[3] = v2855;
-                                v2894[4] = v2861;
-                                v2894[5] = v2867;
-                                v2894[6] = v2873;
-                                v2894[7] = v2879;
-                                v2894[8] = v2885;
-                                v2895 = true;
-                                v2896 = std::get<0>(std::get<0>(std::get<2>(v2321[v2894[v2887]])))[0];
-                                v2897 = std::get<0>(std::get<0>(std::get<2>(v2321[v2894[v2887]])))[1];
-                                v2898 = std::get<0>(std::get<0>(std::get<2>(v2321[v2894[v2887]])))[2];
-                                v2899 = std::get<1>(std::get<0>(std::get<2>(v2321[v2894[v2887]])))[0];
-                                v2900 = std::get<1>(std::get<0>(std::get<2>(v2321[v2894[v2887]])))[1];
-                                v2901 = std::get<1>(std::get<0>(std::get<2>(v2321[v2894[v2887]])))[2];
-                                v2902 = std::get<0>(std::get<0>(std::get<1>(std::get<2>(v2321[v2894[v2887]]))));
-                                v2903 = std::get<1>(std::get<0>(std::get<1>(std::get<2>(v2321[v2894[v2887]]))));
-                                v2904 = std::get<1>(std::get<1>(std::get<2>(v2321[v2894[v2887]])));
-                                v2905 = std::get<2>(std::get<1>(std::get<2>(v2321[v2894[v2887]])));
-                                v2906 = input.m_settings.m_octaveOffset[v2887];
-                            }
-                            else
-                            {
-                                v2895 = false;
-                                v2896 = std::uint8_t{};
-                                v2897 = std::uint8_t{};
-                                v2898 = std::uint8_t{};
-                                v2899 = std::uint8_t{};
-                                v2900 = std::uint8_t{};
-                                v2901 = std::uint8_t{};
-                                v2902 = size_t{};
-                                v2903 = size_t{};
-                                v2904 = std::int64_t{};
-                                v2905 = double{};
-                                v2906 = std::int64_t{};
-                            }
-
-                            std::get<0>(v2886[v2887]) = v2895;
-                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v2886[v2887]))))[0] = v2896;
-                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v2886[v2887]))))[1] = v2897;
-                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v2886[v2887]))))[2] = v2898;
-                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v2886[v2887]))))[0] = v2899;
-                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v2886[v2887]))))[1] = v2900;
-                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v2886[v2887]))))[2] = v2901;
-                            std::get<0>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v2886[v2887]))))) = v2902;
-                            std::get<1>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v2886[v2887]))))) = v2903;
-                            std::get<1>(std::get<1>(std::get<0>(std::get<1>(v2886[v2887])))) = v2904;
-                            std::get<2>(std::get<1>(std::get<0>(std::get<1>(v2886[v2887])))) = v2905;
-                            std::get<1>(std::get<1>(v2886[v2887])) = v2906;
+                            v2890 = v2889;
+                        }
+                        else
+                        {
+                            v2890 = 4;
                         }
 
-                        v3714 = v2886;
-                        v3715 = v1902;
+                        const size_t v2891 = (static_cast<size_t>(5) / static_cast<size_t>(3));
+                        bool v2894;
+                        size_t v2895;
+                        if (input.m_settings.m_routing.m_unisonMaster[v2891].m_present)
+                        {
+                            const size_t v2892 = (static_cast<size_t>(3) * static_cast<size_t>(v2891));
+                            const size_t v2893 = (static_cast<size_t>(v2892) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2891].m_value));
+                            v2894 = true;
+                            v2895 = v2893;
+                        }
+                        else
+                        {
+                            v2894 = false;
+                            v2895 = size_t{};
+                        }
+
+                        size_t v2896;
+                        if (v2894)
+                        {
+                            v2896 = v2895;
+                        }
+                        else
+                        {
+                            v2896 = 5;
+                        }
+
+                        const size_t v2897 = (static_cast<size_t>(6) / static_cast<size_t>(3));
+                        bool v2900;
+                        size_t v2901;
+                        if (input.m_settings.m_routing.m_unisonMaster[v2897].m_present)
+                        {
+                            const size_t v2898 = (static_cast<size_t>(3) * static_cast<size_t>(v2897));
+                            const size_t v2899 = (static_cast<size_t>(v2898) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2897].m_value));
+                            v2900 = true;
+                            v2901 = v2899;
+                        }
+                        else
+                        {
+                            v2900 = false;
+                            v2901 = size_t{};
+                        }
+
+                        size_t v2902;
+                        if (v2900)
+                        {
+                            v2902 = v2901;
+                        }
+                        else
+                        {
+                            v2902 = 6;
+                        }
+
+                        const size_t v2903 = (static_cast<size_t>(7) / static_cast<size_t>(3));
+                        bool v2906;
+                        size_t v2907;
+                        if (input.m_settings.m_routing.m_unisonMaster[v2903].m_present)
+                        {
+                            const size_t v2904 = (static_cast<size_t>(3) * static_cast<size_t>(v2903));
+                            const size_t v2905 = (static_cast<size_t>(v2904) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2903].m_value));
+                            v2906 = true;
+                            v2907 = v2905;
+                        }
+                        else
+                        {
+                            v2906 = false;
+                            v2907 = size_t{};
+                        }
+
+                        size_t v2908;
+                        if (v2906)
+                        {
+                            v2908 = v2907;
+                        }
+                        else
+                        {
+                            v2908 = 7;
+                        }
+
+                        const size_t v2909 = (static_cast<size_t>(8) / static_cast<size_t>(3));
+                        bool v2912;
+                        size_t v2913;
+                        if (input.m_settings.m_routing.m_unisonMaster[v2909].m_present)
+                        {
+                            const size_t v2910 = (static_cast<size_t>(3) * static_cast<size_t>(v2909));
+                            const size_t v2911 = (static_cast<size_t>(v2910) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v2909].m_value));
+                            v2912 = true;
+                            v2913 = v2911;
+                        }
+                        else
+                        {
+                            v2912 = false;
+                            v2913 = size_t{};
+                        }
+
+                        size_t v2914;
+                        if (v2912)
+                        {
+                            v2914 = v2913;
+                        }
+                        else
+                        {
+                            v2914 = 8;
+                        }
+
+                        std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v2915;
+                        for (std::size_t v2916 = 0; v2916 < 9; ++v2916)
+                        {
+                            bool v2917;
+                            if (((((v2859) >> v2916) & 1u) != 0))
+                            {
+                                v2917 = true;
+                            }
+                            else
+                            {
+                                v2917 = false;
+                            }
+
+                            bool v2919;
+                            if (v2917)
+                            {
+                                const bool v2918 = !((((input.m_settings.m_routing.m_muted) >> v2916) & 1u) != 0);
+                                v2919 = v2918;
+                            }
+                            else
+                            {
+                                v2919 = false;
+                            }
+
+                            bool v2921;
+                            if (v2919)
+                            {
+                                const size_t v2920 = (static_cast<size_t>(v2916) / static_cast<size_t>(3));
+                                v2921 = std::get<0>(v1894[v2920]);
+                            }
+                            else
+                            {
+                                v2921 = false;
+                            }
+
+                            const bool v2922 = (v2921 == true);
+                            bool v2924;
+                            std::uint8_t v2925;
+                            std::uint8_t v2926;
+                            std::uint8_t v2927;
+                            std::uint8_t v2928;
+                            std::uint8_t v2929;
+                            std::uint8_t v2930;
+                            size_t v2931;
+                            size_t v2932;
+                            std::int64_t v2933;
+                            double v2934;
+                            std::int64_t v2935;
+                            if (v2922)
+                            {
+                                std::array<size_t, 9> v2923;
+                                v2923[0] = v2866;
+                                v2923[1] = v2872;
+                                v2923[2] = v2878;
+                                v2923[3] = v2884;
+                                v2923[4] = v2890;
+                                v2923[5] = v2896;
+                                v2923[6] = v2902;
+                                v2923[7] = v2908;
+                                v2923[8] = v2914;
+                                v2924 = true;
+                                v2925 = std::get<0>(std::get<0>(std::get<2>(v2350[v2923[v2916]])))[0];
+                                v2926 = std::get<0>(std::get<0>(std::get<2>(v2350[v2923[v2916]])))[1];
+                                v2927 = std::get<0>(std::get<0>(std::get<2>(v2350[v2923[v2916]])))[2];
+                                v2928 = std::get<1>(std::get<0>(std::get<2>(v2350[v2923[v2916]])))[0];
+                                v2929 = std::get<1>(std::get<0>(std::get<2>(v2350[v2923[v2916]])))[1];
+                                v2930 = std::get<1>(std::get<0>(std::get<2>(v2350[v2923[v2916]])))[2];
+                                v2931 = std::get<0>(std::get<0>(std::get<1>(std::get<2>(v2350[v2923[v2916]]))));
+                                v2932 = std::get<1>(std::get<0>(std::get<1>(std::get<2>(v2350[v2923[v2916]]))));
+                                v2933 = std::get<1>(std::get<1>(std::get<2>(v2350[v2923[v2916]])));
+                                v2934 = std::get<2>(std::get<1>(std::get<2>(v2350[v2923[v2916]])));
+                                v2935 = input.m_settings.m_octaveOffset[v2916];
+                            }
+                            else
+                            {
+                                v2924 = false;
+                                v2925 = std::uint8_t{};
+                                v2926 = std::uint8_t{};
+                                v2927 = std::uint8_t{};
+                                v2928 = std::uint8_t{};
+                                v2929 = std::uint8_t{};
+                                v2930 = std::uint8_t{};
+                                v2931 = size_t{};
+                                v2932 = size_t{};
+                                v2933 = std::int64_t{};
+                                v2934 = double{};
+                                v2935 = std::int64_t{};
+                            }
+
+                            std::get<0>(v2915[v2916]) = v2924;
+                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v2915[v2916]))))[0] = v2925;
+                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v2915[v2916]))))[1] = v2926;
+                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v2915[v2916]))))[2] = v2927;
+                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v2915[v2916]))))[0] = v2928;
+                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v2915[v2916]))))[1] = v2929;
+                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v2915[v2916]))))[2] = v2930;
+                            std::get<0>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v2915[v2916]))))) = v2931;
+                            std::get<1>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v2915[v2916]))))) = v2932;
+                            std::get<1>(std::get<1>(std::get<0>(std::get<1>(v2915[v2916])))) = v2933;
+                            std::get<2>(std::get<1>(std::get<0>(std::get<1>(v2915[v2916])))) = v2934;
+                            std::get<1>(std::get<1>(v2915[v2916])) = v2935;
+                        }
+
+                        std::array<bool, 9> v2936;
+                        for (std::size_t v2937 = 0; v2937 < 9; ++v2937)
+                        {
+                            bool v2938;
+                            if (((((v2859) >> v2937) & 1u) != 0))
+                            {
+                                v2938 = true;
+                            }
+                            else
+                            {
+                                v2938 = false;
+                            }
+
+                            v2936[v2937] = v2938;
+                        }
+
+                        v3746 = v2915;
+                        v3747 = v2936;
+                        v3748 = v1929;
                     }
                     else
                     {
-                        std::array<std::tuple<bool, std::int64_t>, 6> v2907;
-                        for (std::size_t v2908 = 0; v2908 < 6; ++v2908)
+                        std::array<std::tuple<bool, std::int64_t>, 6> v2939;
+                        for (std::size_t v2940 = 0; v2940 < 6; ++v2940)
                         {
-                            const size_t v2909 = (static_cast<size_t>(v2908) % static_cast<size_t>(3));
-                            bool v2920;
-                            std::int64_t v2921;
-                            if (std::get<0>(v1867[v2909]))
+                            const size_t v2941 = (static_cast<size_t>(v2940) % static_cast<size_t>(3));
+                            bool v2952;
+                            std::int64_t v2953;
+                            if (std::get<0>(v1894[v2941]))
                             {
-                                const bool v2910 = (v2908 < 3);
-                                bool v2918;
-                                std::int64_t v2919;
-                                if (v2910)
+                                const bool v2942 = (v2940 < 3);
+                                bool v2950;
+                                std::int64_t v2951;
+                                if (v2942)
                                 {
-                                    v2918 = true;
-                                    v2919 = std::get<0>(std::get<1>(v1867[v2909]));
+                                    v2950 = true;
+                                    v2951 = std::get<0>(std::get<1>(v1894[v2941]));
                                 }
                                 else
                                 {
-                                    const bool v2911 = (std::get<1>(std::get<1>(v1867[v2909])) == 1u);
-                                    bool v2912;
-                                    if (v2911)
+                                    const bool v2943 = (std::get<1>(std::get<1>(v1894[v2941])) == 1u);
+                                    bool v2944;
+                                    if (v2943)
                                     {
-                                        v2912 = true;
+                                        v2944 = true;
                                     }
                                     else
                                     {
-                                        v2912 = false;
+                                        v2944 = false;
                                     }
 
-                                    const bool v2913 = (v2912 == true);
-                                    bool v2916;
-                                    std::int64_t v2917;
-                                    if (v2913)
+                                    const bool v2945 = (v2944 == true);
+                                    bool v2948;
+                                    std::int64_t v2949;
+                                    if (v2945)
                                     {
-                                        const std::int64_t v2914 = static_cast<std::int64_t>(v1835[v2909]);
-                                        const std::int64_t v2915 = (static_cast<std::int64_t>(std::get<0>(std::get<1>(v1867[v2909]))) - static_cast<std::int64_t>(v2914));
-                                        v2916 = true;
-                                        v2917 = v2915;
+                                        const std::int64_t v2946 = static_cast<std::int64_t>(v1862[v2941]);
+                                        const std::int64_t v2947 = (static_cast<std::int64_t>(std::get<0>(std::get<1>(v1894[v2941]))) - static_cast<std::int64_t>(v2946));
+                                        v2948 = true;
+                                        v2949 = v2947;
                                     }
                                     else
                                     {
-                                        v2916 = false;
-                                        v2917 = std::int64_t{};
+                                        v2948 = false;
+                                        v2949 = std::int64_t{};
                                     }
 
-                                    v2918 = v2916;
-                                    v2919 = v2917;
+                                    v2950 = v2948;
+                                    v2951 = v2949;
                                 }
 
-                                v2920 = v2918;
-                                v2921 = v2919;
+                                v2952 = v2950;
+                                v2953 = v2951;
                             }
                             else
                             {
-                                v2920 = false;
-                                v2921 = std::int64_t{};
+                                v2952 = false;
+                                v2953 = std::int64_t{};
                             }
 
-                            std::get<0>(v2907[v2908]) = v2920;
-                            std::get<1>(v2907[v2908]) = v2921;
+                            std::get<0>(v2939[v2940]) = v2952;
+                            std::get<1>(v2939[v2940]) = v2953;
                         }
 
-                        std::array<std::tuple<bool, std::int64_t>, 12> v2922;
-                        for (std::size_t v2923 = 0; v2923 < 12; ++v2923)
+                        std::array<std::tuple<bool, std::int64_t>, 12> v2954;
+                        for (std::size_t v2955 = 0; v2955 < 12; ++v2955)
                         {
-                            const size_t v2924 = (static_cast<size_t>(v2923) / static_cast<size_t>(2));
-                            bool v2932;
-                            std::int64_t v2933;
-                            if (std::get<0>(v2907[v2924]))
+                            const size_t v2956 = (static_cast<size_t>(v2955) / static_cast<size_t>(2));
+                            bool v2964;
+                            std::int64_t v2965;
+                            if (std::get<0>(v2939[v2956]))
                             {
-                                const size_t v2925 = (static_cast<size_t>(v2923) % static_cast<size_t>(2));
-                                const bool v2926 = (v2925 == 0);
-                                bool v2927;
-                                if (v2926)
+                                const size_t v2957 = (static_cast<size_t>(v2955) % static_cast<size_t>(2));
+                                const bool v2958 = (v2957 == 0);
+                                bool v2959;
+                                if (v2958)
                                 {
-                                    v2927 = true;
+                                    v2959 = true;
                                 }
                                 else
                                 {
-                                    v2927 = false;
+                                    v2959 = false;
                                 }
 
-                                const bool v2928 = (v2927 == true);
-                                std::int64_t v2931;
-                                if (v2928)
+                                const bool v2960 = (v2959 == true);
+                                std::int64_t v2963;
+                                if (v2960)
                                 {
-                                    const std::int64_t v2929 = static_cast<std::int64_t>(1);
-                                    const std::int64_t v2930 = (static_cast<std::int64_t>(std::get<1>(v2907[v2924])) - static_cast<std::int64_t>(v2929));
-                                    v2931 = v2930;
+                                    const std::int64_t v2961 = static_cast<std::int64_t>(1);
+                                    const std::int64_t v2962 = (static_cast<std::int64_t>(std::get<1>(v2939[v2956])) - static_cast<std::int64_t>(v2961));
+                                    v2963 = v2962;
                                 }
                                 else
                                 {
-                                    v2931 = std::get<1>(v2907[v2924]);
+                                    v2963 = std::get<1>(v2939[v2956]);
                                 }
 
-                                v2932 = true;
-                                v2933 = v2931;
+                                v2964 = true;
+                                v2965 = v2963;
                             }
                             else
                             {
-                                v2932 = false;
-                                v2933 = std::int64_t{};
+                                v2964 = false;
+                                v2965 = std::int64_t{};
                             }
 
-                            std::get<0>(v2922[v2923]) = v2932;
-                            std::get<1>(v2922[v2923]) = v2933;
+                            std::get<0>(v2954[v2955]) = v2964;
+                            std::get<1>(v2954[v2955]) = v2965;
                         }
 
-                        std::array<size_t, 12> v2934;
-                        for (std::size_t v2935 = 0; v2935 < 12; ++v2935)
+                        std::array<size_t, 12> v2966;
+                        for (std::size_t v2967 = 0; v2967 < 12; ++v2967)
                         {
-                            size_t v2946;
-                            if (std::get<0>(v2922[v2935]))
+                            size_t v2978;
+                            if (std::get<0>(v2954[v2967]))
                             {
-                                [[maybe_unused]] size_t loop_v2936;
-                                loop_v2936 = v2935;
-                                for (std::size_t v2937 = 0; v2937 < 12; ++v2937)
+                                [[maybe_unused]] size_t loop_v2968;
+                                loop_v2968 = v2967;
+                                for (std::size_t v2969 = 0; v2969 < 12; ++v2969)
                                 {
-                                    const bool v2938 = (v2937 < loop_v2936);
-                                    bool v2939;
-                                    if (v2938)
+                                    const bool v2970 = (v2969 < loop_v2968);
+                                    bool v2971;
+                                    if (v2970)
                                     {
-                                        v2939 = true;
+                                        v2971 = true;
                                     }
                                     else
                                     {
-                                        v2939 = false;
+                                        v2971 = false;
                                     }
 
-                                    bool v2943;
-                                    if (v2939)
+                                    bool v2975;
+                                    if (v2971)
                                     {
-                                        bool v2942;
-                                        if (std::get<0>(v2922[v2937]))
+                                        bool v2974;
+                                        if (std::get<0>(v2954[v2969]))
                                         {
-                                            const bool v2940 = (std::get<1>(v2922[v2937]) == std::get<1>(v2922[v2935]));
-                                            bool v2941;
-                                            if (v2940)
+                                            const bool v2972 = (std::get<1>(v2954[v2969]) == std::get<1>(v2954[v2967]));
+                                            bool v2973;
+                                            if (v2972)
                                             {
-                                                v2941 = true;
+                                                v2973 = true;
                                             }
                                             else
                                             {
-                                                v2941 = false;
+                                                v2973 = false;
                                             }
 
-                                            v2942 = v2941;
+                                            v2974 = v2973;
                                         }
                                         else
                                         {
-                                            v2942 = false;
+                                            v2974 = false;
                                         }
 
-                                        v2943 = v2942;
+                                        v2975 = v2974;
                                     }
                                     else
                                     {
-                                        v2943 = false;
+                                        v2975 = false;
                                     }
 
-                                    const bool v2944 = (v2943 == true);
-                                    size_t v2945;
-                                    if (v2944)
+                                    const bool v2976 = (v2975 == true);
+                                    size_t v2977;
+                                    if (v2976)
                                     {
-                                        v2945 = v2937;
+                                        v2977 = v2969;
                                     }
                                     else
                                     {
-                                        v2945 = loop_v2936;
+                                        v2977 = loop_v2968;
                                     }
 
-                                    loop_v2936 = v2945;
+                                    loop_v2968 = v2977;
                                 }
 
-                                v2946 = loop_v2936;
+                                v2978 = loop_v2968;
                             }
                             else
                             {
-                                v2946 = v2935;
+                                v2978 = v2967;
                             }
 
-                            v2934[v2935] = v2946;
+                            v2966[v2967] = v2978;
                         }
 
-                        std::array<std::tuple<bool, std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9>>, 12> v2947;
-                        for (std::size_t v2948 = 0; v2948 < 12; ++v2948)
+                        std::array<std::tuple<bool, std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9>>, 12> v2979;
+                        for (std::size_t v2980 = 0; v2980 < 12; ++v2980)
                         {
-                            const bool v2949 = (v2934[v2948] == v2948);
-                            bool v2950;
-                            if (v2949)
+                            const bool v2981 = (v2966[v2980] == v2980);
+                            bool v2982;
+                            if (v2981)
                             {
-                                v2950 = true;
+                                v2982 = true;
                             }
                             else
                             {
-                                v2950 = false;
+                                v2982 = false;
                             }
 
-                            const bool v2951 = (v2950 == true);
-                            bool v3295;
-                            std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v3296;
-                            if (v2951)
+                            const bool v2983 = (v2982 == true);
+                            bool v3327;
+                            std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v3328;
+                            if (v2983)
                             {
-                                bool v3293;
-                                std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v3294;
-                                if (std::get<0>(v2922[v2948]))
+                                bool v3325;
+                                std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v3326;
+                                if (std::get<0>(v2954[v2980]))
                                 {
-                                    [[maybe_unused]] unsigned char loop_v2952;
-                                    loop_v2952 = static_cast<unsigned char>(0ULL);
-                                    for (std::size_t v2953 = 0; v2953 < 6; ++v2953)
+                                    [[maybe_unused]] unsigned char loop_v2984;
+                                    loop_v2984 = static_cast<unsigned char>(0ULL);
+                                    for (std::size_t v2985 = 0; v2985 < 6; ++v2985)
                                     {
-                                        const std::int64_t v2954 = static_cast<std::int64_t>(input.m_change.m_time.m_period[v2953]);
-                                        const std::int64_t v2955 = CodegenInteger::FloorDiv(std::get<1>(v2922[v2948]), v2954);
-                                        bool v2956;
-                                        size_t v2957;
-                                        if (input.m_change.m_time.m_rhythm[v2953].m_reset.m_present)
+                                        const std::int64_t v2986 = static_cast<std::int64_t>(input.m_change.m_time.m_period[v2985]);
+                                        const std::int64_t v2987 = CodegenInteger::FloorDiv(std::get<1>(v2954[v2980]), v2986);
+                                        bool v2988;
+                                        size_t v2989;
+                                        if (input.m_change.m_time.m_rhythm[v2985].m_reset.m_present)
                                         {
-                                            v2956 = true;
-                                            v2957 = input.m_change.m_time.m_period[input.m_change.m_time.m_rhythm[v2953].m_reset.m_value];
+                                            v2988 = true;
+                                            v2989 = input.m_change.m_time.m_period[input.m_change.m_time.m_rhythm[v2985].m_reset.m_value];
                                         }
                                         else
                                         {
-                                            v2956 = false;
-                                            v2957 = size_t{};
+                                            v2988 = false;
+                                            v2989 = size_t{};
                                         }
 
-                                        size_t v2964;
-                                        if (v2956)
+                                        size_t v2996;
+                                        if (v2988)
                                         {
-                                            const size_t v2958 = (static_cast<size_t>(v2957) % static_cast<size_t>(input.m_change.m_time.m_period[v2953]));
-                                            const bool v2959 = (v2958 == 0);
-                                            bool v2960;
-                                            if (v2959)
-                                            {
-                                                v2960 = true;
-                                            }
-                                            else
-                                            {
-                                                v2960 = false;
-                                            }
-
-                                            const bool v2961 = (v2960 == true);
-                                            size_t v2963;
-                                            if (v2961)
-                                            {
-                                                const size_t v2962 = (static_cast<size_t>(v2957) / static_cast<size_t>(input.m_change.m_time.m_period[v2953]));
-                                                v2963 = v2962;
-                                            }
-                                            else
-                                            {
-                                                v2963 = 0;
-                                            }
-
-                                            v2964 = v2963;
-                                        }
-                                        else
-                                        {
-                                            v2964 = 0;
-                                        }
-
-                                        const bool v2965 = (0 < v2964);
-                                        std::int64_t v2968;
-                                        if (v2965)
-                                        {
-                                            const std::int64_t v2966 = static_cast<std::int64_t>(v2964);
-                                            const std::int64_t v2967 = CodegenInteger::FloorMod(v2955, v2966);
-                                            v2968 = v2967;
-                                        }
-                                        else
-                                        {
-                                            v2968 = v2955;
-                                        }
-
-                                        const std::int64_t v2969 = static_cast<std::int64_t>(input.m_change.m_time.m_rhythm[v2953].m_gates.m_size);
-                                        const std::int64_t v2970 = CodegenInteger::FloorMod(v2968, v2969);
-                                        const size_t v2971 = static_cast<size_t>(v2970);
-                                        const bool v2972 = (((((input.m_change.m_time.m_rhythm[v2953].m_gates.m_gate) >> v2971) & 1u) != 0) == true);
-                                        unsigned char v2975;
-                                        if (v2972)
-                                        {
-                                            const unsigned char v2973 = static_cast<unsigned char>((v2953 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v2953 : 0ULL) & 63ULL);
-                                            const unsigned char v2974 = (loop_v2952 | v2973);
-                                            v2975 = v2974;
-                                        }
-                                        else
-                                        {
-                                            v2975 = loop_v2952;
-                                        }
-
-                                        loop_v2952 = v2975;
-                                    }
-
-                                    std::array<std::tuple<size_t, size_t>, 3> v2976;
-                                    for (std::size_t v2977 = 0; v2977 < 3; ++v2977)
-                                    {
-                                        bool v2978;
-                                        size_t v2979;
-                                        if (input.m_settings.m_arp.m_clock[v2977].m_present)
-                                        {
-                                            v2978 = true;
-                                            v2979 = input.m_settings.m_arp.m_clock[v2977].m_value;
-                                        }
-                                        else
-                                        {
-                                            v2978 = false;
-                                            v2979 = size_t{};
-                                        }
-
-                                        size_t v2980;
-                                        if (v2978)
-                                        {
-                                            v2980 = v2979;
-                                        }
-                                        else
-                                        {
-                                            v2980 = 6;
-                                        }
-
-                                        bool v2981;
-                                        size_t v2982;
-                                        if (input.m_settings.m_arp.m_reset[v2977].m_present)
-                                        {
-                                            v2981 = true;
-                                            v2982 = input.m_settings.m_arp.m_reset[v2977].m_value;
-                                        }
-                                        else
-                                        {
-                                            v2981 = false;
-                                            v2982 = size_t{};
-                                        }
-
-                                        size_t v2983;
-                                        if (v2981)
-                                        {
-                                            v2983 = v2982;
-                                        }
-                                        else
-                                        {
-                                            v2983 = 6;
-                                        }
-
-                                        std::get<0>(v2976[v2977]) = v2980;
-                                        std::get<1>(v2976[v2977]) = v2983;
-                                    }
-
-                                    std::array<size_t, 3> v2984;
-                                    for (std::size_t v2985 = 0; v2985 < 3; ++v2985)
-                                    {
-                                        [[maybe_unused]] size_t loop_v2986;
-                                        loop_v2986 = v2985;
-                                        for (std::size_t v2987 = 0; v2987 < 3; ++v2987)
-                                        {
-                                            const bool v2988 = (v2987 < loop_v2986);
-                                            bool v2989;
-                                            if (v2988)
-                                            {
-                                                v2989 = true;
-                                            }
-                                            else
-                                            {
-                                                v2989 = false;
-                                            }
-
+                                            const size_t v2990 = (static_cast<size_t>(v2989) % static_cast<size_t>(input.m_change.m_time.m_period[v2985]));
+                                            const bool v2991 = (v2990 == 0);
                                             bool v2992;
-                                            if (v2989)
+                                            if (v2991)
                                             {
-                                                const bool v2990 = (std::get<0>(v2976[v2987]) == std::get<0>(v2976[v2985]));
-                                                bool v2991;
-                                                if (v2990)
-                                                {
-                                                    v2991 = true;
-                                                }
-                                                else
-                                                {
-                                                    v2991 = false;
-                                                }
-
-                                                v2992 = v2991;
+                                                v2992 = true;
                                             }
                                             else
                                             {
                                                 v2992 = false;
                                             }
 
-                                            bool v2995;
-                                            if (v2992)
+                                            const bool v2993 = (v2992 == true);
+                                            size_t v2995;
+                                            if (v2993)
                                             {
-                                                const bool v2993 = (std::get<1>(v2976[v2987]) == std::get<1>(v2976[v2985]));
-                                                bool v2994;
-                                                if (v2993)
-                                                {
-                                                    v2994 = true;
-                                                }
-                                                else
-                                                {
-                                                    v2994 = false;
-                                                }
-
+                                                const size_t v2994 = (static_cast<size_t>(v2989) / static_cast<size_t>(input.m_change.m_time.m_period[v2985]));
                                                 v2995 = v2994;
                                             }
                                             else
                                             {
-                                                v2995 = false;
+                                                v2995 = 0;
                                             }
 
-                                            const bool v2996 = (v2995 == true);
-                                            size_t v2997;
-                                            if (v2996)
-                                            {
-                                                v2997 = v2987;
-                                            }
-                                            else
-                                            {
-                                                v2997 = loop_v2986;
-                                            }
-
-                                            loop_v2986 = v2997;
-                                        }
-
-                                        v2984[v2985] = loop_v2986;
-                                    }
-
-                                    std::array<std::tuple<size_t, std::int64_t>, 3> v2998;
-                                    for (std::size_t v2999 = 0; v2999 < 3; ++v2999)
-                                    {
-                                        const bool v3000 = (v2984[v2999] == v2999);
-                                        bool v3001;
-                                        if (v3000)
-                                        {
-                                            v3001 = true;
+                                            v2996 = v2995;
                                         }
                                         else
                                         {
-                                            v3001 = false;
+                                            v2996 = 0;
                                         }
 
-                                        const bool v3002 = (v3001 == true);
-                                        size_t v3020;
-                                        std::int64_t v3021;
-                                        if (v3002)
+                                        const bool v2997 = (0 < v2996);
+                                        std::int64_t v3000;
+                                        if (v2997)
                                         {
-                                            size_t v3018;
-                                            std::int64_t v3019;
-                                            if (input.m_settings.m_arp.m_clock[v2999].m_present)
-                                            {
-                                                const std::int64_t v3003 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2999].m_value]);
-                                                const std::int64_t v3004 = CodegenInteger::FloorDiv(std::get<1>(v2922[v2948]), v3003);
-                                                bool v3005;
-                                                size_t v3006;
-                                                if (input.m_settings.m_arp.m_reset[v2999].m_present)
-                                                {
-                                                    v3005 = true;
-                                                    v3006 = input.m_change.m_time.m_period[input.m_settings.m_arp.m_reset[v2999].m_value];
-                                                }
-                                                else
-                                                {
-                                                    v3005 = false;
-                                                    v3006 = size_t{};
-                                                }
-
-                                                size_t v3013;
-                                                if (v3005)
-                                                {
-                                                    const size_t v3007 = (static_cast<size_t>(v3006) % static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2999].m_value]));
-                                                    const bool v3008 = (v3007 == 0);
-                                                    bool v3009;
-                                                    if (v3008)
-                                                    {
-                                                        v3009 = true;
-                                                    }
-                                                    else
-                                                    {
-                                                        v3009 = false;
-                                                    }
-
-                                                    const bool v3010 = (v3009 == true);
-                                                    size_t v3012;
-                                                    if (v3010)
-                                                    {
-                                                        const size_t v3011 = (static_cast<size_t>(v3006) / static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v2999].m_value]));
-                                                        v3012 = v3011;
-                                                    }
-                                                    else
-                                                    {
-                                                        v3012 = 0;
-                                                    }
-
-                                                    v3013 = v3012;
-                                                }
-                                                else
-                                                {
-                                                    v3013 = 0;
-                                                }
-
-                                                const bool v3014 = (0 < v3013);
-                                                std::int64_t v3017;
-                                                if (v3014)
-                                                {
-                                                    const std::int64_t v3015 = static_cast<std::int64_t>(v3013);
-                                                    const std::int64_t v3016 = CodegenInteger::FloorMod(v3004, v3015);
-                                                    v3017 = v3016;
-                                                }
-                                                else
-                                                {
-                                                    v3017 = v3004;
-                                                }
-
-                                                v3018 = v3013;
-                                                v3019 = v3017;
-                                            }
-                                            else
-                                            {
-                                                v3018 = 0;
-                                                v3019 = static_cast<std::int64_t>(0LL);
-                                            }
-
-                                            v3020 = v3018;
-                                            v3021 = v3019;
+                                            const std::int64_t v2998 = static_cast<std::int64_t>(v2996);
+                                            const std::int64_t v2999 = CodegenInteger::FloorMod(v2987, v2998);
+                                            v3000 = v2999;
                                         }
                                         else
                                         {
-                                            v3020 = 0;
-                                            v3021 = static_cast<std::int64_t>(0LL);
+                                            v3000 = v2987;
                                         }
 
-                                        std::get<0>(v2998[v2999]) = v3020;
-                                        std::get<1>(v2998[v2999]) = v3021;
+                                        const std::int64_t v3001 = static_cast<std::int64_t>(input.m_change.m_time.m_rhythm[v2985].m_gates.m_size);
+                                        const std::int64_t v3002 = CodegenInteger::FloorMod(v3000, v3001);
+                                        const size_t v3003 = static_cast<size_t>(v3002);
+                                        const bool v3004 = (((((input.m_change.m_time.m_rhythm[v2985].m_gates.m_gate) >> v3003) & 1u) != 0) == true);
+                                        unsigned char v3007;
+                                        if (v3004)
+                                        {
+                                            const unsigned char v3005 = static_cast<unsigned char>((v2985 < 6 ? static_cast<unsigned long long>(static_cast<unsigned char>(1ULL)) << v2985 : 0ULL) & 63ULL);
+                                            const unsigned char v3006 = (loop_v2984 | v3005);
+                                            v3007 = v3006;
+                                        }
+                                        else
+                                        {
+                                            v3007 = loop_v2984;
+                                        }
+
+                                        loop_v2984 = v3007;
                                     }
 
-                                    std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v3022;
-                                    for (std::size_t v3023 = 0; v3023 < 9; ++v3023)
+                                    std::array<std::tuple<size_t, size_t>, 3> v3008;
+                                    for (std::size_t v3009 = 0; v3009 < 3; ++v3009)
                                     {
-                                        const size_t v3024 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                        const bool v3025 = !input.m_settings.m_arp.m_clock[v3024].m_present;
-                                        const bool v3026 = (v3025 == true);
-                                        double v3290;
-                                        if (v3026)
+                                        bool v3010;
+                                        size_t v3011;
+                                        if (input.m_settings.m_arp.m_clock[v3009].m_present)
                                         {
-                                            const bool v3027 = (input.m_settings.m_arp.m_settings[v3023].m_cycle == true);
-                                            double v3109;
-                                            if (v3027)
+                                            v3010 = true;
+                                            v3011 = input.m_settings.m_arp.m_clock[v3009].m_value;
+                                        }
+                                        else
+                                        {
+                                            v3010 = false;
+                                            v3011 = size_t{};
+                                        }
+
+                                        size_t v3012;
+                                        if (v3010)
+                                        {
+                                            v3012 = v3011;
+                                        }
+                                        else
+                                        {
+                                            v3012 = 6;
+                                        }
+
+                                        bool v3013;
+                                        size_t v3014;
+                                        if (input.m_settings.m_arp.m_reset[v3009].m_present)
+                                        {
+                                            v3013 = true;
+                                            v3014 = input.m_settings.m_arp.m_reset[v3009].m_value;
+                                        }
+                                        else
+                                        {
+                                            v3013 = false;
+                                            v3014 = size_t{};
+                                        }
+
+                                        size_t v3015;
+                                        if (v3013)
+                                        {
+                                            v3015 = v3014;
+                                        }
+                                        else
+                                        {
+                                            v3015 = 6;
+                                        }
+
+                                        std::get<0>(v3008[v3009]) = v3012;
+                                        std::get<1>(v3008[v3009]) = v3015;
+                                    }
+
+                                    std::array<size_t, 3> v3016;
+                                    for (std::size_t v3017 = 0; v3017 < 3; ++v3017)
+                                    {
+                                        [[maybe_unused]] size_t loop_v3018;
+                                        loop_v3018 = v3017;
+                                        for (std::size_t v3019 = 0; v3019 < 3; ++v3019)
+                                        {
+                                            const bool v3020 = (v3019 < loop_v3018);
+                                            bool v3021;
+                                            if (v3020)
                                             {
-                                                [[maybe_unused]] unsigned char loop_v3028;
-                                                loop_v3028 = static_cast<unsigned char>(0ULL);
-                                                for (std::size_t v3029 = 0; v3029 < 8; ++v3029)
-                                                {
-                                                    const bool v3030 = (((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3029) & 1u) != 0) == true);
-                                                    unsigned char v3034;
-                                                    if (v3030)
-                                                    {
-                                                        const size_t v3031 = static_cast<size_t>(loop_v3028);
-                                                        const size_t v3032 = (static_cast<size_t>(v3031) + static_cast<size_t>(1));
-                                                        const unsigned char v3033 = static_cast<unsigned char>((static_cast<unsigned long long>(v3032)) & 127ULL);
-                                                        v3034 = v3033;
-                                                    }
-                                                    else
-                                                    {
-                                                        v3034 = loop_v3028;
-                                                    }
+                                                v3021 = true;
+                                            }
+                                            else
+                                            {
+                                                v3021 = false;
+                                            }
 
-                                                    loop_v3028 = v3034;
-                                                }
-
-                                                const size_t v3035 = static_cast<size_t>(loop_v3028);
-                                                const bool v3036 = (input.m_settings.m_arp.m_settings[v3023].m_retro == true);
-                                                std::int64_t v3039;
-                                                if (v3036)
+                                            bool v3024;
+                                            if (v3021)
+                                            {
+                                                const bool v3022 = (std::get<0>(v3008[v3019]) == std::get<0>(v3008[v3017]));
+                                                bool v3023;
+                                                if (v3022)
                                                 {
-                                                    const std::int64_t v3037 = static_cast<std::int64_t>(v3035);
-                                                    const std::int64_t v3038 = (static_cast<std::int64_t>(v3037) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                                    v3039 = v3038;
+                                                    v3023 = true;
                                                 }
                                                 else
                                                 {
-                                                    v3039 = static_cast<std::int64_t>(0LL);
+                                                    v3023 = false;
                                                 }
 
-                                                const double v3040 = static_cast<double>(v3039);
-                                                const double v3041 = (v3040 * input.m_settings.m_arp.m_settings[v3023].m_interval);
-                                                const double v3042 = (input.m_settings.m_arp.m_settings[v3023].m_offset + v3041);
-                                                const double v3043 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                                const double v3044 = (v3043 * input.m_settings.m_arp.m_settings[v3023].m_pageInterval);
-                                                const double v3045 = (v3042 + v3044);
-                                                [[maybe_unused]] unsigned char loop_v3046;
-                                                loop_v3046 = static_cast<unsigned char>(0ULL);
-                                                for (std::size_t v3047 = 0; v3047 < 8; ++v3047)
-                                                {
-                                                    const bool v3048 = (((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3047) & 1u) != 0) == true);
-                                                    unsigned char v3052;
-                                                    if (v3048)
-                                                    {
-                                                        const size_t v3049 = static_cast<size_t>(loop_v3046);
-                                                        const size_t v3050 = (static_cast<size_t>(v3049) + static_cast<size_t>(1));
-                                                        const unsigned char v3051 = static_cast<unsigned char>((static_cast<unsigned long long>(v3050)) & 127ULL);
-                                                        v3052 = v3051;
-                                                    }
-                                                    else
-                                                    {
-                                                        v3052 = loop_v3046;
-                                                    }
+                                                v3024 = v3023;
+                                            }
+                                            else
+                                            {
+                                                v3024 = false;
+                                            }
 
-                                                    loop_v3046 = v3052;
-                                                }
-
-                                                const size_t v3053 = static_cast<size_t>(loop_v3046);
-                                                const bool v3054 = (input.m_settings.m_arp.m_settings[v3023].m_retro == true);
-                                                std::int64_t v3057;
-                                                if (v3054)
+                                            bool v3027;
+                                            if (v3024)
+                                            {
+                                                const bool v3025 = (std::get<1>(v3008[v3019]) == std::get<1>(v3008[v3017]));
+                                                bool v3026;
+                                                if (v3025)
                                                 {
-                                                    const std::int64_t v3055 = static_cast<std::int64_t>(v3053);
-                                                    const std::int64_t v3056 = (static_cast<std::int64_t>(v3055) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                                    v3057 = v3056;
+                                                    v3026 = true;
                                                 }
                                                 else
                                                 {
-                                                    v3057 = static_cast<std::int64_t>(0LL);
+                                                    v3026 = false;
                                                 }
 
-                                                const double v3058 = static_cast<double>(v3057);
-                                                const double v3059 = (v3058 * input.m_settings.m_arp.m_settings[v3023].m_interval);
-                                                const double v3060 = (input.m_settings.m_arp.m_settings[v3023].m_offset + v3059);
-                                                const double v3061 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                                const double v3062 = (v3061 * input.m_settings.m_arp.m_settings[v3023].m_pageInterval);
-                                                const double v3063 = (v3060 + v3062);
-                                                const double v3064 = (v3063 / 0x10000000000000p-51);
-                                                const double v3065 = std::floor(v3064);
-                                                const double v3066 = (0x10000000000000p-51 * v3065);
-                                                const double v3067 = (v3045 - v3066);
-                                                const bool v3068 = (1.0 < v3067);
-                                                double v3070;
+                                                v3027 = v3026;
+                                            }
+                                            else
+                                            {
+                                                v3027 = false;
+                                            }
+
+                                            const bool v3028 = (v3027 == true);
+                                            size_t v3029;
+                                            if (v3028)
+                                            {
+                                                v3029 = v3019;
+                                            }
+                                            else
+                                            {
+                                                v3029 = loop_v3018;
+                                            }
+
+                                            loop_v3018 = v3029;
+                                        }
+
+                                        v3016[v3017] = loop_v3018;
+                                    }
+
+                                    std::array<std::tuple<size_t, std::int64_t>, 3> v3030;
+                                    for (std::size_t v3031 = 0; v3031 < 3; ++v3031)
+                                    {
+                                        const bool v3032 = (v3016[v3031] == v3031);
+                                        bool v3033;
+                                        if (v3032)
+                                        {
+                                            v3033 = true;
+                                        }
+                                        else
+                                        {
+                                            v3033 = false;
+                                        }
+
+                                        const bool v3034 = (v3033 == true);
+                                        size_t v3052;
+                                        std::int64_t v3053;
+                                        if (v3034)
+                                        {
+                                            size_t v3050;
+                                            std::int64_t v3051;
+                                            if (input.m_settings.m_arp.m_clock[v3031].m_present)
+                                            {
+                                                const std::int64_t v3035 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v3031].m_value]);
+                                                const std::int64_t v3036 = CodegenInteger::FloorDiv(std::get<1>(v2954[v2980]), v3035);
+                                                bool v3037;
+                                                size_t v3038;
+                                                if (input.m_settings.m_arp.m_reset[v3031].m_present)
+                                                {
+                                                    v3037 = true;
+                                                    v3038 = input.m_change.m_time.m_period[input.m_settings.m_arp.m_reset[v3031].m_value];
+                                                }
+                                                else
+                                                {
+                                                    v3037 = false;
+                                                    v3038 = size_t{};
+                                                }
+
+                                                size_t v3045;
+                                                if (v3037)
+                                                {
+                                                    const size_t v3039 = (static_cast<size_t>(v3038) % static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v3031].m_value]));
+                                                    const bool v3040 = (v3039 == 0);
+                                                    bool v3041;
+                                                    if (v3040)
+                                                    {
+                                                        v3041 = true;
+                                                    }
+                                                    else
+                                                    {
+                                                        v3041 = false;
+                                                    }
+
+                                                    const bool v3042 = (v3041 == true);
+                                                    size_t v3044;
+                                                    if (v3042)
+                                                    {
+                                                        const size_t v3043 = (static_cast<size_t>(v3038) / static_cast<size_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v3031].m_value]));
+                                                        v3044 = v3043;
+                                                    }
+                                                    else
+                                                    {
+                                                        v3044 = 0;
+                                                    }
+
+                                                    v3045 = v3044;
+                                                }
+                                                else
+                                                {
+                                                    v3045 = 0;
+                                                }
+
+                                                const bool v3046 = (0 < v3045);
+                                                std::int64_t v3049;
+                                                if (v3046)
+                                                {
+                                                    const std::int64_t v3047 = static_cast<std::int64_t>(v3045);
+                                                    const std::int64_t v3048 = CodegenInteger::FloorMod(v3036, v3047);
+                                                    v3049 = v3048;
+                                                }
+                                                else
+                                                {
+                                                    v3049 = v3036;
+                                                }
+
+                                                v3050 = v3045;
+                                                v3051 = v3049;
+                                            }
+                                            else
+                                            {
+                                                v3050 = 0;
+                                                v3051 = static_cast<std::int64_t>(0LL);
+                                            }
+
+                                            v3052 = v3050;
+                                            v3053 = v3051;
+                                        }
+                                        else
+                                        {
+                                            v3052 = 0;
+                                            v3053 = static_cast<std::int64_t>(0LL);
+                                        }
+
+                                        std::get<0>(v3030[v3031]) = v3052;
+                                        std::get<1>(v3030[v3031]) = v3053;
+                                    }
+
+                                    std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9> v3054;
+                                    for (std::size_t v3055 = 0; v3055 < 9; ++v3055)
+                                    {
+                                        const size_t v3056 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                        const bool v3057 = !input.m_settings.m_arp.m_clock[v3056].m_present;
+                                        const bool v3058 = (v3057 == true);
+                                        double v3322;
+                                        if (v3058)
+                                        {
+                                            const bool v3059 = (input.m_settings.m_arp.m_settings[v3055].m_cycle == true);
+                                            double v3141;
+                                            if (v3059)
+                                            {
+                                                [[maybe_unused]] unsigned char loop_v3060;
+                                                loop_v3060 = static_cast<unsigned char>(0ULL);
+                                                for (std::size_t v3061 = 0; v3061 < 8; ++v3061)
+                                                {
+                                                    const bool v3062 = (((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3061) & 1u) != 0) == true);
+                                                    unsigned char v3066;
+                                                    if (v3062)
+                                                    {
+                                                        const size_t v3063 = static_cast<size_t>(loop_v3060);
+                                                        const size_t v3064 = (static_cast<size_t>(v3063) + static_cast<size_t>(1));
+                                                        const unsigned char v3065 = static_cast<unsigned char>((static_cast<unsigned long long>(v3064)) & 127ULL);
+                                                        v3066 = v3065;
+                                                    }
+                                                    else
+                                                    {
+                                                        v3066 = loop_v3060;
+                                                    }
+
+                                                    loop_v3060 = v3066;
+                                                }
+
+                                                const size_t v3067 = static_cast<size_t>(loop_v3060);
+                                                const bool v3068 = (input.m_settings.m_arp.m_settings[v3055].m_retro == true);
+                                                std::int64_t v3071;
                                                 if (v3068)
                                                 {
-                                                    const double v3069 = (0x10000000000000p-51 - v3067);
-                                                    v3070 = v3069;
+                                                    const std::int64_t v3069 = static_cast<std::int64_t>(v3067);
+                                                    const std::int64_t v3070 = (static_cast<std::int64_t>(v3069) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                                    v3071 = v3070;
                                                 }
                                                 else
                                                 {
-                                                    v3070 = v3067;
+                                                    v3071 = static_cast<std::int64_t>(0LL);
                                                 }
 
-                                                v3109 = v3070;
-                                            }
-                                            else
-                                            {
-                                                [[maybe_unused]] unsigned char loop_v3071;
-                                                loop_v3071 = static_cast<unsigned char>(0ULL);
-                                                for (std::size_t v3072 = 0; v3072 < 8; ++v3072)
+                                                const double v3072 = static_cast<double>(v3071);
+                                                const double v3073 = (v3072 * input.m_settings.m_arp.m_settings[v3055].m_interval);
+                                                const double v3074 = (input.m_settings.m_arp.m_settings[v3055].m_offset + v3073);
+                                                const double v3075 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                                const double v3076 = (v3075 * input.m_settings.m_arp.m_settings[v3055].m_pageInterval);
+                                                const double v3077 = (v3074 + v3076);
+                                                [[maybe_unused]] unsigned char loop_v3078;
+                                                loop_v3078 = static_cast<unsigned char>(0ULL);
+                                                for (std::size_t v3079 = 0; v3079 < 8; ++v3079)
                                                 {
-                                                    const bool v3073 = (((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3072) & 1u) != 0) == true);
-                                                    unsigned char v3077;
-                                                    if (v3073)
+                                                    const bool v3080 = (((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3079) & 1u) != 0) == true);
+                                                    unsigned char v3084;
+                                                    if (v3080)
                                                     {
-                                                        const size_t v3074 = static_cast<size_t>(loop_v3071);
-                                                        const size_t v3075 = (static_cast<size_t>(v3074) + static_cast<size_t>(1));
-                                                        const unsigned char v3076 = static_cast<unsigned char>((static_cast<unsigned long long>(v3075)) & 127ULL);
-                                                        v3077 = v3076;
+                                                        const size_t v3081 = static_cast<size_t>(loop_v3078);
+                                                        const size_t v3082 = (static_cast<size_t>(v3081) + static_cast<size_t>(1));
+                                                        const unsigned char v3083 = static_cast<unsigned char>((static_cast<unsigned long long>(v3082)) & 127ULL);
+                                                        v3084 = v3083;
                                                     }
                                                     else
                                                     {
-                                                        v3077 = loop_v3071;
+                                                        v3084 = loop_v3078;
                                                     }
 
-                                                    loop_v3071 = v3077;
+                                                    loop_v3078 = v3084;
                                                 }
 
-                                                const size_t v3078 = static_cast<size_t>(loop_v3071);
-                                                const bool v3079 = (input.m_settings.m_arp.m_settings[v3023].m_retro == true);
-                                                std::int64_t v3082;
-                                                if (v3079)
+                                                const size_t v3085 = static_cast<size_t>(loop_v3078);
+                                                const bool v3086 = (input.m_settings.m_arp.m_settings[v3055].m_retro == true);
+                                                std::int64_t v3089;
+                                                if (v3086)
                                                 {
-                                                    const std::int64_t v3080 = static_cast<std::int64_t>(v3078);
-                                                    const std::int64_t v3081 = (static_cast<std::int64_t>(v3080) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                                    v3082 = v3081;
+                                                    const std::int64_t v3087 = static_cast<std::int64_t>(v3085);
+                                                    const std::int64_t v3088 = (static_cast<std::int64_t>(v3087) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                                    v3089 = v3088;
                                                 }
                                                 else
                                                 {
-                                                    v3082 = static_cast<std::int64_t>(0LL);
+                                                    v3089 = static_cast<std::int64_t>(0LL);
                                                 }
 
-                                                const double v3083 = static_cast<double>(v3082);
-                                                const double v3084 = (v3083 * input.m_settings.m_arp.m_settings[v3023].m_interval);
-                                                const double v3085 = (input.m_settings.m_arp.m_settings[v3023].m_offset + v3084);
-                                                const double v3086 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                                const double v3087 = (v3086 * input.m_settings.m_arp.m_settings[v3023].m_pageInterval);
-                                                const double v3088 = (v3085 + v3087);
-                                                [[maybe_unused]] unsigned char loop_v3089;
-                                                loop_v3089 = static_cast<unsigned char>(0ULL);
-                                                for (std::size_t v3090 = 0; v3090 < 8; ++v3090)
+                                                const double v3090 = static_cast<double>(v3089);
+                                                const double v3091 = (v3090 * input.m_settings.m_arp.m_settings[v3055].m_interval);
+                                                const double v3092 = (input.m_settings.m_arp.m_settings[v3055].m_offset + v3091);
+                                                const double v3093 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                                const double v3094 = (v3093 * input.m_settings.m_arp.m_settings[v3055].m_pageInterval);
+                                                const double v3095 = (v3092 + v3094);
+                                                const double v3096 = (v3095 / 0x10000000000000p-51);
+                                                const double v3097 = std::floor(v3096);
+                                                const double v3098 = (0x10000000000000p-51 * v3097);
+                                                const double v3099 = (v3077 - v3098);
+                                                const bool v3100 = (1.0 < v3099);
+                                                double v3102;
+                                                if (v3100)
                                                 {
-                                                    const bool v3091 = (((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3090) & 1u) != 0) == true);
-                                                    unsigned char v3095;
-                                                    if (v3091)
-                                                    {
-                                                        const size_t v3092 = static_cast<size_t>(loop_v3089);
-                                                        const size_t v3093 = (static_cast<size_t>(v3092) + static_cast<size_t>(1));
-                                                        const unsigned char v3094 = static_cast<unsigned char>((static_cast<unsigned long long>(v3093)) & 127ULL);
-                                                        v3095 = v3094;
-                                                    }
-                                                    else
-                                                    {
-                                                        v3095 = loop_v3089;
-                                                    }
-
-                                                    loop_v3089 = v3095;
-                                                }
-
-                                                const size_t v3096 = static_cast<size_t>(loop_v3089);
-                                                const bool v3097 = (input.m_settings.m_arp.m_settings[v3023].m_retro == true);
-                                                std::int64_t v3100;
-                                                if (v3097)
-                                                {
-                                                    const std::int64_t v3098 = static_cast<std::int64_t>(v3096);
-                                                    const std::int64_t v3099 = (static_cast<std::int64_t>(v3098) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
-                                                    v3100 = v3099;
+                                                    const double v3101 = (0x10000000000000p-51 - v3099);
+                                                    v3102 = v3101;
                                                 }
                                                 else
                                                 {
-                                                    v3100 = static_cast<std::int64_t>(0LL);
+                                                    v3102 = v3099;
                                                 }
 
-                                                const double v3101 = static_cast<double>(v3100);
-                                                const double v3102 = (v3101 * input.m_settings.m_arp.m_settings[v3023].m_interval);
-                                                const double v3103 = (input.m_settings.m_arp.m_settings[v3023].m_offset + v3102);
-                                                const double v3104 = static_cast<double>(static_cast<std::int64_t>(0LL));
-                                                const double v3105 = (v3104 * input.m_settings.m_arp.m_settings[v3023].m_pageInterval);
-                                                const double v3106 = (v3103 + v3105);
-                                                const double v3107 = std::floor(v3106);
-                                                const double v3108 = (v3088 - v3107);
-                                                v3109 = v3108;
-                                            }
-
-                                            const bool v3110 = (input.m_settings.m_arp.m_settings[v3023].m_invert == true);
-                                            double v3112;
-                                            if (v3110)
-                                            {
-                                                const double v3111 = (1.0 - v3109);
-                                                v3112 = v3111;
+                                                v3141 = v3102;
                                             }
                                             else
                                             {
-                                                v3112 = v3109;
-                                            }
-
-                                            const double v3113 = (input.m_settings.m_arp.m_settings[v3023].m_max - input.m_settings.m_arp.m_settings[v3023].m_min);
-                                            const double v3114 = (v3112 * v3113);
-                                            const double v3115 = (input.m_settings.m_arp.m_settings[v3023].m_min + v3114);
-                                            v3290 = v3115;
-                                        }
-                                        else
-                                        {
-                                            const std::int64_t v3116 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_size);
-                                            const size_t v3117 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                            const std::int64_t v3118 = CodegenInteger::FloorMod(std::get<1>(v2998[v2984[v3117]]), v3116);
-                                            const size_t v3119 = static_cast<size_t>(v3118);
-                                            const std::int64_t v3120 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_size);
-                                            const size_t v3121 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                            const std::int64_t v3122 = CodegenInteger::FloorDiv(std::get<1>(v2998[v2984[v3121]]), v3120);
-                                            [[maybe_unused]] unsigned char loop_v3123;
-                                            loop_v3123 = static_cast<unsigned char>(0ULL);
-                                            for (std::size_t v3124 = 0; v3124 < 8; ++v3124)
-                                            {
-                                                const bool v3125 = (v3124 <= v3119);
-                                                bool v3126;
-                                                if (v3125)
+                                                [[maybe_unused]] unsigned char loop_v3103;
+                                                loop_v3103 = static_cast<unsigned char>(0ULL);
+                                                for (std::size_t v3104 = 0; v3104 < 8; ++v3104)
                                                 {
-                                                    v3126 = true;
+                                                    const bool v3105 = (((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3104) & 1u) != 0) == true);
+                                                    unsigned char v3109;
+                                                    if (v3105)
+                                                    {
+                                                        const size_t v3106 = static_cast<size_t>(loop_v3103);
+                                                        const size_t v3107 = (static_cast<size_t>(v3106) + static_cast<size_t>(1));
+                                                        const unsigned char v3108 = static_cast<unsigned char>((static_cast<unsigned long long>(v3107)) & 127ULL);
+                                                        v3109 = v3108;
+                                                    }
+                                                    else
+                                                    {
+                                                        v3109 = loop_v3103;
+                                                    }
+
+                                                    loop_v3103 = v3109;
+                                                }
+
+                                                const size_t v3110 = static_cast<size_t>(loop_v3103);
+                                                const bool v3111 = (input.m_settings.m_arp.m_settings[v3055].m_retro == true);
+                                                std::int64_t v3114;
+                                                if (v3111)
+                                                {
+                                                    const std::int64_t v3112 = static_cast<std::int64_t>(v3110);
+                                                    const std::int64_t v3113 = (static_cast<std::int64_t>(v3112) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
+                                                    v3114 = v3113;
                                                 }
                                                 else
                                                 {
-                                                    v3126 = false;
+                                                    v3114 = static_cast<std::int64_t>(0LL);
                                                 }
 
-                                                bool v3127;
-                                                if (v3126)
+                                                const double v3115 = static_cast<double>(v3114);
+                                                const double v3116 = (v3115 * input.m_settings.m_arp.m_settings[v3055].m_interval);
+                                                const double v3117 = (input.m_settings.m_arp.m_settings[v3055].m_offset + v3116);
+                                                const double v3118 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                                const double v3119 = (v3118 * input.m_settings.m_arp.m_settings[v3055].m_pageInterval);
+                                                const double v3120 = (v3117 + v3119);
+                                                [[maybe_unused]] unsigned char loop_v3121;
+                                                loop_v3121 = static_cast<unsigned char>(0ULL);
+                                                for (std::size_t v3122 = 0; v3122 < 8; ++v3122)
                                                 {
-                                                    v3127 = ((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3124) & 1u) != 0);
-                                                }
-                                                else
-                                                {
-                                                    v3127 = false;
+                                                    const bool v3123 = (((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3122) & 1u) != 0) == true);
+                                                    unsigned char v3127;
+                                                    if (v3123)
+                                                    {
+                                                        const size_t v3124 = static_cast<size_t>(loop_v3121);
+                                                        const size_t v3125 = (static_cast<size_t>(v3124) + static_cast<size_t>(1));
+                                                        const unsigned char v3126 = static_cast<unsigned char>((static_cast<unsigned long long>(v3125)) & 127ULL);
+                                                        v3127 = v3126;
+                                                    }
+                                                    else
+                                                    {
+                                                        v3127 = loop_v3121;
+                                                    }
+
+                                                    loop_v3121 = v3127;
                                                 }
 
-                                                const bool v3128 = (v3127 == true);
-                                                unsigned char v3132;
-                                                if (v3128)
+                                                const size_t v3128 = static_cast<size_t>(loop_v3121);
+                                                const bool v3129 = (input.m_settings.m_arp.m_settings[v3055].m_retro == true);
+                                                std::int64_t v3132;
+                                                if (v3129)
                                                 {
-                                                    const size_t v3129 = static_cast<size_t>(loop_v3123);
-                                                    const size_t v3130 = (static_cast<size_t>(v3129) + static_cast<size_t>(1));
-                                                    const unsigned char v3131 = static_cast<unsigned char>((static_cast<unsigned long long>(v3130)) & 127ULL);
+                                                    const std::int64_t v3130 = static_cast<std::int64_t>(v3128);
+                                                    const std::int64_t v3131 = (static_cast<std::int64_t>(v3130) - static_cast<std::int64_t>(static_cast<std::int64_t>(0LL)));
                                                     v3132 = v3131;
                                                 }
                                                 else
                                                 {
-                                                    v3132 = loop_v3123;
+                                                    v3132 = static_cast<std::int64_t>(0LL);
                                                 }
 
-                                                loop_v3123 = v3132;
+                                                const double v3133 = static_cast<double>(v3132);
+                                                const double v3134 = (v3133 * input.m_settings.m_arp.m_settings[v3055].m_interval);
+                                                const double v3135 = (input.m_settings.m_arp.m_settings[v3055].m_offset + v3134);
+                                                const double v3136 = static_cast<double>(static_cast<std::int64_t>(0LL));
+                                                const double v3137 = (v3136 * input.m_settings.m_arp.m_settings[v3055].m_pageInterval);
+                                                const double v3138 = (v3135 + v3137);
+                                                const double v3139 = std::floor(v3138);
+                                                const double v3140 = (v3120 - v3139);
+                                                v3141 = v3140;
                                             }
 
-                                            const size_t v3133 = static_cast<size_t>(loop_v3123);
-                                            const std::int64_t v3134 = static_cast<std::int64_t>(v3133);
-                                            const std::int64_t v3135 = (static_cast<std::int64_t>(v3134) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
-                                            const bool v3136 = (((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3119) & 1u) != 0) == true);
-                                            std::int64_t v3199;
-                                            std::int64_t v3200;
-                                            if (v3136)
+                                            const bool v3142 = (input.m_settings.m_arp.m_settings[v3055].m_invert == true);
+                                            double v3144;
+                                            if (v3142)
                                             {
-                                                v3199 = v3122;
-                                                v3200 = v3135;
+                                                const double v3143 = (1.0 - v3141);
+                                                v3144 = v3143;
                                             }
                                             else
                                             {
-                                                const size_t v3137 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_size));
-                                                const size_t v3138 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                                const bool v3139 = (std::get<0>(v2998[v2984[v3138]]) == 0);
-                                                bool v3140;
-                                                if (v3139)
+                                                v3144 = v3141;
+                                            }
+
+                                            const double v3145 = (input.m_settings.m_arp.m_settings[v3055].m_max - input.m_settings.m_arp.m_settings[v3055].m_min);
+                                            const double v3146 = (v3144 * v3145);
+                                            const double v3147 = (input.m_settings.m_arp.m_settings[v3055].m_min + v3146);
+                                            v3322 = v3147;
+                                        }
+                                        else
+                                        {
+                                            const std::int64_t v3148 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_size);
+                                            const size_t v3149 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                            const std::int64_t v3150 = CodegenInteger::FloorMod(std::get<1>(v3030[v3016[v3149]]), v3148);
+                                            const size_t v3151 = static_cast<size_t>(v3150);
+                                            const std::int64_t v3152 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_size);
+                                            const size_t v3153 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                            const std::int64_t v3154 = CodegenInteger::FloorDiv(std::get<1>(v3030[v3016[v3153]]), v3152);
+                                            [[maybe_unused]] unsigned char loop_v3155;
+                                            loop_v3155 = static_cast<unsigned char>(0ULL);
+                                            for (std::size_t v3156 = 0; v3156 < 8; ++v3156)
+                                            {
+                                                const bool v3157 = (v3156 <= v3151);
+                                                bool v3158;
+                                                if (v3157)
                                                 {
-                                                    v3140 = true;
+                                                    v3158 = true;
                                                 }
                                                 else
                                                 {
-                                                    v3140 = false;
+                                                    v3158 = false;
                                                 }
 
-                                                const bool v3141 = (v3140 == true);
-                                                size_t v3146;
-                                                if (v3141)
+                                                bool v3159;
+                                                if (v3158)
                                                 {
-                                                    v3146 = input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_size;
+                                                    v3159 = ((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3156) & 1u) != 0);
                                                 }
                                                 else
                                                 {
-                                                    const size_t v3142 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                                    const bool v3143 = (v3137 <= std::get<0>(v2998[v2984[v3142]]));
-                                                    size_t v3145;
-                                                    if (v3143)
+                                                    v3159 = false;
+                                                }
+
+                                                const bool v3160 = (v3159 == true);
+                                                unsigned char v3164;
+                                                if (v3160)
+                                                {
+                                                    const size_t v3161 = static_cast<size_t>(loop_v3155);
+                                                    const size_t v3162 = (static_cast<size_t>(v3161) + static_cast<size_t>(1));
+                                                    const unsigned char v3163 = static_cast<unsigned char>((static_cast<unsigned long long>(v3162)) & 127ULL);
+                                                    v3164 = v3163;
+                                                }
+                                                else
+                                                {
+                                                    v3164 = loop_v3155;
+                                                }
+
+                                                loop_v3155 = v3164;
+                                            }
+
+                                            const size_t v3165 = static_cast<size_t>(loop_v3155);
+                                            const std::int64_t v3166 = static_cast<std::int64_t>(v3165);
+                                            const std::int64_t v3167 = (static_cast<std::int64_t>(v3166) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                            const bool v3168 = (((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3151) & 1u) != 0) == true);
+                                            std::int64_t v3231;
+                                            std::int64_t v3232;
+                                            if (v3168)
+                                            {
+                                                v3231 = v3154;
+                                                v3232 = v3167;
+                                            }
+                                            else
+                                            {
+                                                const size_t v3169 = (static_cast<size_t>(2) * static_cast<size_t>(input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_size));
+                                                const size_t v3170 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                                const bool v3171 = (std::get<0>(v3030[v3016[v3170]]) == 0);
+                                                bool v3172;
+                                                if (v3171)
+                                                {
+                                                    v3172 = true;
+                                                }
+                                                else
+                                                {
+                                                    v3172 = false;
+                                                }
+
+                                                const bool v3173 = (v3172 == true);
+                                                size_t v3178;
+                                                if (v3173)
+                                                {
+                                                    v3178 = input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_size;
+                                                }
+                                                else
+                                                {
+                                                    const size_t v3174 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                                    const bool v3175 = (v3169 <= std::get<0>(v3030[v3016[v3174]]));
+                                                    size_t v3177;
+                                                    if (v3175)
                                                     {
-                                                        v3145 = v3137;
+                                                        v3177 = v3169;
                                                     }
                                                     else
                                                     {
-                                                        const size_t v3144 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                                        v3145 = std::get<0>(v2998[v2984[v3144]]);
+                                                        const size_t v3176 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                                        v3177 = std::get<0>(v3030[v3016[v3176]]);
                                                     }
 
-                                                    v3146 = v3145;
+                                                    v3178 = v3177;
                                                 }
 
-                                                struct loop_v3147_Type
+                                                struct loop_v3179_Type
                                                 {
                                                     size_t m_rhythmSlot;
                                                     std::int64_t m_motivePosition;
                                                     std::int64_t m_noteIndex;
                                                 };
 
-                                                [[maybe_unused]] loop_v3147_Type loop_v3147;
-                                                loop_v3147.m_rhythmSlot = v3119;
-                                                loop_v3147.m_motivePosition = static_cast<std::int64_t>(0LL);
-                                                loop_v3147.m_noteIndex = static_cast<std::int64_t>(0LL);
-                                                for (std::size_t v3148 = 0; v3148 < 15; ++v3148)
+                                                [[maybe_unused]] loop_v3179_Type loop_v3179;
+                                                loop_v3179.m_rhythmSlot = v3151;
+                                                loop_v3179.m_motivePosition = static_cast<std::int64_t>(0LL);
+                                                loop_v3179.m_noteIndex = static_cast<std::int64_t>(0LL);
+                                                for (std::size_t v3180 = 0; v3180 < 15; ++v3180)
                                                 {
-                                                    const size_t v3149 = (static_cast<size_t>(15) - static_cast<size_t>(v3148));
-                                                    const bool v3150 = (v3149 < v3146);
-                                                    size_t v3195;
-                                                    std::int64_t v3196;
-                                                    std::int64_t v3197;
-                                                    if (v3150)
+                                                    const size_t v3181 = (static_cast<size_t>(15) - static_cast<size_t>(v3180));
+                                                    const bool v3182 = (v3181 < v3178);
+                                                    size_t v3227;
+                                                    std::int64_t v3228;
+                                                    std::int64_t v3229;
+                                                    if (v3182)
                                                     {
-                                                        const std::int64_t v3151 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_size);
-                                                        const std::int64_t v3152 = static_cast<std::int64_t>(v3149);
-                                                        const size_t v3153 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                                        const std::int64_t v3154 = (static_cast<std::int64_t>(std::get<1>(v2998[v2984[v3153]])) - static_cast<std::int64_t>(v3152));
-                                                        const size_t v3155 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                                        const bool v3156 = (0 < std::get<0>(v2998[v2984[v3155]]));
-                                                        std::int64_t v3162;
-                                                        if (v3156)
-                                                        {
-                                                            const bool v3157 = (v3154 < static_cast<std::int64_t>(0LL));
-                                                            std::int64_t v3161;
-                                                            if (v3157)
-                                                            {
-                                                                const size_t v3158 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                                                const std::int64_t v3159 = static_cast<std::int64_t>(std::get<0>(v2998[v2984[v3158]]));
-                                                                const std::int64_t v3160 = (static_cast<std::int64_t>(v3154) + static_cast<std::int64_t>(v3159));
-                                                                v3161 = v3160;
-                                                            }
-                                                            else
-                                                            {
-                                                                v3161 = v3154;
-                                                            }
-
-                                                            v3162 = v3161;
-                                                        }
-                                                        else
-                                                        {
-                                                            v3162 = v3154;
-                                                        }
-
-                                                        const std::int64_t v3163 = CodegenInteger::FloorMod(v3162, v3151);
-                                                        const size_t v3164 = static_cast<size_t>(v3163);
-                                                        const std::int64_t v3165 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_size);
-                                                        const std::int64_t v3166 = static_cast<std::int64_t>(v3149);
-                                                        const size_t v3167 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                                        const std::int64_t v3168 = (static_cast<std::int64_t>(std::get<1>(v2998[v2984[v3167]])) - static_cast<std::int64_t>(v3166));
-                                                        const size_t v3169 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                                        const bool v3170 = (0 < std::get<0>(v2998[v2984[v3169]]));
-                                                        std::int64_t v3176;
-                                                        if (v3170)
-                                                        {
-                                                            const bool v3171 = (v3168 < static_cast<std::int64_t>(0LL));
-                                                            std::int64_t v3175;
-                                                            if (v3171)
-                                                            {
-                                                                const size_t v3172 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                                                const std::int64_t v3173 = static_cast<std::int64_t>(std::get<0>(v2998[v2984[v3172]]));
-                                                                const std::int64_t v3174 = (static_cast<std::int64_t>(v3168) + static_cast<std::int64_t>(v3173));
-                                                                v3175 = v3174;
-                                                            }
-                                                            else
-                                                            {
-                                                                v3175 = v3168;
-                                                            }
-
-                                                            v3176 = v3175;
-                                                        }
-                                                        else
-                                                        {
-                                                            v3176 = v3168;
-                                                        }
-
-                                                        const std::int64_t v3177 = CodegenInteger::FloorDiv(v3176, v3165);
-                                                        [[maybe_unused]] unsigned char loop_v3178;
-                                                        loop_v3178 = static_cast<unsigned char>(0ULL);
-                                                        for (std::size_t v3179 = 0; v3179 < 8; ++v3179)
-                                                        {
-                                                            const bool v3180 = (v3179 <= v3164);
-                                                            bool v3181;
-                                                            if (v3180)
-                                                            {
-                                                                v3181 = true;
-                                                            }
-                                                            else
-                                                            {
-                                                                v3181 = false;
-                                                            }
-
-                                                            bool v3182;
-                                                            if (v3181)
-                                                            {
-                                                                v3182 = ((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3179) & 1u) != 0);
-                                                            }
-                                                            else
-                                                            {
-                                                                v3182 = false;
-                                                            }
-
-                                                            const bool v3183 = (v3182 == true);
-                                                            unsigned char v3187;
-                                                            if (v3183)
-                                                            {
-                                                                const size_t v3184 = static_cast<size_t>(loop_v3178);
-                                                                const size_t v3185 = (static_cast<size_t>(v3184) + static_cast<size_t>(1));
-                                                                const unsigned char v3186 = static_cast<unsigned char>((static_cast<unsigned long long>(v3185)) & 127ULL);
-                                                                v3187 = v3186;
-                                                            }
-                                                            else
-                                                            {
-                                                                v3187 = loop_v3178;
-                                                            }
-
-                                                            loop_v3178 = v3187;
-                                                        }
-
-                                                        const size_t v3188 = static_cast<size_t>(loop_v3178);
-                                                        const std::int64_t v3189 = static_cast<std::int64_t>(v3188);
-                                                        const std::int64_t v3190 = (static_cast<std::int64_t>(v3189) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
-                                                        const bool v3191 = (((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3164) & 1u) != 0) == true);
-                                                        size_t v3192;
-                                                        std::int64_t v3193;
+                                                        const std::int64_t v3183 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_size);
+                                                        const std::int64_t v3184 = static_cast<std::int64_t>(v3181);
+                                                        const size_t v3185 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                                        const std::int64_t v3186 = (static_cast<std::int64_t>(std::get<1>(v3030[v3016[v3185]])) - static_cast<std::int64_t>(v3184));
+                                                        const size_t v3187 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                                        const bool v3188 = (0 < std::get<0>(v3030[v3016[v3187]]));
                                                         std::int64_t v3194;
-                                                        if (v3191)
+                                                        if (v3188)
                                                         {
-                                                            v3192 = v3164;
-                                                            v3193 = v3177;
-                                                            v3194 = v3190;
+                                                            const bool v3189 = (v3186 < static_cast<std::int64_t>(0LL));
+                                                            std::int64_t v3193;
+                                                            if (v3189)
+                                                            {
+                                                                const size_t v3190 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                                                const std::int64_t v3191 = static_cast<std::int64_t>(std::get<0>(v3030[v3016[v3190]]));
+                                                                const std::int64_t v3192 = (static_cast<std::int64_t>(v3186) + static_cast<std::int64_t>(v3191));
+                                                                v3193 = v3192;
+                                                            }
+                                                            else
+                                                            {
+                                                                v3193 = v3186;
+                                                            }
+
+                                                            v3194 = v3193;
                                                         }
                                                         else
                                                         {
-                                                            v3192 = loop_v3147.m_rhythmSlot;
-                                                            v3193 = loop_v3147.m_motivePosition;
-                                                            v3194 = loop_v3147.m_noteIndex;
+                                                            v3194 = v3186;
                                                         }
 
-                                                        v3195 = v3192;
-                                                        v3196 = v3193;
-                                                        v3197 = v3194;
+                                                        const std::int64_t v3195 = CodegenInteger::FloorMod(v3194, v3183);
+                                                        const size_t v3196 = static_cast<size_t>(v3195);
+                                                        const std::int64_t v3197 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_size);
+                                                        const std::int64_t v3198 = static_cast<std::int64_t>(v3181);
+                                                        const size_t v3199 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                                        const std::int64_t v3200 = (static_cast<std::int64_t>(std::get<1>(v3030[v3016[v3199]])) - static_cast<std::int64_t>(v3198));
+                                                        const size_t v3201 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                                        const bool v3202 = (0 < std::get<0>(v3030[v3016[v3201]]));
+                                                        std::int64_t v3208;
+                                                        if (v3202)
+                                                        {
+                                                            const bool v3203 = (v3200 < static_cast<std::int64_t>(0LL));
+                                                            std::int64_t v3207;
+                                                            if (v3203)
+                                                            {
+                                                                const size_t v3204 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                                                const std::int64_t v3205 = static_cast<std::int64_t>(std::get<0>(v3030[v3016[v3204]]));
+                                                                const std::int64_t v3206 = (static_cast<std::int64_t>(v3200) + static_cast<std::int64_t>(v3205));
+                                                                v3207 = v3206;
+                                                            }
+                                                            else
+                                                            {
+                                                                v3207 = v3200;
+                                                            }
+
+                                                            v3208 = v3207;
+                                                        }
+                                                        else
+                                                        {
+                                                            v3208 = v3200;
+                                                        }
+
+                                                        const std::int64_t v3209 = CodegenInteger::FloorDiv(v3208, v3197);
+                                                        [[maybe_unused]] unsigned char loop_v3210;
+                                                        loop_v3210 = static_cast<unsigned char>(0ULL);
+                                                        for (std::size_t v3211 = 0; v3211 < 8; ++v3211)
+                                                        {
+                                                            const bool v3212 = (v3211 <= v3196);
+                                                            bool v3213;
+                                                            if (v3212)
+                                                            {
+                                                                v3213 = true;
+                                                            }
+                                                            else
+                                                            {
+                                                                v3213 = false;
+                                                            }
+
+                                                            bool v3214;
+                                                            if (v3213)
+                                                            {
+                                                                v3214 = ((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3211) & 1u) != 0);
+                                                            }
+                                                            else
+                                                            {
+                                                                v3214 = false;
+                                                            }
+
+                                                            const bool v3215 = (v3214 == true);
+                                                            unsigned char v3219;
+                                                            if (v3215)
+                                                            {
+                                                                const size_t v3216 = static_cast<size_t>(loop_v3210);
+                                                                const size_t v3217 = (static_cast<size_t>(v3216) + static_cast<size_t>(1));
+                                                                const unsigned char v3218 = static_cast<unsigned char>((static_cast<unsigned long long>(v3217)) & 127ULL);
+                                                                v3219 = v3218;
+                                                            }
+                                                            else
+                                                            {
+                                                                v3219 = loop_v3210;
+                                                            }
+
+                                                            loop_v3210 = v3219;
+                                                        }
+
+                                                        const size_t v3220 = static_cast<size_t>(loop_v3210);
+                                                        const std::int64_t v3221 = static_cast<std::int64_t>(v3220);
+                                                        const std::int64_t v3222 = (static_cast<std::int64_t>(v3221) - static_cast<std::int64_t>(static_cast<std::int64_t>(1LL)));
+                                                        const bool v3223 = (((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3196) & 1u) != 0) == true);
+                                                        size_t v3224;
+                                                        std::int64_t v3225;
+                                                        std::int64_t v3226;
+                                                        if (v3223)
+                                                        {
+                                                            v3224 = v3196;
+                                                            v3225 = v3209;
+                                                            v3226 = v3222;
+                                                        }
+                                                        else
+                                                        {
+                                                            v3224 = loop_v3179.m_rhythmSlot;
+                                                            v3225 = loop_v3179.m_motivePosition;
+                                                            v3226 = loop_v3179.m_noteIndex;
+                                                        }
+
+                                                        v3227 = v3224;
+                                                        v3228 = v3225;
+                                                        v3229 = v3226;
                                                     }
                                                     else
                                                     {
-                                                        v3195 = loop_v3147.m_rhythmSlot;
-                                                        v3196 = loop_v3147.m_motivePosition;
-                                                        v3197 = loop_v3147.m_noteIndex;
+                                                        v3227 = loop_v3179.m_rhythmSlot;
+                                                        v3228 = loop_v3179.m_motivePosition;
+                                                        v3229 = loop_v3179.m_noteIndex;
                                                     }
 
-                                                    loop_v3147.m_rhythmSlot = v3195;
-                                                    loop_v3147.m_motivePosition = v3196;
-                                                    loop_v3147.m_noteIndex = v3197;
+                                                    loop_v3179.m_rhythmSlot = v3227;
+                                                    loop_v3179.m_motivePosition = v3228;
+                                                    loop_v3179.m_noteIndex = v3229;
                                                 }
 
-                                                v3199 = loop_v3147.m_motivePosition;
-                                                v3200 = loop_v3147.m_noteIndex;
+                                                v3231 = loop_v3179.m_motivePosition;
+                                                v3232 = loop_v3179.m_noteIndex;
                                             }
 
-                                            const bool v3201 = (input.m_settings.m_arp.m_settings[v3023].m_cycle == true);
-                                            double v3283;
-                                            if (v3201)
+                                            const bool v3233 = (input.m_settings.m_arp.m_settings[v3055].m_cycle == true);
+                                            double v3315;
+                                            if (v3233)
                                             {
-                                                [[maybe_unused]] unsigned char loop_v3202;
-                                                loop_v3202 = static_cast<unsigned char>(0ULL);
-                                                for (std::size_t v3203 = 0; v3203 < 8; ++v3203)
+                                                [[maybe_unused]] unsigned char loop_v3234;
+                                                loop_v3234 = static_cast<unsigned char>(0ULL);
+                                                for (std::size_t v3235 = 0; v3235 < 8; ++v3235)
                                                 {
-                                                    const bool v3204 = (((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3203) & 1u) != 0) == true);
-                                                    unsigned char v3208;
-                                                    if (v3204)
+                                                    const bool v3236 = (((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3235) & 1u) != 0) == true);
+                                                    unsigned char v3240;
+                                                    if (v3236)
                                                     {
-                                                        const size_t v3205 = static_cast<size_t>(loop_v3202);
-                                                        const size_t v3206 = (static_cast<size_t>(v3205) + static_cast<size_t>(1));
-                                                        const unsigned char v3207 = static_cast<unsigned char>((static_cast<unsigned long long>(v3206)) & 127ULL);
-                                                        v3208 = v3207;
+                                                        const size_t v3237 = static_cast<size_t>(loop_v3234);
+                                                        const size_t v3238 = (static_cast<size_t>(v3237) + static_cast<size_t>(1));
+                                                        const unsigned char v3239 = static_cast<unsigned char>((static_cast<unsigned long long>(v3238)) & 127ULL);
+                                                        v3240 = v3239;
                                                     }
                                                     else
                                                     {
-                                                        v3208 = loop_v3202;
+                                                        v3240 = loop_v3234;
                                                     }
 
-                                                    loop_v3202 = v3208;
+                                                    loop_v3234 = v3240;
                                                 }
 
-                                                const size_t v3209 = static_cast<size_t>(loop_v3202);
-                                                const bool v3210 = (input.m_settings.m_arp.m_settings[v3023].m_retro == true);
-                                                std::int64_t v3213;
-                                                if (v3210)
-                                                {
-                                                    const std::int64_t v3211 = static_cast<std::int64_t>(v3209);
-                                                    const std::int64_t v3212 = (static_cast<std::int64_t>(v3211) - static_cast<std::int64_t>(v3200));
-                                                    v3213 = v3212;
-                                                }
-                                                else
-                                                {
-                                                    v3213 = v3200;
-                                                }
-
-                                                const double v3214 = static_cast<double>(v3213);
-                                                const double v3215 = (v3214 * input.m_settings.m_arp.m_settings[v3023].m_interval);
-                                                const double v3216 = (input.m_settings.m_arp.m_settings[v3023].m_offset + v3215);
-                                                const double v3217 = static_cast<double>(v3199);
-                                                const double v3218 = (v3217 * input.m_settings.m_arp.m_settings[v3023].m_pageInterval);
-                                                const double v3219 = (v3216 + v3218);
-                                                [[maybe_unused]] unsigned char loop_v3220;
-                                                loop_v3220 = static_cast<unsigned char>(0ULL);
-                                                for (std::size_t v3221 = 0; v3221 < 8; ++v3221)
-                                                {
-                                                    const bool v3222 = (((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3221) & 1u) != 0) == true);
-                                                    unsigned char v3226;
-                                                    if (v3222)
-                                                    {
-                                                        const size_t v3223 = static_cast<size_t>(loop_v3220);
-                                                        const size_t v3224 = (static_cast<size_t>(v3223) + static_cast<size_t>(1));
-                                                        const unsigned char v3225 = static_cast<unsigned char>((static_cast<unsigned long long>(v3224)) & 127ULL);
-                                                        v3226 = v3225;
-                                                    }
-                                                    else
-                                                    {
-                                                        v3226 = loop_v3220;
-                                                    }
-
-                                                    loop_v3220 = v3226;
-                                                }
-
-                                                const size_t v3227 = static_cast<size_t>(loop_v3220);
-                                                const bool v3228 = (input.m_settings.m_arp.m_settings[v3023].m_retro == true);
-                                                std::int64_t v3231;
-                                                if (v3228)
-                                                {
-                                                    const std::int64_t v3229 = static_cast<std::int64_t>(v3227);
-                                                    const std::int64_t v3230 = (static_cast<std::int64_t>(v3229) - static_cast<std::int64_t>(v3200));
-                                                    v3231 = v3230;
-                                                }
-                                                else
-                                                {
-                                                    v3231 = v3200;
-                                                }
-
-                                                const double v3232 = static_cast<double>(v3231);
-                                                const double v3233 = (v3232 * input.m_settings.m_arp.m_settings[v3023].m_interval);
-                                                const double v3234 = (input.m_settings.m_arp.m_settings[v3023].m_offset + v3233);
-                                                const double v3235 = static_cast<double>(v3199);
-                                                const double v3236 = (v3235 * input.m_settings.m_arp.m_settings[v3023].m_pageInterval);
-                                                const double v3237 = (v3234 + v3236);
-                                                const double v3238 = (v3237 / 0x10000000000000p-51);
-                                                const double v3239 = std::floor(v3238);
-                                                const double v3240 = (0x10000000000000p-51 * v3239);
-                                                const double v3241 = (v3219 - v3240);
-                                                const bool v3242 = (1.0 < v3241);
-                                                double v3244;
+                                                const size_t v3241 = static_cast<size_t>(loop_v3234);
+                                                const bool v3242 = (input.m_settings.m_arp.m_settings[v3055].m_retro == true);
+                                                std::int64_t v3245;
                                                 if (v3242)
                                                 {
-                                                    const double v3243 = (0x10000000000000p-51 - v3241);
-                                                    v3244 = v3243;
+                                                    const std::int64_t v3243 = static_cast<std::int64_t>(v3241);
+                                                    const std::int64_t v3244 = (static_cast<std::int64_t>(v3243) - static_cast<std::int64_t>(v3232));
+                                                    v3245 = v3244;
                                                 }
                                                 else
                                                 {
-                                                    v3244 = v3241;
+                                                    v3245 = v3232;
                                                 }
 
-                                                v3283 = v3244;
-                                            }
-                                            else
-                                            {
-                                                [[maybe_unused]] unsigned char loop_v3245;
-                                                loop_v3245 = static_cast<unsigned char>(0ULL);
-                                                for (std::size_t v3246 = 0; v3246 < 8; ++v3246)
+                                                const double v3246 = static_cast<double>(v3245);
+                                                const double v3247 = (v3246 * input.m_settings.m_arp.m_settings[v3055].m_interval);
+                                                const double v3248 = (input.m_settings.m_arp.m_settings[v3055].m_offset + v3247);
+                                                const double v3249 = static_cast<double>(v3231);
+                                                const double v3250 = (v3249 * input.m_settings.m_arp.m_settings[v3055].m_pageInterval);
+                                                const double v3251 = (v3248 + v3250);
+                                                [[maybe_unused]] unsigned char loop_v3252;
+                                                loop_v3252 = static_cast<unsigned char>(0ULL);
+                                                for (std::size_t v3253 = 0; v3253 < 8; ++v3253)
                                                 {
-                                                    const bool v3247 = (((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3246) & 1u) != 0) == true);
-                                                    unsigned char v3251;
-                                                    if (v3247)
+                                                    const bool v3254 = (((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3253) & 1u) != 0) == true);
+                                                    unsigned char v3258;
+                                                    if (v3254)
                                                     {
-                                                        const size_t v3248 = static_cast<size_t>(loop_v3245);
-                                                        const size_t v3249 = (static_cast<size_t>(v3248) + static_cast<size_t>(1));
-                                                        const unsigned char v3250 = static_cast<unsigned char>((static_cast<unsigned long long>(v3249)) & 127ULL);
-                                                        v3251 = v3250;
+                                                        const size_t v3255 = static_cast<size_t>(loop_v3252);
+                                                        const size_t v3256 = (static_cast<size_t>(v3255) + static_cast<size_t>(1));
+                                                        const unsigned char v3257 = static_cast<unsigned char>((static_cast<unsigned long long>(v3256)) & 127ULL);
+                                                        v3258 = v3257;
                                                     }
                                                     else
                                                     {
-                                                        v3251 = loop_v3245;
+                                                        v3258 = loop_v3252;
                                                     }
 
-                                                    loop_v3245 = v3251;
+                                                    loop_v3252 = v3258;
                                                 }
 
-                                                const size_t v3252 = static_cast<size_t>(loop_v3245);
-                                                const bool v3253 = (input.m_settings.m_arp.m_settings[v3023].m_retro == true);
-                                                std::int64_t v3256;
-                                                if (v3253)
+                                                const size_t v3259 = static_cast<size_t>(loop_v3252);
+                                                const bool v3260 = (input.m_settings.m_arp.m_settings[v3055].m_retro == true);
+                                                std::int64_t v3263;
+                                                if (v3260)
                                                 {
-                                                    const std::int64_t v3254 = static_cast<std::int64_t>(v3252);
-                                                    const std::int64_t v3255 = (static_cast<std::int64_t>(v3254) - static_cast<std::int64_t>(v3200));
-                                                    v3256 = v3255;
+                                                    const std::int64_t v3261 = static_cast<std::int64_t>(v3259);
+                                                    const std::int64_t v3262 = (static_cast<std::int64_t>(v3261) - static_cast<std::int64_t>(v3232));
+                                                    v3263 = v3262;
                                                 }
                                                 else
                                                 {
-                                                    v3256 = v3200;
+                                                    v3263 = v3232;
                                                 }
 
-                                                const double v3257 = static_cast<double>(v3256);
-                                                const double v3258 = (v3257 * input.m_settings.m_arp.m_settings[v3023].m_interval);
-                                                const double v3259 = (input.m_settings.m_arp.m_settings[v3023].m_offset + v3258);
-                                                const double v3260 = static_cast<double>(v3199);
-                                                const double v3261 = (v3260 * input.m_settings.m_arp.m_settings[v3023].m_pageInterval);
-                                                const double v3262 = (v3259 + v3261);
-                                                [[maybe_unused]] unsigned char loop_v3263;
-                                                loop_v3263 = static_cast<unsigned char>(0ULL);
-                                                for (std::size_t v3264 = 0; v3264 < 8; ++v3264)
+                                                const double v3264 = static_cast<double>(v3263);
+                                                const double v3265 = (v3264 * input.m_settings.m_arp.m_settings[v3055].m_interval);
+                                                const double v3266 = (input.m_settings.m_arp.m_settings[v3055].m_offset + v3265);
+                                                const double v3267 = static_cast<double>(v3231);
+                                                const double v3268 = (v3267 * input.m_settings.m_arp.m_settings[v3055].m_pageInterval);
+                                                const double v3269 = (v3266 + v3268);
+                                                const double v3270 = (v3269 / 0x10000000000000p-51);
+                                                const double v3271 = std::floor(v3270);
+                                                const double v3272 = (0x10000000000000p-51 * v3271);
+                                                const double v3273 = (v3251 - v3272);
+                                                const bool v3274 = (1.0 < v3273);
+                                                double v3276;
+                                                if (v3274)
                                                 {
-                                                    const bool v3265 = (((((input.m_settings.m_arp.m_settings[v3023].m_rhythm.m_gate) >> v3264) & 1u) != 0) == true);
-                                                    unsigned char v3269;
-                                                    if (v3265)
-                                                    {
-                                                        const size_t v3266 = static_cast<size_t>(loop_v3263);
-                                                        const size_t v3267 = (static_cast<size_t>(v3266) + static_cast<size_t>(1));
-                                                        const unsigned char v3268 = static_cast<unsigned char>((static_cast<unsigned long long>(v3267)) & 127ULL);
-                                                        v3269 = v3268;
-                                                    }
-                                                    else
-                                                    {
-                                                        v3269 = loop_v3263;
-                                                    }
-
-                                                    loop_v3263 = v3269;
-                                                }
-
-                                                const size_t v3270 = static_cast<size_t>(loop_v3263);
-                                                const bool v3271 = (input.m_settings.m_arp.m_settings[v3023].m_retro == true);
-                                                std::int64_t v3274;
-                                                if (v3271)
-                                                {
-                                                    const std::int64_t v3272 = static_cast<std::int64_t>(v3270);
-                                                    const std::int64_t v3273 = (static_cast<std::int64_t>(v3272) - static_cast<std::int64_t>(v3200));
-                                                    v3274 = v3273;
+                                                    const double v3275 = (0x10000000000000p-51 - v3273);
+                                                    v3276 = v3275;
                                                 }
                                                 else
                                                 {
-                                                    v3274 = v3200;
+                                                    v3276 = v3273;
                                                 }
 
-                                                const double v3275 = static_cast<double>(v3274);
-                                                const double v3276 = (v3275 * input.m_settings.m_arp.m_settings[v3023].m_interval);
-                                                const double v3277 = (input.m_settings.m_arp.m_settings[v3023].m_offset + v3276);
-                                                const double v3278 = static_cast<double>(v3199);
-                                                const double v3279 = (v3278 * input.m_settings.m_arp.m_settings[v3023].m_pageInterval);
-                                                const double v3280 = (v3277 + v3279);
-                                                const double v3281 = std::floor(v3280);
-                                                const double v3282 = (v3262 - v3281);
-                                                v3283 = v3282;
-                                            }
-
-                                            const bool v3284 = (input.m_settings.m_arp.m_settings[v3023].m_invert == true);
-                                            double v3286;
-                                            if (v3284)
-                                            {
-                                                const double v3285 = (1.0 - v3283);
-                                                v3286 = v3285;
+                                                v3315 = v3276;
                                             }
                                             else
                                             {
-                                                v3286 = v3283;
+                                                [[maybe_unused]] unsigned char loop_v3277;
+                                                loop_v3277 = static_cast<unsigned char>(0ULL);
+                                                for (std::size_t v3278 = 0; v3278 < 8; ++v3278)
+                                                {
+                                                    const bool v3279 = (((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3278) & 1u) != 0) == true);
+                                                    unsigned char v3283;
+                                                    if (v3279)
+                                                    {
+                                                        const size_t v3280 = static_cast<size_t>(loop_v3277);
+                                                        const size_t v3281 = (static_cast<size_t>(v3280) + static_cast<size_t>(1));
+                                                        const unsigned char v3282 = static_cast<unsigned char>((static_cast<unsigned long long>(v3281)) & 127ULL);
+                                                        v3283 = v3282;
+                                                    }
+                                                    else
+                                                    {
+                                                        v3283 = loop_v3277;
+                                                    }
+
+                                                    loop_v3277 = v3283;
+                                                }
+
+                                                const size_t v3284 = static_cast<size_t>(loop_v3277);
+                                                const bool v3285 = (input.m_settings.m_arp.m_settings[v3055].m_retro == true);
+                                                std::int64_t v3288;
+                                                if (v3285)
+                                                {
+                                                    const std::int64_t v3286 = static_cast<std::int64_t>(v3284);
+                                                    const std::int64_t v3287 = (static_cast<std::int64_t>(v3286) - static_cast<std::int64_t>(v3232));
+                                                    v3288 = v3287;
+                                                }
+                                                else
+                                                {
+                                                    v3288 = v3232;
+                                                }
+
+                                                const double v3289 = static_cast<double>(v3288);
+                                                const double v3290 = (v3289 * input.m_settings.m_arp.m_settings[v3055].m_interval);
+                                                const double v3291 = (input.m_settings.m_arp.m_settings[v3055].m_offset + v3290);
+                                                const double v3292 = static_cast<double>(v3231);
+                                                const double v3293 = (v3292 * input.m_settings.m_arp.m_settings[v3055].m_pageInterval);
+                                                const double v3294 = (v3291 + v3293);
+                                                [[maybe_unused]] unsigned char loop_v3295;
+                                                loop_v3295 = static_cast<unsigned char>(0ULL);
+                                                for (std::size_t v3296 = 0; v3296 < 8; ++v3296)
+                                                {
+                                                    const bool v3297 = (((((input.m_settings.m_arp.m_settings[v3055].m_rhythm.m_gate) >> v3296) & 1u) != 0) == true);
+                                                    unsigned char v3301;
+                                                    if (v3297)
+                                                    {
+                                                        const size_t v3298 = static_cast<size_t>(loop_v3295);
+                                                        const size_t v3299 = (static_cast<size_t>(v3298) + static_cast<size_t>(1));
+                                                        const unsigned char v3300 = static_cast<unsigned char>((static_cast<unsigned long long>(v3299)) & 127ULL);
+                                                        v3301 = v3300;
+                                                    }
+                                                    else
+                                                    {
+                                                        v3301 = loop_v3295;
+                                                    }
+
+                                                    loop_v3295 = v3301;
+                                                }
+
+                                                const size_t v3302 = static_cast<size_t>(loop_v3295);
+                                                const bool v3303 = (input.m_settings.m_arp.m_settings[v3055].m_retro == true);
+                                                std::int64_t v3306;
+                                                if (v3303)
+                                                {
+                                                    const std::int64_t v3304 = static_cast<std::int64_t>(v3302);
+                                                    const std::int64_t v3305 = (static_cast<std::int64_t>(v3304) - static_cast<std::int64_t>(v3232));
+                                                    v3306 = v3305;
+                                                }
+                                                else
+                                                {
+                                                    v3306 = v3232;
+                                                }
+
+                                                const double v3307 = static_cast<double>(v3306);
+                                                const double v3308 = (v3307 * input.m_settings.m_arp.m_settings[v3055].m_interval);
+                                                const double v3309 = (input.m_settings.m_arp.m_settings[v3055].m_offset + v3308);
+                                                const double v3310 = static_cast<double>(v3231);
+                                                const double v3311 = (v3310 * input.m_settings.m_arp.m_settings[v3055].m_pageInterval);
+                                                const double v3312 = (v3309 + v3311);
+                                                const double v3313 = std::floor(v3312);
+                                                const double v3314 = (v3294 - v3313);
+                                                v3315 = v3314;
                                             }
 
-                                            const double v3287 = (input.m_settings.m_arp.m_settings[v3023].m_max - input.m_settings.m_arp.m_settings[v3023].m_min);
-                                            const double v3288 = (v3286 * v3287);
-                                            const double v3289 = (input.m_settings.m_arp.m_settings[v3023].m_min + v3288);
-                                            v3290 = v3289;
+                                            const bool v3316 = (input.m_settings.m_arp.m_settings[v3055].m_invert == true);
+                                            double v3318;
+                                            if (v3316)
+                                            {
+                                                const double v3317 = (1.0 - v3315);
+                                                v3318 = v3317;
+                                            }
+                                            else
+                                            {
+                                                v3318 = v3315;
+                                            }
+
+                                            const double v3319 = (input.m_settings.m_arp.m_settings[v3055].m_max - input.m_settings.m_arp.m_settings[v3055].m_min);
+                                            const double v3320 = (v3318 * v3319);
+                                            const double v3321 = (input.m_settings.m_arp.m_settings[v3055].m_min + v3320);
+                                            v3322 = v3321;
                                         }
 
-                                        const size_t v3291 = (static_cast<size_t>(v3023) / static_cast<size_t>(3));
-                                        [[maybe_unused]] const auto v3292 = SelectNonagonPitch::EvaluateFields(state.m_logic.m_snd, v3023, loop_v2952, v3290);
-                                        std::get<0>(std::get<0>(v3022[v3023])) = std::get<1>(v2922[v2948]);
-                                        std::get<1>(std::get<0>(v3022[v3023])) = loop_v2952;
-                                        std::get<0>(std::get<2>(std::get<0>(v3022[v3023]))) = std::get<0>(v2998[v2984[v3291]]);
-                                        std::get<1>(std::get<2>(std::get<0>(v3022[v3023]))) = std::get<1>(v2998[v2984[v3291]]);
-                                        std::get<1>(v3022[v3023]) = v3290;
-                                        std::get<0>(std::get<0>(std::get<2>(v3022[v3023])))[0] = v3292.m_selectedSection.m_high[0];
-                                        std::get<0>(std::get<0>(std::get<2>(v3022[v3023])))[1] = v3292.m_selectedSection.m_high[1];
-                                        std::get<0>(std::get<0>(std::get<2>(v3022[v3023])))[2] = v3292.m_selectedSection.m_high[2];
-                                        std::get<1>(std::get<0>(std::get<2>(v3022[v3023])))[0] = v3292.m_selectedSection.m_total[0];
-                                        std::get<1>(std::get<0>(std::get<2>(v3022[v3023])))[1] = v3292.m_selectedSection.m_total[1];
-                                        std::get<1>(std::get<0>(std::get<2>(v3022[v3023])))[2] = v3292.m_selectedSection.m_total[2];
-                                        std::get<0>(std::get<0>(std::get<1>(std::get<2>(v3022[v3023])))) = v3292.m_value.m_fraction.m_numerator;
-                                        std::get<1>(std::get<0>(std::get<1>(std::get<2>(v3022[v3023])))) = v3292.m_value.m_fraction.m_denominator;
-                                        std::get<1>(std::get<1>(std::get<2>(v3022[v3023]))) = v3292.m_value.m_octave;
-                                        std::get<2>(std::get<1>(std::get<2>(v3022[v3023]))) = v3292.m_value.m_fractionOctaves;
+                                        const size_t v3323 = (static_cast<size_t>(v3055) / static_cast<size_t>(3));
+                                        [[maybe_unused]] const auto v3324 = SelectNonagonPitch::EvaluateFields(state.m_logic.m_snd, v3055, loop_v2984, v3322);
+                                        std::get<0>(std::get<0>(v3054[v3055])) = std::get<1>(v2954[v2980]);
+                                        std::get<1>(std::get<0>(v3054[v3055])) = loop_v2984;
+                                        std::get<0>(std::get<2>(std::get<0>(v3054[v3055]))) = std::get<0>(v3030[v3016[v3323]]);
+                                        std::get<1>(std::get<2>(std::get<0>(v3054[v3055]))) = std::get<1>(v3030[v3016[v3323]]);
+                                        std::get<1>(v3054[v3055]) = v3322;
+                                        std::get<0>(std::get<0>(std::get<2>(v3054[v3055])))[0] = v3324.m_selectedSection.m_high[0];
+                                        std::get<0>(std::get<0>(std::get<2>(v3054[v3055])))[1] = v3324.m_selectedSection.m_high[1];
+                                        std::get<0>(std::get<0>(std::get<2>(v3054[v3055])))[2] = v3324.m_selectedSection.m_high[2];
+                                        std::get<1>(std::get<0>(std::get<2>(v3054[v3055])))[0] = v3324.m_selectedSection.m_total[0];
+                                        std::get<1>(std::get<0>(std::get<2>(v3054[v3055])))[1] = v3324.m_selectedSection.m_total[1];
+                                        std::get<1>(std::get<0>(std::get<2>(v3054[v3055])))[2] = v3324.m_selectedSection.m_total[2];
+                                        std::get<0>(std::get<0>(std::get<1>(std::get<2>(v3054[v3055])))) = v3324.m_value.m_fraction.m_numerator;
+                                        std::get<1>(std::get<0>(std::get<1>(std::get<2>(v3054[v3055])))) = v3324.m_value.m_fraction.m_denominator;
+                                        std::get<1>(std::get<1>(std::get<2>(v3054[v3055]))) = v3324.m_value.m_octave;
+                                        std::get<2>(std::get<1>(std::get<2>(v3054[v3055]))) = v3324.m_value.m_fractionOctaves;
                                     }
 
-                                    v3293 = true;
-                                    v3294 = v3022;
+                                    v3325 = true;
+                                    v3326 = v3054;
                                 }
                                 else
                                 {
-                                    v3293 = false;
-                                    v3294 = std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9>{};
+                                    v3325 = false;
+                                    v3326 = std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9>{};
                                 }
 
-                                v3295 = v3293;
-                                v3296 = v3294;
+                                v3327 = v3325;
+                                v3328 = v3326;
                             }
                             else
                             {
-                                v3295 = false;
-                                v3296 = std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9>{};
+                                v3327 = false;
+                                v3328 = std::array<std::tuple<std::tuple<std::int64_t, unsigned char, std::tuple<size_t, std::int64_t>>, double, std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>>, 9>{};
                             }
 
-                            std::get<0>(v2947[v2948]) = v3295;
-                            std::get<1>(v2947[v2948]) = v3296;
+                            std::get<0>(v2979[v2980]) = v3327;
+                            std::get<1>(v2979[v2980]) = v3328;
                         }
 
-                        std::array<size_t, 6> v3297;
-                        for (std::size_t v3298 = 0; v3298 < 6; ++v3298)
+                        std::array<size_t, 6> v3329;
+                        for (std::size_t v3330 = 0; v3330 < 6; ++v3330)
                         {
-                            size_t v3309;
-                            if (std::get<0>(v2907[v3298]))
+                            size_t v3341;
+                            if (std::get<0>(v2939[v3330]))
                             {
-                                [[maybe_unused]] size_t loop_v3299;
-                                loop_v3299 = v3298;
-                                for (std::size_t v3300 = 0; v3300 < 6; ++v3300)
+                                [[maybe_unused]] size_t loop_v3331;
+                                loop_v3331 = v3330;
+                                for (std::size_t v3332 = 0; v3332 < 6; ++v3332)
                                 {
-                                    const bool v3301 = (v3300 < loop_v3299);
-                                    bool v3302;
-                                    if (v3301)
+                                    const bool v3333 = (v3332 < loop_v3331);
+                                    bool v3334;
+                                    if (v3333)
                                     {
-                                        v3302 = true;
+                                        v3334 = true;
                                     }
                                     else
                                     {
-                                        v3302 = false;
+                                        v3334 = false;
                                     }
 
-                                    bool v3306;
-                                    if (v3302)
+                                    bool v3338;
+                                    if (v3334)
                                     {
-                                        bool v3305;
-                                        if (std::get<0>(v2907[v3300]))
+                                        bool v3337;
+                                        if (std::get<0>(v2939[v3332]))
                                         {
-                                            const bool v3303 = (std::get<1>(v2907[v3300]) == std::get<1>(v2907[v3298]));
-                                            bool v3304;
-                                            if (v3303)
+                                            const bool v3335 = (std::get<1>(v2939[v3332]) == std::get<1>(v2939[v3330]));
+                                            bool v3336;
+                                            if (v3335)
                                             {
-                                                v3304 = true;
+                                                v3336 = true;
                                             }
                                             else
                                             {
-                                                v3304 = false;
+                                                v3336 = false;
                                             }
 
-                                            v3305 = v3304;
+                                            v3337 = v3336;
                                         }
                                         else
                                         {
-                                            v3305 = false;
+                                            v3337 = false;
                                         }
 
-                                        v3306 = v3305;
+                                        v3338 = v3337;
                                     }
                                     else
                                     {
-                                        v3306 = false;
+                                        v3338 = false;
                                     }
 
-                                    const bool v3307 = (v3306 == true);
-                                    size_t v3308;
-                                    if (v3307)
+                                    const bool v3339 = (v3338 == true);
+                                    size_t v3340;
+                                    if (v3339)
                                     {
-                                        v3308 = v3300;
+                                        v3340 = v3332;
                                     }
                                     else
                                     {
-                                        v3308 = loop_v3299;
+                                        v3340 = loop_v3331;
                                     }
 
-                                    loop_v3299 = v3308;
+                                    loop_v3331 = v3340;
                                 }
 
-                                v3309 = loop_v3299;
+                                v3341 = loop_v3331;
                             }
                             else
                             {
-                                v3309 = v3298;
+                                v3341 = v3330;
                             }
 
-                            v3297[v3298] = v3309;
+                            v3329[v3330] = v3341;
                         }
 
-                        std::array<std::tuple<bool, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>, 6> v3310;
-                        for (std::size_t v3311 = 0; v3311 < 6; ++v3311)
+                        std::array<std::tuple<bool, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>, 6> v3342;
+                        for (std::size_t v3343 = 0; v3343 < 6; ++v3343)
                         {
-                            const bool v3312 = (v3297[v3311] == v3311);
-                            bool v3313;
-                            if (v3312)
+                            const bool v3344 = (v3329[v3343] == v3343);
+                            bool v3345;
+                            if (v3344)
                             {
-                                v3313 = true;
+                                v3345 = true;
                             }
                             else
                             {
-                                v3313 = false;
+                                v3345 = false;
                             }
 
-                            const bool v3314 = (v3313 == true);
-                            bool v3624;
-                            unsigned short v3625;
-                            bool v3626;
-                            unsigned short v3627;
-                            size_t v3628;
-                            size_t v3629;
-                            size_t v3630;
-                            size_t v3631;
-                            size_t v3632;
-                            size_t v3633;
-                            size_t v3634;
-                            size_t v3635;
-                            size_t v3636;
-                            if (v3314)
+                            const bool v3346 = (v3345 == true);
+                            bool v3656;
+                            unsigned short v3657;
+                            bool v3658;
+                            unsigned short v3659;
+                            size_t v3660;
+                            size_t v3661;
+                            size_t v3662;
+                            size_t v3663;
+                            size_t v3664;
+                            size_t v3665;
+                            size_t v3666;
+                            size_t v3667;
+                            size_t v3668;
+                            if (v3346)
                             {
-                                bool v3611;
-                                unsigned short v3612;
-                                bool v3613;
-                                unsigned short v3614;
-                                size_t v3615;
-                                size_t v3616;
-                                size_t v3617;
-                                size_t v3618;
-                                size_t v3619;
-                                size_t v3620;
-                                size_t v3621;
-                                size_t v3622;
-                                size_t v3623;
-                                if (std::get<0>(v2907[v3311]))
+                                bool v3643;
+                                unsigned short v3644;
+                                bool v3645;
+                                unsigned short v3646;
+                                size_t v3647;
+                                size_t v3648;
+                                size_t v3649;
+                                size_t v3650;
+                                size_t v3651;
+                                size_t v3652;
+                                size_t v3653;
+                                size_t v3654;
+                                size_t v3655;
+                                if (std::get<0>(v2939[v3343]))
                                 {
-                                    const size_t v3315 = (static_cast<size_t>(2) * static_cast<size_t>(v3311));
-                                    const size_t v3316 = (static_cast<size_t>(v3315) + static_cast<size_t>(0));
-                                    bool v3598;
-                                    unsigned short v3599;
-                                    bool v3600;
-                                    unsigned short v3601;
-                                    size_t v3602;
-                                    size_t v3603;
-                                    size_t v3604;
-                                    size_t v3605;
-                                    size_t v3606;
-                                    size_t v3607;
-                                    size_t v3608;
-                                    size_t v3609;
-                                    size_t v3610;
-                                    if (std::get<0>(v2947[v2934[v3316]]))
+                                    const size_t v3347 = (static_cast<size_t>(2) * static_cast<size_t>(v3343));
+                                    const size_t v3348 = (static_cast<size_t>(v3347) + static_cast<size_t>(0));
+                                    bool v3630;
+                                    unsigned short v3631;
+                                    bool v3632;
+                                    unsigned short v3633;
+                                    size_t v3634;
+                                    size_t v3635;
+                                    size_t v3636;
+                                    size_t v3637;
+                                    size_t v3638;
+                                    size_t v3639;
+                                    size_t v3640;
+                                    size_t v3641;
+                                    size_t v3642;
+                                    if (std::get<0>(v2979[v2966[v3348]]))
                                     {
-                                        const size_t v3317 = (static_cast<size_t>(2) * static_cast<size_t>(v3311));
-                                        const size_t v3318 = (static_cast<size_t>(v3317) + static_cast<size_t>(1));
-                                        bool v3585;
-                                        unsigned short v3586;
-                                        bool v3587;
-                                        unsigned short v3588;
-                                        size_t v3589;
-                                        size_t v3590;
-                                        size_t v3591;
-                                        size_t v3592;
-                                        size_t v3593;
-                                        size_t v3594;
-                                        size_t v3595;
-                                        size_t v3596;
-                                        size_t v3597;
-                                        if (std::get<0>(v2947[v2934[v3318]]))
+                                        const size_t v3349 = (static_cast<size_t>(2) * static_cast<size_t>(v3343));
+                                        const size_t v3350 = (static_cast<size_t>(v3349) + static_cast<size_t>(1));
+                                        bool v3617;
+                                        unsigned short v3618;
+                                        bool v3619;
+                                        unsigned short v3620;
+                                        size_t v3621;
+                                        size_t v3622;
+                                        size_t v3623;
+                                        size_t v3624;
+                                        size_t v3625;
+                                        size_t v3626;
+                                        size_t v3627;
+                                        size_t v3628;
+                                        size_t v3629;
+                                        if (std::get<0>(v2979[v2966[v3350]]))
                                         {
-                                            std::array<std::tuple<bool, bool>, 9> v3319;
-                                            for (std::size_t v3320 = 0; v3320 < 9; ++v3320)
+                                            std::array<std::tuple<bool, bool>, 9> v3351;
+                                            for (std::size_t v3352 = 0; v3352 < 9; ++v3352)
                                             {
-                                                const unsigned char v3321 = state.m_logic.m_snd.m_chooser[v3320].m_lens;
-                                                const bool v3324 = (((static_cast<unsigned long long>(v3321) >> 0) & 1u) != 0);
-                                                bool v3329;
-                                                if (v3324)
+                                                const unsigned char v3353 = state.m_logic.m_snd.m_chooser[v3352].m_lens;
+                                                const bool v3356 = (((static_cast<unsigned long long>(v3353) >> 0) & 1u) != 0);
+                                                bool v3361;
+                                                if (v3356)
                                                 {
-                                                    const std::int64_t v3325 = static_cast<std::int64_t>(input.m_change.m_time.m_period[0]);
-                                                    const std::int64_t v3326 = CodegenInteger::FloorMod(std::get<1>(v2907[v3311]), v3325);
-                                                    const bool v3327 = (v3326 == static_cast<std::int64_t>(0LL));
-                                                    bool v3328;
-                                                    if (v3327)
+                                                    const std::int64_t v3357 = static_cast<std::int64_t>(input.m_change.m_time.m_period[0]);
+                                                    const std::int64_t v3358 = CodegenInteger::FloorMod(std::get<1>(v2939[v3343]), v3357);
+                                                    const bool v3359 = (v3358 == static_cast<std::int64_t>(0LL));
+                                                    bool v3360;
+                                                    if (v3359)
                                                     {
-                                                        v3328 = true;
+                                                        v3360 = true;
                                                     }
                                                     else
                                                     {
-                                                        v3328 = false;
+                                                        v3360 = false;
                                                     }
 
-                                                    v3329 = v3328;
+                                                    v3361 = v3360;
                                                 }
                                                 else
                                                 {
-                                                    v3329 = false;
+                                                    v3361 = false;
                                                 }
 
-                                                bool v3365;
-                                                if (v3329)
+                                                bool v3397;
+                                                if (v3361)
                                                 {
-                                                    v3365 = true;
+                                                    v3397 = true;
                                                 }
                                                 else
                                                 {
-                                                    const bool v3330 = (((static_cast<unsigned long long>(v3321) >> 1) & 1u) != 0);
-                                                    bool v3335;
-                                                    if (v3330)
+                                                    const bool v3362 = (((static_cast<unsigned long long>(v3353) >> 1) & 1u) != 0);
+                                                    bool v3367;
+                                                    if (v3362)
                                                     {
-                                                        const std::int64_t v3331 = static_cast<std::int64_t>(input.m_change.m_time.m_period[1]);
-                                                        const std::int64_t v3332 = CodegenInteger::FloorMod(std::get<1>(v2907[v3311]), v3331);
-                                                        const bool v3333 = (v3332 == static_cast<std::int64_t>(0LL));
-                                                        bool v3334;
-                                                        if (v3333)
+                                                        const std::int64_t v3363 = static_cast<std::int64_t>(input.m_change.m_time.m_period[1]);
+                                                        const std::int64_t v3364 = CodegenInteger::FloorMod(std::get<1>(v2939[v3343]), v3363);
+                                                        const bool v3365 = (v3364 == static_cast<std::int64_t>(0LL));
+                                                        bool v3366;
+                                                        if (v3365)
                                                         {
-                                                            v3334 = true;
+                                                            v3366 = true;
                                                         }
                                                         else
                                                         {
-                                                            v3334 = false;
+                                                            v3366 = false;
                                                         }
 
-                                                        v3335 = v3334;
+                                                        v3367 = v3366;
                                                     }
                                                     else
                                                     {
-                                                        v3335 = false;
+                                                        v3367 = false;
                                                     }
 
-                                                    bool v3364;
-                                                    if (v3335)
+                                                    bool v3396;
+                                                    if (v3367)
                                                     {
-                                                        v3364 = true;
+                                                        v3396 = true;
                                                     }
                                                     else
                                                     {
-                                                        const bool v3336 = (((static_cast<unsigned long long>(v3321) >> 2) & 1u) != 0);
-                                                        bool v3341;
-                                                        if (v3336)
+                                                        const bool v3368 = (((static_cast<unsigned long long>(v3353) >> 2) & 1u) != 0);
+                                                        bool v3373;
+                                                        if (v3368)
                                                         {
-                                                            const std::int64_t v3337 = static_cast<std::int64_t>(input.m_change.m_time.m_period[2]);
-                                                            const std::int64_t v3338 = CodegenInteger::FloorMod(std::get<1>(v2907[v3311]), v3337);
-                                                            const bool v3339 = (v3338 == static_cast<std::int64_t>(0LL));
-                                                            bool v3340;
-                                                            if (v3339)
+                                                            const std::int64_t v3369 = static_cast<std::int64_t>(input.m_change.m_time.m_period[2]);
+                                                            const std::int64_t v3370 = CodegenInteger::FloorMod(std::get<1>(v2939[v3343]), v3369);
+                                                            const bool v3371 = (v3370 == static_cast<std::int64_t>(0LL));
+                                                            bool v3372;
+                                                            if (v3371)
                                                             {
-                                                                v3340 = true;
+                                                                v3372 = true;
                                                             }
                                                             else
                                                             {
-                                                                v3340 = false;
+                                                                v3372 = false;
                                                             }
 
-                                                            v3341 = v3340;
+                                                            v3373 = v3372;
                                                         }
                                                         else
                                                         {
-                                                            v3341 = false;
+                                                            v3373 = false;
                                                         }
 
-                                                        bool v3363;
-                                                        if (v3341)
+                                                        bool v3395;
+                                                        if (v3373)
                                                         {
-                                                            v3363 = true;
+                                                            v3395 = true;
                                                         }
                                                         else
                                                         {
-                                                            const bool v3342 = (((static_cast<unsigned long long>(v3321) >> 3) & 1u) != 0);
-                                                            bool v3347;
-                                                            if (v3342)
+                                                            const bool v3374 = (((static_cast<unsigned long long>(v3353) >> 3) & 1u) != 0);
+                                                            bool v3379;
+                                                            if (v3374)
                                                             {
-                                                                const std::int64_t v3343 = static_cast<std::int64_t>(input.m_change.m_time.m_period[3]);
-                                                                const std::int64_t v3344 = CodegenInteger::FloorMod(std::get<1>(v2907[v3311]), v3343);
-                                                                const bool v3345 = (v3344 == static_cast<std::int64_t>(0LL));
-                                                                bool v3346;
-                                                                if (v3345)
+                                                                const std::int64_t v3375 = static_cast<std::int64_t>(input.m_change.m_time.m_period[3]);
+                                                                const std::int64_t v3376 = CodegenInteger::FloorMod(std::get<1>(v2939[v3343]), v3375);
+                                                                const bool v3377 = (v3376 == static_cast<std::int64_t>(0LL));
+                                                                bool v3378;
+                                                                if (v3377)
                                                                 {
-                                                                    v3346 = true;
+                                                                    v3378 = true;
                                                                 }
                                                                 else
                                                                 {
-                                                                    v3346 = false;
+                                                                    v3378 = false;
                                                                 }
 
-                                                                v3347 = v3346;
+                                                                v3379 = v3378;
                                                             }
                                                             else
                                                             {
-                                                                v3347 = false;
+                                                                v3379 = false;
                                                             }
 
-                                                            bool v3362;
-                                                            if (v3347)
+                                                            bool v3394;
+                                                            if (v3379)
                                                             {
-                                                                v3362 = true;
+                                                                v3394 = true;
                                                             }
                                                             else
                                                             {
-                                                                const bool v3348 = (((static_cast<unsigned long long>(v3321) >> 4) & 1u) != 0);
-                                                                bool v3353;
-                                                                if (v3348)
+                                                                const bool v3380 = (((static_cast<unsigned long long>(v3353) >> 4) & 1u) != 0);
+                                                                bool v3385;
+                                                                if (v3380)
                                                                 {
-                                                                    const std::int64_t v3349 = static_cast<std::int64_t>(input.m_change.m_time.m_period[4]);
-                                                                    const std::int64_t v3350 = CodegenInteger::FloorMod(std::get<1>(v2907[v3311]), v3349);
-                                                                    const bool v3351 = (v3350 == static_cast<std::int64_t>(0LL));
-                                                                    bool v3352;
-                                                                    if (v3351)
+                                                                    const std::int64_t v3381 = static_cast<std::int64_t>(input.m_change.m_time.m_period[4]);
+                                                                    const std::int64_t v3382 = CodegenInteger::FloorMod(std::get<1>(v2939[v3343]), v3381);
+                                                                    const bool v3383 = (v3382 == static_cast<std::int64_t>(0LL));
+                                                                    bool v3384;
+                                                                    if (v3383)
                                                                     {
-                                                                        v3352 = true;
+                                                                        v3384 = true;
                                                                     }
                                                                     else
                                                                     {
-                                                                        v3352 = false;
+                                                                        v3384 = false;
                                                                     }
 
-                                                                    v3353 = v3352;
+                                                                    v3385 = v3384;
                                                                 }
                                                                 else
                                                                 {
-                                                                    v3353 = false;
+                                                                    v3385 = false;
                                                                 }
 
-                                                                bool v3361;
-                                                                if (v3353)
+                                                                bool v3393;
+                                                                if (v3385)
                                                                 {
-                                                                    v3361 = true;
+                                                                    v3393 = true;
                                                                 }
                                                                 else
                                                                 {
-                                                                    const bool v3354 = (((static_cast<unsigned long long>(v3321) >> 5) & 1u) != 0);
-                                                                    bool v3359;
-                                                                    if (v3354)
+                                                                    const bool v3386 = (((static_cast<unsigned long long>(v3353) >> 5) & 1u) != 0);
+                                                                    bool v3391;
+                                                                    if (v3386)
                                                                     {
-                                                                        const std::int64_t v3355 = static_cast<std::int64_t>(input.m_change.m_time.m_period[5]);
-                                                                        const std::int64_t v3356 = CodegenInteger::FloorMod(std::get<1>(v2907[v3311]), v3355);
-                                                                        const bool v3357 = (v3356 == static_cast<std::int64_t>(0LL));
-                                                                        bool v3358;
-                                                                        if (v3357)
+                                                                        const std::int64_t v3387 = static_cast<std::int64_t>(input.m_change.m_time.m_period[5]);
+                                                                        const std::int64_t v3388 = CodegenInteger::FloorMod(std::get<1>(v2939[v3343]), v3387);
+                                                                        const bool v3389 = (v3388 == static_cast<std::int64_t>(0LL));
+                                                                        bool v3390;
+                                                                        if (v3389)
                                                                         {
-                                                                            v3358 = true;
+                                                                            v3390 = true;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v3358 = false;
+                                                                            v3390 = false;
                                                                         }
 
-                                                                        v3359 = v3358;
+                                                                        v3391 = v3390;
                                                                     }
                                                                     else
                                                                     {
-                                                                        v3359 = false;
+                                                                        v3391 = false;
                                                                     }
 
-                                                                    bool v3360;
-                                                                    if (v3359)
+                                                                    bool v3392;
+                                                                    if (v3391)
                                                                     {
-                                                                        v3360 = true;
+                                                                        v3392 = true;
                                                                     }
                                                                     else
                                                                     {
-                                                                        v3360 = false;
+                                                                        v3392 = false;
                                                                     }
 
-                                                                    v3361 = v3360;
+                                                                    v3393 = v3392;
                                                                 }
 
-                                                                v3362 = v3361;
+                                                                v3394 = v3393;
                                                             }
 
-                                                            v3363 = v3362;
+                                                            v3395 = v3394;
                                                         }
 
-                                                        v3364 = v3363;
+                                                        v3396 = v3395;
                                                     }
 
-                                                    v3365 = v3364;
+                                                    v3397 = v3396;
                                                 }
 
-                                                const size_t v3366 = (static_cast<size_t>(v3320) / static_cast<size_t>(3));
-                                                bool v3371;
-                                                if (input.m_settings.m_arp.m_clock[v3366].m_present)
-                                                {
-                                                    const std::int64_t v3367 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v3366].m_value]);
-                                                    const std::int64_t v3368 = CodegenInteger::FloorMod(std::get<1>(v2907[v3311]), v3367);
-                                                    const bool v3369 = (v3368 == static_cast<std::int64_t>(0LL));
-                                                    bool v3370;
-                                                    if (v3369)
-                                                    {
-                                                        v3370 = true;
-                                                    }
-                                                    else
-                                                    {
-                                                        v3370 = false;
-                                                    }
-
-                                                    v3371 = v3370;
-                                                }
-                                                else
-                                                {
-                                                    v3371 = false;
-                                                }
-
-                                                bool v3372;
-                                                if (v3365)
-                                                {
-                                                    v3372 = true;
-                                                }
-                                                else
-                                                {
-                                                    v3372 = v3371;
-                                                }
-
-                                                bool v3381;
-                                                if (v3372)
-                                                {
-                                                    const bool v3373 = (std::get<1>(std::get<1>(std::get<2>(std::get<1>(v2947[v2934[v3316]])[v3320]))) == std::get<1>(std::get<1>(std::get<2>(std::get<1>(v2947[v2934[v3318]])[v3320]))));
-                                                    bool v3374;
-                                                    if (v3373)
-                                                    {
-                                                        v3374 = true;
-                                                    }
-                                                    else
-                                                    {
-                                                        v3374 = false;
-                                                    }
-
-                                                    bool v3379;
-                                                    if (v3374)
-                                                    {
-                                                        const size_t v3375 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2947[v2934[v3316]])[v3320]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2947[v2934[v3318]])[v3320]))))));
-                                                        const size_t v3376 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2947[v2934[v3318]])[v3320]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2947[v2934[v3316]])[v3320]))))));
-                                                        const bool v3377 = (v3375 == v3376);
-                                                        bool v3378;
-                                                        if (v3377)
-                                                        {
-                                                            v3378 = true;
-                                                        }
-                                                        else
-                                                        {
-                                                            v3378 = false;
-                                                        }
-
-                                                        v3379 = v3378;
-                                                    }
-                                                    else
-                                                    {
-                                                        v3379 = false;
-                                                    }
-
-                                                    const bool v3380 = !v3379;
-                                                    v3381 = v3380;
-                                                }
-                                                else
-                                                {
-                                                    v3381 = false;
-                                                }
-
-                                                bool v3385;
-                                                if (v3371)
-                                                {
-                                                    const std::int64_t v3382 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v3320].m_rhythm.m_size);
-                                                    const std::int64_t v3383 = CodegenInteger::FloorMod(std::get<1>(std::get<2>(std::get<0>(std::get<1>(v2947[v2934[v3318]])[v3320]))), v3382);
-                                                    const size_t v3384 = static_cast<size_t>(v3383);
-                                                    v3385 = ((((input.m_settings.m_arp.m_settings[v3320].m_rhythm.m_gate) >> v3384) & 1u) != 0);
-                                                }
-                                                else
-                                                {
-                                                    v3385 = false;
-                                                }
-
-                                                std::get<0>(v3319[v3320]) = v3381;
-                                                std::get<1>(v3319[v3320]) = v3385;
-                                            }
-
-                                            std::array<bool, 9> v3386;
-                                            for (std::size_t v3387 = 0; v3387 < 9; ++v3387)
-                                            {
-                                                v3386[v3387] = false;
-                                            }
-
-                                            [[maybe_unused]] std::array<bool, 9> loop_v3388;
-                                            loop_v3388 = v3386;
-                                            for (std::size_t v3389 = 0; v3389 < 9; ++v3389)
-                                            {
-                                                const size_t v3390 = (static_cast<size_t>(v3389) / static_cast<size_t>(3));
-                                                const size_t v3391 = (static_cast<size_t>(0) / static_cast<size_t>(3));
-                                                const bool v3392 = (0 < v3389);
-                                                bool v3393;
-                                                if (v3392)
-                                                {
-                                                    v3393 = true;
-                                                }
-                                                else
-                                                {
-                                                    v3393 = false;
-                                                }
-
-                                                bool v3399;
-                                                if (v3393)
-                                                {
-                                                    const bool v3394 = (v3391 == v3390);
-                                                    bool v3395;
-                                                    if (v3394)
-                                                    {
-                                                        v3395 = true;
-                                                    }
-                                                    else
-                                                    {
-                                                        v3395 = false;
-                                                    }
-
-                                                    const bool v3396 = !v3395;
-                                                    bool v3398;
-                                                    if (v3396)
-                                                    {
-                                                        v3398 = true;
-                                                    }
-                                                    else
-                                                    {
-                                                        const bool v3397 = !input.m_settings.m_routing.m_unisonMaster[v3390].m_present;
-                                                        v3398 = v3397;
-                                                    }
-
-                                                    v3399 = v3398;
-                                                }
-                                                else
-                                                {
-                                                    v3399 = false;
-                                                }
-
-                                                bool v3400;
-                                                if (v3399)
-                                                {
-                                                    v3400 = ((((input.m_settings.m_routing.m_interrupts[v3390]) >> v3391) & 1u) != 0);
-                                                }
-                                                else
-                                                {
-                                                    v3400 = false;
-                                                }
-
-                                                bool v3401;
-                                                if (v3400)
-                                                {
-                                                    v3401 = loop_v3388[0];
-                                                }
-                                                else
-                                                {
-                                                    v3401 = false;
-                                                }
-
+                                                const size_t v3398 = (static_cast<size_t>(v3352) / static_cast<size_t>(3));
                                                 bool v3403;
-                                                if (v3401)
+                                                if (input.m_settings.m_arp.m_clock[v3398].m_present)
                                                 {
-                                                    const bool v3402 = !((((input.m_settings.m_routing.m_muted) >> 0) & 1u) != 0);
+                                                    const std::int64_t v3399 = static_cast<std::int64_t>(input.m_change.m_time.m_period[input.m_settings.m_arp.m_clock[v3398].m_value]);
+                                                    const std::int64_t v3400 = CodegenInteger::FloorMod(std::get<1>(v2939[v3343]), v3399);
+                                                    const bool v3401 = (v3400 == static_cast<std::int64_t>(0LL));
+                                                    bool v3402;
+                                                    if (v3401)
+                                                    {
+                                                        v3402 = true;
+                                                    }
+                                                    else
+                                                    {
+                                                        v3402 = false;
+                                                    }
+
                                                     v3403 = v3402;
                                                 }
                                                 else
@@ -13002,15 +12867,20 @@ struct NonagonProcess
                                                     v3403 = false;
                                                 }
 
-                                                bool v3516;
-                                                if (v3403)
+                                                bool v3404;
+                                                if (v3397)
                                                 {
-                                                    v3516 = true;
+                                                    v3404 = true;
                                                 }
                                                 else
                                                 {
-                                                    const size_t v3404 = (static_cast<size_t>(1) / static_cast<size_t>(3));
-                                                    const bool v3405 = (1 < v3389);
+                                                    v3404 = v3403;
+                                                }
+
+                                                bool v3413;
+                                                if (v3404)
+                                                {
+                                                    const bool v3405 = (std::get<1>(std::get<1>(std::get<2>(std::get<1>(v2979[v2966[v3348]])[v3352]))) == std::get<1>(std::get<1>(std::get<2>(std::get<1>(v2979[v2966[v3350]])[v3352]))));
                                                     bool v3406;
                                                     if (v3405)
                                                     {
@@ -13021,3108 +12891,3486 @@ struct NonagonProcess
                                                         v3406 = false;
                                                     }
 
-                                                    bool v3412;
+                                                    bool v3411;
                                                     if (v3406)
                                                     {
-                                                        const bool v3407 = (v3404 == v3390);
-                                                        bool v3408;
-                                                        if (v3407)
-                                                        {
-                                                            v3408 = true;
-                                                        }
-                                                        else
-                                                        {
-                                                            v3408 = false;
-                                                        }
-
-                                                        const bool v3409 = !v3408;
-                                                        bool v3411;
+                                                        const size_t v3407 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2979[v2966[v3348]])[v3352]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2979[v2966[v3350]])[v3352]))))));
+                                                        const size_t v3408 = (static_cast<size_t>(std::get<0>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2979[v2966[v3350]])[v3352]))))) * static_cast<size_t>(std::get<1>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2979[v2966[v3348]])[v3352]))))));
+                                                        const bool v3409 = (v3407 == v3408);
+                                                        bool v3410;
                                                         if (v3409)
                                                         {
-                                                            v3411 = true;
+                                                            v3410 = true;
                                                         }
                                                         else
                                                         {
-                                                            const bool v3410 = !input.m_settings.m_routing.m_unisonMaster[v3390].m_present;
-                                                            v3411 = v3410;
+                                                            v3410 = false;
                                                         }
 
-                                                        v3412 = v3411;
+                                                        v3411 = v3410;
                                                     }
                                                     else
                                                     {
-                                                        v3412 = false;
+                                                        v3411 = false;
                                                     }
 
-                                                    bool v3413;
-                                                    if (v3412)
+                                                    const bool v3412 = !v3411;
+                                                    v3413 = v3412;
+                                                }
+                                                else
+                                                {
+                                                    v3413 = false;
+                                                }
+
+                                                bool v3417;
+                                                if (v3403)
+                                                {
+                                                    const std::int64_t v3414 = static_cast<std::int64_t>(input.m_settings.m_arp.m_settings[v3352].m_rhythm.m_size);
+                                                    const std::int64_t v3415 = CodegenInteger::FloorMod(std::get<1>(std::get<2>(std::get<0>(std::get<1>(v2979[v2966[v3350]])[v3352]))), v3414);
+                                                    const size_t v3416 = static_cast<size_t>(v3415);
+                                                    v3417 = ((((input.m_settings.m_arp.m_settings[v3352].m_rhythm.m_gate) >> v3416) & 1u) != 0);
+                                                }
+                                                else
+                                                {
+                                                    v3417 = false;
+                                                }
+
+                                                std::get<0>(v3351[v3352]) = v3413;
+                                                std::get<1>(v3351[v3352]) = v3417;
+                                            }
+
+                                            std::array<bool, 9> v3418;
+                                            for (std::size_t v3419 = 0; v3419 < 9; ++v3419)
+                                            {
+                                                v3418[v3419] = false;
+                                            }
+
+                                            [[maybe_unused]] std::array<bool, 9> loop_v3420;
+                                            loop_v3420 = v3418;
+                                            for (std::size_t v3421 = 0; v3421 < 9; ++v3421)
+                                            {
+                                                const size_t v3422 = (static_cast<size_t>(v3421) / static_cast<size_t>(3));
+                                                const size_t v3423 = (static_cast<size_t>(0) / static_cast<size_t>(3));
+                                                const bool v3424 = (0 < v3421);
+                                                bool v3425;
+                                                if (v3424)
+                                                {
+                                                    v3425 = true;
+                                                }
+                                                else
+                                                {
+                                                    v3425 = false;
+                                                }
+
+                                                bool v3431;
+                                                if (v3425)
+                                                {
+                                                    const bool v3426 = (v3423 == v3422);
+                                                    bool v3427;
+                                                    if (v3426)
                                                     {
-                                                        v3413 = ((((input.m_settings.m_routing.m_interrupts[v3390]) >> v3404) & 1u) != 0);
+                                                        v3427 = true;
                                                     }
                                                     else
                                                     {
-                                                        v3413 = false;
+                                                        v3427 = false;
                                                     }
 
-                                                    bool v3414;
-                                                    if (v3413)
+                                                    const bool v3428 = !v3427;
+                                                    bool v3430;
+                                                    if (v3428)
                                                     {
-                                                        v3414 = loop_v3388[1];
+                                                        v3430 = true;
                                                     }
                                                     else
                                                     {
-                                                        v3414 = false;
+                                                        const bool v3429 = !input.m_settings.m_routing.m_unisonMaster[v3422].m_present;
+                                                        v3430 = v3429;
                                                     }
 
-                                                    bool v3416;
-                                                    if (v3414)
+                                                    v3431 = v3430;
+                                                }
+                                                else
+                                                {
+                                                    v3431 = false;
+                                                }
+
+                                                bool v3432;
+                                                if (v3431)
+                                                {
+                                                    v3432 = ((((input.m_settings.m_routing.m_interrupts[v3422]) >> v3423) & 1u) != 0);
+                                                }
+                                                else
+                                                {
+                                                    v3432 = false;
+                                                }
+
+                                                bool v3433;
+                                                if (v3432)
+                                                {
+                                                    v3433 = loop_v3420[0];
+                                                }
+                                                else
+                                                {
+                                                    v3433 = false;
+                                                }
+
+                                                bool v3435;
+                                                if (v3433)
+                                                {
+                                                    const bool v3434 = !((((input.m_settings.m_routing.m_muted) >> 0) & 1u) != 0);
+                                                    v3435 = v3434;
+                                                }
+                                                else
+                                                {
+                                                    v3435 = false;
+                                                }
+
+                                                bool v3548;
+                                                if (v3435)
+                                                {
+                                                    v3548 = true;
+                                                }
+                                                else
+                                                {
+                                                    const size_t v3436 = (static_cast<size_t>(1) / static_cast<size_t>(3));
+                                                    const bool v3437 = (1 < v3421);
+                                                    bool v3438;
+                                                    if (v3437)
                                                     {
-                                                        const bool v3415 = !((((input.m_settings.m_routing.m_muted) >> 1) & 1u) != 0);
-                                                        v3416 = v3415;
+                                                        v3438 = true;
                                                     }
                                                     else
                                                     {
-                                                        v3416 = false;
+                                                        v3438 = false;
                                                     }
 
-                                                    bool v3515;
-                                                    if (v3416)
+                                                    bool v3444;
+                                                    if (v3438)
                                                     {
-                                                        v3515 = true;
-                                                    }
-                                                    else
-                                                    {
-                                                        const size_t v3417 = (static_cast<size_t>(2) / static_cast<size_t>(3));
-                                                        const bool v3418 = (2 < v3389);
-                                                        bool v3419;
-                                                        if (v3418)
+                                                        const bool v3439 = (v3436 == v3422);
+                                                        bool v3440;
+                                                        if (v3439)
                                                         {
-                                                            v3419 = true;
+                                                            v3440 = true;
                                                         }
                                                         else
                                                         {
-                                                            v3419 = false;
+                                                            v3440 = false;
                                                         }
 
-                                                        bool v3425;
-                                                        if (v3419)
+                                                        const bool v3441 = !v3440;
+                                                        bool v3443;
+                                                        if (v3441)
                                                         {
-                                                            const bool v3420 = (v3417 == v3390);
-                                                            bool v3421;
-                                                            if (v3420)
+                                                            v3443 = true;
+                                                        }
+                                                        else
+                                                        {
+                                                            const bool v3442 = !input.m_settings.m_routing.m_unisonMaster[v3422].m_present;
+                                                            v3443 = v3442;
+                                                        }
+
+                                                        v3444 = v3443;
+                                                    }
+                                                    else
+                                                    {
+                                                        v3444 = false;
+                                                    }
+
+                                                    bool v3445;
+                                                    if (v3444)
+                                                    {
+                                                        v3445 = ((((input.m_settings.m_routing.m_interrupts[v3422]) >> v3436) & 1u) != 0);
+                                                    }
+                                                    else
+                                                    {
+                                                        v3445 = false;
+                                                    }
+
+                                                    bool v3446;
+                                                    if (v3445)
+                                                    {
+                                                        v3446 = loop_v3420[1];
+                                                    }
+                                                    else
+                                                    {
+                                                        v3446 = false;
+                                                    }
+
+                                                    bool v3448;
+                                                    if (v3446)
+                                                    {
+                                                        const bool v3447 = !((((input.m_settings.m_routing.m_muted) >> 1) & 1u) != 0);
+                                                        v3448 = v3447;
+                                                    }
+                                                    else
+                                                    {
+                                                        v3448 = false;
+                                                    }
+
+                                                    bool v3547;
+                                                    if (v3448)
+                                                    {
+                                                        v3547 = true;
+                                                    }
+                                                    else
+                                                    {
+                                                        const size_t v3449 = (static_cast<size_t>(2) / static_cast<size_t>(3));
+                                                        const bool v3450 = (2 < v3421);
+                                                        bool v3451;
+                                                        if (v3450)
+                                                        {
+                                                            v3451 = true;
+                                                        }
+                                                        else
+                                                        {
+                                                            v3451 = false;
+                                                        }
+
+                                                        bool v3457;
+                                                        if (v3451)
+                                                        {
+                                                            const bool v3452 = (v3449 == v3422);
+                                                            bool v3453;
+                                                            if (v3452)
                                                             {
-                                                                v3421 = true;
+                                                                v3453 = true;
                                                             }
                                                             else
                                                             {
-                                                                v3421 = false;
+                                                                v3453 = false;
                                                             }
 
-                                                            const bool v3422 = !v3421;
-                                                            bool v3424;
-                                                            if (v3422)
+                                                            const bool v3454 = !v3453;
+                                                            bool v3456;
+                                                            if (v3454)
                                                             {
-                                                                v3424 = true;
-                                                            }
-                                                            else
-                                                            {
-                                                                const bool v3423 = !input.m_settings.m_routing.m_unisonMaster[v3390].m_present;
-                                                                v3424 = v3423;
-                                                            }
-
-                                                            v3425 = v3424;
-                                                        }
-                                                        else
-                                                        {
-                                                            v3425 = false;
-                                                        }
-
-                                                        bool v3426;
-                                                        if (v3425)
-                                                        {
-                                                            v3426 = ((((input.m_settings.m_routing.m_interrupts[v3390]) >> v3417) & 1u) != 0);
-                                                        }
-                                                        else
-                                                        {
-                                                            v3426 = false;
-                                                        }
-
-                                                        bool v3427;
-                                                        if (v3426)
-                                                        {
-                                                            v3427 = loop_v3388[2];
-                                                        }
-                                                        else
-                                                        {
-                                                            v3427 = false;
-                                                        }
-
-                                                        bool v3429;
-                                                        if (v3427)
-                                                        {
-                                                            const bool v3428 = !((((input.m_settings.m_routing.m_muted) >> 2) & 1u) != 0);
-                                                            v3429 = v3428;
-                                                        }
-                                                        else
-                                                        {
-                                                            v3429 = false;
-                                                        }
-
-                                                        bool v3514;
-                                                        if (v3429)
-                                                        {
-                                                            v3514 = true;
-                                                        }
-                                                        else
-                                                        {
-                                                            const size_t v3430 = (static_cast<size_t>(3) / static_cast<size_t>(3));
-                                                            const bool v3431 = (3 < v3389);
-                                                            bool v3432;
-                                                            if (v3431)
-                                                            {
-                                                                v3432 = true;
+                                                                v3456 = true;
                                                             }
                                                             else
                                                             {
-                                                                v3432 = false;
+                                                                const bool v3455 = !input.m_settings.m_routing.m_unisonMaster[v3422].m_present;
+                                                                v3456 = v3455;
                                                             }
 
-                                                            bool v3438;
-                                                            if (v3432)
+                                                            v3457 = v3456;
+                                                        }
+                                                        else
+                                                        {
+                                                            v3457 = false;
+                                                        }
+
+                                                        bool v3458;
+                                                        if (v3457)
+                                                        {
+                                                            v3458 = ((((input.m_settings.m_routing.m_interrupts[v3422]) >> v3449) & 1u) != 0);
+                                                        }
+                                                        else
+                                                        {
+                                                            v3458 = false;
+                                                        }
+
+                                                        bool v3459;
+                                                        if (v3458)
+                                                        {
+                                                            v3459 = loop_v3420[2];
+                                                        }
+                                                        else
+                                                        {
+                                                            v3459 = false;
+                                                        }
+
+                                                        bool v3461;
+                                                        if (v3459)
+                                                        {
+                                                            const bool v3460 = !((((input.m_settings.m_routing.m_muted) >> 2) & 1u) != 0);
+                                                            v3461 = v3460;
+                                                        }
+                                                        else
+                                                        {
+                                                            v3461 = false;
+                                                        }
+
+                                                        bool v3546;
+                                                        if (v3461)
+                                                        {
+                                                            v3546 = true;
+                                                        }
+                                                        else
+                                                        {
+                                                            const size_t v3462 = (static_cast<size_t>(3) / static_cast<size_t>(3));
+                                                            const bool v3463 = (3 < v3421);
+                                                            bool v3464;
+                                                            if (v3463)
                                                             {
-                                                                const bool v3433 = (v3430 == v3390);
-                                                                bool v3434;
-                                                                if (v3433)
+                                                                v3464 = true;
+                                                            }
+                                                            else
+                                                            {
+                                                                v3464 = false;
+                                                            }
+
+                                                            bool v3470;
+                                                            if (v3464)
+                                                            {
+                                                                const bool v3465 = (v3462 == v3422);
+                                                                bool v3466;
+                                                                if (v3465)
                                                                 {
-                                                                    v3434 = true;
+                                                                    v3466 = true;
                                                                 }
                                                                 else
                                                                 {
-                                                                    v3434 = false;
+                                                                    v3466 = false;
                                                                 }
 
-                                                                const bool v3435 = !v3434;
-                                                                bool v3437;
-                                                                if (v3435)
+                                                                const bool v3467 = !v3466;
+                                                                bool v3469;
+                                                                if (v3467)
                                                                 {
-                                                                    v3437 = true;
-                                                                }
-                                                                else
-                                                                {
-                                                                    const bool v3436 = !input.m_settings.m_routing.m_unisonMaster[v3390].m_present;
-                                                                    v3437 = v3436;
-                                                                }
-
-                                                                v3438 = v3437;
-                                                            }
-                                                            else
-                                                            {
-                                                                v3438 = false;
-                                                            }
-
-                                                            bool v3439;
-                                                            if (v3438)
-                                                            {
-                                                                v3439 = ((((input.m_settings.m_routing.m_interrupts[v3390]) >> v3430) & 1u) != 0);
-                                                            }
-                                                            else
-                                                            {
-                                                                v3439 = false;
-                                                            }
-
-                                                            bool v3440;
-                                                            if (v3439)
-                                                            {
-                                                                v3440 = loop_v3388[3];
-                                                            }
-                                                            else
-                                                            {
-                                                                v3440 = false;
-                                                            }
-
-                                                            bool v3442;
-                                                            if (v3440)
-                                                            {
-                                                                const bool v3441 = !((((input.m_settings.m_routing.m_muted) >> 3) & 1u) != 0);
-                                                                v3442 = v3441;
-                                                            }
-                                                            else
-                                                            {
-                                                                v3442 = false;
-                                                            }
-
-                                                            bool v3513;
-                                                            if (v3442)
-                                                            {
-                                                                v3513 = true;
-                                                            }
-                                                            else
-                                                            {
-                                                                const size_t v3443 = (static_cast<size_t>(4) / static_cast<size_t>(3));
-                                                                const bool v3444 = (4 < v3389);
-                                                                bool v3445;
-                                                                if (v3444)
-                                                                {
-                                                                    v3445 = true;
+                                                                    v3469 = true;
                                                                 }
                                                                 else
                                                                 {
-                                                                    v3445 = false;
+                                                                    const bool v3468 = !input.m_settings.m_routing.m_unisonMaster[v3422].m_present;
+                                                                    v3469 = v3468;
                                                                 }
 
-                                                                bool v3451;
-                                                                if (v3445)
+                                                                v3470 = v3469;
+                                                            }
+                                                            else
+                                                            {
+                                                                v3470 = false;
+                                                            }
+
+                                                            bool v3471;
+                                                            if (v3470)
+                                                            {
+                                                                v3471 = ((((input.m_settings.m_routing.m_interrupts[v3422]) >> v3462) & 1u) != 0);
+                                                            }
+                                                            else
+                                                            {
+                                                                v3471 = false;
+                                                            }
+
+                                                            bool v3472;
+                                                            if (v3471)
+                                                            {
+                                                                v3472 = loop_v3420[3];
+                                                            }
+                                                            else
+                                                            {
+                                                                v3472 = false;
+                                                            }
+
+                                                            bool v3474;
+                                                            if (v3472)
+                                                            {
+                                                                const bool v3473 = !((((input.m_settings.m_routing.m_muted) >> 3) & 1u) != 0);
+                                                                v3474 = v3473;
+                                                            }
+                                                            else
+                                                            {
+                                                                v3474 = false;
+                                                            }
+
+                                                            bool v3545;
+                                                            if (v3474)
+                                                            {
+                                                                v3545 = true;
+                                                            }
+                                                            else
+                                                            {
+                                                                const size_t v3475 = (static_cast<size_t>(4) / static_cast<size_t>(3));
+                                                                const bool v3476 = (4 < v3421);
+                                                                bool v3477;
+                                                                if (v3476)
                                                                 {
-                                                                    const bool v3446 = (v3443 == v3390);
-                                                                    bool v3447;
-                                                                    if (v3446)
+                                                                    v3477 = true;
+                                                                }
+                                                                else
+                                                                {
+                                                                    v3477 = false;
+                                                                }
+
+                                                                bool v3483;
+                                                                if (v3477)
+                                                                {
+                                                                    const bool v3478 = (v3475 == v3422);
+                                                                    bool v3479;
+                                                                    if (v3478)
                                                                     {
-                                                                        v3447 = true;
+                                                                        v3479 = true;
                                                                     }
                                                                     else
                                                                     {
-                                                                        v3447 = false;
+                                                                        v3479 = false;
                                                                     }
 
-                                                                    const bool v3448 = !v3447;
-                                                                    bool v3450;
-                                                                    if (v3448)
+                                                                    const bool v3480 = !v3479;
+                                                                    bool v3482;
+                                                                    if (v3480)
                                                                     {
-                                                                        v3450 = true;
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        const bool v3449 = !input.m_settings.m_routing.m_unisonMaster[v3390].m_present;
-                                                                        v3450 = v3449;
-                                                                    }
-
-                                                                    v3451 = v3450;
-                                                                }
-                                                                else
-                                                                {
-                                                                    v3451 = false;
-                                                                }
-
-                                                                bool v3452;
-                                                                if (v3451)
-                                                                {
-                                                                    v3452 = ((((input.m_settings.m_routing.m_interrupts[v3390]) >> v3443) & 1u) != 0);
-                                                                }
-                                                                else
-                                                                {
-                                                                    v3452 = false;
-                                                                }
-
-                                                                bool v3453;
-                                                                if (v3452)
-                                                                {
-                                                                    v3453 = loop_v3388[4];
-                                                                }
-                                                                else
-                                                                {
-                                                                    v3453 = false;
-                                                                }
-
-                                                                bool v3455;
-                                                                if (v3453)
-                                                                {
-                                                                    const bool v3454 = !((((input.m_settings.m_routing.m_muted) >> 4) & 1u) != 0);
-                                                                    v3455 = v3454;
-                                                                }
-                                                                else
-                                                                {
-                                                                    v3455 = false;
-                                                                }
-
-                                                                bool v3512;
-                                                                if (v3455)
-                                                                {
-                                                                    v3512 = true;
-                                                                }
-                                                                else
-                                                                {
-                                                                    const size_t v3456 = (static_cast<size_t>(5) / static_cast<size_t>(3));
-                                                                    const bool v3457 = (5 < v3389);
-                                                                    bool v3458;
-                                                                    if (v3457)
-                                                                    {
-                                                                        v3458 = true;
+                                                                        v3482 = true;
                                                                     }
                                                                     else
                                                                     {
-                                                                        v3458 = false;
+                                                                        const bool v3481 = !input.m_settings.m_routing.m_unisonMaster[v3422].m_present;
+                                                                        v3482 = v3481;
                                                                     }
 
-                                                                    bool v3464;
-                                                                    if (v3458)
+                                                                    v3483 = v3482;
+                                                                }
+                                                                else
+                                                                {
+                                                                    v3483 = false;
+                                                                }
+
+                                                                bool v3484;
+                                                                if (v3483)
+                                                                {
+                                                                    v3484 = ((((input.m_settings.m_routing.m_interrupts[v3422]) >> v3475) & 1u) != 0);
+                                                                }
+                                                                else
+                                                                {
+                                                                    v3484 = false;
+                                                                }
+
+                                                                bool v3485;
+                                                                if (v3484)
+                                                                {
+                                                                    v3485 = loop_v3420[4];
+                                                                }
+                                                                else
+                                                                {
+                                                                    v3485 = false;
+                                                                }
+
+                                                                bool v3487;
+                                                                if (v3485)
+                                                                {
+                                                                    const bool v3486 = !((((input.m_settings.m_routing.m_muted) >> 4) & 1u) != 0);
+                                                                    v3487 = v3486;
+                                                                }
+                                                                else
+                                                                {
+                                                                    v3487 = false;
+                                                                }
+
+                                                                bool v3544;
+                                                                if (v3487)
+                                                                {
+                                                                    v3544 = true;
+                                                                }
+                                                                else
+                                                                {
+                                                                    const size_t v3488 = (static_cast<size_t>(5) / static_cast<size_t>(3));
+                                                                    const bool v3489 = (5 < v3421);
+                                                                    bool v3490;
+                                                                    if (v3489)
                                                                     {
-                                                                        const bool v3459 = (v3456 == v3390);
-                                                                        bool v3460;
-                                                                        if (v3459)
+                                                                        v3490 = true;
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        v3490 = false;
+                                                                    }
+
+                                                                    bool v3496;
+                                                                    if (v3490)
+                                                                    {
+                                                                        const bool v3491 = (v3488 == v3422);
+                                                                        bool v3492;
+                                                                        if (v3491)
                                                                         {
-                                                                            v3460 = true;
+                                                                            v3492 = true;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v3460 = false;
+                                                                            v3492 = false;
                                                                         }
 
-                                                                        const bool v3461 = !v3460;
-                                                                        bool v3463;
-                                                                        if (v3461)
+                                                                        const bool v3493 = !v3492;
+                                                                        bool v3495;
+                                                                        if (v3493)
                                                                         {
-                                                                            v3463 = true;
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            const bool v3462 = !input.m_settings.m_routing.m_unisonMaster[v3390].m_present;
-                                                                            v3463 = v3462;
-                                                                        }
-
-                                                                        v3464 = v3463;
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        v3464 = false;
-                                                                    }
-
-                                                                    bool v3465;
-                                                                    if (v3464)
-                                                                    {
-                                                                        v3465 = ((((input.m_settings.m_routing.m_interrupts[v3390]) >> v3456) & 1u) != 0);
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        v3465 = false;
-                                                                    }
-
-                                                                    bool v3466;
-                                                                    if (v3465)
-                                                                    {
-                                                                        v3466 = loop_v3388[5];
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        v3466 = false;
-                                                                    }
-
-                                                                    bool v3468;
-                                                                    if (v3466)
-                                                                    {
-                                                                        const bool v3467 = !((((input.m_settings.m_routing.m_muted) >> 5) & 1u) != 0);
-                                                                        v3468 = v3467;
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        v3468 = false;
-                                                                    }
-
-                                                                    bool v3511;
-                                                                    if (v3468)
-                                                                    {
-                                                                        v3511 = true;
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        const size_t v3469 = (static_cast<size_t>(6) / static_cast<size_t>(3));
-                                                                        const bool v3470 = (6 < v3389);
-                                                                        bool v3471;
-                                                                        if (v3470)
-                                                                        {
-                                                                            v3471 = true;
+                                                                            v3495 = true;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v3471 = false;
+                                                                            const bool v3494 = !input.m_settings.m_routing.m_unisonMaster[v3422].m_present;
+                                                                            v3495 = v3494;
                                                                         }
 
-                                                                        bool v3477;
-                                                                        if (v3471)
+                                                                        v3496 = v3495;
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        v3496 = false;
+                                                                    }
+
+                                                                    bool v3497;
+                                                                    if (v3496)
+                                                                    {
+                                                                        v3497 = ((((input.m_settings.m_routing.m_interrupts[v3422]) >> v3488) & 1u) != 0);
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        v3497 = false;
+                                                                    }
+
+                                                                    bool v3498;
+                                                                    if (v3497)
+                                                                    {
+                                                                        v3498 = loop_v3420[5];
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        v3498 = false;
+                                                                    }
+
+                                                                    bool v3500;
+                                                                    if (v3498)
+                                                                    {
+                                                                        const bool v3499 = !((((input.m_settings.m_routing.m_muted) >> 5) & 1u) != 0);
+                                                                        v3500 = v3499;
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        v3500 = false;
+                                                                    }
+
+                                                                    bool v3543;
+                                                                    if (v3500)
+                                                                    {
+                                                                        v3543 = true;
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        const size_t v3501 = (static_cast<size_t>(6) / static_cast<size_t>(3));
+                                                                        const bool v3502 = (6 < v3421);
+                                                                        bool v3503;
+                                                                        if (v3502)
                                                                         {
-                                                                            const bool v3472 = (v3469 == v3390);
-                                                                            bool v3473;
-                                                                            if (v3472)
+                                                                            v3503 = true;
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            v3503 = false;
+                                                                        }
+
+                                                                        bool v3509;
+                                                                        if (v3503)
+                                                                        {
+                                                                            const bool v3504 = (v3501 == v3422);
+                                                                            bool v3505;
+                                                                            if (v3504)
                                                                             {
-                                                                                v3473 = true;
+                                                                                v3505 = true;
                                                                             }
                                                                             else
                                                                             {
-                                                                                v3473 = false;
+                                                                                v3505 = false;
                                                                             }
 
-                                                                            const bool v3474 = !v3473;
-                                                                            bool v3476;
-                                                                            if (v3474)
+                                                                            const bool v3506 = !v3505;
+                                                                            bool v3508;
+                                                                            if (v3506)
                                                                             {
-                                                                                v3476 = true;
+                                                                                v3508 = true;
                                                                             }
                                                                             else
                                                                             {
-                                                                                const bool v3475 = !input.m_settings.m_routing.m_unisonMaster[v3390].m_present;
-                                                                                v3476 = v3475;
+                                                                                const bool v3507 = !input.m_settings.m_routing.m_unisonMaster[v3422].m_present;
+                                                                                v3508 = v3507;
                                                                             }
 
-                                                                            v3477 = v3476;
+                                                                            v3509 = v3508;
                                                                         }
                                                                         else
                                                                         {
-                                                                            v3477 = false;
-                                                                        }
-
-                                                                        bool v3478;
-                                                                        if (v3477)
-                                                                        {
-                                                                            v3478 = ((((input.m_settings.m_routing.m_interrupts[v3390]) >> v3469) & 1u) != 0);
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            v3478 = false;
-                                                                        }
-
-                                                                        bool v3479;
-                                                                        if (v3478)
-                                                                        {
-                                                                            v3479 = loop_v3388[6];
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            v3479 = false;
-                                                                        }
-
-                                                                        bool v3481;
-                                                                        if (v3479)
-                                                                        {
-                                                                            const bool v3480 = !((((input.m_settings.m_routing.m_muted) >> 6) & 1u) != 0);
-                                                                            v3481 = v3480;
-                                                                        }
-                                                                        else
-                                                                        {
-                                                                            v3481 = false;
+                                                                            v3509 = false;
                                                                         }
 
                                                                         bool v3510;
-                                                                        if (v3481)
+                                                                        if (v3509)
                                                                         {
-                                                                            v3510 = true;
+                                                                            v3510 = ((((input.m_settings.m_routing.m_interrupts[v3422]) >> v3501) & 1u) != 0);
                                                                         }
                                                                         else
                                                                         {
-                                                                            const size_t v3482 = (static_cast<size_t>(7) / static_cast<size_t>(3));
-                                                                            const bool v3483 = (7 < v3389);
-                                                                            bool v3484;
-                                                                            if (v3483)
-                                                                            {
-                                                                                v3484 = true;
-                                                                            }
-                                                                            else
-                                                                            {
-                                                                                v3484 = false;
-                                                                            }
-
-                                                                            bool v3490;
-                                                                            if (v3484)
-                                                                            {
-                                                                                const bool v3485 = (v3482 == v3390);
-                                                                                bool v3486;
-                                                                                if (v3485)
-                                                                                {
-                                                                                    v3486 = true;
-                                                                                }
-                                                                                else
-                                                                                {
-                                                                                    v3486 = false;
-                                                                                }
-
-                                                                                const bool v3487 = !v3486;
-                                                                                bool v3489;
-                                                                                if (v3487)
-                                                                                {
-                                                                                    v3489 = true;
-                                                                                }
-                                                                                else
-                                                                                {
-                                                                                    const bool v3488 = !input.m_settings.m_routing.m_unisonMaster[v3390].m_present;
-                                                                                    v3489 = v3488;
-                                                                                }
-
-                                                                                v3490 = v3489;
-                                                                            }
-                                                                            else
-                                                                            {
-                                                                                v3490 = false;
-                                                                            }
-
-                                                                            bool v3491;
-                                                                            if (v3490)
-                                                                            {
-                                                                                v3491 = ((((input.m_settings.m_routing.m_interrupts[v3390]) >> v3482) & 1u) != 0);
-                                                                            }
-                                                                            else
-                                                                            {
-                                                                                v3491 = false;
-                                                                            }
-
-                                                                            bool v3492;
-                                                                            if (v3491)
-                                                                            {
-                                                                                v3492 = loop_v3388[7];
-                                                                            }
-                                                                            else
-                                                                            {
-                                                                                v3492 = false;
-                                                                            }
-
-                                                                            bool v3494;
-                                                                            if (v3492)
-                                                                            {
-                                                                                const bool v3493 = !((((input.m_settings.m_routing.m_muted) >> 7) & 1u) != 0);
-                                                                                v3494 = v3493;
-                                                                            }
-                                                                            else
-                                                                            {
-                                                                                v3494 = false;
-                                                                            }
-
-                                                                            bool v3509;
-                                                                            if (v3494)
-                                                                            {
-                                                                                v3509 = true;
-                                                                            }
-                                                                            else
-                                                                            {
-                                                                                const size_t v3495 = (static_cast<size_t>(8) / static_cast<size_t>(3));
-                                                                                const bool v3496 = (8 < v3389);
-                                                                                bool v3497;
-                                                                                if (v3496)
-                                                                                {
-                                                                                    v3497 = true;
-                                                                                }
-                                                                                else
-                                                                                {
-                                                                                    v3497 = false;
-                                                                                }
-
-                                                                                bool v3503;
-                                                                                if (v3497)
-                                                                                {
-                                                                                    const bool v3498 = (v3495 == v3390);
-                                                                                    bool v3499;
-                                                                                    if (v3498)
-                                                                                    {
-                                                                                        v3499 = true;
-                                                                                    }
-                                                                                    else
-                                                                                    {
-                                                                                        v3499 = false;
-                                                                                    }
-
-                                                                                    const bool v3500 = !v3499;
-                                                                                    bool v3502;
-                                                                                    if (v3500)
-                                                                                    {
-                                                                                        v3502 = true;
-                                                                                    }
-                                                                                    else
-                                                                                    {
-                                                                                        const bool v3501 = !input.m_settings.m_routing.m_unisonMaster[v3390].m_present;
-                                                                                        v3502 = v3501;
-                                                                                    }
-
-                                                                                    v3503 = v3502;
-                                                                                }
-                                                                                else
-                                                                                {
-                                                                                    v3503 = false;
-                                                                                }
-
-                                                                                bool v3504;
-                                                                                if (v3503)
-                                                                                {
-                                                                                    v3504 = ((((input.m_settings.m_routing.m_interrupts[v3390]) >> v3495) & 1u) != 0);
-                                                                                }
-                                                                                else
-                                                                                {
-                                                                                    v3504 = false;
-                                                                                }
-
-                                                                                bool v3505;
-                                                                                if (v3504)
-                                                                                {
-                                                                                    v3505 = loop_v3388[8];
-                                                                                }
-                                                                                else
-                                                                                {
-                                                                                    v3505 = false;
-                                                                                }
-
-                                                                                bool v3507;
-                                                                                if (v3505)
-                                                                                {
-                                                                                    const bool v3506 = !((((input.m_settings.m_routing.m_muted) >> 8) & 1u) != 0);
-                                                                                    v3507 = v3506;
-                                                                                }
-                                                                                else
-                                                                                {
-                                                                                    v3507 = false;
-                                                                                }
-
-                                                                                bool v3508;
-                                                                                if (v3507)
-                                                                                {
-                                                                                    v3508 = true;
-                                                                                }
-                                                                                else
-                                                                                {
-                                                                                    v3508 = false;
-                                                                                }
-
-                                                                                v3509 = v3508;
-                                                                            }
-
-                                                                            v3510 = v3509;
+                                                                            v3510 = false;
                                                                         }
 
-                                                                        v3511 = v3510;
+                                                                        bool v3511;
+                                                                        if (v3510)
+                                                                        {
+                                                                            v3511 = loop_v3420[6];
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            v3511 = false;
+                                                                        }
+
+                                                                        bool v3513;
+                                                                        if (v3511)
+                                                                        {
+                                                                            const bool v3512 = !((((input.m_settings.m_routing.m_muted) >> 6) & 1u) != 0);
+                                                                            v3513 = v3512;
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            v3513 = false;
+                                                                        }
+
+                                                                        bool v3542;
+                                                                        if (v3513)
+                                                                        {
+                                                                            v3542 = true;
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            const size_t v3514 = (static_cast<size_t>(7) / static_cast<size_t>(3));
+                                                                            const bool v3515 = (7 < v3421);
+                                                                            bool v3516;
+                                                                            if (v3515)
+                                                                            {
+                                                                                v3516 = true;
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                v3516 = false;
+                                                                            }
+
+                                                                            bool v3522;
+                                                                            if (v3516)
+                                                                            {
+                                                                                const bool v3517 = (v3514 == v3422);
+                                                                                bool v3518;
+                                                                                if (v3517)
+                                                                                {
+                                                                                    v3518 = true;
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    v3518 = false;
+                                                                                }
+
+                                                                                const bool v3519 = !v3518;
+                                                                                bool v3521;
+                                                                                if (v3519)
+                                                                                {
+                                                                                    v3521 = true;
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    const bool v3520 = !input.m_settings.m_routing.m_unisonMaster[v3422].m_present;
+                                                                                    v3521 = v3520;
+                                                                                }
+
+                                                                                v3522 = v3521;
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                v3522 = false;
+                                                                            }
+
+                                                                            bool v3523;
+                                                                            if (v3522)
+                                                                            {
+                                                                                v3523 = ((((input.m_settings.m_routing.m_interrupts[v3422]) >> v3514) & 1u) != 0);
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                v3523 = false;
+                                                                            }
+
+                                                                            bool v3524;
+                                                                            if (v3523)
+                                                                            {
+                                                                                v3524 = loop_v3420[7];
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                v3524 = false;
+                                                                            }
+
+                                                                            bool v3526;
+                                                                            if (v3524)
+                                                                            {
+                                                                                const bool v3525 = !((((input.m_settings.m_routing.m_muted) >> 7) & 1u) != 0);
+                                                                                v3526 = v3525;
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                v3526 = false;
+                                                                            }
+
+                                                                            bool v3541;
+                                                                            if (v3526)
+                                                                            {
+                                                                                v3541 = true;
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                const size_t v3527 = (static_cast<size_t>(8) / static_cast<size_t>(3));
+                                                                                const bool v3528 = (8 < v3421);
+                                                                                bool v3529;
+                                                                                if (v3528)
+                                                                                {
+                                                                                    v3529 = true;
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    v3529 = false;
+                                                                                }
+
+                                                                                bool v3535;
+                                                                                if (v3529)
+                                                                                {
+                                                                                    const bool v3530 = (v3527 == v3422);
+                                                                                    bool v3531;
+                                                                                    if (v3530)
+                                                                                    {
+                                                                                        v3531 = true;
+                                                                                    }
+                                                                                    else
+                                                                                    {
+                                                                                        v3531 = false;
+                                                                                    }
+
+                                                                                    const bool v3532 = !v3531;
+                                                                                    bool v3534;
+                                                                                    if (v3532)
+                                                                                    {
+                                                                                        v3534 = true;
+                                                                                    }
+                                                                                    else
+                                                                                    {
+                                                                                        const bool v3533 = !input.m_settings.m_routing.m_unisonMaster[v3422].m_present;
+                                                                                        v3534 = v3533;
+                                                                                    }
+
+                                                                                    v3535 = v3534;
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    v3535 = false;
+                                                                                }
+
+                                                                                bool v3536;
+                                                                                if (v3535)
+                                                                                {
+                                                                                    v3536 = ((((input.m_settings.m_routing.m_interrupts[v3422]) >> v3527) & 1u) != 0);
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    v3536 = false;
+                                                                                }
+
+                                                                                bool v3537;
+                                                                                if (v3536)
+                                                                                {
+                                                                                    v3537 = loop_v3420[8];
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    v3537 = false;
+                                                                                }
+
+                                                                                bool v3539;
+                                                                                if (v3537)
+                                                                                {
+                                                                                    const bool v3538 = !((((input.m_settings.m_routing.m_muted) >> 8) & 1u) != 0);
+                                                                                    v3539 = v3538;
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    v3539 = false;
+                                                                                }
+
+                                                                                bool v3540;
+                                                                                if (v3539)
+                                                                                {
+                                                                                    v3540 = true;
+                                                                                }
+                                                                                else
+                                                                                {
+                                                                                    v3540 = false;
+                                                                                }
+
+                                                                                v3541 = v3540;
+                                                                            }
+
+                                                                            v3542 = v3541;
+                                                                        }
+
+                                                                        v3543 = v3542;
                                                                     }
 
-                                                                    v3512 = v3511;
+                                                                    v3544 = v3543;
                                                                 }
 
-                                                                v3513 = v3512;
+                                                                v3545 = v3544;
                                                             }
 
-                                                            v3514 = v3513;
+                                                            v3546 = v3545;
                                                         }
 
-                                                        v3515 = v3514;
+                                                        v3547 = v3546;
                                                     }
 
-                                                    v3516 = v3515;
+                                                    v3548 = v3547;
                                                 }
 
-                                                const size_t v3517 = (static_cast<size_t>(v3389) / static_cast<size_t>(3));
-                                                const size_t v3518 = (static_cast<size_t>(v3389) / static_cast<size_t>(3));
-                                                bool v3521;
-                                                size_t v3522;
-                                                if (input.m_settings.m_routing.m_unisonMaster[v3518].m_present)
+                                                const size_t v3549 = (static_cast<size_t>(v3421) / static_cast<size_t>(3));
+                                                const size_t v3550 = (static_cast<size_t>(v3421) / static_cast<size_t>(3));
+                                                bool v3553;
+                                                size_t v3554;
+                                                if (input.m_settings.m_routing.m_unisonMaster[v3550].m_present)
                                                 {
-                                                    const size_t v3519 = (static_cast<size_t>(3) * static_cast<size_t>(v3518));
-                                                    const size_t v3520 = (static_cast<size_t>(v3519) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3518].m_value));
-                                                    v3521 = true;
-                                                    v3522 = v3520;
+                                                    const size_t v3551 = (static_cast<size_t>(3) * static_cast<size_t>(v3550));
+                                                    const size_t v3552 = (static_cast<size_t>(v3551) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3550].m_value));
+                                                    v3553 = true;
+                                                    v3554 = v3552;
                                                 }
                                                 else
                                                 {
-                                                    v3521 = false;
-                                                    v3522 = size_t{};
+                                                    v3553 = false;
+                                                    v3554 = size_t{};
                                                 }
 
-                                                size_t v3523;
-                                                if (v3521)
+                                                size_t v3555;
+                                                if (v3553)
                                                 {
-                                                    v3523 = v3522;
+                                                    v3555 = v3554;
                                                 }
                                                 else
                                                 {
-                                                    v3523 = v3389;
+                                                    v3555 = v3421;
                                                 }
 
-                                                bool v3524;
-                                                if (((((input.m_settings.m_routing.m_onPitchChange) >> v3517) & 1u) != 0))
+                                                bool v3556;
+                                                if (((((input.m_settings.m_routing.m_onPitchChange) >> v3549) & 1u) != 0))
                                                 {
-                                                    v3524 = std::get<0>(v3319[v3523]);
+                                                    v3556 = std::get<0>(v3351[v3555]);
                                                 }
                                                 else
                                                 {
-                                                    v3524 = false;
+                                                    v3556 = false;
                                                 }
 
-                                                bool v3526;
-                                                if (v3524)
+                                                bool v3558;
+                                                if (v3556)
                                                 {
-                                                    v3526 = true;
+                                                    v3558 = true;
                                                 }
                                                 else
                                                 {
-                                                    bool v3525;
-                                                    if (((((input.m_settings.m_routing.m_onSubTrigger) >> v3517) & 1u) != 0))
+                                                    bool v3557;
+                                                    if (((((input.m_settings.m_routing.m_onSubTrigger) >> v3549) & 1u) != 0))
                                                     {
-                                                        v3525 = std::get<1>(v3319[v3523]);
+                                                        v3557 = std::get<1>(v3351[v3555]);
                                                     }
                                                     else
                                                     {
-                                                        v3525 = false;
+                                                        v3557 = false;
                                                     }
 
-                                                    v3526 = v3525;
+                                                    v3558 = v3557;
                                                 }
 
-                                                bool v3528;
-                                                if (v3526)
+                                                bool v3560;
+                                                if (v3558)
                                                 {
-                                                    const bool v3527 = !v3516;
-                                                    v3528 = v3527;
+                                                    const bool v3559 = !v3548;
+                                                    v3560 = v3559;
                                                 }
                                                 else
                                                 {
-                                                    v3528 = false;
+                                                    v3560 = false;
                                                 }
 
-                                                loop_v3388[v3389] = v3528;
+                                                loop_v3420[v3421] = v3560;
                                             }
 
-                                            unsigned short v3529{};
-                                            for (std::size_t v3530 = 0; v3530 < 9; ++v3530)
+                                            unsigned short v3561{};
+                                            for (std::size_t v3562 = 0; v3562 < 9; ++v3562)
                                             {
-                                                v3529 |= static_cast<unsigned short>(static_cast<unsigned long long>(loop_v3388[v3530]) << v3530);
+                                                v3561 |= static_cast<unsigned short>(static_cast<unsigned long long>(loop_v3420[v3562]) << v3562);
                                             }
 
-                                            const size_t v3531 = (static_cast<size_t>(0) / static_cast<size_t>(3));
-                                            bool v3534;
-                                            size_t v3535;
-                                            if (input.m_settings.m_routing.m_unisonMaster[v3531].m_present)
+                                            const size_t v3563 = (static_cast<size_t>(0) / static_cast<size_t>(3));
+                                            bool v3566;
+                                            size_t v3567;
+                                            if (input.m_settings.m_routing.m_unisonMaster[v3563].m_present)
                                             {
-                                                const size_t v3532 = (static_cast<size_t>(3) * static_cast<size_t>(v3531));
-                                                const size_t v3533 = (static_cast<size_t>(v3532) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3531].m_value));
-                                                v3534 = true;
-                                                v3535 = v3533;
+                                                const size_t v3564 = (static_cast<size_t>(3) * static_cast<size_t>(v3563));
+                                                const size_t v3565 = (static_cast<size_t>(v3564) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3563].m_value));
+                                                v3566 = true;
+                                                v3567 = v3565;
                                             }
                                             else
                                             {
-                                                v3534 = false;
-                                                v3535 = size_t{};
+                                                v3566 = false;
+                                                v3567 = size_t{};
                                             }
 
-                                            size_t v3536;
-                                            if (v3534)
+                                            size_t v3568;
+                                            if (v3566)
                                             {
-                                                v3536 = v3535;
+                                                v3568 = v3567;
                                             }
                                             else
                                             {
-                                                v3536 = 0;
+                                                v3568 = 0;
                                             }
 
-                                            const size_t v3537 = (static_cast<size_t>(1) / static_cast<size_t>(3));
-                                            bool v3540;
-                                            size_t v3541;
-                                            if (input.m_settings.m_routing.m_unisonMaster[v3537].m_present)
+                                            const size_t v3569 = (static_cast<size_t>(1) / static_cast<size_t>(3));
+                                            bool v3572;
+                                            size_t v3573;
+                                            if (input.m_settings.m_routing.m_unisonMaster[v3569].m_present)
                                             {
-                                                const size_t v3538 = (static_cast<size_t>(3) * static_cast<size_t>(v3537));
-                                                const size_t v3539 = (static_cast<size_t>(v3538) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3537].m_value));
-                                                v3540 = true;
-                                                v3541 = v3539;
+                                                const size_t v3570 = (static_cast<size_t>(3) * static_cast<size_t>(v3569));
+                                                const size_t v3571 = (static_cast<size_t>(v3570) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3569].m_value));
+                                                v3572 = true;
+                                                v3573 = v3571;
                                             }
                                             else
                                             {
-                                                v3540 = false;
-                                                v3541 = size_t{};
+                                                v3572 = false;
+                                                v3573 = size_t{};
                                             }
 
-                                            size_t v3542;
-                                            if (v3540)
+                                            size_t v3574;
+                                            if (v3572)
                                             {
-                                                v3542 = v3541;
+                                                v3574 = v3573;
                                             }
                                             else
                                             {
-                                                v3542 = 1;
+                                                v3574 = 1;
                                             }
 
-                                            const size_t v3543 = (static_cast<size_t>(2) / static_cast<size_t>(3));
-                                            bool v3546;
-                                            size_t v3547;
-                                            if (input.m_settings.m_routing.m_unisonMaster[v3543].m_present)
+                                            const size_t v3575 = (static_cast<size_t>(2) / static_cast<size_t>(3));
+                                            bool v3578;
+                                            size_t v3579;
+                                            if (input.m_settings.m_routing.m_unisonMaster[v3575].m_present)
                                             {
-                                                const size_t v3544 = (static_cast<size_t>(3) * static_cast<size_t>(v3543));
-                                                const size_t v3545 = (static_cast<size_t>(v3544) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3543].m_value));
-                                                v3546 = true;
-                                                v3547 = v3545;
+                                                const size_t v3576 = (static_cast<size_t>(3) * static_cast<size_t>(v3575));
+                                                const size_t v3577 = (static_cast<size_t>(v3576) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3575].m_value));
+                                                v3578 = true;
+                                                v3579 = v3577;
                                             }
                                             else
                                             {
-                                                v3546 = false;
-                                                v3547 = size_t{};
+                                                v3578 = false;
+                                                v3579 = size_t{};
                                             }
 
-                                            size_t v3548;
-                                            if (v3546)
+                                            size_t v3580;
+                                            if (v3578)
                                             {
-                                                v3548 = v3547;
+                                                v3580 = v3579;
                                             }
                                             else
                                             {
-                                                v3548 = 2;
+                                                v3580 = 2;
                                             }
 
-                                            const size_t v3549 = (static_cast<size_t>(3) / static_cast<size_t>(3));
-                                            bool v3552;
-                                            size_t v3553;
-                                            if (input.m_settings.m_routing.m_unisonMaster[v3549].m_present)
+                                            const size_t v3581 = (static_cast<size_t>(3) / static_cast<size_t>(3));
+                                            bool v3584;
+                                            size_t v3585;
+                                            if (input.m_settings.m_routing.m_unisonMaster[v3581].m_present)
                                             {
-                                                const size_t v3550 = (static_cast<size_t>(3) * static_cast<size_t>(v3549));
-                                                const size_t v3551 = (static_cast<size_t>(v3550) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3549].m_value));
-                                                v3552 = true;
-                                                v3553 = v3551;
+                                                const size_t v3582 = (static_cast<size_t>(3) * static_cast<size_t>(v3581));
+                                                const size_t v3583 = (static_cast<size_t>(v3582) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3581].m_value));
+                                                v3584 = true;
+                                                v3585 = v3583;
                                             }
                                             else
                                             {
-                                                v3552 = false;
-                                                v3553 = size_t{};
+                                                v3584 = false;
+                                                v3585 = size_t{};
                                             }
 
-                                            size_t v3554;
-                                            if (v3552)
+                                            size_t v3586;
+                                            if (v3584)
                                             {
-                                                v3554 = v3553;
+                                                v3586 = v3585;
                                             }
                                             else
                                             {
-                                                v3554 = 3;
+                                                v3586 = 3;
                                             }
 
-                                            const size_t v3555 = (static_cast<size_t>(4) / static_cast<size_t>(3));
-                                            bool v3558;
-                                            size_t v3559;
-                                            if (input.m_settings.m_routing.m_unisonMaster[v3555].m_present)
+                                            const size_t v3587 = (static_cast<size_t>(4) / static_cast<size_t>(3));
+                                            bool v3590;
+                                            size_t v3591;
+                                            if (input.m_settings.m_routing.m_unisonMaster[v3587].m_present)
                                             {
-                                                const size_t v3556 = (static_cast<size_t>(3) * static_cast<size_t>(v3555));
-                                                const size_t v3557 = (static_cast<size_t>(v3556) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3555].m_value));
-                                                v3558 = true;
-                                                v3559 = v3557;
+                                                const size_t v3588 = (static_cast<size_t>(3) * static_cast<size_t>(v3587));
+                                                const size_t v3589 = (static_cast<size_t>(v3588) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3587].m_value));
+                                                v3590 = true;
+                                                v3591 = v3589;
                                             }
                                             else
                                             {
-                                                v3558 = false;
-                                                v3559 = size_t{};
+                                                v3590 = false;
+                                                v3591 = size_t{};
                                             }
 
-                                            size_t v3560;
-                                            if (v3558)
+                                            size_t v3592;
+                                            if (v3590)
                                             {
-                                                v3560 = v3559;
+                                                v3592 = v3591;
                                             }
                                             else
                                             {
-                                                v3560 = 4;
+                                                v3592 = 4;
                                             }
 
-                                            const size_t v3561 = (static_cast<size_t>(5) / static_cast<size_t>(3));
-                                            bool v3564;
-                                            size_t v3565;
-                                            if (input.m_settings.m_routing.m_unisonMaster[v3561].m_present)
+                                            const size_t v3593 = (static_cast<size_t>(5) / static_cast<size_t>(3));
+                                            bool v3596;
+                                            size_t v3597;
+                                            if (input.m_settings.m_routing.m_unisonMaster[v3593].m_present)
                                             {
-                                                const size_t v3562 = (static_cast<size_t>(3) * static_cast<size_t>(v3561));
-                                                const size_t v3563 = (static_cast<size_t>(v3562) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3561].m_value));
-                                                v3564 = true;
-                                                v3565 = v3563;
+                                                const size_t v3594 = (static_cast<size_t>(3) * static_cast<size_t>(v3593));
+                                                const size_t v3595 = (static_cast<size_t>(v3594) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3593].m_value));
+                                                v3596 = true;
+                                                v3597 = v3595;
                                             }
                                             else
                                             {
-                                                v3564 = false;
-                                                v3565 = size_t{};
+                                                v3596 = false;
+                                                v3597 = size_t{};
                                             }
 
-                                            size_t v3566;
-                                            if (v3564)
+                                            size_t v3598;
+                                            if (v3596)
                                             {
-                                                v3566 = v3565;
+                                                v3598 = v3597;
                                             }
                                             else
                                             {
-                                                v3566 = 5;
+                                                v3598 = 5;
                                             }
 
-                                            const size_t v3567 = (static_cast<size_t>(6) / static_cast<size_t>(3));
-                                            bool v3570;
-                                            size_t v3571;
-                                            if (input.m_settings.m_routing.m_unisonMaster[v3567].m_present)
+                                            const size_t v3599 = (static_cast<size_t>(6) / static_cast<size_t>(3));
+                                            bool v3602;
+                                            size_t v3603;
+                                            if (input.m_settings.m_routing.m_unisonMaster[v3599].m_present)
                                             {
-                                                const size_t v3568 = (static_cast<size_t>(3) * static_cast<size_t>(v3567));
-                                                const size_t v3569 = (static_cast<size_t>(v3568) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3567].m_value));
-                                                v3570 = true;
-                                                v3571 = v3569;
+                                                const size_t v3600 = (static_cast<size_t>(3) * static_cast<size_t>(v3599));
+                                                const size_t v3601 = (static_cast<size_t>(v3600) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3599].m_value));
+                                                v3602 = true;
+                                                v3603 = v3601;
                                             }
                                             else
                                             {
-                                                v3570 = false;
-                                                v3571 = size_t{};
+                                                v3602 = false;
+                                                v3603 = size_t{};
                                             }
 
-                                            size_t v3572;
-                                            if (v3570)
+                                            size_t v3604;
+                                            if (v3602)
                                             {
-                                                v3572 = v3571;
+                                                v3604 = v3603;
                                             }
                                             else
                                             {
-                                                v3572 = 6;
+                                                v3604 = 6;
                                             }
 
-                                            const size_t v3573 = (static_cast<size_t>(7) / static_cast<size_t>(3));
-                                            bool v3576;
-                                            size_t v3577;
-                                            if (input.m_settings.m_routing.m_unisonMaster[v3573].m_present)
+                                            const size_t v3605 = (static_cast<size_t>(7) / static_cast<size_t>(3));
+                                            bool v3608;
+                                            size_t v3609;
+                                            if (input.m_settings.m_routing.m_unisonMaster[v3605].m_present)
                                             {
-                                                const size_t v3574 = (static_cast<size_t>(3) * static_cast<size_t>(v3573));
-                                                const size_t v3575 = (static_cast<size_t>(v3574) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3573].m_value));
-                                                v3576 = true;
-                                                v3577 = v3575;
+                                                const size_t v3606 = (static_cast<size_t>(3) * static_cast<size_t>(v3605));
+                                                const size_t v3607 = (static_cast<size_t>(v3606) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3605].m_value));
+                                                v3608 = true;
+                                                v3609 = v3607;
                                             }
                                             else
                                             {
-                                                v3576 = false;
-                                                v3577 = size_t{};
+                                                v3608 = false;
+                                                v3609 = size_t{};
                                             }
 
-                                            size_t v3578;
-                                            if (v3576)
+                                            size_t v3610;
+                                            if (v3608)
                                             {
-                                                v3578 = v3577;
+                                                v3610 = v3609;
                                             }
                                             else
                                             {
-                                                v3578 = 7;
+                                                v3610 = 7;
                                             }
 
-                                            const size_t v3579 = (static_cast<size_t>(8) / static_cast<size_t>(3));
-                                            bool v3582;
-                                            size_t v3583;
-                                            if (input.m_settings.m_routing.m_unisonMaster[v3579].m_present)
+                                            const size_t v3611 = (static_cast<size_t>(8) / static_cast<size_t>(3));
+                                            bool v3614;
+                                            size_t v3615;
+                                            if (input.m_settings.m_routing.m_unisonMaster[v3611].m_present)
                                             {
-                                                const size_t v3580 = (static_cast<size_t>(3) * static_cast<size_t>(v3579));
-                                                const size_t v3581 = (static_cast<size_t>(v3580) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3579].m_value));
-                                                v3582 = true;
-                                                v3583 = v3581;
+                                                const size_t v3612 = (static_cast<size_t>(3) * static_cast<size_t>(v3611));
+                                                const size_t v3613 = (static_cast<size_t>(v3612) + static_cast<size_t>(input.m_settings.m_routing.m_unisonMaster[v3611].m_value));
+                                                v3614 = true;
+                                                v3615 = v3613;
                                             }
                                             else
                                             {
-                                                v3582 = false;
-                                                v3583 = size_t{};
+                                                v3614 = false;
+                                                v3615 = size_t{};
                                             }
 
-                                            size_t v3584;
-                                            if (v3582)
+                                            size_t v3616;
+                                            if (v3614)
                                             {
-                                                v3584 = v3583;
+                                                v3616 = v3615;
                                             }
                                             else
                                             {
-                                                v3584 = 8;
+                                                v3616 = 8;
                                             }
 
-                                            v3585 = true;
-                                            v3586 = v3529;
-                                            v3587 = true;
-                                            v3588 = input.m_settings.m_routing.m_muted;
-                                            v3589 = v3536;
-                                            v3590 = v3542;
-                                            v3591 = v3548;
-                                            v3592 = v3554;
-                                            v3593 = v3560;
-                                            v3594 = v3566;
-                                            v3595 = v3572;
-                                            v3596 = v3578;
-                                            v3597 = v3584;
+                                            v3617 = true;
+                                            v3618 = v3561;
+                                            v3619 = true;
+                                            v3620 = input.m_settings.m_routing.m_muted;
+                                            v3621 = v3568;
+                                            v3622 = v3574;
+                                            v3623 = v3580;
+                                            v3624 = v3586;
+                                            v3625 = v3592;
+                                            v3626 = v3598;
+                                            v3627 = v3604;
+                                            v3628 = v3610;
+                                            v3629 = v3616;
                                         }
                                         else
                                         {
-                                            v3585 = false;
-                                            v3586 = static_cast<unsigned short>(0);
-                                            v3587 = bool{};
-                                            v3588 = static_cast<unsigned short>(0);
-                                            v3589 = size_t{};
-                                            v3590 = size_t{};
-                                            v3591 = size_t{};
-                                            v3592 = size_t{};
-                                            v3593 = size_t{};
-                                            v3594 = size_t{};
-                                            v3595 = size_t{};
-                                            v3596 = size_t{};
-                                            v3597 = size_t{};
+                                            v3617 = false;
+                                            v3618 = static_cast<unsigned short>(0);
+                                            v3619 = bool{};
+                                            v3620 = static_cast<unsigned short>(0);
+                                            v3621 = size_t{};
+                                            v3622 = size_t{};
+                                            v3623 = size_t{};
+                                            v3624 = size_t{};
+                                            v3625 = size_t{};
+                                            v3626 = size_t{};
+                                            v3627 = size_t{};
+                                            v3628 = size_t{};
+                                            v3629 = size_t{};
                                         }
 
-                                        v3598 = v3585;
-                                        v3599 = v3586;
-                                        v3600 = v3587;
-                                        v3601 = v3588;
-                                        v3602 = v3589;
-                                        v3603 = v3590;
-                                        v3604 = v3591;
-                                        v3605 = v3592;
-                                        v3606 = v3593;
-                                        v3607 = v3594;
-                                        v3608 = v3595;
-                                        v3609 = v3596;
-                                        v3610 = v3597;
+                                        v3630 = v3617;
+                                        v3631 = v3618;
+                                        v3632 = v3619;
+                                        v3633 = v3620;
+                                        v3634 = v3621;
+                                        v3635 = v3622;
+                                        v3636 = v3623;
+                                        v3637 = v3624;
+                                        v3638 = v3625;
+                                        v3639 = v3626;
+                                        v3640 = v3627;
+                                        v3641 = v3628;
+                                        v3642 = v3629;
                                     }
                                     else
                                     {
-                                        v3598 = false;
-                                        v3599 = static_cast<unsigned short>(0);
-                                        v3600 = bool{};
-                                        v3601 = static_cast<unsigned short>(0);
-                                        v3602 = size_t{};
-                                        v3603 = size_t{};
-                                        v3604 = size_t{};
-                                        v3605 = size_t{};
-                                        v3606 = size_t{};
-                                        v3607 = size_t{};
-                                        v3608 = size_t{};
-                                        v3609 = size_t{};
-                                        v3610 = size_t{};
+                                        v3630 = false;
+                                        v3631 = static_cast<unsigned short>(0);
+                                        v3632 = bool{};
+                                        v3633 = static_cast<unsigned short>(0);
+                                        v3634 = size_t{};
+                                        v3635 = size_t{};
+                                        v3636 = size_t{};
+                                        v3637 = size_t{};
+                                        v3638 = size_t{};
+                                        v3639 = size_t{};
+                                        v3640 = size_t{};
+                                        v3641 = size_t{};
+                                        v3642 = size_t{};
                                     }
 
-                                    v3611 = v3598;
-                                    v3612 = v3599;
-                                    v3613 = v3600;
-                                    v3614 = v3601;
-                                    v3615 = v3602;
-                                    v3616 = v3603;
-                                    v3617 = v3604;
-                                    v3618 = v3605;
-                                    v3619 = v3606;
-                                    v3620 = v3607;
-                                    v3621 = v3608;
-                                    v3622 = v3609;
-                                    v3623 = v3610;
-                                }
-                                else
-                                {
-                                    v3611 = false;
-                                    v3612 = static_cast<unsigned short>(0);
-                                    v3613 = bool{};
-                                    v3614 = static_cast<unsigned short>(0);
-                                    v3615 = size_t{};
-                                    v3616 = size_t{};
-                                    v3617 = size_t{};
-                                    v3618 = size_t{};
-                                    v3619 = size_t{};
-                                    v3620 = size_t{};
-                                    v3621 = size_t{};
-                                    v3622 = size_t{};
-                                    v3623 = size_t{};
-                                }
-
-                                v3624 = v3611;
-                                v3625 = v3612;
-                                v3626 = v3613;
-                                v3627 = v3614;
-                                v3628 = v3615;
-                                v3629 = v3616;
-                                v3630 = v3617;
-                                v3631 = v3618;
-                                v3632 = v3619;
-                                v3633 = v3620;
-                                v3634 = v3621;
-                                v3635 = v3622;
-                                v3636 = v3623;
-                            }
-                            else
-                            {
-                                v3624 = false;
-                                v3625 = static_cast<unsigned short>(0);
-                                v3626 = bool{};
-                                v3627 = static_cast<unsigned short>(0);
-                                v3628 = size_t{};
-                                v3629 = size_t{};
-                                v3630 = size_t{};
-                                v3631 = size_t{};
-                                v3632 = size_t{};
-                                v3633 = size_t{};
-                                v3634 = size_t{};
-                                v3635 = size_t{};
-                                v3636 = size_t{};
-                            }
-
-                            std::get<0>(v3310[v3311]) = v3624;
-                            std::get<0>(std::get<1>(v3310[v3311])) = v3625;
-                            std::get<1>(std::get<1>(v3310[v3311])) = v3626;
-                            std::get<2>(std::get<1>(v3310[v3311])) = v3627;
-                            std::get<3>(std::get<1>(v3310[v3311]))[0] = v3628;
-                            std::get<3>(std::get<1>(v3310[v3311]))[1] = v3629;
-                            std::get<3>(std::get<1>(v3310[v3311]))[2] = v3630;
-                            std::get<3>(std::get<1>(v3310[v3311]))[3] = v3631;
-                            std::get<3>(std::get<1>(v3310[v3311]))[4] = v3632;
-                            std::get<3>(std::get<1>(v3310[v3311]))[5] = v3633;
-                            std::get<3>(std::get<1>(v3310[v3311]))[6] = v3634;
-                            std::get<3>(std::get<1>(v3310[v3311]))[7] = v3635;
-                            std::get<3>(std::get<1>(v3310[v3311]))[8] = v3636;
-                        }
-
-                        std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v3637;
-                        for (std::size_t v3638 = 0; v3638 < 9; ++v3638)
-                        {
-                            const size_t v3639 = (static_cast<size_t>(v3638) / static_cast<size_t>(3));
-                            const size_t v3640 = (static_cast<size_t>(0) + static_cast<size_t>(v3639));
-                            bool v3671;
-                            std::uint8_t v3672;
-                            std::uint8_t v3673;
-                            std::uint8_t v3674;
-                            std::uint8_t v3675;
-                            std::uint8_t v3676;
-                            std::uint8_t v3677;
-                            size_t v3678;
-                            size_t v3679;
-                            std::int64_t v3680;
-                            double v3681;
-                            std::int64_t v3682;
-                            if (std::get<0>(v3310[v3297[v3640]]))
-                            {
-                                bool v3641;
-                                if (((((std::get<0>(std::get<1>(v3310[v3297[v3640]]))) >> v3638) & 1u) != 0))
-                                {
-                                    v3641 = std::get<1>(std::get<1>(v3310[v3297[v3640]]));
-                                }
-                                else
-                                {
-                                    v3641 = false;
-                                }
-
-                                bool v3643;
-                                if (v3641)
-                                {
-                                    const bool v3642 = !((((std::get<2>(std::get<1>(v3310[v3297[v3640]]))) >> v3638) & 1u) != 0);
-                                    v3643 = v3642;
+                                    v3643 = v3630;
+                                    v3644 = v3631;
+                                    v3645 = v3632;
+                                    v3646 = v3633;
+                                    v3647 = v3634;
+                                    v3648 = v3635;
+                                    v3649 = v3636;
+                                    v3650 = v3637;
+                                    v3651 = v3638;
+                                    v3652 = v3639;
+                                    v3653 = v3640;
+                                    v3654 = v3641;
+                                    v3655 = v3642;
                                 }
                                 else
                                 {
                                     v3643 = false;
+                                    v3644 = static_cast<unsigned short>(0);
+                                    v3645 = bool{};
+                                    v3646 = static_cast<unsigned short>(0);
+                                    v3647 = size_t{};
+                                    v3648 = size_t{};
+                                    v3649 = size_t{};
+                                    v3650 = size_t{};
+                                    v3651 = size_t{};
+                                    v3652 = size_t{};
+                                    v3653 = size_t{};
+                                    v3654 = size_t{};
+                                    v3655 = size_t{};
                                 }
 
-                                const bool v3644 = (v3643 == true);
-                                bool v3659;
-                                std::uint8_t v3660;
-                                std::uint8_t v3661;
-                                std::uint8_t v3662;
-                                std::uint8_t v3663;
-                                std::uint8_t v3664;
-                                std::uint8_t v3665;
-                                size_t v3666;
-                                size_t v3667;
-                                std::int64_t v3668;
-                                double v3669;
-                                std::int64_t v3670;
-                                if (v3644)
+                                v3656 = v3643;
+                                v3657 = v3644;
+                                v3658 = v3645;
+                                v3659 = v3646;
+                                v3660 = v3647;
+                                v3661 = v3648;
+                                v3662 = v3649;
+                                v3663 = v3650;
+                                v3664 = v3651;
+                                v3665 = v3652;
+                                v3666 = v3653;
+                                v3667 = v3654;
+                                v3668 = v3655;
+                            }
+                            else
+                            {
+                                v3656 = false;
+                                v3657 = static_cast<unsigned short>(0);
+                                v3658 = bool{};
+                                v3659 = static_cast<unsigned short>(0);
+                                v3660 = size_t{};
+                                v3661 = size_t{};
+                                v3662 = size_t{};
+                                v3663 = size_t{};
+                                v3664 = size_t{};
+                                v3665 = size_t{};
+                                v3666 = size_t{};
+                                v3667 = size_t{};
+                                v3668 = size_t{};
+                            }
+
+                            std::get<0>(v3342[v3343]) = v3656;
+                            std::get<0>(std::get<1>(v3342[v3343])) = v3657;
+                            std::get<1>(std::get<1>(v3342[v3343])) = v3658;
+                            std::get<2>(std::get<1>(v3342[v3343])) = v3659;
+                            std::get<3>(std::get<1>(v3342[v3343]))[0] = v3660;
+                            std::get<3>(std::get<1>(v3342[v3343]))[1] = v3661;
+                            std::get<3>(std::get<1>(v3342[v3343]))[2] = v3662;
+                            std::get<3>(std::get<1>(v3342[v3343]))[3] = v3663;
+                            std::get<3>(std::get<1>(v3342[v3343]))[4] = v3664;
+                            std::get<3>(std::get<1>(v3342[v3343]))[5] = v3665;
+                            std::get<3>(std::get<1>(v3342[v3343]))[6] = v3666;
+                            std::get<3>(std::get<1>(v3342[v3343]))[7] = v3667;
+                            std::get<3>(std::get<1>(v3342[v3343]))[8] = v3668;
+                        }
+
+                        std::array<std::tuple<bool, std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>>, 9> v3669;
+                        for (std::size_t v3670 = 0; v3670 < 9; ++v3670)
+                        {
+                            const size_t v3671 = (static_cast<size_t>(v3670) / static_cast<size_t>(3));
+                            const size_t v3672 = (static_cast<size_t>(0) + static_cast<size_t>(v3671));
+                            bool v3703;
+                            std::uint8_t v3704;
+                            std::uint8_t v3705;
+                            std::uint8_t v3706;
+                            std::uint8_t v3707;
+                            std::uint8_t v3708;
+                            std::uint8_t v3709;
+                            size_t v3710;
+                            size_t v3711;
+                            std::int64_t v3712;
+                            double v3713;
+                            std::int64_t v3714;
+                            if (std::get<0>(v3342[v3329[v3672]]))
+                            {
+                                bool v3673;
+                                if (((((std::get<0>(std::get<1>(v3342[v3329[v3672]]))) >> v3670) & 1u) != 0))
                                 {
-                                    const size_t v3645 = (static_cast<size_t>(2) * static_cast<size_t>(v3640));
-                                    const size_t v3646 = (static_cast<size_t>(v3645) + static_cast<size_t>(0));
-                                    bool v3647;
-                                    std::uint8_t v3648;
-                                    std::uint8_t v3649;
-                                    std::uint8_t v3650;
-                                    std::uint8_t v3651;
-                                    std::uint8_t v3652;
-                                    std::uint8_t v3653;
-                                    size_t v3654;
-                                    size_t v3655;
-                                    std::int64_t v3656;
-                                    double v3657;
-                                    std::int64_t v3658;
-                                    if (std::get<0>(v2947[v2934[v3646]]))
+                                    v3673 = std::get<1>(std::get<1>(v3342[v3329[v3672]]));
+                                }
+                                else
+                                {
+                                    v3673 = false;
+                                }
+
+                                bool v3675;
+                                if (v3673)
+                                {
+                                    const bool v3674 = !((((std::get<2>(std::get<1>(v3342[v3329[v3672]]))) >> v3670) & 1u) != 0);
+                                    v3675 = v3674;
+                                }
+                                else
+                                {
+                                    v3675 = false;
+                                }
+
+                                const bool v3676 = (v3675 == true);
+                                bool v3691;
+                                std::uint8_t v3692;
+                                std::uint8_t v3693;
+                                std::uint8_t v3694;
+                                std::uint8_t v3695;
+                                std::uint8_t v3696;
+                                std::uint8_t v3697;
+                                size_t v3698;
+                                size_t v3699;
+                                std::int64_t v3700;
+                                double v3701;
+                                std::int64_t v3702;
+                                if (v3676)
+                                {
+                                    const size_t v3677 = (static_cast<size_t>(2) * static_cast<size_t>(v3672));
+                                    const size_t v3678 = (static_cast<size_t>(v3677) + static_cast<size_t>(0));
+                                    bool v3679;
+                                    std::uint8_t v3680;
+                                    std::uint8_t v3681;
+                                    std::uint8_t v3682;
+                                    std::uint8_t v3683;
+                                    std::uint8_t v3684;
+                                    std::uint8_t v3685;
+                                    size_t v3686;
+                                    size_t v3687;
+                                    std::int64_t v3688;
+                                    double v3689;
+                                    std::int64_t v3690;
+                                    if (std::get<0>(v2979[v2966[v3678]]))
                                     {
-                                        v3647 = true;
-                                        v3648 = std::get<0>(std::get<0>(std::get<2>(std::get<1>(v2947[v2934[v3646]])[std::get<3>(std::get<1>(v3310[v3297[v3640]]))[v3638]])))[0];
-                                        v3649 = std::get<0>(std::get<0>(std::get<2>(std::get<1>(v2947[v2934[v3646]])[std::get<3>(std::get<1>(v3310[v3297[v3640]]))[v3638]])))[1];
-                                        v3650 = std::get<0>(std::get<0>(std::get<2>(std::get<1>(v2947[v2934[v3646]])[std::get<3>(std::get<1>(v3310[v3297[v3640]]))[v3638]])))[2];
-                                        v3651 = std::get<1>(std::get<0>(std::get<2>(std::get<1>(v2947[v2934[v3646]])[std::get<3>(std::get<1>(v3310[v3297[v3640]]))[v3638]])))[0];
-                                        v3652 = std::get<1>(std::get<0>(std::get<2>(std::get<1>(v2947[v2934[v3646]])[std::get<3>(std::get<1>(v3310[v3297[v3640]]))[v3638]])))[1];
-                                        v3653 = std::get<1>(std::get<0>(std::get<2>(std::get<1>(v2947[v2934[v3646]])[std::get<3>(std::get<1>(v3310[v3297[v3640]]))[v3638]])))[2];
-                                        v3654 = std::get<0>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2947[v2934[v3646]])[std::get<3>(std::get<1>(v3310[v3297[v3640]]))[v3638]]))));
-                                        v3655 = std::get<1>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2947[v2934[v3646]])[std::get<3>(std::get<1>(v3310[v3297[v3640]]))[v3638]]))));
-                                        v3656 = std::get<1>(std::get<1>(std::get<2>(std::get<1>(v2947[v2934[v3646]])[std::get<3>(std::get<1>(v3310[v3297[v3640]]))[v3638]])));
-                                        v3657 = std::get<2>(std::get<1>(std::get<2>(std::get<1>(v2947[v2934[v3646]])[std::get<3>(std::get<1>(v3310[v3297[v3640]]))[v3638]])));
-                                        v3658 = input.m_settings.m_octaveOffset[v3638];
+                                        v3679 = true;
+                                        v3680 = std::get<0>(std::get<0>(std::get<2>(std::get<1>(v2979[v2966[v3678]])[std::get<3>(std::get<1>(v3342[v3329[v3672]]))[v3670]])))[0];
+                                        v3681 = std::get<0>(std::get<0>(std::get<2>(std::get<1>(v2979[v2966[v3678]])[std::get<3>(std::get<1>(v3342[v3329[v3672]]))[v3670]])))[1];
+                                        v3682 = std::get<0>(std::get<0>(std::get<2>(std::get<1>(v2979[v2966[v3678]])[std::get<3>(std::get<1>(v3342[v3329[v3672]]))[v3670]])))[2];
+                                        v3683 = std::get<1>(std::get<0>(std::get<2>(std::get<1>(v2979[v2966[v3678]])[std::get<3>(std::get<1>(v3342[v3329[v3672]]))[v3670]])))[0];
+                                        v3684 = std::get<1>(std::get<0>(std::get<2>(std::get<1>(v2979[v2966[v3678]])[std::get<3>(std::get<1>(v3342[v3329[v3672]]))[v3670]])))[1];
+                                        v3685 = std::get<1>(std::get<0>(std::get<2>(std::get<1>(v2979[v2966[v3678]])[std::get<3>(std::get<1>(v3342[v3329[v3672]]))[v3670]])))[2];
+                                        v3686 = std::get<0>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2979[v2966[v3678]])[std::get<3>(std::get<1>(v3342[v3329[v3672]]))[v3670]]))));
+                                        v3687 = std::get<1>(std::get<0>(std::get<1>(std::get<2>(std::get<1>(v2979[v2966[v3678]])[std::get<3>(std::get<1>(v3342[v3329[v3672]]))[v3670]]))));
+                                        v3688 = std::get<1>(std::get<1>(std::get<2>(std::get<1>(v2979[v2966[v3678]])[std::get<3>(std::get<1>(v3342[v3329[v3672]]))[v3670]])));
+                                        v3689 = std::get<2>(std::get<1>(std::get<2>(std::get<1>(v2979[v2966[v3678]])[std::get<3>(std::get<1>(v3342[v3329[v3672]]))[v3670]])));
+                                        v3690 = input.m_settings.m_octaveOffset[v3670];
                                     }
                                     else
                                     {
-                                        v3647 = false;
-                                        v3648 = std::uint8_t{};
-                                        v3649 = std::uint8_t{};
-                                        v3650 = std::uint8_t{};
-                                        v3651 = std::uint8_t{};
-                                        v3652 = std::uint8_t{};
-                                        v3653 = std::uint8_t{};
-                                        v3654 = size_t{};
-                                        v3655 = size_t{};
-                                        v3656 = std::int64_t{};
-                                        v3657 = double{};
-                                        v3658 = std::int64_t{};
+                                        v3679 = false;
+                                        v3680 = std::uint8_t{};
+                                        v3681 = std::uint8_t{};
+                                        v3682 = std::uint8_t{};
+                                        v3683 = std::uint8_t{};
+                                        v3684 = std::uint8_t{};
+                                        v3685 = std::uint8_t{};
+                                        v3686 = size_t{};
+                                        v3687 = size_t{};
+                                        v3688 = std::int64_t{};
+                                        v3689 = double{};
+                                        v3690 = std::int64_t{};
                                     }
 
-                                    v3659 = v3647;
-                                    v3660 = v3648;
-                                    v3661 = v3649;
-                                    v3662 = v3650;
-                                    v3663 = v3651;
-                                    v3664 = v3652;
-                                    v3665 = v3653;
-                                    v3666 = v3654;
-                                    v3667 = v3655;
-                                    v3668 = v3656;
-                                    v3669 = v3657;
-                                    v3670 = v3658;
+                                    v3691 = v3679;
+                                    v3692 = v3680;
+                                    v3693 = v3681;
+                                    v3694 = v3682;
+                                    v3695 = v3683;
+                                    v3696 = v3684;
+                                    v3697 = v3685;
+                                    v3698 = v3686;
+                                    v3699 = v3687;
+                                    v3700 = v3688;
+                                    v3701 = v3689;
+                                    v3702 = v3690;
                                 }
                                 else
                                 {
-                                    v3659 = false;
-                                    v3660 = std::uint8_t{};
-                                    v3661 = std::uint8_t{};
-                                    v3662 = std::uint8_t{};
-                                    v3663 = std::uint8_t{};
-                                    v3664 = std::uint8_t{};
-                                    v3665 = std::uint8_t{};
-                                    v3666 = size_t{};
-                                    v3667 = size_t{};
-                                    v3668 = std::int64_t{};
-                                    v3669 = double{};
-                                    v3670 = std::int64_t{};
-                                }
-
-                                v3671 = v3659;
-                                v3672 = v3660;
-                                v3673 = v3661;
-                                v3674 = v3662;
-                                v3675 = v3663;
-                                v3676 = v3664;
-                                v3677 = v3665;
-                                v3678 = v3666;
-                                v3679 = v3667;
-                                v3680 = v3668;
-                                v3681 = v3669;
-                                v3682 = v3670;
-                            }
-                            else
-                            {
-                                v3671 = false;
-                                v3672 = std::uint8_t{};
-                                v3673 = std::uint8_t{};
-                                v3674 = std::uint8_t{};
-                                v3675 = std::uint8_t{};
-                                v3676 = std::uint8_t{};
-                                v3677 = std::uint8_t{};
-                                v3678 = size_t{};
-                                v3679 = size_t{};
-                                v3680 = std::int64_t{};
-                                v3681 = double{};
-                                v3682 = std::int64_t{};
-                            }
-
-                            std::get<0>(v3637[v3638]) = v3671;
-                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3637[v3638]))))[0] = v3672;
-                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3637[v3638]))))[1] = v3673;
-                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3637[v3638]))))[2] = v3674;
-                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3637[v3638]))))[0] = v3675;
-                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3637[v3638]))))[1] = v3676;
-                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3637[v3638]))))[2] = v3677;
-                            std::get<0>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v3637[v3638]))))) = v3678;
-                            std::get<1>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v3637[v3638]))))) = v3679;
-                            std::get<1>(std::get<1>(std::get<0>(std::get<1>(v3637[v3638])))) = v3680;
-                            std::get<2>(std::get<1>(std::get<0>(std::get<1>(v3637[v3638])))) = v3681;
-                            std::get<1>(std::get<1>(v3637[v3638])) = v3682;
-                        }
-
-                        std::array<std::tuple<bool, std::tuple<std::int64_t, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>>, 3> v3683;
-                        for (std::size_t v3684 = 0; v3684 < 3; ++v3684)
-                        {
-                            const size_t v3685 = (static_cast<size_t>(3) + static_cast<size_t>(v3684));
-                            bool v3700;
-                            std::int64_t v3701;
-                            unsigned short v3702;
-                            bool v3703;
-                            unsigned short v3704;
-                            size_t v3705;
-                            size_t v3706;
-                            size_t v3707;
-                            size_t v3708;
-                            size_t v3709;
-                            size_t v3710;
-                            size_t v3711;
-                            size_t v3712;
-                            size_t v3713;
-                            if (std::get<0>(v2907[v3685]))
-                            {
-                                bool v3686;
-                                std::int64_t v3687;
-                                unsigned short v3688;
-                                bool v3689;
-                                unsigned short v3690;
-                                size_t v3691;
-                                size_t v3692;
-                                size_t v3693;
-                                size_t v3694;
-                                size_t v3695;
-                                size_t v3696;
-                                size_t v3697;
-                                size_t v3698;
-                                size_t v3699;
-                                if (std::get<0>(v3310[v3297[v3685]]))
-                                {
-                                    v3686 = true;
-                                    v3687 = std::get<1>(v2907[v3685]);
-                                    v3688 = std::get<0>(std::get<1>(v3310[v3297[v3685]]));
-                                    v3689 = std::get<1>(std::get<1>(v3310[v3297[v3685]]));
-                                    v3690 = std::get<2>(std::get<1>(v3310[v3297[v3685]]));
-                                    v3691 = std::get<3>(std::get<1>(v3310[v3297[v3685]]))[0];
-                                    v3692 = std::get<3>(std::get<1>(v3310[v3297[v3685]]))[1];
-                                    v3693 = std::get<3>(std::get<1>(v3310[v3297[v3685]]))[2];
-                                    v3694 = std::get<3>(std::get<1>(v3310[v3297[v3685]]))[3];
-                                    v3695 = std::get<3>(std::get<1>(v3310[v3297[v3685]]))[4];
-                                    v3696 = std::get<3>(std::get<1>(v3310[v3297[v3685]]))[5];
-                                    v3697 = std::get<3>(std::get<1>(v3310[v3297[v3685]]))[6];
-                                    v3698 = std::get<3>(std::get<1>(v3310[v3297[v3685]]))[7];
-                                    v3699 = std::get<3>(std::get<1>(v3310[v3297[v3685]]))[8];
-                                }
-                                else
-                                {
-                                    v3686 = false;
-                                    v3687 = std::int64_t{};
-                                    v3688 = static_cast<unsigned short>(0);
-                                    v3689 = bool{};
-                                    v3690 = static_cast<unsigned short>(0);
-                                    v3691 = size_t{};
-                                    v3692 = size_t{};
-                                    v3693 = size_t{};
-                                    v3694 = size_t{};
-                                    v3695 = size_t{};
-                                    v3696 = size_t{};
-                                    v3697 = size_t{};
+                                    v3691 = false;
+                                    v3692 = std::uint8_t{};
+                                    v3693 = std::uint8_t{};
+                                    v3694 = std::uint8_t{};
+                                    v3695 = std::uint8_t{};
+                                    v3696 = std::uint8_t{};
+                                    v3697 = std::uint8_t{};
                                     v3698 = size_t{};
                                     v3699 = size_t{};
+                                    v3700 = std::int64_t{};
+                                    v3701 = double{};
+                                    v3702 = std::int64_t{};
                                 }
 
-                                v3700 = v3686;
-                                v3701 = v3687;
-                                v3702 = v3688;
-                                v3703 = v3689;
-                                v3704 = v3690;
-                                v3705 = v3691;
-                                v3706 = v3692;
-                                v3707 = v3693;
-                                v3708 = v3694;
-                                v3709 = v3695;
-                                v3710 = v3696;
-                                v3711 = v3697;
-                                v3712 = v3698;
-                                v3713 = v3699;
+                                v3703 = v3691;
+                                v3704 = v3692;
+                                v3705 = v3693;
+                                v3706 = v3694;
+                                v3707 = v3695;
+                                v3708 = v3696;
+                                v3709 = v3697;
+                                v3710 = v3698;
+                                v3711 = v3699;
+                                v3712 = v3700;
+                                v3713 = v3701;
+                                v3714 = v3702;
                             }
                             else
                             {
-                                v3700 = false;
-                                v3701 = std::int64_t{};
-                                v3702 = static_cast<unsigned short>(0);
-                                v3703 = bool{};
-                                v3704 = static_cast<unsigned short>(0);
-                                v3705 = size_t{};
-                                v3706 = size_t{};
-                                v3707 = size_t{};
-                                v3708 = size_t{};
-                                v3709 = size_t{};
+                                v3703 = false;
+                                v3704 = std::uint8_t{};
+                                v3705 = std::uint8_t{};
+                                v3706 = std::uint8_t{};
+                                v3707 = std::uint8_t{};
+                                v3708 = std::uint8_t{};
+                                v3709 = std::uint8_t{};
                                 v3710 = size_t{};
                                 v3711 = size_t{};
-                                v3712 = size_t{};
-                                v3713 = size_t{};
+                                v3712 = std::int64_t{};
+                                v3713 = double{};
+                                v3714 = std::int64_t{};
                             }
 
-                            std::get<0>(v3683[v3684]) = v3700;
-                            std::get<0>(std::get<1>(v3683[v3684])) = v3701;
-                            std::get<0>(std::get<1>(std::get<1>(v3683[v3684]))) = v3702;
-                            std::get<1>(std::get<1>(std::get<1>(v3683[v3684]))) = v3703;
-                            std::get<2>(std::get<1>(std::get<1>(v3683[v3684]))) = v3704;
-                            std::get<3>(std::get<1>(std::get<1>(v3683[v3684])))[0] = v3705;
-                            std::get<3>(std::get<1>(std::get<1>(v3683[v3684])))[1] = v3706;
-                            std::get<3>(std::get<1>(std::get<1>(v3683[v3684])))[2] = v3707;
-                            std::get<3>(std::get<1>(std::get<1>(v3683[v3684])))[3] = v3708;
-                            std::get<3>(std::get<1>(std::get<1>(v3683[v3684])))[4] = v3709;
-                            std::get<3>(std::get<1>(std::get<1>(v3683[v3684])))[5] = v3710;
-                            std::get<3>(std::get<1>(std::get<1>(v3683[v3684])))[6] = v3711;
-                            std::get<3>(std::get<1>(std::get<1>(v3683[v3684])))[7] = v3712;
-                            std::get<3>(std::get<1>(std::get<1>(v3683[v3684])))[8] = v3713;
+                            std::get<0>(v3669[v3670]) = v3703;
+                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3669[v3670]))))[0] = v3704;
+                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3669[v3670]))))[1] = v3705;
+                            std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3669[v3670]))))[2] = v3706;
+                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3669[v3670]))))[0] = v3707;
+                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3669[v3670]))))[1] = v3708;
+                            std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3669[v3670]))))[2] = v3709;
+                            std::get<0>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v3669[v3670]))))) = v3710;
+                            std::get<1>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v3669[v3670]))))) = v3711;
+                            std::get<1>(std::get<1>(std::get<0>(std::get<1>(v3669[v3670])))) = v3712;
+                            std::get<2>(std::get<1>(std::get<0>(std::get<1>(v3669[v3670])))) = v3713;
+                            std::get<1>(std::get<1>(v3669[v3670])) = v3714;
                         }
 
-                        v3714 = v3637;
-                        v3715 = v3683;
-                    }
-
-                    v3716 = v3714;
-                    v3717 = v3715;
-                }
-                else
-                {
-                    v3716 = v1900;
-                    v3717 = v1902;
-                }
-
-                v3718 = v3716;
-                v3719 = v3717;
-            }
-            else
-            {
-                v3718 = v1900;
-                v3719 = v1902;
-            }
-
-            std::array<std::tuple<bool, std::tuple<double, double>>, 9> v3720;
-            for (std::size_t v3721 = 0; v3721 < 9; ++v3721)
-            {
-                const size_t v3722 = (static_cast<size_t>(v3721) / static_cast<size_t>(3));
-                const bool v3723 = !input.m_sample.m_clockRunning;
-                const bool v3724 = (v3723 == true);
-                bool v3764;
-                double v3765;
-                double v3766;
-                if (v3724)
-                {
-                    v3764 = false;
-                    v3765 = double{};
-                    v3766 = double{};
-                }
-                else
-                {
-                    bool v3761;
-                    double v3762;
-                    double v3763;
-                    if (std::get<0>(v3719[v3722]))
-                    {
-                        bool v3725;
-                        if (((((std::get<0>(std::get<1>(std::get<1>(v3719[v3722])))) >> v3721) & 1u) != 0))
+                        std::array<std::tuple<bool, std::tuple<std::int64_t, std::tuple<unsigned short, bool, unsigned short, std::array<size_t, 9>>>>, 3> v3715;
+                        for (std::size_t v3716 = 0; v3716 < 3; ++v3716)
                         {
-                            v3725 = std::get<1>(std::get<1>(std::get<1>(v3719[v3722])));
-                        }
-                        else
-                        {
-                            v3725 = false;
-                        }
-
-                        bool v3727;
-                        if (v3725)
-                        {
-                            const bool v3726 = !((((std::get<2>(std::get<1>(std::get<1>(v3719[v3722])))) >> v3721) & 1u) != 0);
-                            v3727 = v3726;
-                        }
-                        else
-                        {
-                            v3727 = false;
-                        }
-
-                        const bool v3728 = (v3727 == true);
-                        bool v3738;
-                        double v3739;
-                        double v3740;
-                        if (v3728)
-                        {
-                            const double v3729 = static_cast<double>(std::get<0>(std::get<1>(v3719[v3722])));
-                            const double v3730 = static_cast<double>(input.m_change.m_time.m_period[5]);
-                            const double v3731 = (v3729 / v3730);
-                            const std::int64_t v3732 = static_cast<std::int64_t>(v1835[v3722]);
-                            const double v3733 = static_cast<double>(v3732);
-                            const double v3734 = static_cast<double>(input.m_change.m_time.m_period[5]);
-                            const double v3735 = (v3733 / v3734);
-                            const double v3736 = (v3735 / 0x10000000000000p-51);
-                            const double v3737 = (v3731 + v3736);
-                            v3738 = true;
-                            v3739 = v3731;
-                            v3740 = v3737;
-                        }
-                        else
-                        {
-                            v3738 = false;
-                            v3739 = double{};
-                            v3740 = double{};
-                        }
-
-                        v3761 = v3738;
-                        v3762 = v3739;
-                        v3763 = v3740;
-                    }
-                    else
-                    {
-                        bool v3741;
-                        if (v1899)
-                        {
-                            v3741 = std::get<0>(v3718[v3721]);
-                        }
-                        else
-                        {
-                            v3741 = false;
-                        }
-
-                        const bool v3742 = (v3741 == true);
-                        bool v3758;
-                        double v3759;
-                        double v3760;
-                        if (v3742)
-                        {
-                            bool v3752;
-                            double v3753;
-                            double v3754;
-                            if (std::get<0>(v1867[v3722]))
+                            const size_t v3717 = (static_cast<size_t>(3) + static_cast<size_t>(v3716));
+                            bool v3732;
+                            std::int64_t v3733;
+                            unsigned short v3734;
+                            bool v3735;
+                            unsigned short v3736;
+                            size_t v3737;
+                            size_t v3738;
+                            size_t v3739;
+                            size_t v3740;
+                            size_t v3741;
+                            size_t v3742;
+                            size_t v3743;
+                            size_t v3744;
+                            size_t v3745;
+                            if (std::get<0>(v2939[v3717]))
                             {
-                                const double v3743 = static_cast<double>(std::get<0>(std::get<1>(v1867[v3722])));
-                                const double v3744 = static_cast<double>(input.m_change.m_time.m_period[5]);
-                                const double v3745 = (v3743 / v3744);
-                                const std::int64_t v3746 = static_cast<std::int64_t>(v1835[v3722]);
-                                const double v3747 = static_cast<double>(v3746);
-                                const double v3748 = static_cast<double>(input.m_change.m_time.m_period[5]);
-                                const double v3749 = (v3747 / v3748);
-                                const double v3750 = (v3749 / 0x10000000000000p-51);
-                                const double v3751 = (v3745 + v3750);
-                                v3752 = true;
-                                v3753 = v3745;
-                                v3754 = v3751;
+                                bool v3718;
+                                std::int64_t v3719;
+                                unsigned short v3720;
+                                bool v3721;
+                                unsigned short v3722;
+                                size_t v3723;
+                                size_t v3724;
+                                size_t v3725;
+                                size_t v3726;
+                                size_t v3727;
+                                size_t v3728;
+                                size_t v3729;
+                                size_t v3730;
+                                size_t v3731;
+                                if (std::get<0>(v3342[v3329[v3717]]))
+                                {
+                                    v3718 = true;
+                                    v3719 = std::get<1>(v2939[v3717]);
+                                    v3720 = std::get<0>(std::get<1>(v3342[v3329[v3717]]));
+                                    v3721 = std::get<1>(std::get<1>(v3342[v3329[v3717]]));
+                                    v3722 = std::get<2>(std::get<1>(v3342[v3329[v3717]]));
+                                    v3723 = std::get<3>(std::get<1>(v3342[v3329[v3717]]))[0];
+                                    v3724 = std::get<3>(std::get<1>(v3342[v3329[v3717]]))[1];
+                                    v3725 = std::get<3>(std::get<1>(v3342[v3329[v3717]]))[2];
+                                    v3726 = std::get<3>(std::get<1>(v3342[v3329[v3717]]))[3];
+                                    v3727 = std::get<3>(std::get<1>(v3342[v3329[v3717]]))[4];
+                                    v3728 = std::get<3>(std::get<1>(v3342[v3329[v3717]]))[5];
+                                    v3729 = std::get<3>(std::get<1>(v3342[v3329[v3717]]))[6];
+                                    v3730 = std::get<3>(std::get<1>(v3342[v3329[v3717]]))[7];
+                                    v3731 = std::get<3>(std::get<1>(v3342[v3329[v3717]]))[8];
+                                }
+                                else
+                                {
+                                    v3718 = false;
+                                    v3719 = std::int64_t{};
+                                    v3720 = static_cast<unsigned short>(0);
+                                    v3721 = bool{};
+                                    v3722 = static_cast<unsigned short>(0);
+                                    v3723 = size_t{};
+                                    v3724 = size_t{};
+                                    v3725 = size_t{};
+                                    v3726 = size_t{};
+                                    v3727 = size_t{};
+                                    v3728 = size_t{};
+                                    v3729 = size_t{};
+                                    v3730 = size_t{};
+                                    v3731 = size_t{};
+                                }
+
+                                v3732 = v3718;
+                                v3733 = v3719;
+                                v3734 = v3720;
+                                v3735 = v3721;
+                                v3736 = v3722;
+                                v3737 = v3723;
+                                v3738 = v3724;
+                                v3739 = v3725;
+                                v3740 = v3726;
+                                v3741 = v3727;
+                                v3742 = v3728;
+                                v3743 = v3729;
+                                v3744 = v3730;
+                                v3745 = v3731;
                             }
                             else
                             {
-                                v3752 = false;
-                                v3753 = double{};
-                                v3754 = double{};
+                                v3732 = false;
+                                v3733 = std::int64_t{};
+                                v3734 = static_cast<unsigned short>(0);
+                                v3735 = bool{};
+                                v3736 = static_cast<unsigned short>(0);
+                                v3737 = size_t{};
+                                v3738 = size_t{};
+                                v3739 = size_t{};
+                                v3740 = size_t{};
+                                v3741 = size_t{};
+                                v3742 = size_t{};
+                                v3743 = size_t{};
+                                v3744 = size_t{};
+                                v3745 = size_t{};
                             }
 
-                            v3758 = v3752;
-                            v3759 = v3753;
-                            v3760 = v3754;
+                            std::get<0>(v3715[v3716]) = v3732;
+                            std::get<0>(std::get<1>(v3715[v3716])) = v3733;
+                            std::get<0>(std::get<1>(std::get<1>(v3715[v3716]))) = v3734;
+                            std::get<1>(std::get<1>(std::get<1>(v3715[v3716]))) = v3735;
+                            std::get<2>(std::get<1>(std::get<1>(v3715[v3716]))) = v3736;
+                            std::get<3>(std::get<1>(std::get<1>(v3715[v3716])))[0] = v3737;
+                            std::get<3>(std::get<1>(std::get<1>(v3715[v3716])))[1] = v3738;
+                            std::get<3>(std::get<1>(std::get<1>(v3715[v3716])))[2] = v3739;
+                            std::get<3>(std::get<1>(std::get<1>(v3715[v3716])))[3] = v3740;
+                            std::get<3>(std::get<1>(std::get<1>(v3715[v3716])))[4] = v3741;
+                            std::get<3>(std::get<1>(std::get<1>(v3715[v3716])))[5] = v3742;
+                            std::get<3>(std::get<1>(std::get<1>(v3715[v3716])))[6] = v3743;
+                            std::get<3>(std::get<1>(std::get<1>(v3715[v3716])))[7] = v3744;
+                            std::get<3>(std::get<1>(std::get<1>(v3715[v3716])))[8] = v3745;
+                        }
+
+                        v3746 = v3669;
+                        v3747 = v1927;
+                        v3748 = v3715;
+                    }
+
+                    v3749 = v3746;
+                    v3750 = v3747;
+                    v3751 = v3748;
+                }
+                else
+                {
+                    v3749 = v1931;
+                    v3750 = v1927;
+                    v3751 = v1929;
+                }
+
+                v3752 = v3749;
+                v3753 = v3750;
+                v3754 = v3751;
+            }
+            else
+            {
+                v3752 = v1931;
+                v3753 = v1927;
+                v3754 = v1929;
+            }
+
+            std::array<std::tuple<bool, std::tuple<double, double>>, 9> v3755;
+            for (std::size_t v3756 = 0; v3756 < 9; ++v3756)
+            {
+                const size_t v3757 = (static_cast<size_t>(v3756) / static_cast<size_t>(3));
+                const bool v3758 = !input.m_sample.m_clockRunning;
+                const bool v3759 = (v3758 == true);
+                bool v3803;
+                double v3804;
+                double v3805;
+                if (v3759)
+                {
+                    v3803 = false;
+                    v3804 = double{};
+                    v3805 = double{};
+                }
+                else
+                {
+                    bool v3800;
+                    double v3801;
+                    double v3802;
+                    if (std::get<0>(v3754[v3757]))
+                    {
+                        bool v3760;
+                        if (((((std::get<0>(std::get<1>(std::get<1>(v3754[v3757])))) >> v3756) & 1u) != 0))
+                        {
+                            v3760 = std::get<1>(std::get<1>(std::get<1>(v3754[v3757])));
                         }
                         else
                         {
-                            const bool v3755 = state.m_gateBounds[v3721].m_present;
-                            const double v3756 = state.m_gateBounds[v3721].m_value.m_start;
-                            const double v3757 = state.m_gateBounds[v3721].m_value.m_endExclusive;
-                            v3758 = v3755;
-                            v3759 = v3756;
-                            v3760 = v3757;
+                            v3760 = false;
                         }
 
-                        v3761 = v3758;
-                        v3762 = v3759;
-                        v3763 = v3760;
+                        bool v3762;
+                        if (v3760)
+                        {
+                            const bool v3761 = !((((std::get<2>(std::get<1>(std::get<1>(v3754[v3757])))) >> v3756) & 1u) != 0);
+                            v3762 = v3761;
+                        }
+                        else
+                        {
+                            v3762 = false;
+                        }
+
+                        const bool v3763 = (v3762 == true);
+                        bool v3773;
+                        double v3774;
+                        double v3775;
+                        if (v3763)
+                        {
+                            const double v3764 = static_cast<double>(std::get<0>(std::get<1>(v3754[v3757])));
+                            const double v3765 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                            const double v3766 = (v3764 / v3765);
+                            const std::int64_t v3767 = static_cast<std::int64_t>(v1862[v3757]);
+                            const double v3768 = static_cast<double>(v3767);
+                            const double v3769 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                            const double v3770 = (v3768 / v3769);
+                            const double v3771 = (v3770 / 0x10000000000000p-51);
+                            const double v3772 = (v3766 + v3771);
+                            v3773 = true;
+                            v3774 = v3766;
+                            v3775 = v3772;
+                        }
+                        else
+                        {
+                            v3773 = false;
+                            v3774 = double{};
+                            v3775 = double{};
+                        }
+
+                        v3800 = v3773;
+                        v3801 = v3774;
+                        v3802 = v3775;
+                    }
+                    else
+                    {
+                        bool v3776;
+                        if (v1926)
+                        {
+                            v3776 = std::get<0>(v3752[v3756]);
+                        }
+                        else
+                        {
+                            v3776 = false;
+                        }
+
+                        const bool v3777 = (v3776 == true);
+                        bool v3797;
+                        double v3798;
+                        double v3799;
+                        if (v3777)
+                        {
+                            bool v3787;
+                            double v3788;
+                            double v3789;
+                            if (std::get<0>(v1894[v3757]))
+                            {
+                                const double v3778 = static_cast<double>(std::get<0>(std::get<1>(v1894[v3757])));
+                                const double v3779 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                                const double v3780 = (v3778 / v3779);
+                                const std::int64_t v3781 = static_cast<std::int64_t>(v1862[v3757]);
+                                const double v3782 = static_cast<double>(v3781);
+                                const double v3783 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                                const double v3784 = (v3782 / v3783);
+                                const double v3785 = (v3784 / 0x10000000000000p-51);
+                                const double v3786 = (v3780 + v3785);
+                                v3787 = true;
+                                v3788 = v3780;
+                                v3789 = v3786;
+                            }
+                            else
+                            {
+                                v3787 = false;
+                                v3788 = double{};
+                                v3789 = double{};
+                            }
+
+                            v3797 = v3787;
+                            v3798 = v3788;
+                            v3799 = v3789;
+                        }
+                        else
+                        {
+                            const bool v3790 = (input.m_sample.m_started == true);
+                            bool v3794;
+                            double v3795;
+                            double v3796;
+                            if (v3790)
+                            {
+                                v3794 = false;
+                                v3795 = double{};
+                                v3796 = double{};
+                            }
+                            else
+                            {
+                                const bool v3791 = state.m_gateBounds[v3756].m_present;
+                                const double v3792 = state.m_gateBounds[v3756].m_value.m_start;
+                                const double v3793 = state.m_gateBounds[v3756].m_value.m_endExclusive;
+                                v3794 = v3791;
+                                v3795 = v3792;
+                                v3796 = v3793;
+                            }
+
+                            v3797 = v3794;
+                            v3798 = v3795;
+                            v3799 = v3796;
+                        }
+
+                        v3800 = v3797;
+                        v3801 = v3798;
+                        v3802 = v3799;
                     }
 
-                    v3764 = v3761;
-                    v3765 = v3762;
-                    v3766 = v3763;
+                    v3803 = v3800;
+                    v3804 = v3801;
+                    v3805 = v3802;
                 }
 
-                std::get<0>(v3720[v3721]) = v3764;
-                std::get<0>(std::get<1>(v3720[v3721])) = v3765;
-                std::get<1>(std::get<1>(v3720[v3721])) = v3766;
+                std::get<0>(v3755[v3756]) = v3803;
+                std::get<0>(std::get<1>(v3755[v3756])) = v3804;
+                std::get<1>(std::get<1>(v3755[v3756])) = v3805;
             }
 
-            std::array<std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>, 9> v3767;
-            for (std::size_t v3768 = 0; v3768 < 9; ++v3768)
+            std::array<std::tuple<bool, std::tuple<double, double>>, 9> v3806;
+            for (std::size_t v3807 = 0; v3807 < 9; ++v3807)
             {
-                std::uint8_t v3780;
-                std::uint8_t v3781;
-                std::uint8_t v3782;
-                std::uint8_t v3783;
-                std::uint8_t v3784;
-                std::uint8_t v3785;
-                size_t v3786;
-                size_t v3787;
-                std::int64_t v3788;
-                double v3789;
-                std::int64_t v3790;
-                if (std::get<0>(v3718[v3768]))
+                const size_t v3808 = (static_cast<size_t>(v3807) / static_cast<size_t>(3));
+                const bool v3809 = !input.m_sample.m_clockRunning;
+                const bool v3810 = (v3809 == true);
+                bool v3853;
+                double v3854;
+                double v3855;
+                if (v3810)
                 {
-                    v3780 = std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3718[v3768]))))[0];
-                    v3781 = std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3718[v3768]))))[1];
-                    v3782 = std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3718[v3768]))))[2];
-                    v3783 = std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3718[v3768]))))[0];
-                    v3784 = std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3718[v3768]))))[1];
-                    v3785 = std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3718[v3768]))))[2];
-                    v3786 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v3718[v3768])))));
-                    v3787 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v3718[v3768])))));
-                    v3788 = std::get<1>(std::get<1>(std::get<0>(std::get<1>(v3718[v3768]))));
-                    v3789 = std::get<2>(std::get<1>(std::get<0>(std::get<1>(v3718[v3768]))));
-                    v3790 = std::get<1>(std::get<1>(v3718[v3768]));
+                    v3853 = false;
+                    v3854 = double{};
+                    v3855 = double{};
                 }
                 else
                 {
-                    const std::uint8_t v3769 = state.m_heldNote[v3768].m_pitch.m_selectedSection.m_high[0];
-                    const std::uint8_t v3770 = state.m_heldNote[v3768].m_pitch.m_selectedSection.m_high[1];
-                    const std::uint8_t v3771 = state.m_heldNote[v3768].m_pitch.m_selectedSection.m_high[2];
-                    const std::uint8_t v3772 = state.m_heldNote[v3768].m_pitch.m_selectedSection.m_total[0];
-                    const std::uint8_t v3773 = state.m_heldNote[v3768].m_pitch.m_selectedSection.m_total[1];
-                    const std::uint8_t v3774 = state.m_heldNote[v3768].m_pitch.m_selectedSection.m_total[2];
-                    const size_t v3775 = state.m_heldNote[v3768].m_pitch.m_value.m_fraction.m_numerator;
-                    const size_t v3776 = state.m_heldNote[v3768].m_pitch.m_value.m_fraction.m_denominator;
-                    const std::int64_t v3777 = state.m_heldNote[v3768].m_pitch.m_value.m_octave;
-                    const double v3778 = state.m_heldNote[v3768].m_pitch.m_value.m_fractionOctaves;
-                    const std::int64_t v3779 = state.m_heldNote[v3768].m_octave;
-                    v3780 = v3769;
-                    v3781 = v3770;
-                    v3782 = v3771;
-                    v3783 = v3772;
-                    v3784 = v3773;
-                    v3785 = v3774;
-                    v3786 = v3775;
-                    v3787 = v3776;
-                    v3788 = v3777;
-                    v3789 = v3778;
-                    v3790 = v3779;
+                    bool v3850;
+                    double v3851;
+                    double v3852;
+                    if (std::get<0>(v3754[v3808]))
+                    {
+                        bool v3811;
+                        if (((((std::get<0>(std::get<1>(std::get<1>(v3754[v3808])))) >> v3807) & 1u) != 0))
+                        {
+                            v3811 = std::get<1>(std::get<1>(std::get<1>(v3754[v3808])));
+                        }
+                        else
+                        {
+                            v3811 = false;
+                        }
+
+                        const bool v3812 = (v3811 == true);
+                        bool v3822;
+                        double v3823;
+                        double v3824;
+                        if (v3812)
+                        {
+                            const double v3813 = static_cast<double>(std::get<0>(std::get<1>(v3754[v3808])));
+                            const double v3814 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                            const double v3815 = (v3813 / v3814);
+                            const std::int64_t v3816 = static_cast<std::int64_t>(v1862[v3808]);
+                            const double v3817 = static_cast<double>(v3816);
+                            const double v3818 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                            const double v3819 = (v3817 / v3818);
+                            const double v3820 = (v3819 / 0x10000000000000p-51);
+                            const double v3821 = (v3815 + v3820);
+                            v3822 = true;
+                            v3823 = v3815;
+                            v3824 = v3821;
+                        }
+                        else
+                        {
+                            v3822 = false;
+                            v3823 = double{};
+                            v3824 = double{};
+                        }
+
+                        v3850 = v3822;
+                        v3851 = v3823;
+                        v3852 = v3824;
+                    }
+                    else
+                    {
+                        bool v3825;
+                        if (v1926)
+                        {
+                            v3825 = v3753[v3807];
+                        }
+                        else
+                        {
+                            v3825 = false;
+                        }
+
+                        bool v3826;
+                        if (v3825)
+                        {
+                            v3826 = std::get<0>(v1894[v3808]);
+                        }
+                        else
+                        {
+                            v3826 = false;
+                        }
+
+                        const bool v3827 = (v3826 == true);
+                        bool v3847;
+                        double v3848;
+                        double v3849;
+                        if (v3827)
+                        {
+                            bool v3837;
+                            double v3838;
+                            double v3839;
+                            if (std::get<0>(v1894[v3808]))
+                            {
+                                const double v3828 = static_cast<double>(std::get<0>(std::get<1>(v1894[v3808])));
+                                const double v3829 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                                const double v3830 = (v3828 / v3829);
+                                const std::int64_t v3831 = static_cast<std::int64_t>(v1862[v3808]);
+                                const double v3832 = static_cast<double>(v3831);
+                                const double v3833 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                                const double v3834 = (v3832 / v3833);
+                                const double v3835 = (v3834 / 0x10000000000000p-51);
+                                const double v3836 = (v3830 + v3835);
+                                v3837 = true;
+                                v3838 = v3830;
+                                v3839 = v3836;
+                            }
+                            else
+                            {
+                                v3837 = false;
+                                v3838 = double{};
+                                v3839 = double{};
+                            }
+
+                            v3847 = v3837;
+                            v3848 = v3838;
+                            v3849 = v3839;
+                        }
+                        else
+                        {
+                            const bool v3840 = (input.m_sample.m_started == true);
+                            bool v3844;
+                            double v3845;
+                            double v3846;
+                            if (v3840)
+                            {
+                                v3844 = false;
+                                v3845 = double{};
+                                v3846 = double{};
+                            }
+                            else
+                            {
+                                const bool v3841 = state.m_preGateBounds[v3807].m_present;
+                                const double v3842 = state.m_preGateBounds[v3807].m_value.m_start;
+                                const double v3843 = state.m_preGateBounds[v3807].m_value.m_endExclusive;
+                                v3844 = v3841;
+                                v3845 = v3842;
+                                v3846 = v3843;
+                            }
+
+                            v3847 = v3844;
+                            v3848 = v3845;
+                            v3849 = v3846;
+                        }
+
+                        v3850 = v3847;
+                        v3851 = v3848;
+                        v3852 = v3849;
+                    }
+
+                    v3853 = v3850;
+                    v3854 = v3851;
+                    v3855 = v3852;
                 }
 
-                std::get<0>(std::get<0>(std::get<0>(v3767[v3768])))[0] = v3780;
-                std::get<0>(std::get<0>(std::get<0>(v3767[v3768])))[1] = v3781;
-                std::get<0>(std::get<0>(std::get<0>(v3767[v3768])))[2] = v3782;
-                std::get<1>(std::get<0>(std::get<0>(v3767[v3768])))[0] = v3783;
-                std::get<1>(std::get<0>(std::get<0>(v3767[v3768])))[1] = v3784;
-                std::get<1>(std::get<0>(std::get<0>(v3767[v3768])))[2] = v3785;
-                std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3767[v3768])))) = v3786;
-                std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3767[v3768])))) = v3787;
-                std::get<1>(std::get<1>(std::get<0>(v3767[v3768]))) = v3788;
-                std::get<2>(std::get<1>(std::get<0>(v3767[v3768]))) = v3789;
-                std::get<1>(v3767[v3768]) = v3790;
+                std::get<0>(v3806[v3807]) = v3853;
+                std::get<0>(std::get<1>(v3806[v3807])) = v3854;
+                std::get<1>(std::get<1>(v3806[v3807])) = v3855;
             }
 
-            const std::uint8_t v3791 = std::get<0>(std::get<0>(std::get<0>(v3767[0])))[0];
-            const std::uint8_t v3792 = std::get<0>(std::get<0>(std::get<0>(v3767[0])))[1];
-            const std::uint8_t v3793 = std::get<0>(std::get<0>(std::get<0>(v3767[0])))[2];
-            const std::uint8_t v3794 = std::get<1>(std::get<0>(std::get<0>(v3767[0])))[0];
-            const std::uint8_t v3795 = std::get<1>(std::get<0>(std::get<0>(v3767[0])))[1];
-            const std::uint8_t v3796 = std::get<1>(std::get<0>(std::get<0>(v3767[0])))[2];
-            const size_t v3797 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3767[0]))));
-            const size_t v3798 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3767[0]))));
-            const std::int64_t v3799 = std::get<1>(std::get<1>(std::get<0>(v3767[0])));
-            const double v3800 = std::get<2>(std::get<1>(std::get<0>(v3767[0])));
-            const std::int64_t v3801 = std::get<1>(v3767[0]);
-            const std::uint8_t v3802 = std::get<0>(std::get<0>(std::get<0>(v3767[1])))[0];
-            const std::uint8_t v3803 = std::get<0>(std::get<0>(std::get<0>(v3767[1])))[1];
-            const std::uint8_t v3804 = std::get<0>(std::get<0>(std::get<0>(v3767[1])))[2];
-            const std::uint8_t v3805 = std::get<1>(std::get<0>(std::get<0>(v3767[1])))[0];
-            const std::uint8_t v3806 = std::get<1>(std::get<0>(std::get<0>(v3767[1])))[1];
-            const std::uint8_t v3807 = std::get<1>(std::get<0>(std::get<0>(v3767[1])))[2];
-            const size_t v3808 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3767[1]))));
-            const size_t v3809 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3767[1]))));
-            const std::int64_t v3810 = std::get<1>(std::get<1>(std::get<0>(v3767[1])));
-            const double v3811 = std::get<2>(std::get<1>(std::get<0>(v3767[1])));
-            const std::int64_t v3812 = std::get<1>(v3767[1]);
-            const std::uint8_t v3813 = std::get<0>(std::get<0>(std::get<0>(v3767[2])))[0];
-            const std::uint8_t v3814 = std::get<0>(std::get<0>(std::get<0>(v3767[2])))[1];
-            const std::uint8_t v3815 = std::get<0>(std::get<0>(std::get<0>(v3767[2])))[2];
-            const std::uint8_t v3816 = std::get<1>(std::get<0>(std::get<0>(v3767[2])))[0];
-            const std::uint8_t v3817 = std::get<1>(std::get<0>(std::get<0>(v3767[2])))[1];
-            const std::uint8_t v3818 = std::get<1>(std::get<0>(std::get<0>(v3767[2])))[2];
-            const size_t v3819 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3767[2]))));
-            const size_t v3820 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3767[2]))));
-            const std::int64_t v3821 = std::get<1>(std::get<1>(std::get<0>(v3767[2])));
-            const double v3822 = std::get<2>(std::get<1>(std::get<0>(v3767[2])));
-            const std::int64_t v3823 = std::get<1>(v3767[2]);
-            const std::uint8_t v3824 = std::get<0>(std::get<0>(std::get<0>(v3767[3])))[0];
-            const std::uint8_t v3825 = std::get<0>(std::get<0>(std::get<0>(v3767[3])))[1];
-            const std::uint8_t v3826 = std::get<0>(std::get<0>(std::get<0>(v3767[3])))[2];
-            const std::uint8_t v3827 = std::get<1>(std::get<0>(std::get<0>(v3767[3])))[0];
-            const std::uint8_t v3828 = std::get<1>(std::get<0>(std::get<0>(v3767[3])))[1];
-            const std::uint8_t v3829 = std::get<1>(std::get<0>(std::get<0>(v3767[3])))[2];
-            const size_t v3830 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3767[3]))));
-            const size_t v3831 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3767[3]))));
-            const std::int64_t v3832 = std::get<1>(std::get<1>(std::get<0>(v3767[3])));
-            const double v3833 = std::get<2>(std::get<1>(std::get<0>(v3767[3])));
-            const std::int64_t v3834 = std::get<1>(v3767[3]);
-            const std::uint8_t v3835 = std::get<0>(std::get<0>(std::get<0>(v3767[4])))[0];
-            const std::uint8_t v3836 = std::get<0>(std::get<0>(std::get<0>(v3767[4])))[1];
-            const std::uint8_t v3837 = std::get<0>(std::get<0>(std::get<0>(v3767[4])))[2];
-            const std::uint8_t v3838 = std::get<1>(std::get<0>(std::get<0>(v3767[4])))[0];
-            const std::uint8_t v3839 = std::get<1>(std::get<0>(std::get<0>(v3767[4])))[1];
-            const std::uint8_t v3840 = std::get<1>(std::get<0>(std::get<0>(v3767[4])))[2];
-            const size_t v3841 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3767[4]))));
-            const size_t v3842 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3767[4]))));
-            const std::int64_t v3843 = std::get<1>(std::get<1>(std::get<0>(v3767[4])));
-            const double v3844 = std::get<2>(std::get<1>(std::get<0>(v3767[4])));
-            const std::int64_t v3845 = std::get<1>(v3767[4]);
-            const std::uint8_t v3846 = std::get<0>(std::get<0>(std::get<0>(v3767[5])))[0];
-            const std::uint8_t v3847 = std::get<0>(std::get<0>(std::get<0>(v3767[5])))[1];
-            const std::uint8_t v3848 = std::get<0>(std::get<0>(std::get<0>(v3767[5])))[2];
-            const std::uint8_t v3849 = std::get<1>(std::get<0>(std::get<0>(v3767[5])))[0];
-            const std::uint8_t v3850 = std::get<1>(std::get<0>(std::get<0>(v3767[5])))[1];
-            const std::uint8_t v3851 = std::get<1>(std::get<0>(std::get<0>(v3767[5])))[2];
-            const size_t v3852 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3767[5]))));
-            const size_t v3853 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3767[5]))));
-            const std::int64_t v3854 = std::get<1>(std::get<1>(std::get<0>(v3767[5])));
-            const double v3855 = std::get<2>(std::get<1>(std::get<0>(v3767[5])));
-            const std::int64_t v3856 = std::get<1>(v3767[5]);
-            const std::uint8_t v3857 = std::get<0>(std::get<0>(std::get<0>(v3767[6])))[0];
-            const std::uint8_t v3858 = std::get<0>(std::get<0>(std::get<0>(v3767[6])))[1];
-            const std::uint8_t v3859 = std::get<0>(std::get<0>(std::get<0>(v3767[6])))[2];
-            const std::uint8_t v3860 = std::get<1>(std::get<0>(std::get<0>(v3767[6])))[0];
-            const std::uint8_t v3861 = std::get<1>(std::get<0>(std::get<0>(v3767[6])))[1];
-            const std::uint8_t v3862 = std::get<1>(std::get<0>(std::get<0>(v3767[6])))[2];
-            const size_t v3863 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3767[6]))));
-            const size_t v3864 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3767[6]))));
-            const std::int64_t v3865 = std::get<1>(std::get<1>(std::get<0>(v3767[6])));
-            const double v3866 = std::get<2>(std::get<1>(std::get<0>(v3767[6])));
-            const std::int64_t v3867 = std::get<1>(v3767[6]);
-            const std::uint8_t v3868 = std::get<0>(std::get<0>(std::get<0>(v3767[7])))[0];
-            const std::uint8_t v3869 = std::get<0>(std::get<0>(std::get<0>(v3767[7])))[1];
-            const std::uint8_t v3870 = std::get<0>(std::get<0>(std::get<0>(v3767[7])))[2];
-            const std::uint8_t v3871 = std::get<1>(std::get<0>(std::get<0>(v3767[7])))[0];
-            const std::uint8_t v3872 = std::get<1>(std::get<0>(std::get<0>(v3767[7])))[1];
-            const std::uint8_t v3873 = std::get<1>(std::get<0>(std::get<0>(v3767[7])))[2];
-            const size_t v3874 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3767[7]))));
-            const size_t v3875 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3767[7]))));
-            const std::int64_t v3876 = std::get<1>(std::get<1>(std::get<0>(v3767[7])));
-            const double v3877 = std::get<2>(std::get<1>(std::get<0>(v3767[7])));
-            const std::int64_t v3878 = std::get<1>(v3767[7]);
-            const std::uint8_t v3879 = std::get<0>(std::get<0>(std::get<0>(v3767[8])))[0];
-            const std::uint8_t v3880 = std::get<0>(std::get<0>(std::get<0>(v3767[8])))[1];
-            const std::uint8_t v3881 = std::get<0>(std::get<0>(std::get<0>(v3767[8])))[2];
-            const std::uint8_t v3882 = std::get<1>(std::get<0>(std::get<0>(v3767[8])))[0];
-            const std::uint8_t v3883 = std::get<1>(std::get<0>(std::get<0>(v3767[8])))[1];
-            const std::uint8_t v3884 = std::get<1>(std::get<0>(std::get<0>(v3767[8])))[2];
-            const size_t v3885 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3767[8]))));
-            const size_t v3886 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3767[8]))));
-            const std::int64_t v3887 = std::get<1>(std::get<1>(std::get<0>(v3767[8])));
-            const double v3888 = std::get<2>(std::get<1>(std::get<0>(v3767[8])));
-            const std::int64_t v3889 = std::get<1>(v3767[8]);
-            const bool v3890 = std::get<0>(v3720[0]);
-            const double v3891 = std::get<0>(std::get<1>(v3720[0]));
-            const double v3892 = std::get<1>(std::get<1>(v3720[0]));
-            const bool v3893 = std::get<0>(v3720[1]);
-            const double v3894 = std::get<0>(std::get<1>(v3720[1]));
-            const double v3895 = std::get<1>(std::get<1>(v3720[1]));
-            const bool v3896 = std::get<0>(v3720[2]);
-            const double v3897 = std::get<0>(std::get<1>(v3720[2]));
-            const double v3898 = std::get<1>(std::get<1>(v3720[2]));
-            const bool v3899 = std::get<0>(v3720[3]);
-            const double v3900 = std::get<0>(std::get<1>(v3720[3]));
-            const double v3901 = std::get<1>(std::get<1>(v3720[3]));
-            const bool v3902 = std::get<0>(v3720[4]);
-            const double v3903 = std::get<0>(std::get<1>(v3720[4]));
-            const double v3904 = std::get<1>(std::get<1>(v3720[4]));
-            const bool v3905 = std::get<0>(v3720[5]);
-            const double v3906 = std::get<0>(std::get<1>(v3720[5]));
-            const double v3907 = std::get<1>(std::get<1>(v3720[5]));
-            const bool v3908 = std::get<0>(v3720[6]);
-            const double v3909 = std::get<0>(std::get<1>(v3720[6]));
-            const double v3910 = std::get<1>(std::get<1>(v3720[6]));
-            const bool v3911 = std::get<0>(v3720[7]);
-            const double v3912 = std::get<0>(std::get<1>(v3720[7]));
-            const double v3913 = std::get<1>(std::get<1>(v3720[7]));
-            const bool v3914 = std::get<0>(v3720[8]);
-            const double v3915 = std::get<0>(std::get<1>(v3720[8]));
-            const double v3916 = std::get<1>(std::get<1>(v3720[8]));
-            state.m_heldNote[0].m_pitch.m_selectedSection.m_high[0] = v3791;
-            state.m_heldNote[0].m_pitch.m_selectedSection.m_high[1] = v3792;
-            state.m_heldNote[0].m_pitch.m_selectedSection.m_high[2] = v3793;
-            state.m_heldNote[0].m_pitch.m_selectedSection.m_total[0] = v3794;
-            state.m_heldNote[0].m_pitch.m_selectedSection.m_total[1] = v3795;
-            state.m_heldNote[0].m_pitch.m_selectedSection.m_total[2] = v3796;
-            state.m_heldNote[0].m_pitch.m_value.m_fraction.m_numerator = v3797;
-            state.m_heldNote[0].m_pitch.m_value.m_fraction.m_denominator = v3798;
-            state.m_heldNote[0].m_pitch.m_value.m_octave = v3799;
-            state.m_heldNote[0].m_pitch.m_value.m_fractionOctaves = v3800;
-            state.m_heldNote[0].m_octave = v3801;
-            state.m_heldNote[1].m_pitch.m_selectedSection.m_high[0] = v3802;
-            state.m_heldNote[1].m_pitch.m_selectedSection.m_high[1] = v3803;
-            state.m_heldNote[1].m_pitch.m_selectedSection.m_high[2] = v3804;
-            state.m_heldNote[1].m_pitch.m_selectedSection.m_total[0] = v3805;
-            state.m_heldNote[1].m_pitch.m_selectedSection.m_total[1] = v3806;
-            state.m_heldNote[1].m_pitch.m_selectedSection.m_total[2] = v3807;
-            state.m_heldNote[1].m_pitch.m_value.m_fraction.m_numerator = v3808;
-            state.m_heldNote[1].m_pitch.m_value.m_fraction.m_denominator = v3809;
-            state.m_heldNote[1].m_pitch.m_value.m_octave = v3810;
-            state.m_heldNote[1].m_pitch.m_value.m_fractionOctaves = v3811;
-            state.m_heldNote[1].m_octave = v3812;
-            state.m_heldNote[2].m_pitch.m_selectedSection.m_high[0] = v3813;
-            state.m_heldNote[2].m_pitch.m_selectedSection.m_high[1] = v3814;
-            state.m_heldNote[2].m_pitch.m_selectedSection.m_high[2] = v3815;
-            state.m_heldNote[2].m_pitch.m_selectedSection.m_total[0] = v3816;
-            state.m_heldNote[2].m_pitch.m_selectedSection.m_total[1] = v3817;
-            state.m_heldNote[2].m_pitch.m_selectedSection.m_total[2] = v3818;
-            state.m_heldNote[2].m_pitch.m_value.m_fraction.m_numerator = v3819;
-            state.m_heldNote[2].m_pitch.m_value.m_fraction.m_denominator = v3820;
-            state.m_heldNote[2].m_pitch.m_value.m_octave = v3821;
-            state.m_heldNote[2].m_pitch.m_value.m_fractionOctaves = v3822;
-            state.m_heldNote[2].m_octave = v3823;
-            state.m_heldNote[3].m_pitch.m_selectedSection.m_high[0] = v3824;
-            state.m_heldNote[3].m_pitch.m_selectedSection.m_high[1] = v3825;
-            state.m_heldNote[3].m_pitch.m_selectedSection.m_high[2] = v3826;
-            state.m_heldNote[3].m_pitch.m_selectedSection.m_total[0] = v3827;
-            state.m_heldNote[3].m_pitch.m_selectedSection.m_total[1] = v3828;
-            state.m_heldNote[3].m_pitch.m_selectedSection.m_total[2] = v3829;
-            state.m_heldNote[3].m_pitch.m_value.m_fraction.m_numerator = v3830;
-            state.m_heldNote[3].m_pitch.m_value.m_fraction.m_denominator = v3831;
-            state.m_heldNote[3].m_pitch.m_value.m_octave = v3832;
-            state.m_heldNote[3].m_pitch.m_value.m_fractionOctaves = v3833;
-            state.m_heldNote[3].m_octave = v3834;
-            state.m_heldNote[4].m_pitch.m_selectedSection.m_high[0] = v3835;
-            state.m_heldNote[4].m_pitch.m_selectedSection.m_high[1] = v3836;
-            state.m_heldNote[4].m_pitch.m_selectedSection.m_high[2] = v3837;
-            state.m_heldNote[4].m_pitch.m_selectedSection.m_total[0] = v3838;
-            state.m_heldNote[4].m_pitch.m_selectedSection.m_total[1] = v3839;
-            state.m_heldNote[4].m_pitch.m_selectedSection.m_total[2] = v3840;
-            state.m_heldNote[4].m_pitch.m_value.m_fraction.m_numerator = v3841;
-            state.m_heldNote[4].m_pitch.m_value.m_fraction.m_denominator = v3842;
-            state.m_heldNote[4].m_pitch.m_value.m_octave = v3843;
-            state.m_heldNote[4].m_pitch.m_value.m_fractionOctaves = v3844;
-            state.m_heldNote[4].m_octave = v3845;
-            state.m_heldNote[5].m_pitch.m_selectedSection.m_high[0] = v3846;
-            state.m_heldNote[5].m_pitch.m_selectedSection.m_high[1] = v3847;
-            state.m_heldNote[5].m_pitch.m_selectedSection.m_high[2] = v3848;
-            state.m_heldNote[5].m_pitch.m_selectedSection.m_total[0] = v3849;
-            state.m_heldNote[5].m_pitch.m_selectedSection.m_total[1] = v3850;
-            state.m_heldNote[5].m_pitch.m_selectedSection.m_total[2] = v3851;
-            state.m_heldNote[5].m_pitch.m_value.m_fraction.m_numerator = v3852;
-            state.m_heldNote[5].m_pitch.m_value.m_fraction.m_denominator = v3853;
-            state.m_heldNote[5].m_pitch.m_value.m_octave = v3854;
-            state.m_heldNote[5].m_pitch.m_value.m_fractionOctaves = v3855;
-            state.m_heldNote[5].m_octave = v3856;
-            state.m_heldNote[6].m_pitch.m_selectedSection.m_high[0] = v3857;
-            state.m_heldNote[6].m_pitch.m_selectedSection.m_high[1] = v3858;
-            state.m_heldNote[6].m_pitch.m_selectedSection.m_high[2] = v3859;
-            state.m_heldNote[6].m_pitch.m_selectedSection.m_total[0] = v3860;
-            state.m_heldNote[6].m_pitch.m_selectedSection.m_total[1] = v3861;
-            state.m_heldNote[6].m_pitch.m_selectedSection.m_total[2] = v3862;
-            state.m_heldNote[6].m_pitch.m_value.m_fraction.m_numerator = v3863;
-            state.m_heldNote[6].m_pitch.m_value.m_fraction.m_denominator = v3864;
-            state.m_heldNote[6].m_pitch.m_value.m_octave = v3865;
-            state.m_heldNote[6].m_pitch.m_value.m_fractionOctaves = v3866;
-            state.m_heldNote[6].m_octave = v3867;
-            state.m_heldNote[7].m_pitch.m_selectedSection.m_high[0] = v3868;
-            state.m_heldNote[7].m_pitch.m_selectedSection.m_high[1] = v3869;
-            state.m_heldNote[7].m_pitch.m_selectedSection.m_high[2] = v3870;
-            state.m_heldNote[7].m_pitch.m_selectedSection.m_total[0] = v3871;
-            state.m_heldNote[7].m_pitch.m_selectedSection.m_total[1] = v3872;
-            state.m_heldNote[7].m_pitch.m_selectedSection.m_total[2] = v3873;
-            state.m_heldNote[7].m_pitch.m_value.m_fraction.m_numerator = v3874;
-            state.m_heldNote[7].m_pitch.m_value.m_fraction.m_denominator = v3875;
-            state.m_heldNote[7].m_pitch.m_value.m_octave = v3876;
-            state.m_heldNote[7].m_pitch.m_value.m_fractionOctaves = v3877;
-            state.m_heldNote[7].m_octave = v3878;
-            state.m_heldNote[8].m_pitch.m_selectedSection.m_high[0] = v3879;
-            state.m_heldNote[8].m_pitch.m_selectedSection.m_high[1] = v3880;
-            state.m_heldNote[8].m_pitch.m_selectedSection.m_high[2] = v3881;
-            state.m_heldNote[8].m_pitch.m_selectedSection.m_total[0] = v3882;
-            state.m_heldNote[8].m_pitch.m_selectedSection.m_total[1] = v3883;
-            state.m_heldNote[8].m_pitch.m_selectedSection.m_total[2] = v3884;
-            state.m_heldNote[8].m_pitch.m_value.m_fraction.m_numerator = v3885;
-            state.m_heldNote[8].m_pitch.m_value.m_fraction.m_denominator = v3886;
-            state.m_heldNote[8].m_pitch.m_value.m_octave = v3887;
-            state.m_heldNote[8].m_pitch.m_value.m_fractionOctaves = v3888;
-            state.m_heldNote[8].m_octave = v3889;
-            state.m_gateBounds[0].m_present = v3890;
-            state.m_gateBounds[0].m_value.m_start = v3891;
-            state.m_gateBounds[0].m_value.m_endExclusive = v3892;
-            state.m_gateBounds[1].m_present = v3893;
-            state.m_gateBounds[1].m_value.m_start = v3894;
-            state.m_gateBounds[1].m_value.m_endExclusive = v3895;
-            state.m_gateBounds[2].m_present = v3896;
-            state.m_gateBounds[2].m_value.m_start = v3897;
-            state.m_gateBounds[2].m_value.m_endExclusive = v3898;
-            state.m_gateBounds[3].m_present = v3899;
-            state.m_gateBounds[3].m_value.m_start = v3900;
-            state.m_gateBounds[3].m_value.m_endExclusive = v3901;
-            state.m_gateBounds[4].m_present = v3902;
-            state.m_gateBounds[4].m_value.m_start = v3903;
-            state.m_gateBounds[4].m_value.m_endExclusive = v3904;
-            state.m_gateBounds[5].m_present = v3905;
-            state.m_gateBounds[5].m_value.m_start = v3906;
-            state.m_gateBounds[5].m_value.m_endExclusive = v3907;
-            state.m_gateBounds[6].m_present = v3908;
-            state.m_gateBounds[6].m_value.m_start = v3909;
-            state.m_gateBounds[6].m_value.m_endExclusive = v3910;
-            state.m_gateBounds[7].m_present = v3911;
-            state.m_gateBounds[7].m_value.m_start = v3912;
-            state.m_gateBounds[7].m_value.m_endExclusive = v3913;
-            state.m_gateBounds[8].m_present = v3914;
-            state.m_gateBounds[8].m_value.m_start = v3915;
-            state.m_gateBounds[8].m_value.m_endExclusive = v3916;
-            unsigned char v3917{};
-            for (std::size_t v3918 = 0; v3918 < 3; ++v3918)
+            std::array<std::tuple<std::tuple<std::tuple<std::array<std::uint8_t, 3>, std::array<std::uint8_t, 3>>, std::tuple<std::tuple<size_t, size_t>, std::int64_t, double>>, std::int64_t>, 9> v3856;
+            for (std::size_t v3857 = 0; v3857 < 9; ++v3857)
             {
-                bool v3921;
-                if (v1899)
+                std::uint8_t v3869;
+                std::uint8_t v3870;
+                std::uint8_t v3871;
+                std::uint8_t v3872;
+                std::uint8_t v3873;
+                std::uint8_t v3874;
+                size_t v3875;
+                size_t v3876;
+                std::int64_t v3877;
+                double v3878;
+                std::int64_t v3879;
+                if (std::get<0>(v3752[v3857]))
                 {
-                    const size_t v3919 = (static_cast<size_t>(3) * static_cast<size_t>(0));
-                    const size_t v3920 = (static_cast<size_t>(v3919) + static_cast<size_t>(v3918));
-                    v3921 = std::get<0>(v3718[v3920]);
+                    v3869 = std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3752[v3857]))))[0];
+                    v3870 = std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3752[v3857]))))[1];
+                    v3871 = std::get<0>(std::get<0>(std::get<0>(std::get<1>(v3752[v3857]))))[2];
+                    v3872 = std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3752[v3857]))))[0];
+                    v3873 = std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3752[v3857]))))[1];
+                    v3874 = std::get<1>(std::get<0>(std::get<0>(std::get<1>(v3752[v3857]))))[2];
+                    v3875 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v3752[v3857])))));
+                    v3876 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(std::get<1>(v3752[v3857])))));
+                    v3877 = std::get<1>(std::get<1>(std::get<0>(std::get<1>(v3752[v3857]))));
+                    v3878 = std::get<2>(std::get<1>(std::get<0>(std::get<1>(v3752[v3857]))));
+                    v3879 = std::get<1>(std::get<1>(v3752[v3857]));
                 }
                 else
                 {
-                    v3921 = false;
+                    const std::uint8_t v3858 = state.m_heldNote[v3857].m_pitch.m_selectedSection.m_high[0];
+                    const std::uint8_t v3859 = state.m_heldNote[v3857].m_pitch.m_selectedSection.m_high[1];
+                    const std::uint8_t v3860 = state.m_heldNote[v3857].m_pitch.m_selectedSection.m_high[2];
+                    const std::uint8_t v3861 = state.m_heldNote[v3857].m_pitch.m_selectedSection.m_total[0];
+                    const std::uint8_t v3862 = state.m_heldNote[v3857].m_pitch.m_selectedSection.m_total[1];
+                    const std::uint8_t v3863 = state.m_heldNote[v3857].m_pitch.m_selectedSection.m_total[2];
+                    const size_t v3864 = state.m_heldNote[v3857].m_pitch.m_value.m_fraction.m_numerator;
+                    const size_t v3865 = state.m_heldNote[v3857].m_pitch.m_value.m_fraction.m_denominator;
+                    const std::int64_t v3866 = state.m_heldNote[v3857].m_pitch.m_value.m_octave;
+                    const double v3867 = state.m_heldNote[v3857].m_pitch.m_value.m_fractionOctaves;
+                    const std::int64_t v3868 = state.m_heldNote[v3857].m_octave;
+                    v3869 = v3858;
+                    v3870 = v3859;
+                    v3871 = v3860;
+                    v3872 = v3861;
+                    v3873 = v3862;
+                    v3874 = v3863;
+                    v3875 = v3864;
+                    v3876 = v3865;
+                    v3877 = v3866;
+                    v3878 = v3867;
+                    v3879 = v3868;
                 }
 
-                v3917 |= static_cast<unsigned char>(static_cast<unsigned long long>(v3921) << v3918);
+                std::get<0>(std::get<0>(std::get<0>(v3856[v3857])))[0] = v3869;
+                std::get<0>(std::get<0>(std::get<0>(v3856[v3857])))[1] = v3870;
+                std::get<0>(std::get<0>(std::get<0>(v3856[v3857])))[2] = v3871;
+                std::get<1>(std::get<0>(std::get<0>(v3856[v3857])))[0] = v3872;
+                std::get<1>(std::get<0>(std::get<0>(v3856[v3857])))[1] = v3873;
+                std::get<1>(std::get<0>(std::get<0>(v3856[v3857])))[2] = v3874;
+                std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3856[v3857])))) = v3875;
+                std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3856[v3857])))) = v3876;
+                std::get<1>(std::get<1>(std::get<0>(v3856[v3857]))) = v3877;
+                std::get<2>(std::get<1>(std::get<0>(v3856[v3857]))) = v3878;
+                std::get<1>(v3856[v3857]) = v3879;
             }
 
-            unsigned char v3922{};
-            for (std::size_t v3923 = 0; v3923 < 3; ++v3923)
+            const std::uint8_t v3880 = std::get<0>(std::get<0>(std::get<0>(v3856[0])))[0];
+            const std::uint8_t v3881 = std::get<0>(std::get<0>(std::get<0>(v3856[0])))[1];
+            const std::uint8_t v3882 = std::get<0>(std::get<0>(std::get<0>(v3856[0])))[2];
+            const std::uint8_t v3883 = std::get<1>(std::get<0>(std::get<0>(v3856[0])))[0];
+            const std::uint8_t v3884 = std::get<1>(std::get<0>(std::get<0>(v3856[0])))[1];
+            const std::uint8_t v3885 = std::get<1>(std::get<0>(std::get<0>(v3856[0])))[2];
+            const size_t v3886 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3856[0]))));
+            const size_t v3887 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3856[0]))));
+            const std::int64_t v3888 = std::get<1>(std::get<1>(std::get<0>(v3856[0])));
+            const double v3889 = std::get<2>(std::get<1>(std::get<0>(v3856[0])));
+            const std::int64_t v3890 = std::get<1>(v3856[0]);
+            const std::uint8_t v3891 = std::get<0>(std::get<0>(std::get<0>(v3856[1])))[0];
+            const std::uint8_t v3892 = std::get<0>(std::get<0>(std::get<0>(v3856[1])))[1];
+            const std::uint8_t v3893 = std::get<0>(std::get<0>(std::get<0>(v3856[1])))[2];
+            const std::uint8_t v3894 = std::get<1>(std::get<0>(std::get<0>(v3856[1])))[0];
+            const std::uint8_t v3895 = std::get<1>(std::get<0>(std::get<0>(v3856[1])))[1];
+            const std::uint8_t v3896 = std::get<1>(std::get<0>(std::get<0>(v3856[1])))[2];
+            const size_t v3897 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3856[1]))));
+            const size_t v3898 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3856[1]))));
+            const std::int64_t v3899 = std::get<1>(std::get<1>(std::get<0>(v3856[1])));
+            const double v3900 = std::get<2>(std::get<1>(std::get<0>(v3856[1])));
+            const std::int64_t v3901 = std::get<1>(v3856[1]);
+            const std::uint8_t v3902 = std::get<0>(std::get<0>(std::get<0>(v3856[2])))[0];
+            const std::uint8_t v3903 = std::get<0>(std::get<0>(std::get<0>(v3856[2])))[1];
+            const std::uint8_t v3904 = std::get<0>(std::get<0>(std::get<0>(v3856[2])))[2];
+            const std::uint8_t v3905 = std::get<1>(std::get<0>(std::get<0>(v3856[2])))[0];
+            const std::uint8_t v3906 = std::get<1>(std::get<0>(std::get<0>(v3856[2])))[1];
+            const std::uint8_t v3907 = std::get<1>(std::get<0>(std::get<0>(v3856[2])))[2];
+            const size_t v3908 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3856[2]))));
+            const size_t v3909 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3856[2]))));
+            const std::int64_t v3910 = std::get<1>(std::get<1>(std::get<0>(v3856[2])));
+            const double v3911 = std::get<2>(std::get<1>(std::get<0>(v3856[2])));
+            const std::int64_t v3912 = std::get<1>(v3856[2]);
+            const std::uint8_t v3913 = std::get<0>(std::get<0>(std::get<0>(v3856[3])))[0];
+            const std::uint8_t v3914 = std::get<0>(std::get<0>(std::get<0>(v3856[3])))[1];
+            const std::uint8_t v3915 = std::get<0>(std::get<0>(std::get<0>(v3856[3])))[2];
+            const std::uint8_t v3916 = std::get<1>(std::get<0>(std::get<0>(v3856[3])))[0];
+            const std::uint8_t v3917 = std::get<1>(std::get<0>(std::get<0>(v3856[3])))[1];
+            const std::uint8_t v3918 = std::get<1>(std::get<0>(std::get<0>(v3856[3])))[2];
+            const size_t v3919 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3856[3]))));
+            const size_t v3920 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3856[3]))));
+            const std::int64_t v3921 = std::get<1>(std::get<1>(std::get<0>(v3856[3])));
+            const double v3922 = std::get<2>(std::get<1>(std::get<0>(v3856[3])));
+            const std::int64_t v3923 = std::get<1>(v3856[3]);
+            const std::uint8_t v3924 = std::get<0>(std::get<0>(std::get<0>(v3856[4])))[0];
+            const std::uint8_t v3925 = std::get<0>(std::get<0>(std::get<0>(v3856[4])))[1];
+            const std::uint8_t v3926 = std::get<0>(std::get<0>(std::get<0>(v3856[4])))[2];
+            const std::uint8_t v3927 = std::get<1>(std::get<0>(std::get<0>(v3856[4])))[0];
+            const std::uint8_t v3928 = std::get<1>(std::get<0>(std::get<0>(v3856[4])))[1];
+            const std::uint8_t v3929 = std::get<1>(std::get<0>(std::get<0>(v3856[4])))[2];
+            const size_t v3930 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3856[4]))));
+            const size_t v3931 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3856[4]))));
+            const std::int64_t v3932 = std::get<1>(std::get<1>(std::get<0>(v3856[4])));
+            const double v3933 = std::get<2>(std::get<1>(std::get<0>(v3856[4])));
+            const std::int64_t v3934 = std::get<1>(v3856[4]);
+            const std::uint8_t v3935 = std::get<0>(std::get<0>(std::get<0>(v3856[5])))[0];
+            const std::uint8_t v3936 = std::get<0>(std::get<0>(std::get<0>(v3856[5])))[1];
+            const std::uint8_t v3937 = std::get<0>(std::get<0>(std::get<0>(v3856[5])))[2];
+            const std::uint8_t v3938 = std::get<1>(std::get<0>(std::get<0>(v3856[5])))[0];
+            const std::uint8_t v3939 = std::get<1>(std::get<0>(std::get<0>(v3856[5])))[1];
+            const std::uint8_t v3940 = std::get<1>(std::get<0>(std::get<0>(v3856[5])))[2];
+            const size_t v3941 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3856[5]))));
+            const size_t v3942 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3856[5]))));
+            const std::int64_t v3943 = std::get<1>(std::get<1>(std::get<0>(v3856[5])));
+            const double v3944 = std::get<2>(std::get<1>(std::get<0>(v3856[5])));
+            const std::int64_t v3945 = std::get<1>(v3856[5]);
+            const std::uint8_t v3946 = std::get<0>(std::get<0>(std::get<0>(v3856[6])))[0];
+            const std::uint8_t v3947 = std::get<0>(std::get<0>(std::get<0>(v3856[6])))[1];
+            const std::uint8_t v3948 = std::get<0>(std::get<0>(std::get<0>(v3856[6])))[2];
+            const std::uint8_t v3949 = std::get<1>(std::get<0>(std::get<0>(v3856[6])))[0];
+            const std::uint8_t v3950 = std::get<1>(std::get<0>(std::get<0>(v3856[6])))[1];
+            const std::uint8_t v3951 = std::get<1>(std::get<0>(std::get<0>(v3856[6])))[2];
+            const size_t v3952 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3856[6]))));
+            const size_t v3953 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3856[6]))));
+            const std::int64_t v3954 = std::get<1>(std::get<1>(std::get<0>(v3856[6])));
+            const double v3955 = std::get<2>(std::get<1>(std::get<0>(v3856[6])));
+            const std::int64_t v3956 = std::get<1>(v3856[6]);
+            const std::uint8_t v3957 = std::get<0>(std::get<0>(std::get<0>(v3856[7])))[0];
+            const std::uint8_t v3958 = std::get<0>(std::get<0>(std::get<0>(v3856[7])))[1];
+            const std::uint8_t v3959 = std::get<0>(std::get<0>(std::get<0>(v3856[7])))[2];
+            const std::uint8_t v3960 = std::get<1>(std::get<0>(std::get<0>(v3856[7])))[0];
+            const std::uint8_t v3961 = std::get<1>(std::get<0>(std::get<0>(v3856[7])))[1];
+            const std::uint8_t v3962 = std::get<1>(std::get<0>(std::get<0>(v3856[7])))[2];
+            const size_t v3963 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3856[7]))));
+            const size_t v3964 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3856[7]))));
+            const std::int64_t v3965 = std::get<1>(std::get<1>(std::get<0>(v3856[7])));
+            const double v3966 = std::get<2>(std::get<1>(std::get<0>(v3856[7])));
+            const std::int64_t v3967 = std::get<1>(v3856[7]);
+            const std::uint8_t v3968 = std::get<0>(std::get<0>(std::get<0>(v3856[8])))[0];
+            const std::uint8_t v3969 = std::get<0>(std::get<0>(std::get<0>(v3856[8])))[1];
+            const std::uint8_t v3970 = std::get<0>(std::get<0>(std::get<0>(v3856[8])))[2];
+            const std::uint8_t v3971 = std::get<1>(std::get<0>(std::get<0>(v3856[8])))[0];
+            const std::uint8_t v3972 = std::get<1>(std::get<0>(std::get<0>(v3856[8])))[1];
+            const std::uint8_t v3973 = std::get<1>(std::get<0>(std::get<0>(v3856[8])))[2];
+            const size_t v3974 = std::get<0>(std::get<0>(std::get<1>(std::get<0>(v3856[8]))));
+            const size_t v3975 = std::get<1>(std::get<0>(std::get<1>(std::get<0>(v3856[8]))));
+            const std::int64_t v3976 = std::get<1>(std::get<1>(std::get<0>(v3856[8])));
+            const double v3977 = std::get<2>(std::get<1>(std::get<0>(v3856[8])));
+            const std::int64_t v3978 = std::get<1>(v3856[8]);
+            const bool v3979 = std::get<0>(v3755[0]);
+            const double v3980 = std::get<0>(std::get<1>(v3755[0]));
+            const double v3981 = std::get<1>(std::get<1>(v3755[0]));
+            const bool v3982 = std::get<0>(v3755[1]);
+            const double v3983 = std::get<0>(std::get<1>(v3755[1]));
+            const double v3984 = std::get<1>(std::get<1>(v3755[1]));
+            const bool v3985 = std::get<0>(v3755[2]);
+            const double v3986 = std::get<0>(std::get<1>(v3755[2]));
+            const double v3987 = std::get<1>(std::get<1>(v3755[2]));
+            const bool v3988 = std::get<0>(v3755[3]);
+            const double v3989 = std::get<0>(std::get<1>(v3755[3]));
+            const double v3990 = std::get<1>(std::get<1>(v3755[3]));
+            const bool v3991 = std::get<0>(v3755[4]);
+            const double v3992 = std::get<0>(std::get<1>(v3755[4]));
+            const double v3993 = std::get<1>(std::get<1>(v3755[4]));
+            const bool v3994 = std::get<0>(v3755[5]);
+            const double v3995 = std::get<0>(std::get<1>(v3755[5]));
+            const double v3996 = std::get<1>(std::get<1>(v3755[5]));
+            const bool v3997 = std::get<0>(v3755[6]);
+            const double v3998 = std::get<0>(std::get<1>(v3755[6]));
+            const double v3999 = std::get<1>(std::get<1>(v3755[6]));
+            const bool v4000 = std::get<0>(v3755[7]);
+            const double v4001 = std::get<0>(std::get<1>(v3755[7]));
+            const double v4002 = std::get<1>(std::get<1>(v3755[7]));
+            const bool v4003 = std::get<0>(v3755[8]);
+            const double v4004 = std::get<0>(std::get<1>(v3755[8]));
+            const double v4005 = std::get<1>(std::get<1>(v3755[8]));
+            const bool v4006 = std::get<0>(v3806[0]);
+            const double v4007 = std::get<0>(std::get<1>(v3806[0]));
+            const double v4008 = std::get<1>(std::get<1>(v3806[0]));
+            const bool v4009 = std::get<0>(v3806[1]);
+            const double v4010 = std::get<0>(std::get<1>(v3806[1]));
+            const double v4011 = std::get<1>(std::get<1>(v3806[1]));
+            const bool v4012 = std::get<0>(v3806[2]);
+            const double v4013 = std::get<0>(std::get<1>(v3806[2]));
+            const double v4014 = std::get<1>(std::get<1>(v3806[2]));
+            const bool v4015 = std::get<0>(v3806[3]);
+            const double v4016 = std::get<0>(std::get<1>(v3806[3]));
+            const double v4017 = std::get<1>(std::get<1>(v3806[3]));
+            const bool v4018 = std::get<0>(v3806[4]);
+            const double v4019 = std::get<0>(std::get<1>(v3806[4]));
+            const double v4020 = std::get<1>(std::get<1>(v3806[4]));
+            const bool v4021 = std::get<0>(v3806[5]);
+            const double v4022 = std::get<0>(std::get<1>(v3806[5]));
+            const double v4023 = std::get<1>(std::get<1>(v3806[5]));
+            const bool v4024 = std::get<0>(v3806[6]);
+            const double v4025 = std::get<0>(std::get<1>(v3806[6]));
+            const double v4026 = std::get<1>(std::get<1>(v3806[6]));
+            const bool v4027 = std::get<0>(v3806[7]);
+            const double v4028 = std::get<0>(std::get<1>(v3806[7]));
+            const double v4029 = std::get<1>(std::get<1>(v3806[7]));
+            const bool v4030 = std::get<0>(v3806[8]);
+            const double v4031 = std::get<0>(std::get<1>(v3806[8]));
+            const double v4032 = std::get<1>(std::get<1>(v3806[8]));
+            state.m_heldNote[0].m_pitch.m_selectedSection.m_high[0] = v3880;
+            state.m_heldNote[0].m_pitch.m_selectedSection.m_high[1] = v3881;
+            state.m_heldNote[0].m_pitch.m_selectedSection.m_high[2] = v3882;
+            state.m_heldNote[0].m_pitch.m_selectedSection.m_total[0] = v3883;
+            state.m_heldNote[0].m_pitch.m_selectedSection.m_total[1] = v3884;
+            state.m_heldNote[0].m_pitch.m_selectedSection.m_total[2] = v3885;
+            state.m_heldNote[0].m_pitch.m_value.m_fraction.m_numerator = v3886;
+            state.m_heldNote[0].m_pitch.m_value.m_fraction.m_denominator = v3887;
+            state.m_heldNote[0].m_pitch.m_value.m_octave = v3888;
+            state.m_heldNote[0].m_pitch.m_value.m_fractionOctaves = v3889;
+            state.m_heldNote[0].m_octave = v3890;
+            state.m_heldNote[1].m_pitch.m_selectedSection.m_high[0] = v3891;
+            state.m_heldNote[1].m_pitch.m_selectedSection.m_high[1] = v3892;
+            state.m_heldNote[1].m_pitch.m_selectedSection.m_high[2] = v3893;
+            state.m_heldNote[1].m_pitch.m_selectedSection.m_total[0] = v3894;
+            state.m_heldNote[1].m_pitch.m_selectedSection.m_total[1] = v3895;
+            state.m_heldNote[1].m_pitch.m_selectedSection.m_total[2] = v3896;
+            state.m_heldNote[1].m_pitch.m_value.m_fraction.m_numerator = v3897;
+            state.m_heldNote[1].m_pitch.m_value.m_fraction.m_denominator = v3898;
+            state.m_heldNote[1].m_pitch.m_value.m_octave = v3899;
+            state.m_heldNote[1].m_pitch.m_value.m_fractionOctaves = v3900;
+            state.m_heldNote[1].m_octave = v3901;
+            state.m_heldNote[2].m_pitch.m_selectedSection.m_high[0] = v3902;
+            state.m_heldNote[2].m_pitch.m_selectedSection.m_high[1] = v3903;
+            state.m_heldNote[2].m_pitch.m_selectedSection.m_high[2] = v3904;
+            state.m_heldNote[2].m_pitch.m_selectedSection.m_total[0] = v3905;
+            state.m_heldNote[2].m_pitch.m_selectedSection.m_total[1] = v3906;
+            state.m_heldNote[2].m_pitch.m_selectedSection.m_total[2] = v3907;
+            state.m_heldNote[2].m_pitch.m_value.m_fraction.m_numerator = v3908;
+            state.m_heldNote[2].m_pitch.m_value.m_fraction.m_denominator = v3909;
+            state.m_heldNote[2].m_pitch.m_value.m_octave = v3910;
+            state.m_heldNote[2].m_pitch.m_value.m_fractionOctaves = v3911;
+            state.m_heldNote[2].m_octave = v3912;
+            state.m_heldNote[3].m_pitch.m_selectedSection.m_high[0] = v3913;
+            state.m_heldNote[3].m_pitch.m_selectedSection.m_high[1] = v3914;
+            state.m_heldNote[3].m_pitch.m_selectedSection.m_high[2] = v3915;
+            state.m_heldNote[3].m_pitch.m_selectedSection.m_total[0] = v3916;
+            state.m_heldNote[3].m_pitch.m_selectedSection.m_total[1] = v3917;
+            state.m_heldNote[3].m_pitch.m_selectedSection.m_total[2] = v3918;
+            state.m_heldNote[3].m_pitch.m_value.m_fraction.m_numerator = v3919;
+            state.m_heldNote[3].m_pitch.m_value.m_fraction.m_denominator = v3920;
+            state.m_heldNote[3].m_pitch.m_value.m_octave = v3921;
+            state.m_heldNote[3].m_pitch.m_value.m_fractionOctaves = v3922;
+            state.m_heldNote[3].m_octave = v3923;
+            state.m_heldNote[4].m_pitch.m_selectedSection.m_high[0] = v3924;
+            state.m_heldNote[4].m_pitch.m_selectedSection.m_high[1] = v3925;
+            state.m_heldNote[4].m_pitch.m_selectedSection.m_high[2] = v3926;
+            state.m_heldNote[4].m_pitch.m_selectedSection.m_total[0] = v3927;
+            state.m_heldNote[4].m_pitch.m_selectedSection.m_total[1] = v3928;
+            state.m_heldNote[4].m_pitch.m_selectedSection.m_total[2] = v3929;
+            state.m_heldNote[4].m_pitch.m_value.m_fraction.m_numerator = v3930;
+            state.m_heldNote[4].m_pitch.m_value.m_fraction.m_denominator = v3931;
+            state.m_heldNote[4].m_pitch.m_value.m_octave = v3932;
+            state.m_heldNote[4].m_pitch.m_value.m_fractionOctaves = v3933;
+            state.m_heldNote[4].m_octave = v3934;
+            state.m_heldNote[5].m_pitch.m_selectedSection.m_high[0] = v3935;
+            state.m_heldNote[5].m_pitch.m_selectedSection.m_high[1] = v3936;
+            state.m_heldNote[5].m_pitch.m_selectedSection.m_high[2] = v3937;
+            state.m_heldNote[5].m_pitch.m_selectedSection.m_total[0] = v3938;
+            state.m_heldNote[5].m_pitch.m_selectedSection.m_total[1] = v3939;
+            state.m_heldNote[5].m_pitch.m_selectedSection.m_total[2] = v3940;
+            state.m_heldNote[5].m_pitch.m_value.m_fraction.m_numerator = v3941;
+            state.m_heldNote[5].m_pitch.m_value.m_fraction.m_denominator = v3942;
+            state.m_heldNote[5].m_pitch.m_value.m_octave = v3943;
+            state.m_heldNote[5].m_pitch.m_value.m_fractionOctaves = v3944;
+            state.m_heldNote[5].m_octave = v3945;
+            state.m_heldNote[6].m_pitch.m_selectedSection.m_high[0] = v3946;
+            state.m_heldNote[6].m_pitch.m_selectedSection.m_high[1] = v3947;
+            state.m_heldNote[6].m_pitch.m_selectedSection.m_high[2] = v3948;
+            state.m_heldNote[6].m_pitch.m_selectedSection.m_total[0] = v3949;
+            state.m_heldNote[6].m_pitch.m_selectedSection.m_total[1] = v3950;
+            state.m_heldNote[6].m_pitch.m_selectedSection.m_total[2] = v3951;
+            state.m_heldNote[6].m_pitch.m_value.m_fraction.m_numerator = v3952;
+            state.m_heldNote[6].m_pitch.m_value.m_fraction.m_denominator = v3953;
+            state.m_heldNote[6].m_pitch.m_value.m_octave = v3954;
+            state.m_heldNote[6].m_pitch.m_value.m_fractionOctaves = v3955;
+            state.m_heldNote[6].m_octave = v3956;
+            state.m_heldNote[7].m_pitch.m_selectedSection.m_high[0] = v3957;
+            state.m_heldNote[7].m_pitch.m_selectedSection.m_high[1] = v3958;
+            state.m_heldNote[7].m_pitch.m_selectedSection.m_high[2] = v3959;
+            state.m_heldNote[7].m_pitch.m_selectedSection.m_total[0] = v3960;
+            state.m_heldNote[7].m_pitch.m_selectedSection.m_total[1] = v3961;
+            state.m_heldNote[7].m_pitch.m_selectedSection.m_total[2] = v3962;
+            state.m_heldNote[7].m_pitch.m_value.m_fraction.m_numerator = v3963;
+            state.m_heldNote[7].m_pitch.m_value.m_fraction.m_denominator = v3964;
+            state.m_heldNote[7].m_pitch.m_value.m_octave = v3965;
+            state.m_heldNote[7].m_pitch.m_value.m_fractionOctaves = v3966;
+            state.m_heldNote[7].m_octave = v3967;
+            state.m_heldNote[8].m_pitch.m_selectedSection.m_high[0] = v3968;
+            state.m_heldNote[8].m_pitch.m_selectedSection.m_high[1] = v3969;
+            state.m_heldNote[8].m_pitch.m_selectedSection.m_high[2] = v3970;
+            state.m_heldNote[8].m_pitch.m_selectedSection.m_total[0] = v3971;
+            state.m_heldNote[8].m_pitch.m_selectedSection.m_total[1] = v3972;
+            state.m_heldNote[8].m_pitch.m_selectedSection.m_total[2] = v3973;
+            state.m_heldNote[8].m_pitch.m_value.m_fraction.m_numerator = v3974;
+            state.m_heldNote[8].m_pitch.m_value.m_fraction.m_denominator = v3975;
+            state.m_heldNote[8].m_pitch.m_value.m_octave = v3976;
+            state.m_heldNote[8].m_pitch.m_value.m_fractionOctaves = v3977;
+            state.m_heldNote[8].m_octave = v3978;
+            state.m_gateBounds[0].m_present = v3979;
+            state.m_gateBounds[0].m_value.m_start = v3980;
+            state.m_gateBounds[0].m_value.m_endExclusive = v3981;
+            state.m_gateBounds[1].m_present = v3982;
+            state.m_gateBounds[1].m_value.m_start = v3983;
+            state.m_gateBounds[1].m_value.m_endExclusive = v3984;
+            state.m_gateBounds[2].m_present = v3985;
+            state.m_gateBounds[2].m_value.m_start = v3986;
+            state.m_gateBounds[2].m_value.m_endExclusive = v3987;
+            state.m_gateBounds[3].m_present = v3988;
+            state.m_gateBounds[3].m_value.m_start = v3989;
+            state.m_gateBounds[3].m_value.m_endExclusive = v3990;
+            state.m_gateBounds[4].m_present = v3991;
+            state.m_gateBounds[4].m_value.m_start = v3992;
+            state.m_gateBounds[4].m_value.m_endExclusive = v3993;
+            state.m_gateBounds[5].m_present = v3994;
+            state.m_gateBounds[5].m_value.m_start = v3995;
+            state.m_gateBounds[5].m_value.m_endExclusive = v3996;
+            state.m_gateBounds[6].m_present = v3997;
+            state.m_gateBounds[6].m_value.m_start = v3998;
+            state.m_gateBounds[6].m_value.m_endExclusive = v3999;
+            state.m_gateBounds[7].m_present = v4000;
+            state.m_gateBounds[7].m_value.m_start = v4001;
+            state.m_gateBounds[7].m_value.m_endExclusive = v4002;
+            state.m_gateBounds[8].m_present = v4003;
+            state.m_gateBounds[8].m_value.m_start = v4004;
+            state.m_gateBounds[8].m_value.m_endExclusive = v4005;
+            state.m_preGateBounds[0].m_present = v4006;
+            state.m_preGateBounds[0].m_value.m_start = v4007;
+            state.m_preGateBounds[0].m_value.m_endExclusive = v4008;
+            state.m_preGateBounds[1].m_present = v4009;
+            state.m_preGateBounds[1].m_value.m_start = v4010;
+            state.m_preGateBounds[1].m_value.m_endExclusive = v4011;
+            state.m_preGateBounds[2].m_present = v4012;
+            state.m_preGateBounds[2].m_value.m_start = v4013;
+            state.m_preGateBounds[2].m_value.m_endExclusive = v4014;
+            state.m_preGateBounds[3].m_present = v4015;
+            state.m_preGateBounds[3].m_value.m_start = v4016;
+            state.m_preGateBounds[3].m_value.m_endExclusive = v4017;
+            state.m_preGateBounds[4].m_present = v4018;
+            state.m_preGateBounds[4].m_value.m_start = v4019;
+            state.m_preGateBounds[4].m_value.m_endExclusive = v4020;
+            state.m_preGateBounds[5].m_present = v4021;
+            state.m_preGateBounds[5].m_value.m_start = v4022;
+            state.m_preGateBounds[5].m_value.m_endExclusive = v4023;
+            state.m_preGateBounds[6].m_present = v4024;
+            state.m_preGateBounds[6].m_value.m_start = v4025;
+            state.m_preGateBounds[6].m_value.m_endExclusive = v4026;
+            state.m_preGateBounds[7].m_present = v4027;
+            state.m_preGateBounds[7].m_value.m_start = v4028;
+            state.m_preGateBounds[7].m_value.m_endExclusive = v4029;
+            state.m_preGateBounds[8].m_present = v4030;
+            state.m_preGateBounds[8].m_value.m_start = v4031;
+            state.m_preGateBounds[8].m_value.m_endExclusive = v4032;
+            unsigned char v4033{};
+            for (std::size_t v4034 = 0; v4034 < 3; ++v4034)
             {
-                v3922 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v3923);
-            }
-
-            bool v3926;
-            if (v1899)
-            {
-                const size_t v3924 = (static_cast<size_t>(3) * static_cast<size_t>(0));
-                const size_t v3925 = (static_cast<size_t>(v3924) + static_cast<size_t>(0));
-                v3926 = std::get<0>(v3718[v3925]);
-            }
-            else
-            {
-                v3926 = false;
-            }
-
-            bool v3935;
-            if (v3926)
-            {
-                v3935 = true;
-            }
-            else
-            {
-                bool v3929;
-                if (v1899)
+                bool v4037;
+                if (v1926)
                 {
-                    const size_t v3927 = (static_cast<size_t>(3) * static_cast<size_t>(0));
-                    const size_t v3928 = (static_cast<size_t>(v3927) + static_cast<size_t>(1));
-                    v3929 = std::get<0>(v3718[v3928]);
+                    const size_t v4035 = (static_cast<size_t>(3) * static_cast<size_t>(0));
+                    const size_t v4036 = (static_cast<size_t>(v4035) + static_cast<size_t>(v4034));
+                    v4037 = std::get<0>(v3752[v4036]);
                 }
                 else
                 {
-                    v3929 = false;
+                    v4037 = false;
                 }
 
-                bool v3934;
-                if (v3929)
+                v4033 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4037) << v4034);
+            }
+
+            unsigned char v4038{};
+            for (std::size_t v4039 = 0; v4039 < 3; ++v4039)
+            {
+                v4038 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4039);
+            }
+
+            bool v4042;
+            if (v1926)
+            {
+                const size_t v4040 = (static_cast<size_t>(3) * static_cast<size_t>(0));
+                const size_t v4041 = (static_cast<size_t>(v4040) + static_cast<size_t>(0));
+                v4042 = std::get<0>(v3752[v4041]);
+            }
+            else
+            {
+                v4042 = false;
+            }
+
+            bool v4051;
+            if (v4042)
+            {
+                v4051 = true;
+            }
+            else
+            {
+                bool v4045;
+                if (v1926)
                 {
-                    v3934 = true;
+                    const size_t v4043 = (static_cast<size_t>(3) * static_cast<size_t>(0));
+                    const size_t v4044 = (static_cast<size_t>(v4043) + static_cast<size_t>(1));
+                    v4045 = std::get<0>(v3752[v4044]);
                 }
                 else
                 {
-                    bool v3932;
-                    if (v1899)
-                    {
-                        const size_t v3930 = (static_cast<size_t>(3) * static_cast<size_t>(0));
-                        const size_t v3931 = (static_cast<size_t>(v3930) + static_cast<size_t>(2));
-                        v3932 = std::get<0>(v3718[v3931]);
-                    }
-                    else
-                    {
-                        v3932 = false;
-                    }
-
-                    bool v3933;
-                    if (v3932)
-                    {
-                        v3933 = true;
-                    }
-                    else
-                    {
-                        v3933 = false;
-                    }
-
-                    v3934 = v3933;
+                    v4045 = false;
                 }
 
-                v3935 = v3934;
-            }
-
-            const bool v3936 = (v3935 == true);
-            double v3941;
-            if (v3936)
-            {
-                const std::int64_t v3937 = static_cast<std::int64_t>(v1835[0]);
-                const double v3938 = static_cast<double>(v3937);
-                const double v3939 = static_cast<double>(input.m_change.m_time.m_period[5]);
-                const double v3940 = (v3938 / v3939);
-                v3941 = v3940;
-            }
-            else
-            {
-                v3941 = 1.0;
-            }
-
-            bool v3946;
-            double v3947;
-            if (std::get<0>(v1867[0]))
-            {
-                const double v3942 = static_cast<double>(std::get<0>(std::get<1>(v1867[0])));
-                const double v3943 = static_cast<double>(input.m_change.m_time.m_period[5]);
-                const double v3944 = (v3942 / v3943);
-                const double v3945 = (input.m_sample.m_modulatedPhase - v3944);
-                v3946 = true;
-                v3947 = v3945;
-            }
-            else
-            {
-                v3946 = false;
-                v3947 = double{};
-            }
-
-            double v3948;
-            if (v3946)
-            {
-                v3948 = v3947;
-            }
-            else
-            {
-                v3948 = 0.0;
-            }
-
-            unsigned char v3949{};
-            for (std::size_t v3950 = 0; v3950 < 3; ++v3950)
-            {
-                bool v3953;
-                if (v1899)
+                bool v4050;
+                if (v4045)
                 {
-                    const size_t v3951 = (static_cast<size_t>(3) * static_cast<size_t>(1));
-                    const size_t v3952 = (static_cast<size_t>(v3951) + static_cast<size_t>(v3950));
-                    v3953 = std::get<0>(v3718[v3952]);
+                    v4050 = true;
                 }
                 else
                 {
-                    v3953 = false;
+                    bool v4048;
+                    if (v1926)
+                    {
+                        const size_t v4046 = (static_cast<size_t>(3) * static_cast<size_t>(0));
+                        const size_t v4047 = (static_cast<size_t>(v4046) + static_cast<size_t>(2));
+                        v4048 = std::get<0>(v3752[v4047]);
+                    }
+                    else
+                    {
+                        v4048 = false;
+                    }
+
+                    bool v4049;
+                    if (v4048)
+                    {
+                        v4049 = true;
+                    }
+                    else
+                    {
+                        v4049 = false;
+                    }
+
+                    v4050 = v4049;
                 }
 
-                v3949 |= static_cast<unsigned char>(static_cast<unsigned long long>(v3953) << v3950);
+                v4051 = v4050;
             }
 
-            unsigned char v3954{};
-            for (std::size_t v3955 = 0; v3955 < 3; ++v3955)
+            const bool v4052 = (v4051 == true);
+            double v4057;
+            if (v4052)
             {
-                v3954 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v3955);
-            }
-
-            bool v3958;
-            if (v1899)
-            {
-                const size_t v3956 = (static_cast<size_t>(3) * static_cast<size_t>(1));
-                const size_t v3957 = (static_cast<size_t>(v3956) + static_cast<size_t>(0));
-                v3958 = std::get<0>(v3718[v3957]);
+                const std::int64_t v4053 = static_cast<std::int64_t>(v1862[0]);
+                const double v4054 = static_cast<double>(v4053);
+                const double v4055 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                const double v4056 = (v4054 / v4055);
+                v4057 = v4056;
             }
             else
             {
-                v3958 = false;
+                v4057 = 1.0;
             }
 
-            bool v3967;
-            if (v3958)
+            bool v4062;
+            double v4063;
+            if (std::get<0>(v1894[0]))
             {
-                v3967 = true;
+                const double v4058 = static_cast<double>(std::get<0>(std::get<1>(v1894[0])));
+                const double v4059 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                const double v4060 = (v4058 / v4059);
+                const double v4061 = (input.m_sample.m_modulatedPhase - v4060);
+                v4062 = true;
+                v4063 = v4061;
             }
             else
             {
-                bool v3961;
-                if (v1899)
+                v4062 = false;
+                v4063 = double{};
+            }
+
+            double v4064;
+            if (v4062)
+            {
+                v4064 = v4063;
+            }
+            else
+            {
+                v4064 = 0.0;
+            }
+
+            unsigned char v4065{};
+            for (std::size_t v4066 = 0; v4066 < 3; ++v4066)
+            {
+                bool v4069;
+                if (v1926)
                 {
-                    const size_t v3959 = (static_cast<size_t>(3) * static_cast<size_t>(1));
-                    const size_t v3960 = (static_cast<size_t>(v3959) + static_cast<size_t>(1));
-                    v3961 = std::get<0>(v3718[v3960]);
+                    const size_t v4067 = (static_cast<size_t>(3) * static_cast<size_t>(1));
+                    const size_t v4068 = (static_cast<size_t>(v4067) + static_cast<size_t>(v4066));
+                    v4069 = std::get<0>(v3752[v4068]);
                 }
                 else
                 {
-                    v3961 = false;
+                    v4069 = false;
                 }
 
-                bool v3966;
-                if (v3961)
+                v4065 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4069) << v4066);
+            }
+
+            unsigned char v4070{};
+            for (std::size_t v4071 = 0; v4071 < 3; ++v4071)
+            {
+                v4070 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4071);
+            }
+
+            bool v4074;
+            if (v1926)
+            {
+                const size_t v4072 = (static_cast<size_t>(3) * static_cast<size_t>(1));
+                const size_t v4073 = (static_cast<size_t>(v4072) + static_cast<size_t>(0));
+                v4074 = std::get<0>(v3752[v4073]);
+            }
+            else
+            {
+                v4074 = false;
+            }
+
+            bool v4083;
+            if (v4074)
+            {
+                v4083 = true;
+            }
+            else
+            {
+                bool v4077;
+                if (v1926)
                 {
-                    v3966 = true;
+                    const size_t v4075 = (static_cast<size_t>(3) * static_cast<size_t>(1));
+                    const size_t v4076 = (static_cast<size_t>(v4075) + static_cast<size_t>(1));
+                    v4077 = std::get<0>(v3752[v4076]);
                 }
                 else
                 {
-                    bool v3964;
-                    if (v1899)
-                    {
-                        const size_t v3962 = (static_cast<size_t>(3) * static_cast<size_t>(1));
-                        const size_t v3963 = (static_cast<size_t>(v3962) + static_cast<size_t>(2));
-                        v3964 = std::get<0>(v3718[v3963]);
-                    }
-                    else
-                    {
-                        v3964 = false;
-                    }
-
-                    bool v3965;
-                    if (v3964)
-                    {
-                        v3965 = true;
-                    }
-                    else
-                    {
-                        v3965 = false;
-                    }
-
-                    v3966 = v3965;
+                    v4077 = false;
                 }
 
-                v3967 = v3966;
-            }
-
-            const bool v3968 = (v3967 == true);
-            double v3973;
-            if (v3968)
-            {
-                const std::int64_t v3969 = static_cast<std::int64_t>(v1835[1]);
-                const double v3970 = static_cast<double>(v3969);
-                const double v3971 = static_cast<double>(input.m_change.m_time.m_period[5]);
-                const double v3972 = (v3970 / v3971);
-                v3973 = v3972;
-            }
-            else
-            {
-                v3973 = 1.0;
-            }
-
-            bool v3978;
-            double v3979;
-            if (std::get<0>(v1867[1]))
-            {
-                const double v3974 = static_cast<double>(std::get<0>(std::get<1>(v1867[1])));
-                const double v3975 = static_cast<double>(input.m_change.m_time.m_period[5]);
-                const double v3976 = (v3974 / v3975);
-                const double v3977 = (input.m_sample.m_modulatedPhase - v3976);
-                v3978 = true;
-                v3979 = v3977;
-            }
-            else
-            {
-                v3978 = false;
-                v3979 = double{};
-            }
-
-            double v3980;
-            if (v3978)
-            {
-                v3980 = v3979;
-            }
-            else
-            {
-                v3980 = 0.0;
-            }
-
-            unsigned char v3981{};
-            for (std::size_t v3982 = 0; v3982 < 3; ++v3982)
-            {
-                bool v3985;
-                if (v1899)
+                bool v4082;
+                if (v4077)
                 {
-                    const size_t v3983 = (static_cast<size_t>(3) * static_cast<size_t>(2));
-                    const size_t v3984 = (static_cast<size_t>(v3983) + static_cast<size_t>(v3982));
-                    v3985 = std::get<0>(v3718[v3984]);
+                    v4082 = true;
                 }
                 else
                 {
-                    v3985 = false;
+                    bool v4080;
+                    if (v1926)
+                    {
+                        const size_t v4078 = (static_cast<size_t>(3) * static_cast<size_t>(1));
+                        const size_t v4079 = (static_cast<size_t>(v4078) + static_cast<size_t>(2));
+                        v4080 = std::get<0>(v3752[v4079]);
+                    }
+                    else
+                    {
+                        v4080 = false;
+                    }
+
+                    bool v4081;
+                    if (v4080)
+                    {
+                        v4081 = true;
+                    }
+                    else
+                    {
+                        v4081 = false;
+                    }
+
+                    v4082 = v4081;
                 }
 
-                v3981 |= static_cast<unsigned char>(static_cast<unsigned long long>(v3985) << v3982);
+                v4083 = v4082;
             }
 
-            unsigned char v3986{};
-            for (std::size_t v3987 = 0; v3987 < 3; ++v3987)
+            const bool v4084 = (v4083 == true);
+            double v4089;
+            if (v4084)
             {
-                v3986 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v3987);
-            }
-
-            bool v3990;
-            if (v1899)
-            {
-                const size_t v3988 = (static_cast<size_t>(3) * static_cast<size_t>(2));
-                const size_t v3989 = (static_cast<size_t>(v3988) + static_cast<size_t>(0));
-                v3990 = std::get<0>(v3718[v3989]);
+                const std::int64_t v4085 = static_cast<std::int64_t>(v1862[1]);
+                const double v4086 = static_cast<double>(v4085);
+                const double v4087 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                const double v4088 = (v4086 / v4087);
+                v4089 = v4088;
             }
             else
             {
-                v3990 = false;
+                v4089 = 1.0;
             }
 
-            bool v3999;
-            if (v3990)
+            bool v4094;
+            double v4095;
+            if (std::get<0>(v1894[1]))
             {
-                v3999 = true;
+                const double v4090 = static_cast<double>(std::get<0>(std::get<1>(v1894[1])));
+                const double v4091 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                const double v4092 = (v4090 / v4091);
+                const double v4093 = (input.m_sample.m_modulatedPhase - v4092);
+                v4094 = true;
+                v4095 = v4093;
             }
             else
             {
-                bool v3993;
-                if (v1899)
+                v4094 = false;
+                v4095 = double{};
+            }
+
+            double v4096;
+            if (v4094)
+            {
+                v4096 = v4095;
+            }
+            else
+            {
+                v4096 = 0.0;
+            }
+
+            unsigned char v4097{};
+            for (std::size_t v4098 = 0; v4098 < 3; ++v4098)
+            {
+                bool v4101;
+                if (v1926)
                 {
-                    const size_t v3991 = (static_cast<size_t>(3) * static_cast<size_t>(2));
-                    const size_t v3992 = (static_cast<size_t>(v3991) + static_cast<size_t>(1));
-                    v3993 = std::get<0>(v3718[v3992]);
+                    const size_t v4099 = (static_cast<size_t>(3) * static_cast<size_t>(2));
+                    const size_t v4100 = (static_cast<size_t>(v4099) + static_cast<size_t>(v4098));
+                    v4101 = std::get<0>(v3752[v4100]);
                 }
                 else
                 {
-                    v3993 = false;
+                    v4101 = false;
                 }
 
-                bool v3998;
-                if (v3993)
+                v4097 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4101) << v4098);
+            }
+
+            unsigned char v4102{};
+            for (std::size_t v4103 = 0; v4103 < 3; ++v4103)
+            {
+                v4102 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4103);
+            }
+
+            bool v4106;
+            if (v1926)
+            {
+                const size_t v4104 = (static_cast<size_t>(3) * static_cast<size_t>(2));
+                const size_t v4105 = (static_cast<size_t>(v4104) + static_cast<size_t>(0));
+                v4106 = std::get<0>(v3752[v4105]);
+            }
+            else
+            {
+                v4106 = false;
+            }
+
+            bool v4115;
+            if (v4106)
+            {
+                v4115 = true;
+            }
+            else
+            {
+                bool v4109;
+                if (v1926)
                 {
-                    v3998 = true;
+                    const size_t v4107 = (static_cast<size_t>(3) * static_cast<size_t>(2));
+                    const size_t v4108 = (static_cast<size_t>(v4107) + static_cast<size_t>(1));
+                    v4109 = std::get<0>(v3752[v4108]);
                 }
                 else
                 {
-                    bool v3996;
-                    if (v1899)
-                    {
-                        const size_t v3994 = (static_cast<size_t>(3) * static_cast<size_t>(2));
-                        const size_t v3995 = (static_cast<size_t>(v3994) + static_cast<size_t>(2));
-                        v3996 = std::get<0>(v3718[v3995]);
-                    }
-                    else
-                    {
-                        v3996 = false;
-                    }
-
-                    bool v3997;
-                    if (v3996)
-                    {
-                        v3997 = true;
-                    }
-                    else
-                    {
-                        v3997 = false;
-                    }
-
-                    v3998 = v3997;
+                    v4109 = false;
                 }
 
-                v3999 = v3998;
-            }
-
-            const bool v4000 = (v3999 == true);
-            double v4005;
-            if (v4000)
-            {
-                const std::int64_t v4001 = static_cast<std::int64_t>(v1835[2]);
-                const double v4002 = static_cast<double>(v4001);
-                const double v4003 = static_cast<double>(input.m_change.m_time.m_period[5]);
-                const double v4004 = (v4002 / v4003);
-                v4005 = v4004;
-            }
-            else
-            {
-                v4005 = 1.0;
-            }
-
-            bool v4010;
-            double v4011;
-            if (std::get<0>(v1867[2]))
-            {
-                const double v4006 = static_cast<double>(std::get<0>(std::get<1>(v1867[2])));
-                const double v4007 = static_cast<double>(input.m_change.m_time.m_period[5]);
-                const double v4008 = (v4006 / v4007);
-                const double v4009 = (input.m_sample.m_modulatedPhase - v4008);
-                v4010 = true;
-                v4011 = v4009;
-            }
-            else
-            {
-                v4010 = false;
-                v4011 = double{};
-            }
-
-            double v4012;
-            if (v4010)
-            {
-                v4012 = v4011;
-            }
-            else
-            {
-                v4012 = 0.0;
-            }
-
-            unsigned short v4013{};
-            for (std::size_t v4014 = 0; v4014 < 9; ++v4014)
-            {
-                v4013 |= static_cast<unsigned short>(static_cast<unsigned long long>(std::get<0>(v3718[v4014])) << v4014);
-            }
-
-            bool v4015;
-            std::int64_t v4016;
-            unsigned v4017;
-            if (std::get<0>(v1867[0]))
-            {
-                v4015 = true;
-                v4016 = std::get<0>(std::get<1>(v1867[0]));
-                v4017 = std::get<1>(std::get<1>(v1867[0]));
-            }
-            else
-            {
-                v4015 = false;
-                v4016 = std::int64_t{};
-                v4017 = unsigned{};
-            }
-
-            bool v4018;
-            std::int64_t v4019;
-            unsigned v4020;
-            if (std::get<0>(v1867[1]))
-            {
-                v4018 = true;
-                v4019 = std::get<0>(std::get<1>(v1867[1]));
-                v4020 = std::get<1>(std::get<1>(v1867[1]));
-            }
-            else
-            {
-                v4018 = false;
-                v4019 = std::int64_t{};
-                v4020 = unsigned{};
-            }
-
-            bool v4021;
-            std::int64_t v4022;
-            unsigned v4023;
-            if (std::get<0>(v1867[2]))
-            {
-                v4021 = true;
-                v4022 = std::get<0>(std::get<1>(v1867[2]));
-                v4023 = std::get<1>(std::get<1>(v1867[2]));
-            }
-            else
-            {
-                v4021 = false;
-                v4022 = std::int64_t{};
-                v4023 = unsigned{};
-            }
-
-            bool v4033;
-            unsigned char v4034;
-            if (std::get<0>(v3719[0]))
-            {
-                unsigned char v4024{};
-                for (std::size_t v4025 = 0; v4025 < 3; ++v4025)
+                bool v4114;
+                if (v4109)
                 {
-                    const size_t v4026 = (static_cast<size_t>(3) * static_cast<size_t>(0));
-                    const size_t v4027 = (static_cast<size_t>(v4026) + static_cast<size_t>(v4025));
-                    bool v4028;
-                    if (((((std::get<0>(std::get<1>(std::get<1>(v3719[0])))) >> v4027) & 1u) != 0))
-                    {
-                        v4028 = std::get<1>(std::get<1>(std::get<1>(v3719[0])));
-                    }
-                    else
-                    {
-                        v4028 = false;
-                    }
-
-                    bool v4032;
-                    if (v4028)
-                    {
-                        const size_t v4029 = (static_cast<size_t>(3) * static_cast<size_t>(0));
-                        const size_t v4030 = (static_cast<size_t>(v4029) + static_cast<size_t>(v4025));
-                        const bool v4031 = !((((std::get<2>(std::get<1>(std::get<1>(v3719[0])))) >> v4030) & 1u) != 0);
-                        v4032 = v4031;
-                    }
-                    else
-                    {
-                        v4032 = false;
-                    }
-
-                    v4024 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4032) << v4025);
+                    v4114 = true;
                 }
-
-                v4033 = true;
-                v4034 = v4024;
-            }
-            else
-            {
-                v4033 = false;
-                v4034 = static_cast<unsigned char>(0);
-            }
-
-            bool v4044;
-            unsigned char v4045;
-            if (std::get<0>(v3719[1]))
-            {
-                unsigned char v4035{};
-                for (std::size_t v4036 = 0; v4036 < 3; ++v4036)
+                else
                 {
-                    const size_t v4037 = (static_cast<size_t>(3) * static_cast<size_t>(1));
-                    const size_t v4038 = (static_cast<size_t>(v4037) + static_cast<size_t>(v4036));
-                    bool v4039;
-                    if (((((std::get<0>(std::get<1>(std::get<1>(v3719[1])))) >> v4038) & 1u) != 0))
+                    bool v4112;
+                    if (v1926)
                     {
-                        v4039 = std::get<1>(std::get<1>(std::get<1>(v3719[1])));
+                        const size_t v4110 = (static_cast<size_t>(3) * static_cast<size_t>(2));
+                        const size_t v4111 = (static_cast<size_t>(v4110) + static_cast<size_t>(2));
+                        v4112 = std::get<0>(v3752[v4111]);
                     }
                     else
                     {
-                        v4039 = false;
+                        v4112 = false;
                     }
 
-                    bool v4043;
-                    if (v4039)
+                    bool v4113;
+                    if (v4112)
                     {
-                        const size_t v4040 = (static_cast<size_t>(3) * static_cast<size_t>(1));
-                        const size_t v4041 = (static_cast<size_t>(v4040) + static_cast<size_t>(v4036));
-                        const bool v4042 = !((((std::get<2>(std::get<1>(std::get<1>(v3719[1])))) >> v4041) & 1u) != 0);
-                        v4043 = v4042;
+                        v4113 = true;
                     }
                     else
                     {
-                        v4043 = false;
+                        v4113 = false;
                     }
 
-                    v4035 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4043) << v4036);
+                    v4114 = v4113;
                 }
 
-                v4044 = true;
-                v4045 = v4035;
+                v4115 = v4114;
+            }
+
+            const bool v4116 = (v4115 == true);
+            double v4121;
+            if (v4116)
+            {
+                const std::int64_t v4117 = static_cast<std::int64_t>(v1862[2]);
+                const double v4118 = static_cast<double>(v4117);
+                const double v4119 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                const double v4120 = (v4118 / v4119);
+                v4121 = v4120;
             }
             else
             {
-                v4044 = false;
-                v4045 = static_cast<unsigned char>(0);
+                v4121 = 1.0;
             }
 
-            bool v4055;
-            unsigned char v4056;
-            if (std::get<0>(v3719[2]))
+            bool v4126;
+            double v4127;
+            if (std::get<0>(v1894[2]))
             {
-                unsigned char v4046{};
-                for (std::size_t v4047 = 0; v4047 < 3; ++v4047)
-                {
-                    const size_t v4048 = (static_cast<size_t>(3) * static_cast<size_t>(2));
-                    const size_t v4049 = (static_cast<size_t>(v4048) + static_cast<size_t>(v4047));
-                    bool v4050;
-                    if (((((std::get<0>(std::get<1>(std::get<1>(v3719[2])))) >> v4049) & 1u) != 0))
-                    {
-                        v4050 = std::get<1>(std::get<1>(std::get<1>(v3719[2])));
-                    }
-                    else
-                    {
-                        v4050 = false;
-                    }
-
-                    bool v4054;
-                    if (v4050)
-                    {
-                        const size_t v4051 = (static_cast<size_t>(3) * static_cast<size_t>(2));
-                        const size_t v4052 = (static_cast<size_t>(v4051) + static_cast<size_t>(v4047));
-                        const bool v4053 = !((((std::get<2>(std::get<1>(std::get<1>(v3719[2])))) >> v4052) & 1u) != 0);
-                        v4054 = v4053;
-                    }
-                    else
-                    {
-                        v4054 = false;
-                    }
-
-                    v4046 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4054) << v4047);
-                }
-
-                v4055 = true;
-                v4056 = v4046;
+                const double v4122 = static_cast<double>(std::get<0>(std::get<1>(v1894[2])));
+                const double v4123 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                const double v4124 = (v4122 / v4123);
+                const double v4125 = (input.m_sample.m_modulatedPhase - v4124);
+                v4126 = true;
+                v4127 = v4125;
             }
             else
             {
-                v4055 = false;
-                v4056 = static_cast<unsigned char>(0);
+                v4126 = false;
+                v4127 = double{};
             }
 
-            std::array<bool, 9> v4272;
-            for (std::size_t v4273 = 0; v4273 < 9; ++v4273)
+            double v4128;
+            if (v4126)
             {
-                bool v4282;
+                v4128 = v4127;
+            }
+            else
+            {
+                v4128 = 0.0;
+            }
+
+            unsigned short v4129{};
+            for (std::size_t v4130 = 0; v4130 < 9; ++v4130)
+            {
+                v4129 |= static_cast<unsigned short>(static_cast<unsigned long long>(std::get<0>(v3752[v4130])) << v4130);
+            }
+
+            bool v4134;
+            std::int64_t v4135;
+            double v4136;
+            unsigned v4137;
+            if (std::get<0>(v1894[0]))
+            {
+                const double v4131 = static_cast<double>(std::get<0>(std::get<1>(v1894[0])));
+                const double v4132 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                const double v4133 = (v4131 / v4132);
+                v4134 = true;
+                v4135 = std::get<0>(std::get<1>(v1894[0]));
+                v4136 = v4133;
+                v4137 = std::get<1>(std::get<1>(v1894[0]));
+            }
+            else
+            {
+                v4134 = false;
+                v4135 = std::int64_t{};
+                v4136 = double{};
+                v4137 = unsigned{};
+            }
+
+            bool v4141;
+            std::int64_t v4142;
+            double v4143;
+            unsigned v4144;
+            if (std::get<0>(v1894[1]))
+            {
+                const double v4138 = static_cast<double>(std::get<0>(std::get<1>(v1894[1])));
+                const double v4139 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                const double v4140 = (v4138 / v4139);
+                v4141 = true;
+                v4142 = std::get<0>(std::get<1>(v1894[1]));
+                v4143 = v4140;
+                v4144 = std::get<1>(std::get<1>(v1894[1]));
+            }
+            else
+            {
+                v4141 = false;
+                v4142 = std::int64_t{};
+                v4143 = double{};
+                v4144 = unsigned{};
+            }
+
+            bool v4148;
+            std::int64_t v4149;
+            double v4150;
+            unsigned v4151;
+            if (std::get<0>(v1894[2]))
+            {
+                const double v4145 = static_cast<double>(std::get<0>(std::get<1>(v1894[2])));
+                const double v4146 = static_cast<double>(input.m_change.m_time.m_period[5]);
+                const double v4147 = (v4145 / v4146);
+                v4148 = true;
+                v4149 = std::get<0>(std::get<1>(v1894[2]));
+                v4150 = v4147;
+                v4151 = std::get<1>(std::get<1>(v1894[2]));
+            }
+            else
+            {
+                v4148 = false;
+                v4149 = std::int64_t{};
+                v4150 = double{};
+                v4151 = unsigned{};
+            }
+
+            std::array<bool, 9> v4394;
+            for (std::size_t v4395 = 0; v4395 < 9; ++v4395)
+            {
+                bool v4404;
                 if (input.m_sample.m_clockRunning)
                 {
-                    const bool v4274 = state.m_gateBounds[v4273].m_present;
-                    const double v4275 = state.m_gateBounds[v4273].m_value.m_start;
-                    const double v4276 = state.m_gateBounds[v4273].m_value.m_endExclusive;
-                    bool v4281;
-                    if (v4274)
+                    const bool v4396 = state.m_gateBounds[v4395].m_present;
+                    const double v4397 = state.m_gateBounds[v4395].m_value.m_start;
+                    const double v4398 = state.m_gateBounds[v4395].m_value.m_endExclusive;
+                    bool v4403;
+                    if (v4396)
                     {
-                        const bool v4277 = (v4275 <= input.m_sample.m_modulatedPhase);
-                        bool v4280;
-                        if (v4277)
+                        const bool v4399 = (v4397 <= input.m_sample.m_modulatedPhase);
+                        bool v4402;
+                        if (v4399)
                         {
-                            const bool v4278 = (input.m_sample.m_modulatedPhase < v4276);
-                            bool v4279;
-                            if (v4278)
+                            const bool v4400 = (input.m_sample.m_modulatedPhase < v4398);
+                            bool v4401;
+                            if (v4400)
                             {
-                                v4279 = true;
+                                v4401 = true;
                             }
                             else
                             {
-                                v4279 = false;
+                                v4401 = false;
                             }
 
-                            v4280 = v4279;
+                            v4402 = v4401;
                         }
                         else
                         {
-                            v4280 = false;
+                            v4402 = false;
                         }
 
-                        v4281 = v4280;
+                        v4403 = v4402;
                     }
                     else
                     {
-                        v4281 = false;
+                        v4403 = false;
                     }
 
-                    v4282 = v4281;
+                    v4404 = v4403;
                 }
                 else
                 {
-                    v4282 = false;
+                    v4404 = false;
                 }
 
-                v4272[v4273] = v4282;
+                v4394[v4395] = v4404;
             }
 
-            unsigned short v4283{};
-            for (std::size_t v4284 = 0; v4284 < 9; ++v4284)
+            unsigned short v4405{};
+            for (std::size_t v4406 = 0; v4406 < 9; ++v4406)
             {
-                v4283 |= static_cast<unsigned short>(static_cast<unsigned long long>(v4272[v4284]) << v4284);
+                v4405 |= static_cast<unsigned short>(static_cast<unsigned long long>(v4394[v4406]) << v4406);
             }
 
-            unsigned char v4285{};
-            for (std::size_t v4286 = 0; v4286 < 3; ++v4286)
+            unsigned short v4407{};
+            for (std::size_t v4408 = 0; v4408 < 9; ++v4408)
             {
-                bool v4295;
-                if (((((v3922) >> v4286) & 1u) != 0))
+                bool v4417;
+                if (input.m_sample.m_clockRunning)
                 {
-                    v4295 = true;
-                }
-                else
-                {
-                    const size_t v4287 = (static_cast<size_t>(3) * static_cast<size_t>(0));
-                    const size_t v4288 = (static_cast<size_t>(v4287) + static_cast<size_t>(v4286));
-                    const bool v4289 = !input.m_sample.m_clockRunning;
-                    bool v4294;
-                    if (v4289)
+                    const bool v4409 = state.m_preGateBounds[v4408].m_present;
+                    const double v4410 = state.m_preGateBounds[v4408].m_value.m_start;
+                    const double v4411 = state.m_preGateBounds[v4408].m_value.m_endExclusive;
+                    bool v4416;
+                    if (v4409)
                     {
-                        v4294 = true;
-                    }
-                    else
-                    {
-                        const bool v4290 = !v4272[v4288];
-                        bool v4293;
-                        if (v4290)
+                        const bool v4412 = (v4410 <= input.m_sample.m_modulatedPhase);
+                        bool v4415;
+                        if (v4412)
                         {
-                            const bool v4291 = !input.m_sample.m_transportRunning;
-                            bool v4292;
-                            if (v4291)
+                            const bool v4413 = (input.m_sample.m_modulatedPhase < v4411);
+                            bool v4414;
+                            if (v4413)
                             {
-                                v4292 = true;
+                                v4414 = true;
                             }
                             else
                             {
-                                v4292 = ((((input.m_settings.m_routing.m_muted) >> v4288) & 1u) != 0);
+                                v4414 = false;
                             }
 
-                            v4293 = v4292;
+                            v4415 = v4414;
                         }
                         else
                         {
-                            v4293 = false;
+                            v4415 = false;
                         }
 
-                        v4294 = v4293;
-                    }
-
-                    v4295 = v4294;
-                }
-
-                v4285 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4295) << v4286);
-            }
-
-            unsigned char v4296{};
-            for (std::size_t v4297 = 0; v4297 < 3; ++v4297)
-            {
-                bool v4306;
-                if (((((v3954) >> v4297) & 1u) != 0))
-                {
-                    v4306 = true;
-                }
-                else
-                {
-                    const size_t v4298 = (static_cast<size_t>(3) * static_cast<size_t>(1));
-                    const size_t v4299 = (static_cast<size_t>(v4298) + static_cast<size_t>(v4297));
-                    const bool v4300 = !input.m_sample.m_clockRunning;
-                    bool v4305;
-                    if (v4300)
-                    {
-                        v4305 = true;
+                        v4416 = v4415;
                     }
                     else
                     {
-                        const bool v4301 = !v4272[v4299];
-                        bool v4304;
-                        if (v4301)
-                        {
-                            const bool v4302 = !input.m_sample.m_transportRunning;
-                            bool v4303;
-                            if (v4302)
-                            {
-                                v4303 = true;
-                            }
-                            else
-                            {
-                                v4303 = ((((input.m_settings.m_routing.m_muted) >> v4299) & 1u) != 0);
-                            }
-
-                            v4304 = v4303;
-                        }
-                        else
-                        {
-                            v4304 = false;
-                        }
-
-                        v4305 = v4304;
+                        v4416 = false;
                     }
 
-                    v4306 = v4305;
-                }
-
-                v4296 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4306) << v4297);
-            }
-
-            unsigned char v4307{};
-            for (std::size_t v4308 = 0; v4308 < 3; ++v4308)
-            {
-                bool v4317;
-                if (((((v3986) >> v4308) & 1u) != 0))
-                {
-                    v4317 = true;
+                    v4417 = v4416;
                 }
                 else
                 {
-                    const size_t v4309 = (static_cast<size_t>(3) * static_cast<size_t>(2));
-                    const size_t v4310 = (static_cast<size_t>(v4309) + static_cast<size_t>(v4308));
-                    const bool v4311 = !input.m_sample.m_clockRunning;
-                    bool v4316;
-                    if (v4311)
+                    v4417 = false;
+                }
+
+                v4407 |= static_cast<unsigned short>(static_cast<unsigned long long>(v4417) << v4408);
+            }
+
+            unsigned char v4418{};
+            for (std::size_t v4419 = 0; v4419 < 3; ++v4419)
+            {
+                bool v4428;
+                if (((((v4038) >> v4419) & 1u) != 0))
+                {
+                    v4428 = true;
+                }
+                else
+                {
+                    const size_t v4420 = (static_cast<size_t>(3) * static_cast<size_t>(0));
+                    const size_t v4421 = (static_cast<size_t>(v4420) + static_cast<size_t>(v4419));
+                    const bool v4422 = !input.m_sample.m_clockRunning;
+                    bool v4427;
+                    if (v4422)
                     {
-                        v4316 = true;
+                        v4427 = true;
                     }
                     else
                     {
-                        const bool v4312 = !v4272[v4310];
-                        bool v4315;
-                        if (v4312)
+                        const bool v4423 = !v4394[v4421];
+                        bool v4426;
+                        if (v4423)
                         {
-                            const bool v4313 = !input.m_sample.m_transportRunning;
-                            bool v4314;
-                            if (v4313)
+                            const bool v4424 = !input.m_sample.m_transportRunning;
+                            bool v4425;
+                            if (v4424)
                             {
-                                v4314 = true;
+                                v4425 = true;
                             }
                             else
                             {
-                                v4314 = ((((input.m_settings.m_routing.m_muted) >> v4310) & 1u) != 0);
+                                v4425 = ((((input.m_settings.m_routing.m_muted) >> v4421) & 1u) != 0);
                             }
 
-                            v4315 = v4314;
+                            v4426 = v4425;
                         }
                         else
                         {
-                            v4315 = false;
+                            v4426 = false;
                         }
 
-                        v4316 = v4315;
+                        v4427 = v4426;
                     }
 
-                    v4317 = v4316;
+                    v4428 = v4427;
                 }
 
-                v4307 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4317) << v4308);
+                v4418 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4428) << v4419);
             }
 
-            v4591 = true;
-            v4592 = v3917;
-            v4593 = v3922;
-            v4594 = v3941;
-            v4595 = std::get<0>(v1867[0]);
-            v4596 = v3948;
-            v4597 = v3949;
-            v4598 = v3954;
-            v4599 = v3973;
-            v4600 = std::get<0>(v1867[1]);
-            v4601 = v3980;
-            v4602 = v3981;
-            v4603 = v3986;
-            v4604 = v4005;
-            v4605 = std::get<0>(v1867[2]);
-            v4606 = v4012;
-            v4607 = v4013;
-            v4608 = v4015;
-            v4609 = v4016;
-            v4610 = v4017;
-            v4611 = v4018;
-            v4612 = v4019;
-            v4613 = v4020;
-            v4614 = v4021;
-            v4615 = v4022;
-            v4616 = v4023;
-            v4617 = v4033;
-            v4618 = v4034;
-            v4619 = v4044;
-            v4620 = v4045;
-            v4621 = v4055;
-            v4622 = v4056;
-            v4623 = input.m_change.m_rebased;
-            v4624 = v4283;
-            v4625 = v3917;
-            v4626 = v4285;
-            v4627 = v3941;
-            v4628 = std::get<0>(v1867[0]);
-            v4629 = v3948;
-            v4630 = v3949;
-            v4631 = v4296;
-            v4632 = v3973;
-            v4633 = std::get<0>(v1867[1]);
-            v4634 = v3980;
-            v4635 = v3981;
-            v4636 = v4307;
-            v4637 = v4005;
-            v4638 = std::get<0>(v1867[2]);
-            v4639 = v4012;
+            unsigned char v4429{};
+            for (std::size_t v4430 = 0; v4430 < 3; ++v4430)
+            {
+                bool v4439;
+                if (((((v4070) >> v4430) & 1u) != 0))
+                {
+                    v4439 = true;
+                }
+                else
+                {
+                    const size_t v4431 = (static_cast<size_t>(3) * static_cast<size_t>(1));
+                    const size_t v4432 = (static_cast<size_t>(v4431) + static_cast<size_t>(v4430));
+                    const bool v4433 = !input.m_sample.m_clockRunning;
+                    bool v4438;
+                    if (v4433)
+                    {
+                        v4438 = true;
+                    }
+                    else
+                    {
+                        const bool v4434 = !v4394[v4432];
+                        bool v4437;
+                        if (v4434)
+                        {
+                            const bool v4435 = !input.m_sample.m_transportRunning;
+                            bool v4436;
+                            if (v4435)
+                            {
+                                v4436 = true;
+                            }
+                            else
+                            {
+                                v4436 = ((((input.m_settings.m_routing.m_muted) >> v4432) & 1u) != 0);
+                            }
+
+                            v4437 = v4436;
+                        }
+                        else
+                        {
+                            v4437 = false;
+                        }
+
+                        v4438 = v4437;
+                    }
+
+                    v4439 = v4438;
+                }
+
+                v4429 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4439) << v4430);
+            }
+
+            unsigned char v4440{};
+            for (std::size_t v4441 = 0; v4441 < 3; ++v4441)
+            {
+                bool v4450;
+                if (((((v4102) >> v4441) & 1u) != 0))
+                {
+                    v4450 = true;
+                }
+                else
+                {
+                    const size_t v4442 = (static_cast<size_t>(3) * static_cast<size_t>(2));
+                    const size_t v4443 = (static_cast<size_t>(v4442) + static_cast<size_t>(v4441));
+                    const bool v4444 = !input.m_sample.m_clockRunning;
+                    bool v4449;
+                    if (v4444)
+                    {
+                        v4449 = true;
+                    }
+                    else
+                    {
+                        const bool v4445 = !v4394[v4443];
+                        bool v4448;
+                        if (v4445)
+                        {
+                            const bool v4446 = !input.m_sample.m_transportRunning;
+                            bool v4447;
+                            if (v4446)
+                            {
+                                v4447 = true;
+                            }
+                            else
+                            {
+                                v4447 = ((((input.m_settings.m_routing.m_muted) >> v4443) & 1u) != 0);
+                            }
+
+                            v4448 = v4447;
+                        }
+                        else
+                        {
+                            v4448 = false;
+                        }
+
+                        v4449 = v4448;
+                    }
+
+                    v4450 = v4449;
+                }
+
+                v4440 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4450) << v4441);
+            }
+
+            v4762 = true;
+            v4763 = v4033;
+            v4764 = v4038;
+            v4765 = v4057;
+            v4766 = std::get<0>(v1894[0]);
+            v4767 = v4064;
+            v4768 = v4065;
+            v4769 = v4070;
+            v4770 = v4089;
+            v4771 = std::get<0>(v1894[1]);
+            v4772 = v4096;
+            v4773 = v4097;
+            v4774 = v4102;
+            v4775 = v4121;
+            v4776 = std::get<0>(v1894[2]);
+            v4777 = v4128;
+            v4778 = v4129;
+            v4779 = v4134;
+            v4780 = v4135;
+            v4781 = v4136;
+            v4782 = v4137;
+            v4783 = v4141;
+            v4784 = v4142;
+            v4785 = v4143;
+            v4786 = v4144;
+            v4787 = v4148;
+            v4788 = v4149;
+            v4789 = v4150;
+            v4790 = v4151;
+            v4791 = input.m_change.m_rebased;
+            v4792 = input.m_sample.m_started;
+            v4793 = v4405;
+            v4794 = v4407;
+            v4795 = v4033;
+            v4796 = v4418;
+            v4797 = v4057;
+            v4798 = std::get<0>(v1894[0]);
+            v4799 = v4064;
+            v4800 = v4065;
+            v4801 = v4429;
+            v4802 = v4089;
+            v4803 = std::get<0>(v1894[1]);
+            v4804 = v4096;
+            v4805 = v4097;
+            v4806 = v4440;
+            v4807 = v4121;
+            v4808 = std::get<0>(v1894[2]);
+            v4809 = v4128;
         }
         else
         {
-            std::array<bool, 9> v4533;
-            for (std::size_t v4534 = 0; v4534 < 9; ++v4534)
+            std::array<bool, 9> v4693;
+            for (std::size_t v4694 = 0; v4694 < 9; ++v4694)
             {
-                bool v4543;
+                bool v4703;
                 if (input.m_sample.m_clockRunning)
                 {
-                    const bool v4535 = state.m_gateBounds[v4534].m_present;
-                    const double v4536 = state.m_gateBounds[v4534].m_value.m_start;
-                    const double v4537 = state.m_gateBounds[v4534].m_value.m_endExclusive;
-                    bool v4542;
-                    if (v4535)
+                    const bool v4695 = state.m_gateBounds[v4694].m_present;
+                    const double v4696 = state.m_gateBounds[v4694].m_value.m_start;
+                    const double v4697 = state.m_gateBounds[v4694].m_value.m_endExclusive;
+                    bool v4702;
+                    if (v4695)
                     {
-                        const bool v4538 = (v4536 <= input.m_sample.m_modulatedPhase);
-                        bool v4541;
-                        if (v4538)
+                        const bool v4698 = (v4696 <= input.m_sample.m_modulatedPhase);
+                        bool v4701;
+                        if (v4698)
                         {
-                            const bool v4539 = (input.m_sample.m_modulatedPhase < v4537);
-                            bool v4540;
-                            if (v4539)
+                            const bool v4699 = (input.m_sample.m_modulatedPhase < v4697);
+                            bool v4700;
+                            if (v4699)
                             {
-                                v4540 = true;
+                                v4700 = true;
                             }
                             else
                             {
-                                v4540 = false;
+                                v4700 = false;
                             }
 
-                            v4541 = v4540;
+                            v4701 = v4700;
                         }
                         else
                         {
-                            v4541 = false;
+                            v4701 = false;
                         }
 
-                        v4542 = v4541;
+                        v4702 = v4701;
                     }
                     else
                     {
-                        v4542 = false;
+                        v4702 = false;
                     }
 
-                    v4543 = v4542;
+                    v4703 = v4702;
                 }
                 else
                 {
-                    v4543 = false;
+                    v4703 = false;
                 }
 
-                v4533[v4534] = v4543;
+                v4693[v4694] = v4703;
             }
 
-            unsigned short v4544{};
-            for (std::size_t v4545 = 0; v4545 < 9; ++v4545)
+            unsigned short v4704{};
+            for (std::size_t v4705 = 0; v4705 < 9; ++v4705)
             {
-                v4544 |= static_cast<unsigned short>(static_cast<unsigned long long>(v4533[v4545]) << v4545);
+                v4704 |= static_cast<unsigned short>(static_cast<unsigned long long>(v4693[v4705]) << v4705);
             }
 
-            unsigned char v4546{};
-            for (std::size_t v4547 = 0; v4547 < 3; ++v4547)
+            unsigned short v4706{};
+            for (std::size_t v4707 = 0; v4707 < 9; ++v4707)
             {
-                v4546 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4547);
-            }
-
-            unsigned char v4548{};
-            for (std::size_t v4549 = 0; v4549 < 3; ++v4549)
-            {
-                v4548 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4549);
-            }
-
-            unsigned char v4550{};
-            for (std::size_t v4551 = 0; v4551 < 3; ++v4551)
-            {
-                bool v4560;
-                if (((((v4548) >> v4551) & 1u) != 0))
+                bool v4716;
+                if (input.m_sample.m_clockRunning)
                 {
-                    v4560 = true;
-                }
-                else
-                {
-                    const size_t v4552 = (static_cast<size_t>(3) * static_cast<size_t>(0));
-                    const size_t v4553 = (static_cast<size_t>(v4552) + static_cast<size_t>(v4551));
-                    const bool v4554 = !input.m_sample.m_clockRunning;
-                    bool v4559;
-                    if (v4554)
+                    const bool v4708 = state.m_preGateBounds[v4707].m_present;
+                    const double v4709 = state.m_preGateBounds[v4707].m_value.m_start;
+                    const double v4710 = state.m_preGateBounds[v4707].m_value.m_endExclusive;
+                    bool v4715;
+                    if (v4708)
                     {
-                        v4559 = true;
-                    }
-                    else
-                    {
-                        const bool v4555 = !v4533[v4553];
-                        bool v4558;
-                        if (v4555)
+                        const bool v4711 = (v4709 <= input.m_sample.m_modulatedPhase);
+                        bool v4714;
+                        if (v4711)
                         {
-                            const bool v4556 = !input.m_sample.m_transportRunning;
-                            bool v4557;
-                            if (v4556)
+                            const bool v4712 = (input.m_sample.m_modulatedPhase < v4710);
+                            bool v4713;
+                            if (v4712)
                             {
-                                v4557 = true;
+                                v4713 = true;
                             }
                             else
                             {
-                                v4557 = ((((input.m_settings.m_routing.m_muted) >> v4553) & 1u) != 0);
+                                v4713 = false;
                             }
 
-                            v4558 = v4557;
+                            v4714 = v4713;
                         }
                         else
                         {
-                            v4558 = false;
+                            v4714 = false;
                         }
 
-                        v4559 = v4558;
-                    }
-
-                    v4560 = v4559;
-                }
-
-                v4550 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4560) << v4551);
-            }
-
-            unsigned char v4561{};
-            for (std::size_t v4562 = 0; v4562 < 3; ++v4562)
-            {
-                v4561 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4562);
-            }
-
-            unsigned char v4563{};
-            for (std::size_t v4564 = 0; v4564 < 3; ++v4564)
-            {
-                v4563 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4564);
-            }
-
-            unsigned char v4565{};
-            for (std::size_t v4566 = 0; v4566 < 3; ++v4566)
-            {
-                bool v4575;
-                if (((((v4563) >> v4566) & 1u) != 0))
-                {
-                    v4575 = true;
-                }
-                else
-                {
-                    const size_t v4567 = (static_cast<size_t>(3) * static_cast<size_t>(1));
-                    const size_t v4568 = (static_cast<size_t>(v4567) + static_cast<size_t>(v4566));
-                    const bool v4569 = !input.m_sample.m_clockRunning;
-                    bool v4574;
-                    if (v4569)
-                    {
-                        v4574 = true;
+                        v4715 = v4714;
                     }
                     else
                     {
-                        const bool v4570 = !v4533[v4568];
-                        bool v4573;
-                        if (v4570)
-                        {
-                            const bool v4571 = !input.m_sample.m_transportRunning;
-                            bool v4572;
-                            if (v4571)
-                            {
-                                v4572 = true;
-                            }
-                            else
-                            {
-                                v4572 = ((((input.m_settings.m_routing.m_muted) >> v4568) & 1u) != 0);
-                            }
-
-                            v4573 = v4572;
-                        }
-                        else
-                        {
-                            v4573 = false;
-                        }
-
-                        v4574 = v4573;
+                        v4715 = false;
                     }
 
-                    v4575 = v4574;
-                }
-
-                v4565 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4575) << v4566);
-            }
-
-            unsigned char v4576{};
-            for (std::size_t v4577 = 0; v4577 < 3; ++v4577)
-            {
-                v4576 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4577);
-            }
-
-            unsigned char v4578{};
-            for (std::size_t v4579 = 0; v4579 < 3; ++v4579)
-            {
-                v4578 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4579);
-            }
-
-            unsigned char v4580{};
-            for (std::size_t v4581 = 0; v4581 < 3; ++v4581)
-            {
-                bool v4590;
-                if (((((v4578) >> v4581) & 1u) != 0))
-                {
-                    v4590 = true;
+                    v4716 = v4715;
                 }
                 else
                 {
-                    const size_t v4582 = (static_cast<size_t>(3) * static_cast<size_t>(2));
-                    const size_t v4583 = (static_cast<size_t>(v4582) + static_cast<size_t>(v4581));
-                    const bool v4584 = !input.m_sample.m_clockRunning;
-                    bool v4589;
-                    if (v4584)
+                    v4716 = false;
+                }
+
+                v4706 |= static_cast<unsigned short>(static_cast<unsigned long long>(v4716) << v4707);
+            }
+
+            unsigned char v4717{};
+            for (std::size_t v4718 = 0; v4718 < 3; ++v4718)
+            {
+                v4717 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4718);
+            }
+
+            unsigned char v4719{};
+            for (std::size_t v4720 = 0; v4720 < 3; ++v4720)
+            {
+                v4719 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4720);
+            }
+
+            unsigned char v4721{};
+            for (std::size_t v4722 = 0; v4722 < 3; ++v4722)
+            {
+                bool v4731;
+                if (((((v4719) >> v4722) & 1u) != 0))
+                {
+                    v4731 = true;
+                }
+                else
+                {
+                    const size_t v4723 = (static_cast<size_t>(3) * static_cast<size_t>(0));
+                    const size_t v4724 = (static_cast<size_t>(v4723) + static_cast<size_t>(v4722));
+                    const bool v4725 = !input.m_sample.m_clockRunning;
+                    bool v4730;
+                    if (v4725)
                     {
-                        v4589 = true;
+                        v4730 = true;
                     }
                     else
                     {
-                        const bool v4585 = !v4533[v4583];
-                        bool v4588;
-                        if (v4585)
+                        const bool v4726 = !v4693[v4724];
+                        bool v4729;
+                        if (v4726)
                         {
-                            const bool v4586 = !input.m_sample.m_transportRunning;
-                            bool v4587;
-                            if (v4586)
+                            const bool v4727 = !input.m_sample.m_transportRunning;
+                            bool v4728;
+                            if (v4727)
                             {
-                                v4587 = true;
+                                v4728 = true;
                             }
                             else
                             {
-                                v4587 = ((((input.m_settings.m_routing.m_muted) >> v4583) & 1u) != 0);
+                                v4728 = ((((input.m_settings.m_routing.m_muted) >> v4724) & 1u) != 0);
                             }
 
-                            v4588 = v4587;
+                            v4729 = v4728;
                         }
                         else
                         {
-                            v4588 = false;
+                            v4729 = false;
                         }
 
-                        v4589 = v4588;
+                        v4730 = v4729;
                     }
 
-                    v4590 = v4589;
+                    v4731 = v4730;
                 }
 
-                v4580 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4590) << v4581);
+                v4721 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4731) << v4722);
             }
 
-            v4591 = false;
-            v4592 = static_cast<unsigned char>(0);
-            v4593 = static_cast<unsigned char>(0);
-            v4594 = double{};
-            v4595 = bool{};
-            v4596 = double{};
-            v4597 = static_cast<unsigned char>(0);
-            v4598 = static_cast<unsigned char>(0);
-            v4599 = double{};
-            v4600 = bool{};
-            v4601 = double{};
-            v4602 = static_cast<unsigned char>(0);
-            v4603 = static_cast<unsigned char>(0);
-            v4604 = double{};
-            v4605 = bool{};
-            v4606 = double{};
-            v4607 = static_cast<unsigned short>(0);
-            v4608 = false;
-            v4609 = std::int64_t{};
-            v4610 = unsigned{};
-            v4611 = false;
-            v4612 = std::int64_t{};
-            v4613 = unsigned{};
-            v4614 = false;
-            v4615 = std::int64_t{};
-            v4616 = unsigned{};
-            v4617 = false;
-            v4618 = static_cast<unsigned char>(0);
-            v4619 = false;
-            v4620 = static_cast<unsigned char>(0);
-            v4621 = false;
-            v4622 = static_cast<unsigned char>(0);
-            v4623 = bool{};
-            v4624 = v4544;
-            v4625 = v4546;
-            v4626 = v4550;
-            v4627 = 1.0;
-            v4628 = false;
-            v4629 = 0.0;
-            v4630 = v4561;
-            v4631 = v4565;
-            v4632 = 1.0;
-            v4633 = false;
-            v4634 = 0.0;
-            v4635 = v4576;
-            v4636 = v4580;
-            v4637 = 1.0;
-            v4638 = false;
-            v4639 = 0.0;
+            unsigned char v4732{};
+            for (std::size_t v4733 = 0; v4733 < 3; ++v4733)
+            {
+                v4732 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4733);
+            }
+
+            unsigned char v4734{};
+            for (std::size_t v4735 = 0; v4735 < 3; ++v4735)
+            {
+                v4734 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4735);
+            }
+
+            unsigned char v4736{};
+            for (std::size_t v4737 = 0; v4737 < 3; ++v4737)
+            {
+                bool v4746;
+                if (((((v4734) >> v4737) & 1u) != 0))
+                {
+                    v4746 = true;
+                }
+                else
+                {
+                    const size_t v4738 = (static_cast<size_t>(3) * static_cast<size_t>(1));
+                    const size_t v4739 = (static_cast<size_t>(v4738) + static_cast<size_t>(v4737));
+                    const bool v4740 = !input.m_sample.m_clockRunning;
+                    bool v4745;
+                    if (v4740)
+                    {
+                        v4745 = true;
+                    }
+                    else
+                    {
+                        const bool v4741 = !v4693[v4739];
+                        bool v4744;
+                        if (v4741)
+                        {
+                            const bool v4742 = !input.m_sample.m_transportRunning;
+                            bool v4743;
+                            if (v4742)
+                            {
+                                v4743 = true;
+                            }
+                            else
+                            {
+                                v4743 = ((((input.m_settings.m_routing.m_muted) >> v4739) & 1u) != 0);
+                            }
+
+                            v4744 = v4743;
+                        }
+                        else
+                        {
+                            v4744 = false;
+                        }
+
+                        v4745 = v4744;
+                    }
+
+                    v4746 = v4745;
+                }
+
+                v4736 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4746) << v4737);
+            }
+
+            unsigned char v4747{};
+            for (std::size_t v4748 = 0; v4748 < 3; ++v4748)
+            {
+                v4747 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4748);
+            }
+
+            unsigned char v4749{};
+            for (std::size_t v4750 = 0; v4750 < 3; ++v4750)
+            {
+                v4749 |= static_cast<unsigned char>(static_cast<unsigned long long>(false) << v4750);
+            }
+
+            unsigned char v4751{};
+            for (std::size_t v4752 = 0; v4752 < 3; ++v4752)
+            {
+                bool v4761;
+                if (((((v4749) >> v4752) & 1u) != 0))
+                {
+                    v4761 = true;
+                }
+                else
+                {
+                    const size_t v4753 = (static_cast<size_t>(3) * static_cast<size_t>(2));
+                    const size_t v4754 = (static_cast<size_t>(v4753) + static_cast<size_t>(v4752));
+                    const bool v4755 = !input.m_sample.m_clockRunning;
+                    bool v4760;
+                    if (v4755)
+                    {
+                        v4760 = true;
+                    }
+                    else
+                    {
+                        const bool v4756 = !v4693[v4754];
+                        bool v4759;
+                        if (v4756)
+                        {
+                            const bool v4757 = !input.m_sample.m_transportRunning;
+                            bool v4758;
+                            if (v4757)
+                            {
+                                v4758 = true;
+                            }
+                            else
+                            {
+                                v4758 = ((((input.m_settings.m_routing.m_muted) >> v4754) & 1u) != 0);
+                            }
+
+                            v4759 = v4758;
+                        }
+                        else
+                        {
+                            v4759 = false;
+                        }
+
+                        v4760 = v4759;
+                    }
+
+                    v4761 = v4760;
+                }
+
+                v4751 |= static_cast<unsigned char>(static_cast<unsigned long long>(v4761) << v4752);
+            }
+
+            v4762 = false;
+            v4763 = static_cast<unsigned char>(0);
+            v4764 = static_cast<unsigned char>(0);
+            v4765 = double{};
+            v4766 = bool{};
+            v4767 = double{};
+            v4768 = static_cast<unsigned char>(0);
+            v4769 = static_cast<unsigned char>(0);
+            v4770 = double{};
+            v4771 = bool{};
+            v4772 = double{};
+            v4773 = static_cast<unsigned char>(0);
+            v4774 = static_cast<unsigned char>(0);
+            v4775 = double{};
+            v4776 = bool{};
+            v4777 = double{};
+            v4778 = static_cast<unsigned short>(0);
+            v4779 = false;
+            v4780 = std::int64_t{};
+            v4781 = double{};
+            v4782 = unsigned{};
+            v4783 = false;
+            v4784 = std::int64_t{};
+            v4785 = double{};
+            v4786 = unsigned{};
+            v4787 = false;
+            v4788 = std::int64_t{};
+            v4789 = double{};
+            v4790 = unsigned{};
+            v4791 = bool{};
+            v4792 = bool{};
+            v4793 = v4704;
+            v4794 = v4706;
+            v4795 = v4717;
+            v4796 = v4721;
+            v4797 = 1.0;
+            v4798 = false;
+            v4799 = 0.0;
+            v4800 = v4732;
+            v4801 = v4736;
+            v4802 = 1.0;
+            v4803 = false;
+            v4804 = 0.0;
+            v4805 = v4747;
+            v4806 = v4751;
+            v4807 = 1.0;
+            v4808 = false;
+            v4809 = 0.0;
         }
 
         Output output;
-        output.m_change.m_present = v4591;
-        output.m_change.m_value.m_events[0].m_trigger = v4592;
-        output.m_change.m_value.m_events[0].m_release = v4593;
-        output.m_change.m_value.m_events[0].m_holdFactor = v4594;
-        output.m_change.m_value.m_events[0].m_voiceCellCrossed = v4595;
-        output.m_change.m_value.m_events[0].m_subsampleTrigger = v4596;
-        output.m_change.m_value.m_events[1].m_trigger = v4597;
-        output.m_change.m_value.m_events[1].m_release = v4598;
-        output.m_change.m_value.m_events[1].m_holdFactor = v4599;
-        output.m_change.m_value.m_events[1].m_voiceCellCrossed = v4600;
-        output.m_change.m_value.m_events[1].m_subsampleTrigger = v4601;
-        output.m_change.m_value.m_events[2].m_trigger = v4602;
-        output.m_change.m_value.m_events[2].m_release = v4603;
-        output.m_change.m_value.m_events[2].m_holdFactor = v4604;
-        output.m_change.m_value.m_events[2].m_voiceCellCrossed = v4605;
-        output.m_change.m_value.m_events[2].m_subsampleTrigger = v4606;
-        output.m_change.m_value.m_noteStarted = v4607;
-        output.m_change.m_value.m_crossings[0].m_present = v4608;
-        output.m_change.m_value.m_crossings[0].m_value.m_tick = v4609;
-        output.m_change.m_value.m_crossings[0].m_value.m_direction = v4610;
-        output.m_change.m_value.m_crossings[1].m_present = v4611;
-        output.m_change.m_value.m_crossings[1].m_value.m_tick = v4612;
-        output.m_change.m_value.m_crossings[1].m_value.m_direction = v4613;
-        output.m_change.m_value.m_crossings[2].m_present = v4614;
-        output.m_change.m_value.m_crossings[2].m_value.m_tick = v4615;
-        output.m_change.m_value.m_crossings[2].m_value.m_direction = v4616;
-        output.m_change.m_value.m_enteredCellTrigger[0].m_present = v4617;
-        output.m_change.m_value.m_enteredCellTrigger[0].m_value = v4618;
-        output.m_change.m_value.m_enteredCellTrigger[1].m_present = v4619;
-        output.m_change.m_value.m_enteredCellTrigger[1].m_value = v4620;
-        output.m_change.m_value.m_enteredCellTrigger[2].m_present = v4621;
-        output.m_change.m_value.m_enteredCellTrigger[2].m_value = v4622;
-        output.m_change.m_value.m_rebased = v4623;
-        output.m_controls.m_gate = v4624;
-        output.m_controls.m_ahd[0].m_events.m_trigger = v4625;
-        output.m_controls.m_ahd[0].m_events.m_release = v4626;
-        output.m_controls.m_ahd[0].m_events.m_holdFactor = v4627;
-        output.m_controls.m_ahd[0].m_events.m_voiceCellCrossed = v4628;
-        output.m_controls.m_ahd[0].m_events.m_subsampleTrigger = v4629;
+        output.m_change.m_present = v4762;
+        output.m_change.m_value.m_events[0].m_trigger = v4763;
+        output.m_change.m_value.m_events[0].m_release = v4764;
+        output.m_change.m_value.m_events[0].m_holdFactor = v4765;
+        output.m_change.m_value.m_events[0].m_voiceCellCrossed = v4766;
+        output.m_change.m_value.m_events[0].m_subsampleTrigger = v4767;
+        output.m_change.m_value.m_events[1].m_trigger = v4768;
+        output.m_change.m_value.m_events[1].m_release = v4769;
+        output.m_change.m_value.m_events[1].m_holdFactor = v4770;
+        output.m_change.m_value.m_events[1].m_voiceCellCrossed = v4771;
+        output.m_change.m_value.m_events[1].m_subsampleTrigger = v4772;
+        output.m_change.m_value.m_events[2].m_trigger = v4773;
+        output.m_change.m_value.m_events[2].m_release = v4774;
+        output.m_change.m_value.m_events[2].m_holdFactor = v4775;
+        output.m_change.m_value.m_events[2].m_voiceCellCrossed = v4776;
+        output.m_change.m_value.m_events[2].m_subsampleTrigger = v4777;
+        output.m_change.m_value.m_noteStarted = v4778;
+        output.m_change.m_value.m_crossings[0].m_present = v4779;
+        output.m_change.m_value.m_crossings[0].m_value.m_tick = v4780;
+        output.m_change.m_value.m_crossings[0].m_value.m_phase = v4781;
+        output.m_change.m_value.m_crossings[0].m_value.m_direction = v4782;
+        output.m_change.m_value.m_crossings[1].m_present = v4783;
+        output.m_change.m_value.m_crossings[1].m_value.m_tick = v4784;
+        output.m_change.m_value.m_crossings[1].m_value.m_phase = v4785;
+        output.m_change.m_value.m_crossings[1].m_value.m_direction = v4786;
+        output.m_change.m_value.m_crossings[2].m_present = v4787;
+        output.m_change.m_value.m_crossings[2].m_value.m_tick = v4788;
+        output.m_change.m_value.m_crossings[2].m_value.m_phase = v4789;
+        output.m_change.m_value.m_crossings[2].m_value.m_direction = v4790;
+        output.m_change.m_value.m_rebased = v4791;
+        output.m_change.m_value.m_started = v4792;
+        output.m_controls.m_gate = v4793;
+        output.m_controls.m_preGate = v4794;
+        output.m_controls.m_ahd[0].m_events.m_trigger = v4795;
+        output.m_controls.m_ahd[0].m_events.m_release = v4796;
+        output.m_controls.m_ahd[0].m_events.m_holdFactor = v4797;
+        output.m_controls.m_ahd[0].m_events.m_voiceCellCrossed = v4798;
+        output.m_controls.m_ahd[0].m_events.m_subsampleTrigger = v4799;
         output.m_controls.m_ahd[0].m_deltas.m_deltaPhase = input.m_sample.m_deltas.m_deltaPhase;
         output.m_controls.m_ahd[0].m_deltas.m_releaseDelta = input.m_sample.m_deltas.m_releaseDelta;
-        output.m_controls.m_ahd[1].m_events.m_trigger = v4630;
-        output.m_controls.m_ahd[1].m_events.m_release = v4631;
-        output.m_controls.m_ahd[1].m_events.m_holdFactor = v4632;
-        output.m_controls.m_ahd[1].m_events.m_voiceCellCrossed = v4633;
-        output.m_controls.m_ahd[1].m_events.m_subsampleTrigger = v4634;
+        output.m_controls.m_ahd[1].m_events.m_trigger = v4800;
+        output.m_controls.m_ahd[1].m_events.m_release = v4801;
+        output.m_controls.m_ahd[1].m_events.m_holdFactor = v4802;
+        output.m_controls.m_ahd[1].m_events.m_voiceCellCrossed = v4803;
+        output.m_controls.m_ahd[1].m_events.m_subsampleTrigger = v4804;
         output.m_controls.m_ahd[1].m_deltas.m_deltaPhase = input.m_sample.m_deltas.m_deltaPhase;
         output.m_controls.m_ahd[1].m_deltas.m_releaseDelta = input.m_sample.m_deltas.m_releaseDelta;
-        output.m_controls.m_ahd[2].m_events.m_trigger = v4635;
-        output.m_controls.m_ahd[2].m_events.m_release = v4636;
-        output.m_controls.m_ahd[2].m_events.m_holdFactor = v4637;
-        output.m_controls.m_ahd[2].m_events.m_voiceCellCrossed = v4638;
-        output.m_controls.m_ahd[2].m_events.m_subsampleTrigger = v4639;
+        output.m_controls.m_ahd[2].m_events.m_trigger = v4805;
+        output.m_controls.m_ahd[2].m_events.m_release = v4806;
+        output.m_controls.m_ahd[2].m_events.m_holdFactor = v4807;
+        output.m_controls.m_ahd[2].m_events.m_voiceCellCrossed = v4808;
+        output.m_controls.m_ahd[2].m_events.m_subsampleTrigger = v4809;
         output.m_controls.m_ahd[2].m_deltas.m_deltaPhase = input.m_sample.m_deltas.m_deltaPhase;
         output.m_controls.m_ahd[2].m_deltas.m_releaseDelta = input.m_sample.m_deltas.m_releaseDelta;
+        output.m_controls.m_phase = input.m_sample.m_modulatedPhase;
+        output.m_controls.m_transportRunning = input.m_sample.m_transportRunning;
         return output;
     }
 

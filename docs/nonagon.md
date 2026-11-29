@@ -13,11 +13,14 @@ processor. Panel settings and their patch keys live in the C++ host.
    accepted tick span and current settings to the processor. It accepts logic
    matrix edits, refreshes the harmonic sheaf when needed, and evaluates pitch
    and trigger decisions in the accepted grid.
-3. Every sample updates the voice gates and sends signed phase and release
-   deltas to the AHDs. The generated playback step handles crossings and
-   recovers the relevant forward trigger when an envelope needs it.
+3. Every sample updates audio and pre-mute display gates and sends signed
+   phase and release deltas to the AHDs. The generated playback step records
+   forward cell crossings and reads the saved envelope stage on rewind.
 4. The host exposes gates, held pitch, and timbre. It records forward attacks
    and gate ends in the note writer.
+
+Transport restart closes old notes and presents a fresh tick-zero crossing
+with one nominal forward step and zero phase modulation.
 
 ## Voice timing and loop rhythms
 
@@ -45,6 +48,6 @@ The `NonagonNoteWriter` acts as a bridge between the core sequencer logic and th
 - [Sequencer UI State](sequencer-ui-state.md) — Published inputs and forward pitch queries outside the audio thread, including current implementation limits.
 - [Theory of Time](theory-of-time.md)
 - [LameJuis](lamejuis.md)
-- [Legacy Multi-Phasor Gate benchmark](multi-phasor-gate.md)
+- [Legacy Multi-Phasor Gate reference](multi-phasor-gate.md)
 - [Glossary](glossary.md)
 - [Nonagon rewrite follow-up](nonagon-follow-up.md)

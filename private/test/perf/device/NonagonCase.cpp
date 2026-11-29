@@ -1,5 +1,4 @@
 #include "../Bench.hpp"
-#include "../../support/LegacyNonagon.hpp"
 #include "TheNonagon.hpp"
 #include "NonagonProcess.hpp"
 #include "NonagonInit.hpp"
@@ -159,8 +158,7 @@ struct Generated
     }
 };
 
-template <typename Input>
-void ConfigureAppSettings(Input& input, Scenario scenario)
+void ConfigureAppSettings(TheNonagonInternal::Input& input, Scenario scenario)
 {
     input.m_running = true;
     static constexpr std::array<LogicMatrixSettings::Output, 3> x_targets{
@@ -205,53 +203,6 @@ void ConfigureAppSettings(Input& input, Scenario scenario)
     }
 
 }
-
-struct Legacy
-{
-    LegacyNonagonInternal m_sequencer;
-    LegacyNonagonInternal::Input m_input;
-
-    explicit Legacy(Scenario scenario)
-    {
-        m_input.m_multiPhasorGateInput.m_numTrigs = 9;
-        m_sequencer.m_theoryOfTime.m_globalPeriodSamples = 4.0 * SampleTimer::x_sampleRate;
-        ConfigureAppSettings(m_input, scenario);
-        m_sequencer.m_lameJuis.Process(m_input.m_lameJuisInput);
-    }
-
-    void Load(const Frame& frame)
-    {
-        m_sequencer.m_theoryOfTime.m_sample = frame.m_clock;
-    }
-
-    void Step()
-    {
-        // The production sequencer body after Theory of Time, ending at the
-        // pitch and AHD-control state. Its note-writer telemetry is outside the benchmark.
-        //
-        if (m_sequencer.m_theoryOfTime.AnyChange())
-        {
-            m_sequencer.SetIndexArpInputs(m_input);
-            m_sequencer.m_indexArp.Process(m_input.m_arpInput);
-            m_sequencer.SetLameJuisInput(m_input);
-            m_sequencer.m_lameJuis.Process(m_input.m_lameJuisInput);
-        }
-
-        m_sequencer.SetMultiPhasorGateInputs(m_input);
-        m_sequencer.m_multiPhasorGate.Process(m_input.m_multiPhasorGateInput);
-        asm volatile("" : : "g"(&m_sequencer) : "memory");
-    }
-
-    unsigned Gates() const
-    {
-        unsigned bits = 0;
-        for (size_t i = 0; i < 9; ++i)
-        {
-            bits |= static_cast<unsigned>(m_sequencer.m_multiPhasorGate.m_gate[i]) << i;
-        }
-        return bits;
-    }
-};
 
 struct Live
 {
@@ -428,7 +379,6 @@ void RunNonagon(const std::vector<std::string>& arguments, std::ostream& output)
                 ? 131072 : static_cast<size_t>(events);
             if (round % 2 == 0)
             {
-                MeasureNonagon<Legacy>(scenario, "legacy", count, round, output);
                 MeasureNonagon<Generated>(scenario, "generated", count, round, output);
                 MeasureNonagon<Live>(scenario, "live-with-ahd", count, round, output);
             }
@@ -436,7 +386,6 @@ void RunNonagon(const std::vector<std::string>& arguments, std::ostream& output)
             {
                 MeasureNonagon<Live>(scenario, "live-with-ahd", count, round, output);
                 MeasureNonagon<Generated>(scenario, "generated", count, round, output);
-                MeasureNonagon<Legacy>(scenario, "legacy", count, round, output);
             }
         }
     }

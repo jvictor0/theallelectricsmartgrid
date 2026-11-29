@@ -1,4 +1,4 @@
-import Nonagon.AHDPlayback
+import Nonagon.Processor
 import Nonagon.MelodyView
 
 namespace Nonagon.Runtime
@@ -19,8 +19,6 @@ def init (input : InitInput) : NonagonState Float Float :=
   Nonagon.init input.matrix
 
 def selectPitch := Nonagon.chooseSection (R := Float)
-def recover := Nonagon.recoveryEndpoint (R := Float) (S := Float)
-def playback := Nonagon.processPlayback (R := Float) (S := Float)
 
 def sectionTimbre (selected : Section) (axis : Fin 3) : Float :=
   let total := selected.total axis
@@ -78,7 +76,7 @@ def indicators (input : IndicatorsInput) : Indicators :=
     arpSlots := fun voice => do
       let clock ← clockSelect input.arp voice
       let point := selectedClockPoint input.time input.tick (some clock) (resetSelect input.arp voice)
-      some (forwardCoordinates (input.arp.settings voice) point).rhythmSlot
+      some ((input.arp.settings voice).rhythm.slot point.position.val (by decide))
     reachable := fun trio i count =>
       let lens := (matrix.laneChooser trio).lens
       let row := matrix.operations i

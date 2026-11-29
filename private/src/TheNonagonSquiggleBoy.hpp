@@ -324,13 +324,23 @@ struct TheNonagonSquiggleBoyInternal
         }
         else if (msg.m_mode == SmartGrid::MessageIn::Mode::MidiStart || msg.m_mode == SmartGrid::MessageIn::Mode::MidiContinue)
         {
+            const bool restart = msg.m_mode == SmartGrid::MessageIn::Mode::MidiStart;
             if (m_clockMode == ClockMode::External)
             {
-                m_clockSynchronizer.Start();
+                if (restart)
+                {
+                    m_clockTick = false;
+                    m_clockSynchronizer.Restart();
+                }
+                else
+                {
+                    m_clockSynchronizer.Start();
+                }
             }
             else
             {
                 m_running = true;
+                m_nonagon.m_state.m_restart |= restart;
             }
         }
         else if (msg.m_mode == SmartGrid::MessageIn::Mode::MidiStop)
@@ -442,10 +452,7 @@ struct TheNonagonSquiggleBoyInternal
             theoryOfTimeInput.m_freq = m_clockSynchronizer.EffectiveFreq();
             if (m_running && !wasRunning)
             {
-                // Lingering gates can keep the clock moving after Stop. The
-                // first clock after Start must still begin at the origin.
-                //
-                theoryOfTimeInput.m_unmodulatedPhase = 0.0;
+                m_nonagon.m_state.m_restart = true;
             }
         }
 

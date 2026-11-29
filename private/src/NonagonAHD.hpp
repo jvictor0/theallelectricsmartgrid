@@ -1,39 +1,20 @@
 #pragma once
 
 #include "AHD.hpp"
-#include "NonagonInit.hpp"
-#include "NonagonPlayback.hpp"
+#include "AHDHistoryPlayback.hpp"
 #include "NonagonProcess.hpp"
 #include "NonagonSettings.hpp"
 
 #include <array>
-
-struct NonagonEvaluationView
-{
-    const decltype(NonagonProcess::Input{}.m_change.m_time)& m_time;
-    const decltype(NonagonProcess::Input{}.m_settings.m_arp)& m_arp;
-    const decltype(NonagonInit::Output{}.m_logic.m_snd)& m_harmonic;
-};
+#include <memory>
 
 struct NonagonEnvelopeContext
 {
     using Control = decltype(NonagonProcess::Output{}.m_controls.m_ahd)::value_type;
     static constexpr size_t x_voicesPerTrio = LogicMatrixSettings::x_channelsPerLane;
 
-    NonagonEvaluationView m_config;
-    const decltype(NonagonProcess::Input{}.m_settings.m_routing)& m_routing;
     const decltype(NonagonProcess::Output{}.m_change)& m_change;
     const decltype(NonagonProcess::Output{}.m_controls)& m_controls;
-
-    struct VoiceInput
-    {
-        const NonagonEvaluationView& m_config;
-        const decltype(NonagonProcess::Input{}.m_settings.m_routing)& m_routing;
-        const decltype(NonagonProcess::Output{}.m_change)& m_change;
-        const decltype(NonagonProcess::Output{}.m_controls)& m_controls;
-        size_t m_voice;
-        decltype(NonagonPlayback::Input{}.m_settings) m_settings;
-    };
 
     const Control& ControlForVoice(size_t voice) const
     {
@@ -45,11 +26,36 @@ struct NonagonEnvelopeContext
         return (ControlForVoice(voice).m_events.m_trigger & (1u << (voice % x_voicesPerTrio))) != 0;
     }
 
-    VoiceInput ForVoice(size_t voice, const AHD::Input& envelope) const
+    AHDHistoryPlayback::Input ForVoice(size_t voice, const AHD::Input& envelope) const
     {
-        return {m_config, m_routing, m_change, m_controls, voice,
-                {envelope.m_attackIncrement, envelope.m_holdLoops,
-                 envelope.m_decayIncrement, envelope.m_releaseFactor}};
+        enum class Direction : unsigned
+        {
+            Forward, Backward
+        };
+
+        const size_t trio = voice / x_voicesPerTrio;
+        const auto& control = ControlForVoice(voice);
+        const auto& edge = m_change.m_value.m_crossings[trio];
+        const bool crossed = m_change.m_present && edge.m_present;
+        const auto direction = static_cast<Direction>(edge.m_value.m_direction);
+        const bool backward = crossed && direction == Direction::Backward;
+        const auto mask = 1u << (voice % x_voicesPerTrio);
+        AHDHistoryPlayback::Input sample{};
+        sample.m_settings = {envelope.m_attackIncrement, envelope.m_holdLoops,
+            envelope.m_decayIncrement, envelope.m_releaseFactor};
+        sample.m_deltas = {control.m_deltas.m_deltaPhase, control.m_deltas.m_releaseDelta};
+        sample.m_holdFactor = control.m_events.m_holdFactor;
+        sample.m_forwardCrossing = crossed && direction == Direction::Forward;
+        sample.m_backwardCrossing = backward;
+        sample.m_trigger = (control.m_events.m_trigger & mask) != 0;
+        sample.m_reverseTrigger = backward && (m_change.m_value.m_noteStarted & (1u << voice)) != 0;
+        sample.m_releaseRequested = (control.m_events.m_release & mask) != 0;
+        sample.m_subsampleTrigger = control.m_events.m_subsampleTrigger;
+        sample.m_edgePhase = edge.m_value.m_phase;
+        sample.m_phase = m_controls.m_phase;
+        sample.m_transportRunning = m_controls.m_transportRunning;
+        sample.m_started = m_change.m_present && m_change.m_value.m_started;
+        return sample;
     }
 };
 
@@ -70,13 +76,15 @@ struct NonagonAHDGeneric : AHDGeneric<Size>
         }
     };
 
-    std::array<NonagonPlayback::State, Size> m_playback{};
+    using PlaybackVoices = std::array<AHDHistoryPlayback::State, Size>;
+    std::unique_ptr<PlaybackVoices> m_playback;
 
     NonagonAHDGeneric()
+        : m_playback(std::make_unique<PlaybackVoices>())
     {
-        for (auto& voice : m_playback)
+        for (auto& voice : *m_playback)
         {
-            voice.m_holdFactor = 1.0;
+            voice.m_voice.m_holdFactor = 1.0;
         }
     }
 
@@ -94,8 +102,8 @@ struct NonagonAHDGeneric : AHDGeneric<Size>
             const auto before = channel.m_state;
             const size_t voice = input.m_firstVoice + lane;
             const auto& control = input.m_nonagon->ControlForVoice(voice);
-            const auto status = NonagonPlayback::Process(
-                m_playback[lane], input.m_nonagon->ForVoice(voice, envelope));
+            const auto status = AHDHistoryPlayback::Process(
+                (*m_playback)[lane], input.m_nonagon->ForVoice(voice, envelope));
             channel.m_state = status.m_idle ? AHD::State::Idle
                 : (status.m_releasing ? AHD::State::Release : AHD::State::Running);
             channel.m_rawOutput = status.m_level;

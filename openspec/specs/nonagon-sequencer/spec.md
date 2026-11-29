@@ -1,7 +1,7 @@
 # Nonagon Sequencer Specification
 
 ## Purpose
-The Nonagon (`TheNonagonInternal` in `private/src/TheNonagon.hpp`) is the core sequencer that wires the phasor timebase (see phasor-timebase), the LameJuis pitch engine and index arp (see lamejuis-sequencer), and the Multi-Phasor Gate (see multi-phasor-gate) into a single nine-voice polyphonic sequence generator. It runs the subcomponents in a fixed per-sample order, distributes outputs between them, emits per-voice gates, volt-per-octave pitches, and extra timbre values, and records note events into the note writer for MIDI and UI consumption.
+The Nonagon combines the phasor timebase, the LameJuis pitch calculation, the index arp, and the AHD controls into a nine-voice polyphonic sequencer. It emits per-voice gates, volt-per-octave pitches, and timbre coefficients and records note events for MIDI and UI consumption.
 ## Requirements
 ### Requirement: Nine Voices in Three Trios
 The system SHALL manage exactly 9 voices arranged in 3 trios — voices 0–2 (Water), 3–5 (Earth), and 6–8 (Fire) — where each trio shares a single LameJuis lane for its pitch logic.
@@ -12,26 +12,25 @@ Per-trio settings (clock select, reset select, co-mutes, section choice strategy
 - **THEN** it reads channel 1 of LameJuis lane 1 (4 / 3 = trio 1, 4 mod 3 = channel 1)
 
 ### Requirement: Fixed Per-Sample Pipeline Order
-The system SHALL execute the following order on every engine sample: set timebase inputs and advance the timebase by one sample; record a start-of-loop marker if the global loop crossed an unmodulated cycle boundary; if the user transport is stopped or AnyChange reports a change, run the index arp then LameJuis; if the timebase is running, run the Multi-Phasor Gate, otherwise reset both the Multi-Phasor Gate and LameJuis; then set outputs and record notes.
-Sequencer logic always reads the sample the timebase has just produced (see phasor-timebase), so triggers, gate ends, and note starts and ends are sample-exact. A non-running timebase sample SHALL use the stopped branch of `TheoryOfTimeBase::Process` to maintain accepted periods and topology while clearing phases, positions, gates, and crossing flags.
+The system SHALL advance Theory of Time first and record a start-of-loop marker on an unmodulated global crossing. It SHALL process clock changes with the current accepted grid and settings, compute gate levels and AHD controls every sample, and then publish its outputs and note events. A stopped timebase SHALL maintain accepted topology and periods while clearing phase, tick positions, gates, and crossings.
 
 #### Scenario: Pipeline runs in order on a changing sample
 - **WHEN** an engine sample is processed and at least one time loop's integer position changed on it
 - **THEN** the timebase advances to that sample before any sequencer logic
-- **AND** the index arp runs before LameJuis, LameJuis before the Multi-Phasor Gate, and outputs are set last
+- **AND** the resulting note and gate decisions feed that sample's AHD controls and output publication
 
 #### Scenario: Stopped sample maintains timebase state
 - **WHEN** the user transport is not running and no voice gate keeps the timebase alive
 - **THEN** the timebase advance takes its not-running path
-- **AND** the Multi-Phasor Gate and LameJuis are reset before outputs are set
+- **AND** the sequencer publishes closed gates and no trigger pulses
 
 ### Requirement: Change-Gated Sequencer Evaluation
-While the user transport is running, the system SHALL run the index arp and LameJuis only on samples where the phasor timebase reports a change (position motion, startup, stop, or accepted topology edit); on all other running samples the previous arp outputs and LameJuis pitches persist unchanged. While the user transport is stopped, the system SHALL run them on every sample.
+While the user transport is running, the system SHALL evaluate new note and trigger decisions on timebase change events. While stopped, it SHALL refresh preview settings at host-frame boundaries and accept timebase changes without starting notes.
 
 #### Scenario: Quiet sample preserves pitches
 - **WHEN** the user transport is running and no time loop position changes, no topology edit is accepted, and no transport transition occurs on a sample
 - **THEN** neither the index arp nor LameJuis is processed that sample
-- **AND** every lane's selected pitch and trigger flags remain those of the last changing sample
+- **AND** every voice retains its held pitch and emits no trigger pulse
 
 ### Requirement: Whole-Cycle Tick Wiring to the Index Arp
 The system SHALL use AnyTick(loop) to supply loop clock events and read flags for dimensions selected by each lane's lens. It SHALL also supply each LameJuis input with its gate value and a separate AnyTick(loop) flag so input configuration accepts modulated crossings independently of Boolean gate changes. For a selected trio clock that ticked, it SHALL sample the signed whole-cycle coordinate GetLoopCyclePosition(clockSelect, resetSelect). A tick SHALL remain observable when loop gate values repeat or self reset keeps the position at zero. With no clock selected (-1), clock position SHALL be zero and no clock event supplied; a read without a clock SHALL reset the arp coordinates. A tick from another loop SHALL leave the selected clock position unchanged.
@@ -55,11 +54,11 @@ The system SHALL use AnyTick(loop) to supply loop clock events and read flags fo
 - **THEN** the edit alone does not cause an arp clock or sequencer evaluation
 
 ### Requirement: Per-Voice Trigger Emission Rules
-The system SHALL request a trigger for voice i when the timebase changed on the current sample and either (a) the trio's trig-on-pitch-changed mode is enabled and the lane channel's pitch changed, or (b) the trio's trig-on-sub-trigger mode is enabled and the voice's index arp triggered; subject to mute, unison, and interrupt rules evaluated by the trigger logic and consumed by the Multi-Phasor Gate (see multi-phasor-gate).
+The system SHALL request a trigger for a voice when the timebase crosses an eligible boundary and the trio enables either the observed pitch change or the index arp's rhythmic sub-trigger. Requests SHALL follow the unison, interrupt, and mute rules.
 When a trio's unison master is set, all three voices of the trio evaluate the master voice's pitch-changed and sub-trigger flags. When interrupt is enabled from trio A to trio B, a triggering, unmuted lower-index voice in trio B cancels the trigger of a higher-index voice in trio A on the same sample. Muted voices never start a note.
 
 #### Scenario: Pitch-changed trigger
-- **WHEN** trig-on-pitch-changed is enabled for a trio and a lane channel selects a different section than before on a changing sample
+- **WHEN** trig-on-pitch-changed is enabled for a trio, a read loop or its arp clock ticks, and the selected pitch differs across that tick in the current accepted configuration
 - **THEN** a trigger is requested for the corresponding voice
 
 #### Scenario: Interrupt cancels a higher voice
@@ -68,14 +67,18 @@ When a trio's unison master is set, all three voices of the trio evaluate the ma
 
 #### Scenario: Muted voice does not sound
 - **WHEN** a voice is muted and its trigger condition is met
-- **THEN** no AHD trigger is emitted and the voice's output gate stays false
+- **THEN** the request starts no note and opens no audio gate
+- **AND** a request that survived interrupt routing flashes the mute pad during the corresponding half-cell gate interval
+
+#### Scenario: Unmuting during a flash
+- **WHEN** a muted voice is unmuted while its mute pad is flashing
+- **THEN** the flash alone opens no audio gate or AHD trigger
 
 ### Requirement: Output Gate Lifecycle
-The system SHALL set `m_output.m_gate[i]` true on the sample the Multi-Phasor Gate emits an AHD trigger for voice i, and SHALL set it false — recording a note-off in the note writer — on the first sample the Multi-Phasor Gate's gate for that voice is no longer high.
-The Multi-Phasor Gate deactivates a voice's gate after half a voice period of absolute modulated global phase travel (see multi-phasor-gate); the Nonagon only mirrors that state into its output and the note writer.
+The system SHALL use a half-open gate interval from the note's boundary phase through the first half of its captured voice cell. On backward cell entry it SHALL evaluate the gate for the cell it entered. A voice that has an open note SHALL record a note-off when its gate goes low. The mute pad SHALL read its own pre-mute gate interval, evaluated before the per-voice mute, without changing the audio gate or triggering an envelope.
 
 #### Scenario: Gate turns off and records note end
-- **WHEN** voice 7's Multi-Phasor Gate gate goes low while the Nonagon output gate is high
+- **WHEN** voice 7 has an open note and its gate goes low
 - **THEN** the note writer records a note-off for voice 7 at the current wrapped unmodulated global phase position
 - **AND** `m_output.m_gate[7]` becomes false
 
@@ -106,18 +109,22 @@ A new note-on for a voice that still has an open note first closes the open note
 - **AND** a new note-on with identical pitch and timbres is recorded at start position 0
 
 ### Requirement: Transport Run-Out and Reset
-The system SHALL keep the phasor timebase running while either the user transport is on or any voice gate is still high, and SHALL reset the Multi-Phasor Gate and LameJuis lanes whenever the timebase is not running.
-This lets sounding notes finish after the performer stops the transport, guarantees that the first selection after a restart registers as a pitch change (lane reset poisons the stored sections), and keeps accepted topology and periods current while the stopped timebase clears coordinates, gates, and crossing flags.
+The system SHALL keep the phasor timebase running while the user transport is on or an audible voice gate remains high. It SHALL clear the AHD's rewind history when transport stops. On restart, the system SHALL close old notes, discard gate intervals and prior envelope state, and process the startup crossing from tick −1 to zero with one nominal forward sample of travel from phase zero. The first note follows the same trigger rules as any other crossing.
 
 #### Scenario: Notes finish after stop
 - **WHEN** the performer turns the transport off while a voice gate is high
 - **THEN** the timebase keeps running until that gate deactivates
-- **AND** once no gate is high the timebase stops and the Multi-Phasor Gate and LameJuis are reset
+- **AND** once no audible gate is high the timebase stops and both audio and indicator gates close
 
 #### Scenario: Not-running sample updates stopped timebase contract
 - **WHEN** the performer leaves the transport stopped
-- **THEN** downstream sequencer and gate state is reset
+- **THEN** the output gates and AHD rewind history are clear
 - **AND** the timebase maintains accepted loop periods and topology while phases, positions, gates, and crossing flags remain cleared
+
+#### Scenario: MIDI Start while a gate is winding down
+- **WHEN** the first external clock after MIDI Start arrives while a previous gate is keeping the timebase running
+- **THEN** the sequencer closes the old notes and processes the same tick-zero event as a start from a stopped clock
+- **AND** the phase modulator starts at zero displacement and the AHD advances by one nominal sample if the new note triggers
 
 ### Requirement: External Clock Boundary
 The Nonagon sequencer SHALL remain ignorant of MIDI realtime routing and clock synchronization internals. The surrounding SquiggleBoy integration SHALL convert visible realtime clock events into per-sample clock tick status, update the owned clock synchronizer, choose the effective Theory of Time tempo, and then provide normal Nonagon inputs before processing the sample.
@@ -136,7 +143,7 @@ The system SHALL clear the sample clock tick status after it has been consumed f
 - **AND** it receives false on sample N + 1 unless another clock event is visible
 
 ### Requirement: Voice Cycle Ratios Use the Undoubled Clock and Read LCM
-The system SHALL calculate each trio's positive signed 64-bit cycle ratio as the LCM of its selected clock loop cycle ratio and every read (non-co-muted) lens loop cycle ratio, starting at one when no clock is selected. Neither contribution SHALL be doubled. Multi-Phasor Gate SHALL publish the hold factor as the reciprocal of the voice cycle ratio. AHD SHALL capture the factor on trigger. The note gate SHALL close at 0.5 voice cycles.
+The system SHALL calculate each trio's positive signed 64-bit cycle ratio as the LCM of its selected clock loop cycle ratio and every read (non-co-muted) lens loop cycle ratio, starting at one when no clock is selected. The AHD controls SHALL publish the hold factor as the reciprocal of the voice cycle ratio. AHD SHALL capture the factor on trigger. The note gate SHALL close at 0.5 voice cycles.
 
 #### Scenario: Clock and read ratios combine without doubling
 - **WHEN** the voice clock cycle ratio is 3 and the only read loop cycle ratio is 4

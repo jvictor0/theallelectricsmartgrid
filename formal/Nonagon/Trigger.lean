@@ -109,8 +109,11 @@ def processTriggers (config : TriggerConfig) (input : TriggerInput) : TriggerOut
   let requests := Fin.foldl 9 (routeRequest config input) (Vector.ofFn fun _ => false)
   ⟨requests.get, input.running, config.muted, config.source⟩
 
+def TriggerOutput.arms (output : TriggerOutput) (voice : Voice) : Bool :=
+  output.requested voice && output.canStart
+
 def TriggerOutput.fires (output : TriggerOutput) (voice : Voice) : Bool :=
-  output.requested voice && output.canStart && !output.muted voice
+  output.arms voice && !output.muted voice
 
 /-- The two sides of one forward lattice crossing. -/
 def tickedAtBoundary (time : TimeConfig) (tick : ClockTick arpHistory) (loop : Loop) : Bool :=
@@ -125,9 +128,5 @@ def forwardTriggerInputAt {R : Type} [SelectorMath R]
 def forwardTriggersAt {R : Type} [SelectorMath R]
     (config : NonagonConfig R) (routing : TriggerConfig) (previous tick : ClockTick arpHistory) : TriggerOutput :=
   processTriggers routing (forwardTriggerInputAt config previous tick)
-
-def forwardFiresAt {R : Type} [SelectorMath R]
-    (config : NonagonConfig R) (routing : TriggerConfig) (voice : Voice) (tick : GlobalTick) : Bool :=
-  (forwardTriggersAt config routing (ClockTick.forQuery (tick - 1)) (ClockTick.forQuery tick)).fires voice
 
 end Nonagon

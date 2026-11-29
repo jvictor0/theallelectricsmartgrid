@@ -19,7 +19,13 @@ struct StateSaverTemp
     template<class T>
     static State* Mk(std::string name, T* t, SmartGridOneContext* context)
     {
-        return new State(name, sizeof(T), reinterpret_cast<char*>(t), NumScenes, &context->m_paramEventLogger);
+        auto* state = new State(name, sizeof(T), reinterpret_cast<char*>(t), NumScenes, &context->m_paramEventLogger);
+        if constexpr (std::is_same_v<T, bool>)
+        {
+            state->RestoreRange(false, true);
+        }
+
+        return state;
     }
 
     State* Insert(State* s)

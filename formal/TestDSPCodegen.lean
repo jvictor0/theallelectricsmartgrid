@@ -101,7 +101,7 @@ structure SampleControlsInput where
 
 def nonagonSampleControls (state : SampleControlsState) (input : SampleControlsInput) :
     SampleControlsState × Nonagon.SampleControls Float :=
-  (state, Nonagon.processSample state.bounds input.sample input.muted input.events)
+  (state, Nonagon.processSample state.bounds state.bounds input.sample input.muted input.events)
 
 structure EnumTableInput where
   key : Nonagon.AccumulatorInterval
@@ -161,7 +161,7 @@ end DSP.Tests
 #generate_cpp_view DSP.Tests.arpLookback as ArpLookback to "build/lean/codegen-test/fixtures/ArpLookback.hpp"
 open Lean Elab Command in
 run_cmd liftTermElabM do
-  for name in #["NonagonInit", "NonagonProcess", "NonagonRecovery", "NonagonPlayback", "SelectNonagonPitch", "NonagonNote", "NonagonVoicePoint", "NonagonRankedPitches"] do
+  for name in #["NonagonInit", "NonagonProcess", "SelectNonagonPitch", "NonagonNote", "NonagonVoicePoint", "NonagonRankedPitches"] do
     let code ← IO.FS.readFile s!"build/lean/generated/{name}.hpp"
     if code.contains "std::log" then
       throwError "cached pitch coordinates must eliminate runtime logarithms in {name}"
@@ -174,11 +174,11 @@ run_cmd liftTermElabM do
       !nonagon.contains "state.m_logic.m_snd.m_entries = " &&
       !nonagon.contains " = state.m_logic.m_snd.m_entries;" do
     throwError "Nonagon must rebuild the sheaf directly and keep unchanged entries in place"
-  let playback ← IO.FS.readFile "build/lean/generated/NonagonPlayback.hpp"
-  let recoveryCalls := (playback.splitOn "\n").filter (·.contains "NonagonRecovery::Evaluate")
-  unless !recoveryCalls.isEmpty &&
-      recoveryCalls.all (·.contains "NonagonRecovery::EvaluateFields(input.m_config,") do
-    throwError "AHD recovery must borrow Nonagon's configuration and harmonic sheaf"
+  let playback ← IO.FS.readFile "build/lean/generated/AHDHistoryPlayback.hpp"
+  unless playback.contains "state.m_history.m_data[" &&
+      !playback.contains ".m_data = " &&
+      !playback.contains "Nonagon" do
+    throwError "AHD history must update slots directly and use only its local inputs"
   let code ← DSP.Codegen.generateView ``DSP.Tests.cellCrossing "ProvedCrossing"
   unless code.contains " * " && !code.contains "CodegenInteger::Add" &&
       !code.contains "CodegenInteger::FromIndex" && !code.contains "CodegenInteger::EuclideanDiv" do

@@ -1,7 +1,7 @@
 import Nonagon.LogicMatrix
 import Nonagon.MelodyView
 import Nonagon.Trigger
-import Nonagon.AHDPlayback
+import Nonagon.Runtime
 import Mathlib.Data.Rat.Floor
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
@@ -151,6 +151,11 @@ private def testMatrix : LogicMatrixConfig where
   laneChooser := fun lane => ⟨if lane == 0 then 63 else 42, .none, .lowest⟩
 
 private def matrixSheaf := evaluateSheaf (R := Float) testMatrix
+
+-- The grid follows the clock through rests and resets, including when the arp choice holds.
+#guard let state : NonagonState Float Float := init testMatrix
+  let slot := fun tick => (Runtime.indicators ⟨testTime, testArp, state, tick⟩).arpSlots 0
+  slot (clockTick 2) == some 2 && slot (clockTick 3) == some 3 && slot (clockTick 6) == some 0
 
 -- Check all slices for inverted inputs, shared targets, empty rows, and both RHS endpoints.
 #guard (List.finRange 64).all fun i =>
@@ -314,13 +319,13 @@ private def processorStart : NonagonState Rat Float := init processorMatrix
 private def processorChange (previous current : ClockTick testTime.history) : TimeChange :=
   ⟨testTime, current, some previous, false⟩
 
-private def afterForward : SampleTime Rat := ⟨65 / 192, ⟨1 / 96, 1 / 192⟩, true, true⟩
-private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192⟩, true, true⟩
+private def afterForward : SampleTime Rat := ⟨65 / 192, ⟨1 / 96, 1 / 192⟩, true, true, false⟩
+private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192⟩, true, true, false⟩
 
 -- Startup fires tick zero independently of the sample's phase delta.
 #guard
   let start := TimeChange.startup testTime
-  let sample : SampleTime Rat := ⟨0, ⟨0, 0⟩, true, true⟩
+  let sample : SampleTime Rat := ⟨0, ⟨0, 0⟩, true, true, true⟩
   let (output, _) := (process processorSettings true start sample).run processorStart
   (List.finRange 6).all start.ticked && output.change.any (·.noteStarted 0) &&
     (output.controls.ahd 0).events.trigger 0 &&
@@ -328,7 +333,7 @@ private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192�
 
 -- An expired gate is low while its interval is retained. A full stop clears the interval.
 #guard
-  let sample : SampleTime Rat := ⟨0, ⟨0, 0⟩, true, true⟩
+  let sample : SampleTime Rat := ⟨0, ⟨0, 0⟩, true, true, true⟩
   let start := TimeChange.startup testTime
   let (_, state) := (process processorSettings true start sample).run processorStart
   let afterGate := { sample with modulatedPhase := 1 / 12, transportRunning := false }
@@ -337,6 +342,22 @@ private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192�
   let (stop, cleared) := (process processorSettings true ⟨testTime, clockTick 0, none, false⟩ stopped).run state
   tail.change.isNone && !tail.controls.gate 0 && (tail.controls.ahd 0).events.release 0 &&
     (state.gateBounds 0).isSome && !stop.controls.gate 0 && (cleared.gateBounds 0).isNone
+
+-- A muted request gets an indicator interval. A restart with no request
+-- drops both old intervals even if the previous clock was still running.
+#guard
+  let start := TimeChange.startup testTime
+  let sample : SampleTime Rat := ⟨1 / 192, ⟨1 / 192, 1 / 192⟩, true, true, true⟩
+  let (_, playing) := (process processorSettings true start sample).run processorStart
+  let muted := { processorSettings with routing.muted := fun _ => true }
+  let (flash, restarted) := (process muted true start sample).run playing
+  let quiet := { muted with
+    routing.onSubTrigger := fun _ => false
+    routing.onPitchChange := fun _ => false }
+  let (silent, cleared) := (process quiet true start sample).run restarted
+  (playing.gateBounds 0).isSome && flash.controls.preGate 0 && !flash.controls.gate 0 &&
+    !(flash.controls.ahd 0).events.trigger 0 && (restarted.gateBounds 0).isNone &&
+    !silent.controls.preGate 0 && (cleared.preGateBounds 0).isNone
 
 -- A rebase uses the new periods for both conversion and crossing detection.
 #guard
@@ -395,7 +416,7 @@ private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192�
     matrix
     arp := { cellTest.arp with clock := fun trio => some ⟨trio.val, by have := trio.isLt; omega⟩ }
     routing := { cellRouting with muted := fun _ => false, interrupts := fun _ _ => false } }
-  let sample : SampleTime Rat := ⟨191 / 192, ⟨-1 / 96, 0⟩, true, true⟩
+  let sample : SampleTime Rat := ⟨191 / 192, ⟨-1 / 96, 0⟩, true, true, false⟩
   let change : TimeChange := ⟨time, clockTick (history := time.history) 5,
     some (clockTick (history := time.history) 6), false⟩
   let (output, state) := (process settings true change sample).run (init matrix)
@@ -411,18 +432,6 @@ private def afterBackward : SampleTime Rat := ⟨63 / 192, ⟨-1 / 96, 1 / 192�
     arp := { processorSettings.arp with clock := fun _ => none } }
   let (output, state) := (process settings true (processorChange (clockTick 2) (clockTick 3)) afterForward).run state
   output.change.isSome && !output.change.any (·.noteStarted 0) && (state.heldNote 0).voltsPerOctave == 1
-
--- Directional endpoint ownership uses the entered cell, including at exact endpoints.
-#guard let boundary : VoiceCellCrossing := ⟨clockTick 0, .backward⟩
-  recoveryEndpoint ⟨cellTest, cellRouting, boundary, 0, false, (1 / 6 : Rat), none⟩ == some 0 &&
-    recoveryEndpoint ⟨cellTest, cellRouting, boundary, 0, true, (1 / 6 : Rat), none⟩ == some (-1 / 6) &&
-    (recoveryEndpoint ⟨cellTest, cellRouting, boundary, 1, false, (1 / 6 : Rat), none⟩).isNone
-
--- The phase adapter snaps to the nearest boundary even to the left of the origin.
-#guard let config := { cellTest with arp := testArp }
-  let boundary : VoiceCellCrossing := ⟨clockTick 0, .backward⟩
-  hasForwardTrigger config cellRouting boundary 0 (-4 / 6 + 1 / 192 : Rat) &&
-    !hasForwardTrigger config cellRouting boundary 0 (-5 / 6 + 1 / 192 : Rat)
 
 noncomputable example (settings : NonagonSettings ℝ) (change : TimeChange) (sample : SampleTime ℝ) :
     StateM (NonagonState ℝ ℝ) (ProcessOutput ℝ) := process settings true change sample

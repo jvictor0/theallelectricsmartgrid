@@ -3,6 +3,8 @@
 #include <string>
 #include <cstring>
 #include <cassert>
+#include <functional>
+#include <type_traits>
 #include "Json.hpp"
 #include "SceneManager.hpp"
 
@@ -24,6 +26,7 @@ struct State
     float m_boundary;
     int m_numScenes;
     ParamEventLogger* m_paramEventLogger;
+    std::function<bool(const char*)> m_restoreValidator;
 
     State(std::string name, size_t len, char* ptr, int numScenes, ParamEventLogger* paramEventLogger)
         : m_name(name)
@@ -86,18 +89,60 @@ struct State
         size_t len = jin.Size();
         for (int s = 0; s < m_numScenes; ++s)
         {
-            if (len <= s * m_len)
+            const size_t start = s * m_len;
+            if (len < start + m_len)
             {
                 break;
             }
-            
+
+            char bytes[x_maxValueLen];
+            bool valid = true;
             for (size_t i = 0; i < m_len; ++i)
             {
-                m_buf[s * m_len + i] = jin.GetAt(s * m_len + i).IntegerValue();
+                const JSON byte = jin.GetAt(start + i);
+                if (!byte.m_node || byte.m_node->m_type != JsonType::Integer
+                    || byte.m_node->m_int < -128 || byte.m_node->m_int > 255)
+                {
+                    valid = false;
+                    break;
+                }
+
+                bytes[i] = static_cast<char>(byte.m_node->m_int);
             }
+
+            valid = valid && (!m_restoreValidator || m_restoreValidator(bytes));
+            std::memcpy(m_buf + start, valid ? bytes : m_default, m_len);
         }
 
         SetVal(m_ptr, m_buf + m_curScene * m_len, m_len);
+    }
+
+    template<class T, class Predicate>
+    State* ValidateRestore(Predicate valid)
+    {
+        static_assert(std::is_integral_v<T> || std::is_enum_v<T>);
+        assert(m_len == sizeof(T));
+        m_restoreValidator = [valid](const char* bytes)
+        {
+            if constexpr (std::is_same_v<T, bool>)
+            {
+                static_assert(sizeof(bool) == 1);
+                return (bytes[0] == 0 || bytes[0] == 1) && valid(bytes[0] == 1);
+            }
+            else
+            {
+                T value;
+                std::memcpy(&value, bytes, sizeof(T));
+                return valid(value);
+            }
+        };
+        return this;
+    }
+
+    template<class T>
+    State* RestoreRange(T lower, T upper)
+    {
+        return ValidateRestore<T>([lower, upper](T value) { return lower <= value && value <= upper; });
     }
 
     void SaveValToScene()

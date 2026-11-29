@@ -1,7 +1,7 @@
 # Multi-Phasor Gate Specification
 
 ## Purpose
-The Multi-Phasor Gate (`MultiPhasorGateInternal` in `private/src/MultiPhasorGate.hpp`) converts per-voice trigger requests from the sequencer into per-voice trigger and gate signals by tracking absolute modulated global phase from the phasor-timebase. Its trigger logic (`NonagonTrigLogic`) combines LameJuis pitch-changed triggers, index-arp sub-triggers, mutes, trio interrupt rules, and unison mastering into trigger requests; the gate stage then times note starts and gate-offs against each voice's normalized phase and publishes envelope timing to the AHD envelopes via `AHDControl` (see ahd-envelopes). The nonagon-sequencer supplies the inputs on each engine sample while the timebase runs.
+These requirements describe the legacy Multi-Phasor Gate fixture in `private/test/support/nonagon/MultiPhasorGate.hpp`. The live gate, trigger, and envelope control contract is specified in [Nonagon Sequencer](../nonagon-sequencer/spec.md).
 
 ## Requirements
 

@@ -1,10 +1,14 @@
 # Phase-Driven AHD Envelopes
 
-Amp, modulation, and physical modeling each use the stage machine defined in [Lean](../formal/DSP/AHD.lean). The engine sends one `AHDControl<3>` per trio. Trigger, reverse trigger, and release flags are per voice. Voices share the signed phase delta, release delta, hold factor, phase since the forward start, and voice cell crossing flag.
+The Nonagon's amp, modulation, and physical-modeling envelopes run the same
+[generated playback](../formal/DSP/AHD/Playback.lean). Each envelope receives
+signed phase travel, release travel, trigger flags, and the global phase of
+a crossed voice-cell boundary. The clock and trigger routing belong to the
+sequencer.
 
 ## Stage timing
 
-An ordinary trigger starts attack from the current raw output and captures `holdFactor`, the width of one voice cell in global cycles. The trigger starts at the current sample, so the next delta makes the first step. AHD accumulates signed phase travel using the current controls:
+An ordinary trigger starts attack from the current raw output and captures `holdFactor`, the width of one voice cell in global cycles. The trigger starts at the crossed boundary. Playback applies the remaining phase travel before emitting the sample. AHD accumulates signed phase travel using the current controls:
 
 | Stage | Step |
 | --- | --- |
@@ -18,13 +22,41 @@ At construction, the input setter calibrates attack and decay knob ranges as `4 
 
 ## Reverse playback and release
 
-When forward decay completes, AHD saves the remaining phase travel in its idle accumulator. Subsequent signed deltas add to that accumulator. Crossing below zero resumes decay in reverse from zero level and applies the negative overshoot. Rewinding an ordinary trigger as far as attack clamps the level at its captured starting level.
+Each envelope records its state immediately before a forward voice-cell
+crossing, including crossings without an attack. Records carry the global
+phase and the prior captured hold factor. Mute and grid edits preserve the
+recorded past. Transport stop clears it, even when the phase clock remains
+active for a gate tail.
 
-An explicit reverse trigger supplies `phaseSinceForwardStart` in global cycles. Each envelope captures the hold factor and computes its own duration from a zero-level attack using its current settings. It initializes the idle accumulator to `phaseSinceForwardStart - (1 / attackIncrement + holdLoops * holdFactor + 1 / decayIncrement)`. A positive result counts down as the clock runs backward. A negative result positions the envelope immediately by stepping back from decay completion. The envelope retires when it rewinds past the forward start. The live Nonagon emits ordinary triggers.
+When crossing backward, the envelope discards records ahead of the crossed
+phase. A reverse trigger uses the newest surviving record. If the envelope
+has already passed that record's phase, it can use an older predecessor.
+The current sample's remaining travel is applied after the reverse trigger.
+Within a cell, the envelope tracks the lowest phase reached so that a turn
+cannot revive discarded observations.
 
-An explicit release disarms the idle accumulator and ramps down from the current level by `decayIncrement * releaseDelta * releaseFactor` each call. The gate supplies the positive, unmodulated clock delta, which remains available while stopped. The release factor defaults to one engine sample per call. The [Multi-Phasor Gate](multi-phasor-gate.md) requests release when transport stops or a gate expires while the voice is muted or new triggers are disabled.
+A reverse trigger resumes the recorded attack or decay at the present level.
+Idle and hold resume their saved stage progress at zero and one. If the
+present level differs, playback follows a reverse attack toward idle or a
+reverse decay toward hold, then restores the plateau's elapsed time at the
+phase where the ramp reaches it. Turning forward uses the ordinary ramp.
+Without an eligible record, a reverse trigger leaves the current envelope
+trajectory alone.
 
-Each envelope consumes its own copy of the event flags. An ordinary trigger takes precedence over a reverse trigger, which takes precedence over release. Scopes start on ordinary triggers and close an open recording when a voice cell crossing coincides with Idle.
+With stable settings and cell boundaries, a matched rewind recovers the
+forward envelope level at the same phase, even when an envelope spans several
+cells. The exact-arithmetic proof uses the same trigger decisions on both
+passes, retained boundary records, and a segment without release or transport
+stop. It includes the part of a reverse sample after the cell crossing.
+
+Release ramps down by releaseDelta × decayIncrement × releaseFactor. Its
+positive clock is independent of reverse travel and remains available while
+transport is stopped. A forward trigger takes precedence over release.
+Transport restart begins with silent envelopes and empty histories before it
+processes the tick-zero trigger. The first sample applies one nominal step
+from that boundary, with zero phase modulation on the startup sample.
+Scopes start on ordinary triggers and close an open recording when a
+voice-cell crossing coincides with Idle.
 
 ## Amp muting ASD
 

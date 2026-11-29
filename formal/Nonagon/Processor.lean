@@ -66,6 +66,7 @@ structure SampleTime (R : Type) where
   transportRunning : Bool
   /-- The clock may still run while an open gate keeps it alive after transport stops. -/
   clockRunning : Bool
+  started : Bool := false
 
 structure HalfCellGate (R : Type) where
   start : R
@@ -88,6 +89,16 @@ structure VoiceNote (R : Type) where
 def VoiceNote.voltsPerOctave {R : Type} [IntCast R] [Add R] (note : VoiceNote R) : R :=
   note.pitch.value.volts + (note.octave : R)
 
+def VoiceNote.logCorrect (note : VoiceNote ℝ) : Prop :=
+  note.pitch.value.fractionOctaves = note.pitch.value.fraction.log2
+
+theorem VoiceNote.voltsPerOctave_logCorrect (note : VoiceNote ℝ) (correct : note.logCorrect) :
+    note.voltsPerOctave = Real.log ((2 : ℝ) ^ (note.pitch.value.octave + note.octave) *
+      ((note.pitch.value.fraction.numerator : ℝ) / note.pitch.value.fraction.denominator)) / Real.log 2 := by
+  let shifted := { note.pitch.value with octave := note.pitch.value.octave + note.octave }
+  rw [← Pitch.volts_eq_log2 shifted correct]
+  simp [voltsPerOctave, Pitch.volts, shifted, Int.cast_add, add_right_comm]
+
 def VoiceNote.timbre {R : Type} (note : VoiceNote R) (axis : Fin 3) : Rat :=
   let entry := note.pitch.selectedSection
   ((entry.high axis).toNat : Rat) / ((entry.total axis).toNat : Rat)
@@ -96,6 +107,7 @@ structure NonagonState (R S : Type) where
   logic : LogicMatrixConfig × HarmonicSheaf (PitchProduct S 6)
   heldNote : Voice → VoiceNote S
   gateBounds : GateBounds R
+  preGateBounds : GateBounds R
 
 inductive CellDirection where
   | forward | backward
@@ -127,17 +139,24 @@ def ClockTick.predecessor {history : Nat} (tick : ClockTick (history + 1)) : Clo
       room.2⟩
   ⟨Index.sub tick.val one native, room⟩
 
+structure SampleCrossing (R : Type) where
+  tick : ClockTick 1
+  phase : R
+  direction : CellDirection
+
 structure NonagonChange (R : Type) where
   events : Trio → Events R 3
   noteStarted : Voice → Bool
-  crossings : Trio → Option VoiceCellCrossing
-  /-- Routed forward triggers at the start of a cell entered in reverse. -/
-  enteredCellTrigger : Trio → Option (Fin 3 → Bool)
+  crossings : Trio → Option (SampleCrossing R)
   rebased : Bool
+  started : Bool
 
 structure SampleControls (R : Type) where
   gate : Voice → Bool
+  preGate : Voice → Bool
   ahd : Trio → Control R 3
+  phase : R
+  transportRunning : Bool
 
 structure ProcessOutput (R : Type) where
   change : Option (NonagonChange R)
@@ -146,7 +165,8 @@ structure ProcessOutput (R : Type) where
 def init {R S : Type} [SelectorMath S] [IntervalLog S] (matrix : LogicMatrixConfig) : NonagonState R S :=
   { logic := (matrix, evaluateSheaf matrix)
     heldNote := fun _ => ⟨⟨.empty, .unison⟩, 0⟩
-    gateBounds := fun _ => none }
+    gateBounds := fun _ => none
+    preGateBounds := fun _ => none }
 
 def NonagonState.evaluationConfig {R S : Type} (state : NonagonState R S)
     (settings : NonagonSettings S) (time : TimeConfig) : NonagonConfig S :=
@@ -380,15 +400,6 @@ theorem smallPhaseStep_crossings_agree [IsStrictOrderedRing R] {P : Type} {histo
     _ = (secondEdge.tick.val / w) * w := by rw [equal]
     _ = secondEdge.tick.val := Int.ediv_mul_cancel secondAligned
 
-/-- Evaluate the routed forward trigger nearest a phase offset from the crossed boundary. -/
-def hasForwardTrigger {S : Type} [SelectorMath S]
-    (config : NonagonConfig S) (routing : TriggerConfig)
-    (crossing : VoiceCellCrossing) (voice : Voice) (phaseOffset : R) : Bool :=
-  let ticks := (voiceCellWidth config (trioOf voice)).val
-  let width : R := phaseAtTick config.time (ticks : Int)
-  let cell := Int.floor (phaseOffset / width + 1 / 2)
-  forwardFiresAt config routing voice (crossing.tick.val + cell * (ticks : Int))
-
 end ClockGeometry
 
 /-- A crossing's direction reports the ordering of the accepted tick pair. -/
@@ -535,16 +546,32 @@ private def forwardNotes {R : Type} [SelectorMath R]
     (config : NonagonConfig R) (settings : NonagonSettings R)
     (change : TimeChange) (travel : TickSpan change.time.history)
     (crossings : Trio → Option (VoiceCellCrossing change.time.history)) :
-    Vector (Option (VoiceNote R)) 9 :=
+    Vector (Option (VoiceNote R)) 9 × Vector Bool 9 :=
   let previous := voicePointsAt config (travel.previous.weaken (Nat.le_add_left ..))
   let current := voicePointsAt config (travel.current.weaken (Nat.le_add_left ..))
   let input := triggerInputFromVoicePoints config true change.ticked previous.get current.get
   let routed := processTriggers settings.routing input
-  Vector.ofFn fun voice =>
+  let notes := Vector.ofFn fun voice =>
     if routed.fires voice && (crossings (trioOf voice)).isSome then
       let source := routed.sourceVoice voice
       some (noteAt settings voice (current.get source))
     else none
+  (notes, Vector.ofFn routed.arms)
+
+private theorem forwardNotes_logCorrect (config : NonagonConfig ℝ) (settings : NonagonSettings ℝ)
+    (change : TimeChange) (travel : TickSpan change.time.history)
+    (crossings : Trio → Option (VoiceCellCrossing change.time.history))
+    (correct : ∀ i, (config.harmonic.entries.get i).value.logCorrect)
+    (voice : Voice) (note : VoiceNote ℝ)
+    (present : (forwardNotes config settings change travel crossings).1.get voice = some note) :
+    note.logCorrect := by
+  have getOfFn {A : Type} {n : Nat} (f : Fin n → A) (i : Fin n) : (Vector.ofFn f).get i = f i :=
+    Vector.getElem_ofFn i.isLt
+  simp only [forwardNotes, getOfFn] at present
+  split at present
+  · rw [← Option.some.inj present]
+    exact voicePointsAt_logCorrect config correct _ _
+  · contradiction
 
 def VoiceCellCrossing.previousCellTick {history reserve : Nat} (crossing : VoiceCellCrossing history)
     (width : PeriodTicks) (covered : width.val + reserve ≤ history) : ClockTick (reserve + 1) :=
@@ -573,6 +600,25 @@ private def evaluateTicksOnce {n history : Nat} {A : Type}
   let values := Vector.ofFn fun slot =>
     if (first.get slot).val == slot.val then (ticks.get slot).bind (evaluate slot) else none
   (first, values)
+
+private theorem evaluateTicksOnce_sound {n history : Nat} {A : Type}
+    (ticks : Vector (Option (ClockTick history)) n)
+    (evaluate : Fin n → ClockTick history → Option A) (P : A → Prop)
+    (sound : ∀ i tick value, evaluate i tick = some value → P value)
+    (i : Fin n) (value : A) (present : (evaluateTicksOnce ticks evaluate).2.get i = some value) :
+    P value := by
+  have getOfFn {B : Type} {k : Nat} (f : Fin k → B) (j : Fin k) : (Vector.ofFn f).get j = f j :=
+    Vector.getElem_ofFn j.isLt
+  let source := (evaluateTicksOnce ticks evaluate).1.get i
+  have atSlot : (evaluateTicksOnce ticks evaluate).2.get i =
+      if source.val == i.val then (ticks.get i).bind (evaluate i) else none := getOfFn _ _
+  rw [atSlot] at present
+  by_cases same : (source.val == i.val) = true
+  · rw [if_pos same] at present
+    obtain ⟨tick, _, evaluated⟩ := Option.bind_eq_some_iff.mp present
+    exact sound i tick value evaluated
+  · rw [if_neg same] at present
+    contradiction
 
 private theorem tickMatches_iff {history : Nat} (value : Option (ClockTick history))
     (tick : ClockTick history) :
@@ -747,6 +793,35 @@ private def backwardChange {R : Type} [SelectorMath R]
     some (tick.val, output)
   (notes, gates)
 
+private theorem backwardChange_logCorrect (config : NonagonConfig ℝ) (settings : NonagonSettings ℝ)
+    (widths : Vector PeriodTicks 3)
+    (covered : ∀ trio, (widths.get trio).val ≤ (config.time.period globalLoop).val)
+    (crossings : Vector (Option (VoiceCellCrossing config.time.history)) 3)
+    (correct : ∀ i, (config.harmonic.entries.get i).value.logCorrect)
+    (voice : Voice) (note : VoiceNote ℝ)
+    (present : (backwardChange config settings widths covered crossings).1.get voice = some note) :
+    note.logCorrect := by
+  have getOfFn {A : Type} {n : Nat} (f : Fin n → A) (i : Fin n) : (Vector.ofFn f).get i = f i :=
+    Vector.getElem_ofFn i.isLt
+  have sound (ticks : Vector (Option (ClockTick arpHistory)) 12) (slot : Fin 12)
+      (points : Vector (VoicePoint ℝ) 9)
+      (found : (evaluateTicksOnce ticks (fun _ tick => some (voicePointsAt config tick))).2.get slot =
+        some points) (source : Voice) :
+      let pitch := (points.get source).pitch.value
+      pitch.fractionOctaves = pitch.fraction.log2 := by
+    apply evaluateTicksOnce_sound ticks (fun _ tick => some (voicePointsAt config tick)) _ _ _ _ found
+    intro _ tick value equal
+    rw [← Option.some.inj equal]
+    exact voicePointsAt_logCorrect config correct tick source
+  simp only [backwardChange, getOfFn, Bind.bind] at present
+  obtain ⟨output, _, foundNote⟩ := Option.bind_eq_some_iff.mp present
+  by_cases fires : output.fires voice = true
+  · simp only [fires, ↓reduceIte] at foundNote
+    obtain ⟨previous, foundPoints, noteEq⟩ := Option.bind_eq_some_iff.mp foundNote
+    rw [← Option.some.inj noteEq]
+    exact sound _ _ previous foundPoints _
+  · simp [fires] at foundNote
+
 /-- Sharing trigger and pitch calculations by tick preserves both routed
 decisions, even when multiple trios cross the same boundary. -/
 private theorem backwardChange_spec {R : Type} [SelectorMath R]
@@ -907,18 +982,24 @@ private def processChange {R S : Type} [SelectorMath S] [IntervalLog S]
   let crossings := Vector.ofFn fun trio =>
     if sample.clockRunning then change.travel.bind (voiceCellCrossing (widths.get trio)) else none
   let forward := change.travel.any fun travel => travel.previous.val < travel.current.val
-  let noUpdates := (Vector.ofFn fun _ => none, Vector.ofFn fun _ => none)
-  let (updates, backwardsGateSource) :=
+  let noForward := Vector.ofFn (n := 9) fun _ => false
+  let noBackward := Vector.ofFn (n := 3) fun _ => none
+  let noUpdates := (Vector.ofFn fun _ => none, noForward, noBackward)
+  let (updates, forwardArms, backwardsGateSource) :=
     if sample.transportRunning && sample.clockRunning then
       match change.travel with
       | none => noUpdates
       | some travel =>
-        if forward then (forwardNotes config settings change travel crossings.get, noUpdates.2)
-        else backwardChange config settings widths (fun trio => by
-          have widthAt : widths.get trio = voiceCellWidth config trio :=
-            Vector.getElem_ofFn trio.isLt
-          rw [widthAt]
-          exact config.time.cellWidth_le_globalPeriod _) crossings
+        if forward then
+          let result := forwardNotes config settings change travel crossings.get
+          (result.1, result.2, noBackward)
+        else
+          let result := backwardChange config settings widths (fun trio => by
+            have widthAt : widths.get trio = voiceCellWidth config trio :=
+              Vector.getElem_ofFn trio.isLt
+            rw [widthAt]
+            exact config.time.cellWidth_le_globalPeriod _) crossings
+          (result.1, noForward, result.2)
     else noUpdates
   let bounds := Vector.ofFn fun (voice : Voice) =>
     let trio := trioOf voice
@@ -930,9 +1011,20 @@ private def processChange {R S : Type} [SelectorMath S] [IntervalLog S]
       if forward && (updates.get voice).isSome then
         (crossings.get trio).map fun edge =>
           halfCellGate config.time (widths.get trio) edge.tick.val
-      else state.gateBounds voice
+      else if sample.started then none else state.gateBounds voice
+  let preBounds := Vector.ofFn fun (voice : Voice) =>
+    let trio := trioOf voice
+    if !sample.clockRunning then none
+    else match backwardsGateSource.get trio with
+    | some (tick, routed) =>
+      if routed.arms voice then some (halfCellGate config.time (widths.get trio) tick) else none
+    | none =>
+      if forward && forwardArms.get voice && (crossings.get trio).isSome then
+        (crossings.get trio).map fun edge =>
+          halfCellGate config.time (widths.get trio) edge.tick.val
+      else if sample.started then none else state.preGateBounds voice
   let held := Vector.ofFn fun voice => (updates.get voice).getD (state.heldNote voice)
-  set { state with heldNote := held.get, gateBounds := bounds.get }
+  set { state with heldNote := held.get, gateBounds := bounds.get, preGateBounds := preBounds.get }
   return {
     events := fun trio =>
       let trigger := fun lane => forward && (updates.get (voiceInTrio trio lane)).isSome
@@ -944,19 +1036,23 @@ private def processChange {R S : Type} [SelectorMath S] [IntervalLog S]
         subsampleTrigger := ((crossings.get trio).map fun edge =>
           sample.modulatedPhase - phaseAtTick change.time edge.tick.val).getD 0 }
     noteStarted := fun voice => (updates.get voice).isSome
-    crossings := fun trio => (crossings.get trio).map VoiceCellCrossing.forgetHistory
-    enteredCellTrigger := fun trio =>
-      (backwardsGateSource.get trio).map fun (_, routed) lane => routed.fires (voiceInTrio trio lane)
-    rebased := change.rebased }
+    crossings := fun trio => (crossings.get trio).map fun edge =>
+      ⟨edge.forgetHistory.tick, phaseAtTick change.time edge.tick.val, edge.direction⟩
+    rebased := change.rebased
+    started := sample.started }
 
 /-- Attach phase deltas and update gates and envelope releases from the current phase.
 An absent event packet produces no trigger or crossing pulse. -/
 def processSample {R : Type} [OfNat R 0] [OfNat R 1] [LE R] [LT R] [DecidableLE R] [DecidableLT R]
-    (bounds : GateBounds R) (sample : SampleTime R) (muted : Voice → Bool)
+    (bounds preBounds : GateBounds R) (sample : SampleTime R) (muted : Voice → Bool)
     (events : Option (Trio → Events R 3)) : SampleControls R :=
   let gates := Vector.ofFn fun voice =>
     sample.clockRunning && (bounds voice).any (·.contains sample.modulatedPhase)
   { gate := fun voice => gates.get voice
+    preGate := fun voice =>
+      sample.clockRunning && (preBounds voice).any (·.contains sample.modulatedPhase)
+    phase := sample.modulatedPhase
+    transportRunning := sample.transportRunning
     ahd := fun trio =>
       let release := fun lane =>
         let voice := voiceInTrio trio lane
@@ -974,7 +1070,8 @@ def process {R S : Type} [SelectorMath S] [IntervalLog S]
     StateM (NonagonState R S) (ProcessOutput R) := do
   let change ← if anyChange then some <$> processChange settings timeChange sample else pure none
   let state ← get
-  let controls := processSample state.gateBounds sample settings.routing.muted (change.map (·.events))
+  let controls := processSample state.gateBounds state.preGateBounds sample
+    settings.routing.muted (change.map (·.events))
   return ⟨change, controls⟩
 
 /-- Recover the original voice from its trio and local lane. -/
@@ -984,8 +1081,8 @@ theorem voiceInTrio_lane (voice : Voice) :
   change 3 * (voice.val / 3) + voice.val % 3 = voice.val
   omega
 
-/-- The active change path emits the accepted crossing, routes its forward
-trigger with the accepted config, and caches the entered reverse cell's route. -/
+/-- The active change path emits the accepted crossing and routes its forward
+trigger with the accepted config. -/
 theorem process_crossing_routing {R : Type} [SelectorMath R] [IntervalLog R]
     [OfNat R 0] [OfNat R 1] [OfNat R 2]
     (settings : NonagonSettings R) (change : TimeChange) (sample : SampleTime R)
@@ -1005,14 +1102,9 @@ theorem process_crossing_routing {R : Type} [SelectorMath R] [IntervalLog R]
       (Nat.add_le_add_right (Nat.le_add_left ..) 1)
     let fires := (forwardTriggersAt config settings.routing tick.predecessor
       (tick.weaken (Nat.le_succ _))).fires voice
-    let entered := edge.previousCellTick (reserve := arpHistory) width
-      (Nat.add_le_add_right (config.time.cellWidth_le_globalPeriod _) _)
-    let enteredFires := (forwardTriggersAt config settings.routing entered.predecessor
-      (entered.weaken (Nat.le_succ _))).fires voice
-    result.1.change.bind (fun packet => packet.crossings trio) = some edge.forgetHistory ∧
+    result.1.change.bind (fun packet => packet.crossings trio) =
+      some ⟨edge.forgetHistory.tick, phaseAtTick change.time edge.tick.val, edge.direction⟩ ∧
     result.1.change.any (fun packet => packet.noteStarted voice) = fires ∧
-    result.1.change.bind (fun packet => (packet.enteredCellTrigger trio).map (· lane)) =
-      (if edge.direction == .backward then some enteredFires else none) ∧
     (result.1.controls.ahd trio).events.trigger lane = ((edge.direction == .forward) && fires) ∧
     (fires = true → edge.direction = .forward →
       (result.1.controls.ahd trio).events.holdFactor = phaseAtTick change.time width.toInt) ∧
@@ -1032,15 +1124,17 @@ theorem process_crossing_routing {R : Type} [SelectorMath R] [IntervalLog R]
     exact config.time.cellWidth_le_globalPeriod _
   let tick := edge.tick.weaken (reserve := arpHistory + 1)
     (Nat.add_le_add_right (Nat.le_add_left ..) 1)
-  let entered := edge.previousCellTick (reserve := arpHistory) width
-    (Nat.add_le_add_right (config.time.cellWidth_le_globalPeriod _) _)
   let routed (tick : ClockTick (arpHistory + 1)) :=
     forwardTriggersAt config settings.routing tick.predecessor (tick.weaken (Nat.le_succ _))
   let moving := decide (travel.previous.val < travel.current.val)
+  let noForward := Vector.ofFn (n := 9) fun _ => false
+  let noBackward := Vector.ofFn (n := 3) fun _ => (none : Option (GlobalTick × TriggerOutput))
   let updates := if moving then
-    (forwardNotes config settings change travel crossings.get, (Vector.ofFn fun (_ : Trio) =>
-      (none : Option (GlobalTick × TriggerOutput))))
-    else backwardChange config settings widths covered crossings
+      let result := forwardNotes config settings change travel crossings.get
+      (result.1, result.2, noBackward)
+    else
+      let result := backwardChange config settings widths covered crossings
+      (result.1, noForward, result.2)
   have widthsAt : widths.get trio = width := Vector.getElem_ofFn trio.isLt
   have laneAt : voiceInTrio trio lane = voice := voiceInTrio_lane voice
   dsimp only
@@ -1068,7 +1162,7 @@ theorem process_crossing_routing {R : Type} [SelectorMath R] [IntervalLog R]
         trio edge crossed forw
       simp only [updates, move, ↓reduceIte]
       have evaluate :
-          (forwardNotes config settings change travel crossings.get).get voice = (if
+          (forwardNotes config settings change travel crossings.get).1.get voice = (if
             (processTriggers settings.routing (triggerInputAtTicks config true change.ticked
               (travel.previous.weaken (Nat.le_add_left ..))
               (travel.current.weaken (Nat.le_add_left ..)))).fires voice && (crossings.get trio).isSome
@@ -1083,60 +1177,35 @@ theorem process_crossing_routing {R : Type} [SelectorMath R] [IntervalLog R]
       rw [evaluate]
       rw [route, crosses]
       cases (routed tick).fires voice <;> rfl
-  have enteredAt : (updates.2.get trio).map (fun (_, output) => output.fires voice) =
-      if edge.direction == .backward then some ((routed entered).fires voice) else none := by
-    cases dir : edge.direction
-    · have move : moving = true := decide_eq_true (direction.mp dir)
-      simp only [updates, move, ↓reduceIte]
-      rw [show (Vector.ofFn (fun (_ : Trio) => (none : Option (GlobalTick × TriggerOutput)))).get trio =
-        none from Vector.getElem_ofFn trio.isLt]
-      rfl
-    · have move : moving = false := decide_eq_false (fun h => by
-        have := direction.mpr h
-        rw [dir] at this
-        cases this)
-      let previous := edge.previousCellTick (reserve := arpHistory) (widths.get trio)
-        (Nat.add_le_add_right (covered trio) _)
-      have correct : (backwardChange config settings widths covered crossings).2.get trio =
-          some (previous.val, routed previous) :=
-        (backwardChange_spec config settings widths covered crossings voice edge crosses dir).2
-      have right : previous = entered := by
-        apply Subtype.ext
-        change edge.tick.val - (widths.get trio).toInt = edge.tick.val - width.toInt
-        rw [widthsAt]
-      simp only [updates, move, Bool.false_eq_true, ↓reduceIte, correct, right]
-      rfl
   have moveDir : moving = (edge.direction == .forward) := by
     cases dir : edge.direction
     · exact decide_eq_true (direction.mp dir)
     · exact decide_eq_false (fun h => by have := direction.mpr h; rw [dir] at this; cases this)
   let computed := (processChange settings change sample).run state
-  let choices : Vector (Option (VoiceNote R)) 9 × Vector (Option (GlobalTick × TriggerOutput)) 3 :=
+  let choices : Vector (Option (VoiceNote R)) 9 × Vector Bool 9 ×
+      Vector (Option (GlobalTick × TriggerOutput)) 3 :=
     if sample.transportRunning && sample.clockRunning then
       match change.travel with
-      | none => (Vector.ofFn fun _ => none, Vector.ofFn fun _ => none)
+      | none => (Vector.ofFn fun _ => none, noForward, noBackward)
       | some span =>
         if change.travel.any (fun travel => travel.previous.val < travel.current.val) then
-          (forwardNotes config settings change span crossings.get, Vector.ofFn fun _ => none)
-        else backwardChange config settings widths covered crossings
-    else (Vector.ofFn fun _ => none, Vector.ofFn fun _ => none)
+          let result := forwardNotes config settings change span crossings.get
+          (result.1, result.2, noBackward)
+        else
+          let result := backwardChange config settings widths covered crossings
+          (result.1, noForward, result.2)
+    else (Vector.ofFn fun _ => none, noForward, noBackward)
   have choicesAt : choices = updates := by
     simp only [choices, updates, running, clock, Bool.and_self, ↓reduceIte, travelAt, Option.any_some, moving]
-  have edgeAt : computed.1.crossings trio = some edge.forgetHistory := by
-    change (crossings.get trio).map VoiceCellCrossing.forgetHistory = _
+  have edgeAt : computed.1.crossings trio =
+      some ⟨edge.forgetHistory.tick, phaseAtTick change.time edge.tick.val, edge.direction⟩ := by
+    change (crossings.get trio).map _ = _
     rw [crosses]; rfl
   have noteAt : computed.1.noteStarted voice = (routed tick).fires voice := by
     change (choices.1.get voice).isSome = _
     rw [choicesAt, fired]
-  have cacheAt : (computed.1.enteredCellTrigger trio).map (· lane) =
-      if edge.direction == .backward then some ((routed entered).fires voice) else none := by
-    change ((choices.2.get trio).map (fun (_, output) lane => output.fires (voiceInTrio trio lane))).map
-      (· lane) = _
-    rw [choicesAt, Option.map_map]
-    change ((updates.2.get trio).map (fun (_, output) => output.fires (voiceInTrio trio lane))) = _
-    rw [laneAt, enteredAt]
   let events := computed.1.events trio
-  let control := (processSample computed.2.gateBounds sample settings.routing.muted
+  let control := (processSample computed.2.gateBounds computed.2.preGateBounds sample settings.routing.muted
     (some computed.1.events)).ahd trio
   have triggered : control.events.trigger lane = ((edge.direction == .forward) && (routed tick).fires voice) := by
     change (change.travel.any (fun travel => travel.previous.val < travel.current.val) &&
@@ -1160,7 +1229,7 @@ theorem process_crossing_routing {R : Type} [SelectorMath R] [IntervalLog R]
       sample.modulatedPhase - phaseAtTick change.time edge.tick.val).getD 0 = _
     rw [crosses]
     rfl
-  exact ⟨edgeAt, noteAt, cacheAt, triggered, factor, subsample⟩
+  exact ⟨edgeAt, noteAt, triggered, factor, subsample⟩
 
 theorem process_active_release {R : Type} [SelectorMath R] [IntervalLog R]
     [OfNat R 0] [OfNat R 1] [OfNat R 2]
@@ -1171,7 +1240,7 @@ theorem process_active_release {R : Type} [SelectorMath R] [IntervalLog R]
     (((process settings true change sample).run state).1.controls.ahd (trioOf voice)).events.release
       ⟨voice.val % 3, Nat.mod_lt _ (by decide)⟩ = false := by
   let res := (processChange settings change sample).run state
-  change ((processSample res.2.gateBounds sample settings.routing.muted (some res.1.events)).ahd
+  change ((processSample res.2.gateBounds res.2.preGateBounds sample settings.routing.muted (some res.1.events)).ahd
     (trioOf voice)).events.release ⟨voice.val % 3, Nat.mod_lt _ (by decide)⟩ = false
   have noRelease : (res.1.events (trioOf voice)).release
       ⟨voice.val % 3, Nat.mod_lt _ (by decide)⟩ = false := rfl
@@ -1187,7 +1256,7 @@ theorem clockStopped_spec {R S : Type} [Field R] [LinearOrder R]
     let result := (process settings true change sample).run state
     result.1.controls.gate voice = false ∧ result.2.gateBounds voice = none := by
   let result := (processChange settings change sample).run state
-  change (processSample result.2.gateBounds sample settings.routing.muted
+  change (processSample result.2.gateBounds result.2.preGateBounds sample settings.routing.muted
     (some result.1.events)).gate voice = false ∧ result.2.gateBounds voice = none
   constructor
   · let gate := fun v : Voice =>
@@ -1243,5 +1312,79 @@ theorem NonagonState.harmonicCache_logCorrect {R : Type} (state : NonagonState R
   change state.logic.2 = evaluateSheaf state.logic.1 at correct
   rw [correct]
   exact evaluateSheaf_logCorrect state.logic.1 i
+
+theorem init_heldNote_logCorrect {R : Type} (matrix : LogicMatrixConfig) (voice : Voice) :
+    ((init (R := R) (S := ℝ) matrix).heldNote voice).logCorrect := Pitch.unison_logCorrect
+
+theorem process_heldNote_logCorrect {R : Type}
+    [IntCast R] [NatCast R] [Add R] [Sub R] [Div R] [OfNat R 0] [OfNat R 1] [OfNat R 2]
+    [LE R] [LT R] [DecidableLE R] [DecidableLT R]
+    (settings : NonagonSettings ℝ) (anyChange : Bool) (change : TimeChange)
+    (sample : SampleTime R) (state : NonagonState R ℝ) (cache : state.harmonicCacheCorrect)
+    (voice : Voice) (held : (state.heldNote voice).logCorrect) :
+    (((process settings anyChange change sample).run state).2.heldNote voice).logCorrect := by
+  cases anyChange with
+  | false => exact held
+  | true =>
+    let accepted := { state with logic :=
+      ((updateConfig settings.matrix sample.transportRunning change.ticked).run state.logic).2 }
+    have acceptedCache : accepted.harmonicCacheCorrect :=
+      process_harmonicCacheCorrect settings true change sample state cache
+    let config := accepted.evaluationConfig settings change.time
+    let widths := Vector.ofFn (voiceCellWidth config)
+    let crossings := Vector.ofFn fun trio =>
+      if sample.clockRunning then change.travel.bind (voiceCellCrossing (widths.get trio)) else none
+    have covered (trio : Trio) : (widths.get trio).val ≤ (config.time.period globalLoop).val := by
+      rw [show widths.get trio = voiceCellWidth config trio from Vector.getElem_ofFn trio.isLt]
+      exact config.time.cellWidth_le_globalPeriod _
+    have correct (i : Fin 64) : (config.harmonic.entries.get i).value.logCorrect :=
+      accepted.harmonicCache_logCorrect acceptedCache i
+    let forward := change.travel.any fun travel => travel.previous.val < travel.current.val
+    let noNotes := Vector.ofFn fun _ : Voice => (none : Option (VoiceNote ℝ))
+    let noForward := Vector.ofFn fun _ : Voice => false
+    let noBackward := Vector.ofFn fun _ : Trio => (none : Option (GlobalTick × TriggerOutput))
+    let updates := if sample.transportRunning && sample.clockRunning then
+      match change.travel with
+      | none => noNotes
+      | some travel => if forward then (forwardNotes config settings change travel crossings.get).1
+          else (backwardChange config settings widths covered crossings).1
+      else noNotes
+    have heldAt : (((process settings true change sample).run state).2.heldNote voice) =
+        (updates.get voice).getD (state.heldNote voice) := by
+      change (Vector.ofFn fun voice => ((if sample.transportRunning && sample.clockRunning then
+        match change.travel with
+        | none => (noNotes, noForward, noBackward)
+        | some travel => if forward then
+            let result := forwardNotes config settings change travel crossings.get
+            (result.1, result.2, noBackward)
+          else
+            let result := backwardChange config settings widths covered crossings
+            (result.1, noForward, result.2)
+        else (noNotes, noForward, noBackward)).1.get
+          voice).getD (state.heldNote voice)).get voice = _
+      rw [show ∀ (f : Voice → VoiceNote ℝ), (Vector.ofFn f).get voice = f voice from
+        fun _ => Vector.getElem_ofFn voice.isLt]
+      unfold updates
+      split
+      · split
+        · rfl
+        · split <;> rfl
+      · rfl
+    rw [heldAt]
+    cases pitch : updates.get voice with
+    | none => exact held
+    | some note =>
+      change note.logCorrect
+      have empty : noNotes.get voice = none := Vector.getElem_ofFn voice.isLt
+      unfold updates at pitch
+      split at pitch
+      · split at pitch
+        · rw [empty] at pitch
+          contradiction
+        · split at pitch
+          · exact forwardNotes_logCorrect config settings change _ _ correct voice note pitch
+          · exact backwardChange_logCorrect config settings widths covered crossings correct voice note pitch
+      · rw [empty] at pitch
+        contradiction
 
 end Nonagon

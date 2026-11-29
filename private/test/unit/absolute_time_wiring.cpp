@@ -70,7 +70,7 @@ DOCTEST_TEST_CASE("AbsoluteTime: Nonagon publishes global deltas and the selecte
     DOCTEST_CHECK(envelope.Process(envelopeInput)[0] == doctest::Approx(0.125));
     DOCTEST_CHECK_FALSE(envelope.m_channels[0].m_triggered);
     DOCTEST_CHECK_FALSE(envelope.m_channels[0].m_voiceCellCrossed);
-    DOCTEST_CHECK(envelope.m_playback[0].m_holdFactor == 1.0 / 3.0);
+    DOCTEST_CHECK((*envelope.m_playback)[0].m_voice.m_holdFactor == 1.0 / 3.0);
 }
 
 DOCTEST_TEST_CASE("AbsoluteTime: physical-model hold uses the captured cell width")
@@ -375,4 +375,63 @@ DOCTEST_TEST_CASE("WholeTick: Nonagon uses the slow rhythm until its own tick ac
     DOCTEST_CHECK(nonagon->m_theoryOfTime.CrossedCycleBoundary(4, PhaseDomain::Modulated));
     DOCTEST_CHECK_FALSE(nonagon->m_theoryOfTime.GetLoop(4).m_gate);
     DOCTEST_CHECK(nonagon->m_output.m_voltPerOct[0] == 0.0f);
+}
+
+DOCTEST_TEST_CASE("WholeTick: restored scene clock settings remain requests until the loop ticks")
+{
+    TheoryOfTimeBase time;
+    auto clock = FlatClock(0.0);
+    auto& multiplier = clock.m_input[0].m_parentMult;
+    auto& rhythmSize = clock.m_rhythm[4].m_size;
+    State multState("TheoryOfTimeMult_0", sizeof(multiplier), reinterpret_cast<char*>(&multiplier), 2, nullptr);
+    State sizeState("TheoryOfTimeRhythmSize_4", sizeof(rhythmSize), reinterpret_cast<char*>(&rhythmSize), 2, nullptr);
+    multState.RestoreRange(1, 5);
+    sizeState.RestoreRange(1, static_cast<int>(TheoryOfTimeRhythm::x_maxSize));
+    JsonArena arena(4096);
+    auto scenes = [&](int first, int second)
+    {
+        JSON array = arena.Array();
+        for (const int value : {first, second})
+        {
+            char bytes[sizeof(value)];
+            std::memcpy(bytes, &value, sizeof(value));
+            for (const char byte : bytes)
+            {
+                array.Append(arena.Integer(byte));
+            }
+        }
+
+        return array;
+    };
+
+    Step(time, clock);
+    multState.SetFromJSON(scenes(4, 0));
+    sizeState.SetFromJSON(scenes(5, -1));
+    DOCTEST_REQUIRE(multiplier == 4);
+    DOCTEST_REQUIRE(rhythmSize == 5);
+
+    clock.m_unmodulatedPhase = 0.5;
+    Step(time, clock);
+    DOCTEST_CHECK(time.GetCycleRatio(0) == 1);
+    DOCTEST_CHECK(time.GetLoop(4).m_rhythm.m_size == 2);
+
+    clock.m_unmodulatedPhase = 1.0;
+    Step(time, clock);
+    DOCTEST_CHECK(time.GetCycleRatio(0) == 4);
+    DOCTEST_CHECK(time.GetLoop(4).m_rhythm.m_size == 5);
+
+    multState.LoadValFromScene(1);
+    sizeState.LoadValFromScene(1);
+    DOCTEST_CHECK(multiplier == 1);
+    DOCTEST_CHECK(rhythmSize == 2);
+
+    clock.m_unmodulatedPhase = 1.5;
+    Step(time, clock);
+    DOCTEST_CHECK(time.GetCycleRatio(0) == 4);
+    DOCTEST_CHECK(time.GetLoop(4).m_rhythm.m_size == 5);
+
+    clock.m_unmodulatedPhase = 2.0;
+    Step(time, clock);
+    DOCTEST_CHECK(time.GetCycleRatio(0) == 1);
+    DOCTEST_CHECK(time.GetLoop(4).m_rhythm.m_size == 2);
 }

@@ -228,6 +228,13 @@ DOCTEST_TEST_CASE("SequencerUI: live arp and pitch agree with the preview across
     input.m_offset[0] = 0.0f;
     input.m_interval[0] = 0.25f;
     input.m_pageInterval[0] = 0.125f;
+    const auto& accepted = nonagon.m_nativeInput;
+    const struct
+    {
+        const decltype(accepted.m_change.m_time)& m_time;
+        const decltype(accepted.m_settings.m_arp)& m_arp;
+        const decltype(nonagon.m_sequencer.m_logic.m_snd)& m_harmonic;
+    } config{accepted.m_change.m_time, accepted.m_settings.m_arp, nonagon.m_sequencer.m_logic.m_snd};
     constexpr std::array<int64_t, 13> x_cycles = {13, 14, 15, 16, 17, 18, 19, 18, 17, 16, 15, 14, 13};
     for (int64_t cycle : x_cycles)
     {
@@ -241,7 +248,7 @@ DOCTEST_TEST_CASE("SequencerUI: live arp and pitch agree with the preview across
         rig.m_ui.Snapshot();
         const auto tick = time.GetGlobalTickPosition(PhaseDomain::Modulated);
         const auto point = rig.m_ui.GetVoicePoint(tick, 0);
-        const auto native = NonagonVoicePoint::EvaluateFields(nonagon.m_envelopes.m_config, size_t{0}, tick);
+        const auto native = NonagonVoicePoint::EvaluateFields(config, size_t{0}, tick);
         DOCTEST_CHECK(point.m_loopCyclePosition == cycle % 16);
         DOCTEST_CHECK(point.m_choiceValue == doctest::Approx(native.m_choice));
         DOCTEST_CHECK(point.m_pitch.m_value == doctest::Approx(

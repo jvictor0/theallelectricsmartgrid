@@ -1,7 +1,7 @@
 # LameJuis Sequencer Specification
 
 ## Purpose
-LameJuis (`private/src/LameJuis.hpp`, `private/src/HarmonicSheaf.hpp`, `private/src/IndexArp.hpp`) is the stateless pitch engine of the Nonagon. It maps the six time-loop gate bits from the phasor timebase (a point x in I⁶, see phasor-timebase) to just-intonation pitches through a matrix of logic operations feeding interval accumulators (the map M), a per-trio lens defining an equivalence on time slices, the resulting harmonic sheaf of available pitches, and a section choice strategy steered by the index arp. For a fixed accepted configuration and choice argument, pitch selection is deterministic. Requested edits become accepted configuration on the relevant input ticks. Each channel holds its selected section until a read, an arp trigger, or a change to the arp choice requests a new selection.
+LameJuis is the Nonagon's pitch calculation, implemented in `formal/Nonagon`. It maps the six time-loop gate bits from the phasor timebase (a point x in I⁶, see phasor-timebase) to just-intonation pitches through a matrix of logic operations feeding interval accumulators (the map M), a per-trio lens defining an equivalence on time slices, the resulting harmonic sheaf of available pitches, and a section choice strategy steered by the index arp. Pitch selection is deterministic for a fixed accepted configuration and choice argument. Requested edits become accepted configuration on the relevant input ticks. Each voice holds its emitted pitch and timbre coefficients until a routed note updates them.
 
 ## Requirements
 
@@ -108,7 +108,7 @@ Each lane also has a base strategy (default None); the chooser first runs the ba
 
 ### Requirement: Index Arp Maps Loop-Cycle Positions to the Choice Value
 The system SHALL run one index arp per voice that converts the trio's signed loop-cycle position, sampled through AnyTick and GetLoopCyclePosition (see phasor-timebase) into a float: rhythmSlotIndex = FloorMod(clockPosition, rhythmLength) and motivePosition = FloorDiv(clockPosition, rhythmLength) (rhythm length 1–8, default `x_rhythmLength` = 8); on a clocked enabled slot, noteIndex becomes the ordinal of the current slot among the enabled slots; the output is `offset + physicalNoteIndex × interval + motivePosition × pageInterval`, wrapped (triangle-folded when cycle is on, otherwise taken mod 1), optionally inverted (1 − value), then scaled to [min, max].
-Retro mode reverses the physical index as `numOnSteps − index`. The output is recomputed on a trigger, a read flag, or a clock crossing that changes the resolved note or motive, and passed to the lane chooser as the choice argument. Per trio, voice ranges stack: voice 0's min is 0, each later voice's min is the previous voice's max minus `zoneHeight × zoneOverlap`, and each max is min + zoneHeight.
+Retro mode reverses the physical index as `numOnSteps − index`. The voice point at a tick computes the arp output and passes it to the lane chooser as the choice argument. Per trio, voice ranges stack: voice 0's min is 0, each later voice's min is the previous voice's max minus `zoneHeight × zoneOverlap`, and each max is min + zoneHeight.
 
 #### Scenario: Clock position decomposes into rhythm slot and motive position
 - **WHEN** the trio's clock position is 11 with rhythm length 8
@@ -140,21 +140,26 @@ The signed clock and motive positions SHALL retain signed 64-bit range through d
 - **AND** its per-voice rhythm is evaluated independently of the loop's gate pattern
 
 ### Requirement: Pitch-Changed Triggers per Lane Channel
-The system SHALL update a lane channel's selection when that voice's read flag is set, its index arp triggered, or its arp choice value changed. It SHALL raise the channel's pitch-changed trigger exactly when the newly chosen section or its evaluated value differs from the previously stored one. Section equality SHALL compare every accumulator's high count and total count, including totals whose high count is zero. A denominator-only change MAY therefore request a new note at the same pitch, subject to the existing trigger and gate controls. It SHALL follow the same selection schedule.
-On lane reset (transport stop, see nonagon-sequencer), stored sections are poisoned so the first selection after restart always registers as changed.
+The system SHALL compare the selected pitches on both sides of the tick using the same newly accepted configuration. It SHALL raise a pitch-change request exactly when a read loop or the selected arp clock ticks and the exact pitches differ. A section or coefficient change at equal pitch leaves the pitch-change request false. An enabled arp rhythmic sub-trigger remains independently eligible under its trigger mode. The resulting request SHALL follow the current routing, mute, and transport rules.
 
-#### Scenario: Unchanged selection does not trigger
-- **WHEN** a channel updates and the chooser returns the same section and value as currently stored
-- **THEN** the channel's trigger flag is false for that frame
+#### Scenario: Equal pitches and different sections
+- **WHEN** an eligible tick produces a different harmonic section at the same pitch, including when a total count changes from 4 to 3 with zero high inputs
+- **THEN** the pitch-change request stays false
+- **AND** the held pitch and coefficients persist unless a routed note is eligible through another trigger mode
 
-#### Scenario: New section triggers
-- **WHEN** a channel updates and the chosen section differs from the stored one
-- **THEN** the trigger flag is true and the new section is stored
+#### Scenario: The newly accepted configuration sets both pitches
+- **WHEN** an eligible tick accepts an edit
+- **THEN** the pitch-change decision compares the voice points before and after the tick in that configuration
+- **AND** a different stored note alone does not create a request
 
-#### Scenario: Denominator change is observed on the next allowed update
-- **WHEN** a cache rebuild changes an accumulator's total count while its high count and evaluated pitch remain unchanged
-- **THEN** a channel without a scheduled selection update retains its stored section and emits no pitch-changed trigger
-- **AND** its next allowed selection emits a pitch-changed trigger if the newly selected section differs only in that total count, including a zero-high case such as 0/4 becoming 0/3
+#### Scenario: First eligible note after restart
+- **WHEN** the transport supplies the startup crossing from tick −1 to zero
+- **THEN** the pitch-change rule compares those two ticks in the accepted configuration
+- **AND** subsequent notes follow the same rule and the configured arp sub-trigger mode
+
+#### Scenario: No read loops and no arp clock
+- **WHEN** all lens dimensions are co-muted and no arp clock is selected
+- **THEN** that voice produces neither trigger request and holds its previous pitch
 
 ### Requirement: Extra Timbre Coefficients
 The system SHALL expose, for every section, one coefficient per accumulator equal to `highCount / totalCount` (0 when no active operations target the accumulator), yielding three values in [0, 1]. Only rows with accepted non-muted inputs SHALL count toward either quantity. The Nonagon SHALL capture these coefficients per voice when that voice triggers and hold them until its next trigger (see nonagon-sequencer).
@@ -225,7 +230,7 @@ Live evaluation and the preview SHALL resolve a disabled rhythm slot to the note
 #### Scenario: Backward entry into a rest refreshes the choice
 - **WHEN** the arp returns from position 3 to position 2 in the same reset span while its clock bit is co-muted
 - **THEN** live and preview choices both return to 0.25
-- **AND** LameJuis refreshes its selection with that choice and the arp emits no sub-trigger
+- **AND** the disabled slot produces no sub-trigger
 
 #### Scenario: No enabled slot is reachable
 - **WHEN** the frozen rhythm and clock reset admit no enabled slot

@@ -9,6 +9,7 @@
 #include "SceneManager.hpp"
 #include "StateSaver.hpp"
 #include "NonagonAHD.hpp"
+#include "NonagonInit.hpp"
 #include "NonagonIndicators.hpp"
 #include "NonagonNote.hpp"
 #include "PercentileSequencer.hpp"
@@ -47,6 +48,7 @@ struct TheNonagonInternal
         TrioOctaveSwitches::Input m_trioOctaveSwitchesInput;
 
         bool m_running = false;
+        bool m_restart = false;
         bool m_shift = false;
     };
 
@@ -54,6 +56,7 @@ struct TheNonagonInternal
     {
         std::atomic<int> m_loopMultiplier[x_numTrios];
         std::atomic<bool> m_gate[x_numVoices];
+        std::array<std::atomic<bool>, x_numVoices> m_preGate{};
         std::atomic<bool> m_muted[x_numVoices];
         std::atomic<float> m_cyclesPerSamplePitch[x_numVoices];
         std::atomic<float> m_extraTimbre[x_numVoices][x_numExtraTimbres]{};
@@ -100,9 +103,8 @@ struct TheNonagonInternal
     NonagonInit::Output m_sequencer{};
     NonagonProcess::Output m_packet{};
     bool m_initialized = false;
-    NonagonEnvelopeContext m_envelopes{
-        {m_nativeInput.m_change.m_time, m_nativeInput.m_settings.m_arp, m_sequencer.m_logic.m_snd},
-        m_nativeInput.m_settings.m_routing, m_packet.m_change, m_packet.m_controls};
+    bool m_transportRunning = false;
+    NonagonEnvelopeContext m_envelopes{m_packet.m_change, m_packet.m_controls};
 
     struct Output
     {
@@ -324,6 +326,24 @@ struct TheNonagonInternal
 
     void Process(Input& input)
     {
+        const bool started = input.m_running && (input.m_restart || !m_transportRunning);
+        input.m_restart = false;
+        m_transportRunning = input.m_running;
+        if (started)
+        {
+            const auto phase = m_theoryOfTime.m_sample.m_unmodulatedPhase;
+            const auto position = static_cast<float>(phase - std::floor(phase));
+            for (size_t voice = 0; voice < x_numVoices; ++voice)
+            {
+                if (m_noteOpen[voice])
+                {
+                    m_noteWriter.RecordNoteEnd(voice, position);
+                    m_noteOpen[voice] = false;
+                }
+            }
+        }
+
+        input.m_theoryOfTimeInput.m_restart = started;
         input.m_theoryOfTimeInput.m_running = input.m_running || m_packet.m_controls.m_gate != 0;
         m_theoryOfTime.Process(input.m_theoryOfTimeInput);
         ProcessAcceptedTime(input);
@@ -354,7 +374,7 @@ struct TheNonagonInternal
         m_nativeInput.m_settings.m_routing.m_muted = Pack<unsigned short>(input.m_trigLogic.m_mute);
         m_nativeInput.m_sample = {clock.m_modulatedPhase,
             {m_theoryOfTime.GetModulatedGlobalPhaseIncrement(), m_theoryOfTime.GetUnmodulatedGlobalPhaseIncrement()},
-            input.m_running, clock.m_running};
+            input.m_running, clock.m_running, clock.m_started};
         m_packet = NonagonProcess::Process(m_sequencer, m_nativeInput);
         PublishOutputs();
     }
@@ -593,7 +613,7 @@ struct TheNonagonSmartGrid
             SmartGrid::Color::Grey,
             TrioColor(t),
             muteState,
-            IndicatorFlash{&m_uiState.m_gate[voiceIx]},
+            IndicatorFlash{&m_uiState.m_preGate[voiceIx]},
             false,
             true,
             SmartGrid::StateCell<bool, IndicatorFlash>::Mode::Toggle);
@@ -601,6 +621,7 @@ struct TheNonagonSmartGrid
     
     struct TheoryOfTimeTopologyPage : public SmartGrid::Grid
     {
+        static constexpr int x_maxParentMultiplier = static_cast<int>(TheoryOfTimeBase::x_maxTopologyMultiplier);
         TheNonagonInternal::Input* m_state;
         TheNonagonInternal* m_nonagon;
         TheNonagonSmartGrid* m_owner;
@@ -627,9 +648,10 @@ struct TheNonagonSmartGrid
                 size_t xPos = i;
 
                 State* multState = m_owner->m_stateSaver.Insert(
-                    "TheoryOfTimeMult", i, &m_timeState->m_input[i].m_parentMult);
+                    "TheoryOfTimeMult", i, &m_timeState->m_input[i].m_parentMult)
+                    ->RestoreRange(1, x_maxParentMultiplier);
 
-                for (size_t mult = 2; mult <= TheoryOfTimeBase::x_maxTopologyMultiplier; ++mult)
+                for (int mult = 2; mult <= x_maxParentMultiplier; ++mult)
                 {
                     Put(
                         xPos,
@@ -646,7 +668,8 @@ struct TheNonagonSmartGrid
                 if (i < TheNonagonInternal::x_numTimeBits - 2)
                 {
                     State* parentState = m_owner->m_stateSaver.Insert(
-                        "TheoryOfTimeParentIx", i, &m_timeState->m_input[i].m_parentIndex);
+                        "TheoryOfTimeParentIx", i, &m_timeState->m_input[i].m_parentIndex)
+                        ->RestoreRange(static_cast<int>(i + 1), static_cast<int>(TheoryOfTimeBase::x_globalLoop));
                     Put(xPos, 4, new SmartGrid::StateCell<int>(
                             SmartGrid::Color::Ocean /*offColor*/,
                             SmartGrid::Color::White /*onColor*/,
@@ -684,9 +707,11 @@ struct TheNonagonSmartGrid
             for (size_t i = 0; i < TheNonagonInternal::x_numTimeBits; ++i)
             {
                 State* sizeState = m_owner->m_stateSaver.Insert(
-                    "TheoryOfTimeRhythmSize", i, &m_state->m_theoryOfTimeInput.m_rhythm[i].m_size);
+                    "TheoryOfTimeRhythmSize", i, &m_state->m_theoryOfTimeInput.m_rhythm[i].m_size)
+                    ->RestoreRange(1, static_cast<int>(TheoryOfTimeRhythm::x_maxSize));
                 State* resetState = m_owner->m_stateSaver.Insert(
-                    "TheoryOfTimeRhythmReset", i, &m_state->m_theoryOfTimeInput.m_rhythm[i].m_resetLoopIndex);
+                    "TheoryOfTimeRhythmReset", i, &m_state->m_theoryOfTimeInput.m_rhythm[i].m_resetLoopIndex)
+                    ->RestoreRange(-1, static_cast<int>(TheoryOfTimeBase::x_globalLoop));
 
                 for (size_t j = 0; j < 8; ++j)
                 {
@@ -857,7 +882,9 @@ struct TheNonagonSmartGrid
                 for (size_t j = 0; j < LogicMatrixSettings::x_numOperations; ++j)
                 {
                     State* matrixSwitchState = m_owner->m_stateSaver.Insert(
-                        "LameJuisMatrixSwitch", i, j, &m_state->m_lameJuisInput.m_operationInput[j].m_elements[i]);
+                        "LameJuisMatrixSwitch", i, j, &m_state->m_lameJuisInput.m_operationInput[j].m_elements[i])
+                        ->RestoreRange(LogicMatrixSettings::MatrixSwitch::Inverted,
+                            LogicMatrixSettings::MatrixSwitch::Normal);
                     Put(i, SmartGrid::x_baseGridSize - j - 3, new SmartGrid::CycleCell<LogicMatrixSettings::MatrixSwitch, IndicatorFlash>(
                             dimColorScheme,
                             colorScheme,
@@ -867,7 +894,8 @@ struct TheNonagonSmartGrid
 
                 Put(6, SmartGrid::x_baseGridSize - i - 3, m_owner->OutBitCell(i));
                 State* equationOutputSwitchState = m_owner->m_stateSaver.Insert(
-                    "LameJuisEquationOutputSwitch", i, &m_state->m_lameJuisInput.m_operationInput[i].m_switch);
+                    "LameJuisEquationOutputSwitch", i, &m_state->m_lameJuisInput.m_operationInput[i].m_switch)
+                    ->RestoreRange(LogicMatrixSettings::Output::Down, LogicMatrixSettings::Output::Up);
                 Put(7, SmartGrid::x_baseGridSize - i - 3, m_owner->EquationOutputSwitch(equationOutputSwitchState));
             }
 
@@ -990,7 +1018,8 @@ struct TheNonagonSmartGrid
             for (size_t i = 0; i < LogicMatrixSettings::x_numAccumulators; ++i)
             {
                 State* intervalState = m_owner->m_stateSaver.Insert(
-                    "LameJuisInterval", i, &m_state->m_lameJuisInput.m_accumulatorInput[i].m_interval);
+                    "LameJuisInterval", i, &m_state->m_lameJuisInput.m_accumulatorInput[i].m_interval)
+                    ->RestoreRange(LogicMatrixSettings::Interval::Off, LogicMatrixSettings::Interval::ThirtyOneHarm);
                 for (size_t j = 0; j < static_cast<size_t>(LogicMatrixSettings::Interval::NumIntervals); ++j)
                 {
                     size_t xPos = 2 * i + (j == 0 || 6 < j ? 1 : 0);
@@ -1205,7 +1234,8 @@ struct TheNonagonSmartGrid
                 size_t yPos = i;
 
                 m_owner->m_stateSaver.Insert(
-                    "IndexArpRhythmLength", voice, &m_state->m_arpInput.m_input[voice].m_rhythmLength);
+                    "IndexArpRhythmLength", voice, &m_state->m_arpInput.m_input[voice].m_rhythmLength)
+                    ->RestoreRange(1, static_cast<int>(NonagonArpSettings::x_rhythmLength));
                 
                 for (size_t j = 0; j < SmartGrid::x_baseGridSize; ++j)
                 {
@@ -1231,7 +1261,8 @@ struct TheNonagonSmartGrid
             }
 
             State* trioOctaveState = m_owner->m_stateSaver.Insert(
-                "TrioOctave", tId, &m_state->m_trioOctaveSwitchesInput.m_octave[tId]);
+                "TrioOctave", tId, &m_state->m_trioOctaveSwitchesInput.m_octave[tId])
+                ->RestoreRange(-3, 2);
             for (int i = -3; i < 3; ++i)
             {
                 Put(5 + i, 6, new SmartGrid::StateCell<int>(
@@ -1244,7 +1275,8 @@ struct TheNonagonSmartGrid
             }
 
             State* trioSpreadState = m_owner->m_stateSaver.Insert(
-                "TrioSpread", tId, &m_state->m_trioOctaveSwitchesInput.m_spread[tId]);
+                "TrioSpread", tId, &m_state->m_trioOctaveSwitchesInput.m_spread[tId])
+                ->RestoreRange(TrioOctaveSwitches::Spread::Tight, TrioOctaveSwitches::Spread::Loose);
             for (size_t i = 0; i < 4; ++i)
             {
                 TrioOctaveSwitches::Spread spread = static_cast<TrioOctaveSwitches::Spread>(i);
@@ -1273,7 +1305,9 @@ struct TheNonagonSmartGrid
             }
 
             State* strategyState = m_owner->m_stateSaver.Insert(
-                "LameJuisStrategy", tId, &m_state->m_lameJuisInput.m_laneInput[tId].m_chooserInput.m_strategy);
+                "LameJuisStrategy", tId, &m_state->m_lameJuisInput.m_laneInput[tId].m_chooserInput.m_strategy)
+                ->RestoreRange(HarmonicSheaf::SectionChoiceStrategy::None,
+                    HarmonicSheaf::SectionChoiceStrategy::Percentile);
             Put(0, 6, new SmartGrid::StateCell<HarmonicSheaf::SectionChoiceStrategy>(
                     SmartGrid::Color::Fuscia.Dim() /*offColor*/,
                     SmartGrid::Color::Fuscia /*onColor*/,
@@ -1303,7 +1337,13 @@ struct TheNonagonSmartGrid
                     SmartGrid::StateCell<bool>::Mode::Toggle));
 
             State* unisonMasterState = m_owner->m_stateSaver.Insert(
-                "UnisonMaster", tId, &m_state->m_trigLogic.m_unisonMaster[tId]);
+                "UnisonMaster", tId, &m_state->m_trigLogic.m_unisonMaster[tId])
+                ->ValidateRestore<int>([tId](int value)
+                {
+                    const int first = static_cast<int>(TheNonagonInternal::x_voicesPerTrio * tId);
+                    const int end = first + static_cast<int>(TheNonagonInternal::x_voicesPerTrio);
+                    return value == -1 || (first <= value && value < end);
+                });
             for (size_t i = 0; i < TheNonagonInternal::x_voicesPerTrio; ++i)
             {
                 Put(7, 3 + i, new SmartGrid::StateCell<int>(
@@ -1360,8 +1400,10 @@ struct TheNonagonSmartGrid
 
         for (size_t i = 0; i < TheNonagonInternal::x_numTrios; ++i)
         {
-            m_stateSaver.Insert("IndexArpClockSelect", i, &m_state.m_arpInput.m_clockSelect[i]);
-            m_stateSaver.Insert("IndexArpResetSelect", i, &m_state.m_arpInput.m_resetSelect[i]);
+            m_stateSaver.Insert("IndexArpClockSelect", i, &m_state.m_arpInput.m_clockSelect[i])
+                ->RestoreRange(-1, static_cast<int>(TheoryOfTimeBase::x_globalLoop));
+            m_stateSaver.Insert("IndexArpResetSelect", i, &m_state.m_arpInput.m_resetSelect[i])
+                ->RestoreRange(-1, static_cast<int>(TheoryOfTimeBase::x_globalLoop));
 
             for (size_t j = 0; j <= i; ++j)
             {
@@ -1547,6 +1589,7 @@ struct TheNonagonSmartGrid
             const auto& arpSlot = indicators.m_arpSlots[i];
             display.m_arpSlot[i].store(arpSlot.m_present ? static_cast<int>(arpSlot.m_value) : -1);
             m_uiState.SetGate(i, m_nonagon.m_output.m_gate[i]);
+            m_uiState.m_preGate[i].store(TheNonagonInternal::Bit(m_nonagon.m_packet.m_controls.m_preGate, i));
             m_uiState.SetMuted(i, m_state.m_trigLogic.m_mute[i]);
             float cyclesPerSample = PhaseUtils::VOctToNatural(m_nonagon.m_output.m_voltPerOct[i], SampleTimer::x_samplePeriod);
             m_uiState.SetCyclesPerSamplePitch(i, cyclesPerSample);

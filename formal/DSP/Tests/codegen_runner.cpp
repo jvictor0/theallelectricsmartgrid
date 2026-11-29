@@ -39,7 +39,7 @@
 #include "ArpLookback.hpp"
 #include "NonagonProcess.hpp"
 #include "NonagonInit.hpp"
-#include "NonagonPlayback.hpp"
+#include "AHDHistoryPlayback.hpp"
 #include "NonagonRankedPitches.hpp"
 
 // The standalone generated AHD has unused branch outputs. Limit the warning
@@ -334,7 +334,7 @@ void VerifyNonagonSampleControls()
     processor.m_state.m_bounds[3] = {true, {0.0, 0.25}};
 
     NonagonSampleControls::Input input{};
-    input.m_sample = {0.25, {-0.03125, 0.0625}, true, true};
+    input.m_sample = {0.25, {-0.03125, 0.0625}, true, true, false};
     input.m_muted = 0x12;
     input.m_events.m_present = true;
     input.m_events.m_value[0] = {0x5, 0x4, 0.125, true, -0.015625};
@@ -342,6 +342,7 @@ void VerifyNonagonSampleControls()
 
     const auto& output = processor.m_output;
     assert(output.m_gate == 0x1);
+    assert(output.m_preGate == 0x1);
     const auto& first = output.m_ahd[0];
     assert(first.m_events.m_trigger == 0x5 && first.m_events.m_release == 0x6);
     assert(first.m_events.m_holdFactor == 0.125 && first.m_events.m_voiceCellCrossed);
@@ -535,12 +536,17 @@ void VerifyNonagonProcess()
     input.m_anyChange = true;
     input.m_sample.m_transportRunning = true;
     input.m_sample.m_clockRunning = true;
+    input.m_sample.m_started = true;
 
     const auto startup = NonagonProcess::Process(state, input);
     assert(startup.m_change.m_present && (startup.m_change.m_value.m_noteStarted & 1u));
+    assert(startup.m_change.m_value.m_started);
     assert(startup.m_controls.m_gate & 1u);
     assert(startup.m_controls.m_ahd[0].m_events.m_trigger & 1u);
+    assert((startup.m_controls.m_preGate & 2u) && !(startup.m_controls.m_gate & 2u));
+    assert(!(startup.m_controls.m_ahd[0].m_events.m_trigger & 2u));
 
+    input.m_sample.m_started = false;
     input.m_change.m_previousTick.m_value = 1;
     input.m_change.m_currentTick = 2;
     input.m_sample.m_modulatedPhase = 65.0 / 192.0;
@@ -570,41 +576,18 @@ void VerifyNonagonProcess()
     assert(std::abs(backward.m_controls.m_ahd[0].m_events.m_subsampleTrigger + 1.0 / 192.0) < 1e-12);
     assert(state.m_heldNote[0].m_pitch.m_value.m_octave == 0);
 
-    using PlaybackInput = NonagonPlayback::Input;
-    using Change = decltype(backward.m_change);
-    using Controls = decltype(backward.m_controls);
-    struct ConfigView
-    {
-        const std::remove_reference_t<decltype(time)>& m_time;
-        const decltype(settings.m_arp)& m_arp;
-        const decltype(state.m_logic.m_snd)& m_harmonic;
-    };
-
-    struct PlaybackView
-    {
-        ConfigView m_config;
-        const decltype(settings.m_routing)& m_routing;
-        const Change& m_change;
-        const Controls& m_controls;
-        size_t m_voice;
-        decltype(PlaybackInput{}.m_settings) m_settings;
-    };
-
-    const ConfigView accepted{time, settings.m_arp, state.m_logic.m_snd};
-    const auto& edge = backward.m_change.m_value.m_crossings[0].m_value;
-    using CachedTrigger = decltype(NonagonRecovery::Input{}.m_enteredCellTrigger);
-    const auto recovered = NonagonRecovery::EvaluateFields(
-        accepted, settings.m_routing, edge, size_t{0}, false, 1.0 / 8.0, CachedTrigger{});
-    const auto cached = NonagonRecovery::EvaluateFields(
-        accepted, settings.m_routing, edge, size_t{0}, false, 1.0 / 8.0, CachedTrigger{true, true});
-    assert(recovered.m_present && cached.m_present);
-    assert(recovered.m_value == cached.m_value);
-    assert(std::abs(recovered.m_value - (1.0 / 8.0 - 1.0 / 6.0)) < 1e-12);
+    assert(backward.m_change.m_value.m_crossings[0].m_value.m_phase == 1.0 / 3.0);
 
     for (const double holdLoops : {0.25, 3.0})
     {
-        NonagonPlayback::State envelope{};
-        envelope.m_holdFactor = 1.0;
+        auto envelope = std::make_unique<AHDHistoryPlayback::State>();
+        envelope->m_voice.m_holdFactor = 1.0;
+        NonagonProcess::Output packet{};
+        const NonagonEnvelopeContext context{packet.m_change, packet.m_controls};
+        AHD::Input settingsEnvelope;
+        settingsEnvelope.m_attackIncrement = 24.0f;
+        settingsEnvelope.m_holdLoops = holdLoops;
+        settingsEnvelope.m_decayIncrement = 24.0f;
         double previousPhase = 0.0;
         auto playback = [&](int64_t previousTick, int64_t tick, double phase, bool changed)
         {
@@ -614,17 +597,16 @@ void VerifyNonagonProcess()
             input.m_sample.m_modulatedPhase = phase;
             input.m_sample.m_deltas.m_deltaPhase = phase - previousPhase;
             previousPhase = phase;
-            const auto packet = NonagonProcess::Process(state, input);
-            const PlaybackView sample{
-                {time, settings.m_arp, state.m_logic.m_snd}, settings.m_routing, packet.m_change,
-                packet.m_controls, 0, {24.0, holdLoops, 24.0, 1.0}};
-            return NonagonPlayback::Process(envelope, sample).m_level;
+            packet = NonagonProcess::Process(state, input);
+            return AHDHistoryPlayback::Process(*envelope, context.ForVoice(0, settingsEnvelope)).m_level;
         };
 
         const double forwardPhase = holdLoops == 0.25 ? 5.0 / 48.0 : 1.0 / 48.0;
         assert(playback(-1, 0, 0.0, true) == 0.0);
         assert(std::abs(playback(0, 0, forwardPhase, false) - 0.5) < 1e-12);
         playback(0, 1, 1.0 / 6.0, true);
+        const double nextPhase = 1.0 / 6.0 + 1.0 / 48.0;
+        const double nextLevel = playback(1, 1, nextPhase, false);
         const double atTurn = playback(1, 2, 2.0 / 6.0, true);
         assert(atTurn == (holdLoops == 0.25 ? 0.0 : 1.0));
         assert(playback(2, 1, 2.0 / 6.0 - 1.0 / 48.0, true) == atTurn);
@@ -636,7 +618,7 @@ void VerifyNonagonProcess()
         }
         else
         {
-            assert(std::abs(playback(1, 1, 1.0 / 6.0 + 1.0 / 48.0, false) - 0.5) < 1e-12);
+            assert(std::abs(playback(1, 1, nextPhase, false) - nextLevel) < 1e-12);
         }
     }
 
@@ -650,11 +632,10 @@ void VerifyNonagonProcess()
         sampledSettings.m_arp.m_settings[0].m_rhythm.m_size = 2;
         sampledSettings.m_arp.m_settings[0].m_rhythm.m_gate = 2u;
         auto sampledState = NonagonInit::Evaluate(sampledSettings);
-        NonagonPlayback::State envelope{};
-        envelope.m_holdFactor = 1.0;
+        auto envelope = std::make_unique<AHDHistoryPlayback::State>();
+        envelope->m_voice.m_holdFactor = 1.0;
         NonagonProcess::Output packet{};
-        const NonagonEnvelopeContext context{{sampledTime, sampledSettings.m_arp, sampledState.m_logic.m_snd},
-            sampledSettings.m_routing, packet.m_change, packet.m_controls};
+        const NonagonEnvelopeContext context{packet.m_change, packet.m_controls};
         NonagonAHDGeneric<3> applicationEnvelope;
         NonagonAHDGeneric<3>::Input applicationInput;
         applicationInput.m_nonagon = &context;
@@ -674,11 +655,8 @@ void VerifyNonagonProcess()
             sampled.m_sample.m_deltas.m_deltaPhase = phase - previousPhase;
             previousPhase = phase;
             packet = NonagonProcess::Process(sampledState, sampled);
-            const PlaybackView sample{
-                {sampledTime, sampledSettings.m_arp, sampledState.m_logic.m_snd},
-                sampledSettings.m_routing, packet.m_change, packet.m_controls, 0,
-                {4.0, 0.0, 4.0, 1.0}};
-            const double level = NonagonPlayback::Process(envelope, sample).m_level;
+            const double level = AHDHistoryPlayback::Process(
+                *envelope, context.ForVoice(0, applicationInput.m_channels[0])).m_level;
             applicationEnvelope.Process(applicationInput);
             const auto& published = applicationEnvelope.m_channels[0];
             const auto& events = packet.m_controls.m_ahd[0].m_events;
@@ -718,6 +696,122 @@ void VerifyNonagonProcess()
     assert(rebased.m_change.m_value.m_crossings[0].m_present);
     assert(rebased.m_change.m_value.m_crossings[0].m_value.m_tick == 2);
     assert(state.m_gateBounds[0].m_value.m_start == 0.25);
+}
+
+void VerifyAHDHistory()
+{
+    auto state = std::make_unique<AHDHistoryPlayback::State>();
+    state->m_voice.m_holdFactor = 1.0;
+    AHDHistoryPlayback::Input input{};
+    input.m_settings = {4.0, 0.0, 4.0, 1.0};
+    input.m_holdFactor = 1.0;
+    input.m_transportRunning = true;
+    double previous = 0.0;
+
+    auto sample = [&](double phase, double edge, bool forward, bool backward, bool trigger)
+    {
+        input.m_phase = phase;
+        input.m_edgePhase = edge;
+        input.m_deltas.m_deltaPhase = phase - previous;
+        input.m_subsampleTrigger = phase - edge;
+        input.m_forwardCrossing = forward;
+        input.m_backwardCrossing = backward;
+        input.m_trigger = forward && trigger;
+        input.m_reverseTrigger = backward && trigger;
+        previous = phase;
+        return AHDHistoryPlayback::Process(*state, input).m_level;
+    };
+
+    assert(sample(0.0, 0.0, true, false, true) == 0.0);
+    assert(sample(0.125, 0.0, false, false, false) == 0.5);
+    assert(sample(0.25, 0.25, true, false, false) == 1.0);
+    assert(sample(0.5, 0.5, true, false, false) == 0.0);
+    assert(sample(0.75, 0.75, true, false, true) == 0.0);
+    assert(state->m_history.m_count == 4);
+    assert(sample(0.875, 0.0, false, false, false) == 0.5);
+
+    // The replacement grid skips past the triggering boundary. Its reverse
+    // requests can reuse the same older observation until they pass its phase.
+    //
+    assert(sample(0.60, 0.625, false, true, true) == 0.0);
+    assert(state->m_history.m_count == 3);
+    assert(sample(0.55, 0.5625, false, true, true) == 0.0);
+    assert(state->m_history.m_count == 3);
+
+    // Back up without a cell event, then append on a forward crossing. The
+    // abandoned .25 and .5 observations must not reappear at the turnaround.
+    //
+    sample(0.20, 0.0, false, false, false);
+    assert(state->m_history.m_count == 3);
+    sample(0.40, 0.40, true, false, false);
+    assert(state->m_history.m_count == 2);
+    assert(std::get<0>(state->m_history.m_data[1]) == 0.40);
+
+    input.m_transportRunning = false;
+    input.m_releaseRequested = true;
+    sample(0.40, 0.0, false, false, false);
+    assert(state->m_history.m_count == 0);
+    assert(!state->m_voice.m_lowestPhase.m_present);
+
+    input.m_transportRunning = true;
+    input.m_releaseRequested = false;
+    const size_t capacity = state->m_history.m_data.size();
+    for (size_t i = 0; i <= capacity; ++i)
+    {
+        const double phase = static_cast<double>(i) + 1.0;
+        sample(phase, phase, true, false, false);
+    }
+
+    assert(state->m_history.m_count == capacity && state->m_history.m_first == 1);
+    sample(1.5, 2.0, false, true, false);
+    assert(state->m_history.m_count == 1);
+    assert(std::get<0>(state->m_history.m_data[1]) == 2.0);
+
+    // A rate edit before reversing an idle retrigger leaves a small level at
+    // the boundary. Follow the recorded idle stage through a reverse attack.
+    //
+    state = std::make_unique<AHDHistoryPlayback::State>();
+    state->m_voice.m_holdFactor = 1.0;
+    previous = 0.0;
+    assert(sample(0.0, 0.0, true, false, true) == 0.0);
+    assert(sample(0.5, 0.5, true, false, false) == 0.0);
+    assert(sample(1.0, 1.0, true, false, true) == 0.0);
+    assert(sample(1.125, 0.0, false, false, false) == 0.5);
+    input.m_settings.m_attackIncrement = 2.0;
+    assert(std::abs(sample(0.99, 1.0, false, true, true) - 0.23) < 1e-12);
+    assert(sample(0.85, 0.0, false, false, false) == 0.0);
+    assert(std::abs(sample(0.45, 0.0, false, false, false) - 0.2) < 1e-12);
+
+    // Removing hold just before reversal puts the current level below one.
+    // The recorded hold calls for a reverse decay back to one.
+    //
+    state = std::make_unique<AHDHistoryPlayback::State>();
+    state->m_voice.m_holdFactor = 1.0;
+    input.m_settings = {4.0, 0.5, 4.0, 1.0};
+    previous = 0.0;
+    assert(sample(0.0, 0.0, true, false, true) == 0.0);
+    assert(sample(0.5, 0.5, true, false, true) == 1.0);
+    assert(sample(0.625, 0.0, false, false, false) == 1.0);
+    input.m_settings.m_holdLoops = 0.0;
+    assert(std::abs(sample(0.49, 0.5, false, true, true) - 0.54) < 1e-12);
+    assert(sample(0.375, 0.0, false, false, false) == 1.0);
+    assert(std::abs(sample(0.35, 0.0, false, false, false) - 0.9) < 1e-12);
+
+    // An intervening mute release keeps recorded history. Once the release
+    // request drops, a reverse trigger can resume the recorded decay.
+    //
+    state = std::make_unique<AHDHistoryPlayback::State>();
+    state->m_voice.m_holdFactor = 1.0;
+    input.m_settings = {4.0, 0.0, 4.0, 1.0};
+    previous = 0.0;
+    assert(sample(0.0, 0.0, true, false, true) == 0.0);
+    assert(sample(0.3125, 0.3125, true, false, false) == 0.75);
+    input.m_releaseRequested = true;
+    input.m_deltas.m_releaseDelta = 0.03125;
+    assert(sample(0.4, 0.0, false, false, false) == 0.625);
+    assert(state->m_history.m_count == 2);
+    input.m_releaseRequested = false;
+    assert(sample(0.296875, 0.3125, false, true, true) == 0.6875);
 }
 
 void VerifyHarmonicRank()
@@ -1185,6 +1279,7 @@ int main()
     VerifyNonagonMelodyWindow();
     VerifyNonagonSampleControls();
     VerifyEnumTable();
+    VerifyAHDHistory();
     VerifyHarmonicRank();
     VerifyMatrixSection();
     VerifyBitArithmetic();

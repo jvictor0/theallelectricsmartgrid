@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <tuple>
 #include <vector>
 
 #include "MidiToMessageIn.hpp"
@@ -362,20 +363,70 @@ DOCTEST_TEST_CASE("MIDI clock sync restarts at the origin while stopped voice ga
     synthrig::SynthRig rig;
     auto& system = rig.Internal();
     system.SetExternalClock(true);
-    system.m_clockSynchronizer.m_freqOut = SampleTimer::HzToCycPerSamp(0.5);
+    const auto increment = SampleTimer::HzToCycPerSamp(0.5);
+    system.m_clockSynchronizer.m_freqOut = increment;
+    auto& settings = system.m_nonagon.m_stateSaver;
+    settings.Get("IndexArpClockSelect", 0)->Set(static_cast<int>(TheoryOfTimeBase::x_globalLoop));
+    settings.Get("TrigOnSubTrigger", 0)->Set(true);
+    settings.Get("Mute", 0)->Set(false);
+    settings.Get("Mute", 1)->Set(true);
+    settings.Get("IndexArpRhythm", 0, 0)->Set(true);
+    settings.Get("IndexArpRhythm", 1, 0)->Set(true);
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiStart));
+    AdvanceSample(rig);
     auto& nonagon = system.m_nonagon.m_nonagon;
-    nonagon.m_packet.m_controls.m_gate = 1u;
-    nonagon.m_theoryOfTime.m_sample.m_unmodulatedPhase = 0.4;
-    nonagon.m_theoryOfTime.m_sample.m_modulatedPhase = 0.4;
-    nonagon.m_theoryOfTime.m_sample.m_running = true;
-    system.m_nonagon.m_state.m_theoryOfTimeInput.m_unmodulatedPhase = 0.4;
+    DOCTEST_REQUIRE(nonagon.m_initialized);
+    auto& time = nonagon.m_theoryOfTime;
+    auto& timeInput = system.m_nonagon.m_state.m_theoryOfTimeInput;
+    auto& amp = system.m_squiggleBoy.m_tracks[0].m_amp.m_ahd;
+    auto& history = (*amp.m_playback)[0];
+    nonagon.m_packet.m_controls.m_gate = 3u;
+    nonagon.m_sequencer.m_gateBounds[1] = {true, {0.0, 0.5}};
+    time.m_sample.m_unmodulatedPhase = 0.4;
+    time.m_sample.m_modulatedPhase = 0.4;
+    time.m_sample.m_running = true;
+    time.m_phaseModLFO.m_mixSlew.m_output = 0.75;
+    timeInput.m_lfoIndexFilter.m_output = 0.75;
+    timeInput.m_unmodulatedPhase = 0.4;
+    history.m_voice.m_envelope = {1, 0.1, 0.0};
+    history.m_history.m_count = 1;
+    std::get<0>(history.m_history.m_data[0]) = 0.4;
+
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiClock));
     AdvanceSample(rig);
     DOCTEST_REQUIRE(system.m_clockSynchronizer.IsRunning());
-    DOCTEST_CHECK(nonagon.m_theoryOfTime.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated)
-        == doctest::Approx(SampleTimer::HzToCycPerSamp(0.5)));
-    DOCTEST_CHECK(system.m_clockSynchronizer.m_freqOut == doctest::Approx(SampleTimer::HzToCycPerSamp(0.5)));
+    DOCTEST_CHECK(time.m_sample.m_started);
+    DOCTEST_CHECK(time.m_sample.m_previousModulatedGlobalTickPosition == -1);
+    DOCTEST_CHECK(time.m_sample.m_modulatedGlobalTickPosition == 0);
+    DOCTEST_CHECK(time.m_sample.m_unmodulatedPhase == increment);
+    DOCTEST_CHECK(time.m_sample.m_modulatedPhase == increment);
+    DOCTEST_CHECK(time.m_sample.m_modulatedPhaseIncrement == doctest::Approx(increment).epsilon(1e-10));
+    DOCTEST_CHECK(timeInput.m_phaseOffset == 0.0);
+    DOCTEST_CHECK(time.m_phaseModLFO.m_mixSlew.m_output[0] == 0.0);
+    DOCTEST_CHECK(system.m_clockSynchronizer.m_freqOut == doctest::Approx(increment));
+    DOCTEST_CHECK(nonagon.m_output.m_gate[0]);
+    DOCTEST_CHECK_FALSE(nonagon.m_output.m_gate[1]);
+    system.m_nonagon.PopulateUIState();
+    DOCTEST_CHECK(system.m_nonagon.m_uiState.m_preGate[1].load());
+    DOCTEST_CHECK_FALSE(system.m_nonagon.m_uiState.m_gate[1].load());
+    DOCTEST_REQUIRE(amp.m_channels[0].m_triggered);
+    DOCTEST_CHECK(amp.m_channels[0].m_rawOutput > 0.0);
+    DOCTEST_CHECK(history.m_voice.m_envelope.m_coordinate == doctest::Approx(increment).epsilon(1e-10));
+    DOCTEST_CHECK(history.m_history.m_count == 1);
+    DOCTEST_CHECK(std::get<0>(history.m_history.m_data[0]) == 0.0);
+
+    AdvanceSample(rig);
+    DOCTEST_CHECK_FALSE(time.m_sample.m_started);
+    DOCTEST_CHECK_FALSE(amp.m_channels[0].m_triggered);
+
+    system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiClock));
+    system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiStart));
+    DOCTEST_CHECK(system.m_clockSynchronizer.m_state == ExternalClockSync::State::Armed);
+    DOCTEST_CHECK_FALSE(system.m_clockTick);
+    AdvanceSample(rig, SmartGrid::MessageIn::Mode::MidiClock);
+    DOCTEST_CHECK(time.m_sample.m_started);
+    DOCTEST_CHECK(time.m_sample.m_previousModulatedGlobalTickPosition == -1);
+    DOCTEST_CHECK(amp.m_channels[0].m_triggered);
 }
 
 DOCTEST_TEST_CASE("MIDI clock sync consumes tick for one sample")

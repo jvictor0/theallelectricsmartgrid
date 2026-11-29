@@ -31,6 +31,7 @@ import DSP.AHD
 import DSP.SampleRateReducer
 import DSP.TapeHead
 import DSP.PolyXFader
+import DSP.AHD.Playback
 import Nonagon.Runtime
 
 #generate_cpp_record DSP.AHD.Memory as AHDMemory to "build/lean/generated/AHDMemory.hpp"
@@ -55,9 +56,7 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_state Nonagon.Runtime.process as NonagonProcess to "build/lean/generated/NonagonProcess.hpp"
 #generate_cpp_view Nonagon.Runtime.init as NonagonInit to "build/lean/generated/NonagonInit.hpp"
 set_option maxHeartbeats 5000000 in
-#generate_cpp_view_callable Nonagon.Runtime.recover as NonagonRecovery to "build/lean/generated/NonagonRecovery.hpp"
-set_option maxHeartbeats 5000000 in
-#generate_cpp_state Nonagon.Runtime.playback borrow_input as NonagonPlayback to "build/lean/generated/NonagonPlayback.hpp"
+#generate_cpp_state DSP.AHD.Playback.processFloat borrow_input as AHDHistoryPlayback to "build/lean/generated/AHDHistoryPlayback.hpp"
 #generate_cpp_view_callable Nonagon.Runtime.readNote as NonagonNote to "build/lean/generated/NonagonNote.hpp"
 set_option maxHeartbeats 5000000 in
 #generate_cpp_view_callable Nonagon.Runtime.readIndicators as NonagonIndicators to "build/lean/generated/NonagonIndicators.hpp"

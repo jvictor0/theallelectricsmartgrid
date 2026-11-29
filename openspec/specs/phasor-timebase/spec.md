@@ -164,6 +164,12 @@ The system SHALL initialize deterministic absolute coordinates and explicit star
 - **WHEN** transport starts
 - **THEN** requested topology is active, absolute phase advances from zero, every loop receives an explicit modulated/unmodulated crossing event, and every loop rhythm is evaluated
 
+#### Scenario: Restart while the clock is finishing a gate
+- **WHEN** the sequencer requests a restart while the timebase is still running
+- **THEN** the timebase emits the startup crossing from tick −1 to zero on the accepted grid
+- **AND** the phase modulator starts at zero displacement and the sample reports the nominal forward phase increment
+- **AND** the continuous phase clocks rebase at their current coordinates
+
 #### Scenario: Stop preserves period configuration
 - **WHEN** a running timebase stops
 - **THEN** coordinates and gates clear, configured periods remain, and the any-change signal is true

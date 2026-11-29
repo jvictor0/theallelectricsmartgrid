@@ -1,6 +1,8 @@
 import DSP
-import Nonagon.AHDPacketProofs
-import Nonagon.AHDSnappedRecovery
+import DSP.AHD.HistoryProofs
+import Nonagon.AHDHistoryPlaybackProofs
+import Nonagon.AHDHistoryVeil
+import Nonagon.HistoryCapacity
 import Nonagon.Runtime
 import Lean.Util.CollectAxioms
 
@@ -40,21 +42,35 @@ run_cmd do
     ``DSP.LissajousLFO.cycle_bounds,
     ``DSP.LissajousLFO.evaluate_bounds,
     ``DSP.LissajousLFO.advance_phase_bounds,
-    ``Nonagon.AHDReverse.process_playback_matches_veil,
-    ``Nonagon.AHDReverse.playback_matches_release,
-    ``Nonagon.AHDReverse.aligned_round_trip_same_phase,
-    ``Nonagon.AHDReverse.undoWithTolerance_decay_iff,
-    ``Nonagon.AHDReverse.snapDuration_error_le,
-    ``Nonagon.AHDReverse.snapMultiple_robust,
-    ``Nonagon.AHDReverse.forecastSource_owns_iff,
-    ``Nonagon.AHDReverse.snappedForecast_congr_at_source,
-    ``Nonagon.AHDReverse.snappedForecast_spec,
-    ``Nonagon.AHDReverse.quietDecay_reverse_uses_one_source,
-    ``Nonagon.AHDReverse.recoveryEndpoint_uses_cache_at_snapped_width,
+    ``DSP.AHD.Playback.History.cutCount_spec,
+    ``DSP.AHD.Playback.History.trim_cut,
+    ``DSP.AHD.Playback.History.append_keeps_live,
+    ``DSP.AHD.Playback.History.fullAppend_keeps_suffix,
+    ``DSP.AHD.Playback.rememberLow_filter,
+    ``DSP.AHD.Playback.crossHistory_noBoundary,
+    ``DSP.AHD.Playback.reverseCrossing_reads_cut,
+    ``DSP.AHD.Playback.undo_forward_trigger,
+    ``Nonagon.AHDHistory.rewind_returns_state,
+    ``Nonagon.AHDHistory.rewind_replays_levels,
+    ``Nonagon.AHDHistory.process_steady_travel,
+    ``Nonagon.AHDHistory.process_steady_forward,
+    ``Nonagon.AHDHistory.process_matched_reverse,
+    ``Nonagon.ClockTopology.gridPhase_supported,
+    ``Nonagon.ClockTopology.twoCycleHistory_room,
+    ``Nonagon.ClockTopology.phaseRewindBound,
+    ``Nonagon.process_crossing_routing,
     ``Nonagon.updateConfig_matches_evaluate,
     ``Nonagon.init_harmonicCacheCorrect,
     ``Nonagon.process_harmonicCacheCorrect,
     ``Nonagon.NonagonState.harmonicCache_logCorrect,
+    ``Nonagon.rankedSection_hasRank,
+    ``Nonagon.nearerSection_equalDistance,
+    ``Nonagon.closestOffset_midpoints,
+    ``Nonagon.chooseSection_logCorrect,
+    ``Nonagon.init_heldNote_logCorrect,
+    ``Nonagon.process_heldNote_logCorrect,
+    ``Nonagon.VoiceNote.voltsPerOctave_logCorrect,
+    ``Nonagon.ClockTopology.period_fits,
     ``Nonagon.Pitch.same_iff_orderKey,
     ``DSP.Resynthesis.PVDR.analyze_order_nodup,
     ``DSP.Resynthesis.PVDR.analyze_roots,

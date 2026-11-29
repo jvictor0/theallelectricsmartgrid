@@ -100,6 +100,18 @@ struct NonagonInit
         };
 
         std::array<m_gateBounds_Element, 9> m_gateBounds{};
+        struct m_preGateBounds_Element
+        {
+            bool m_present;
+            struct
+            {
+                double m_start;
+                double m_endExclusive;
+            } m_value;
+
+        };
+
+        std::array<m_preGateBounds_Element, 9> m_preGateBounds{};
     };
 
     template<typename Input>
@@ -3719,6 +3731,33 @@ struct NonagonInit
         output.m_gateBounds[8].m_present = false;
         output.m_gateBounds[8].m_value.m_start = double{};
         output.m_gateBounds[8].m_value.m_endExclusive = double{};
+        output.m_preGateBounds[0].m_present = false;
+        output.m_preGateBounds[0].m_value.m_start = double{};
+        output.m_preGateBounds[0].m_value.m_endExclusive = double{};
+        output.m_preGateBounds[1].m_present = false;
+        output.m_preGateBounds[1].m_value.m_start = double{};
+        output.m_preGateBounds[1].m_value.m_endExclusive = double{};
+        output.m_preGateBounds[2].m_present = false;
+        output.m_preGateBounds[2].m_value.m_start = double{};
+        output.m_preGateBounds[2].m_value.m_endExclusive = double{};
+        output.m_preGateBounds[3].m_present = false;
+        output.m_preGateBounds[3].m_value.m_start = double{};
+        output.m_preGateBounds[3].m_value.m_endExclusive = double{};
+        output.m_preGateBounds[4].m_present = false;
+        output.m_preGateBounds[4].m_value.m_start = double{};
+        output.m_preGateBounds[4].m_value.m_endExclusive = double{};
+        output.m_preGateBounds[5].m_present = false;
+        output.m_preGateBounds[5].m_value.m_start = double{};
+        output.m_preGateBounds[5].m_value.m_endExclusive = double{};
+        output.m_preGateBounds[6].m_present = false;
+        output.m_preGateBounds[6].m_value.m_start = double{};
+        output.m_preGateBounds[6].m_value.m_endExclusive = double{};
+        output.m_preGateBounds[7].m_present = false;
+        output.m_preGateBounds[7].m_value.m_start = double{};
+        output.m_preGateBounds[7].m_value.m_endExclusive = double{};
+        output.m_preGateBounds[8].m_present = false;
+        output.m_preGateBounds[8].m_value.m_start = double{};
+        output.m_preGateBounds[8].m_value.m_endExclusive = double{};
         return output;
     }
 
