@@ -65,7 +65,8 @@ def castCubic {R : Type} [SampleValue R] (p : Cubic Float) : Cubic R :=
   ⟨SampleValue.fromDouble p.a, SampleValue.fromDouble p.b,
     SampleValue.fromDouble p.c, SampleValue.fromDouble p.d⟩
 
-/-- Uniform knots in spline phase, with a smoothed exponential clock in sample time. -/
+/-- Start at a uniform phase between the middle two of four uniform spline
+knots, with a smoothed exponential clock in sample time. -/
 def init {R : Type} [SampleValue R] (lambdaSamples : Float) (seed : UInt64) : Stream R :=
   let rate := maxValue 1 lambdaSamples
   let speedSeed := seed ^^^ speedSeedMask
@@ -73,8 +74,9 @@ def init {R : Type} [SampleValue R] (lambdaSamples : Float) (seed : UInt64) : St
   let (p1, seed) := drawPoint seed
   let (p2, seed) := drawPoint seed
   let (p3, seed) := drawPoint seed
+  let (phase, seed) := drawUnit seed
   let segment := unitSegment p0 p1 p2 p3
-  ⟨segment, castCubic (prepare segment), 0, 1 / rate, rate, 0, seed, speedSeed⟩
+  ⟨segment, castCubic (prepare segment), phase, 1 / rate, rate, 0, seed, speedSeed⟩
 
 def value {R : Type} [SampleValue R] [FMA R] (state : Stream R) : R :=
   evaluate state.cubic (SampleValue.fromDouble state.phase)

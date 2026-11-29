@@ -15,11 +15,7 @@ void AnalyzePhaseGraph(ResynthesizerGeneric<float, Size>& synth)
         synth.SetAnalysisOmega(static_cast<int>(bin));
     }
 
-    for (size_t channel = 0; channel < Size; ++channel)
-    {
-        synth.m_pvdr[channel].Clear();
-        synth.m_pvdr[channel].Analyze();
-    }
+    synth.AnalyzeTrackers(synth.m_pvdr);
 }
 }
 
@@ -258,7 +254,7 @@ DOCTEST_TEST_CASE("Resynthesizer tracks a stable partial without accumulating ph
         float previousPhase = initialPhase;
         auto& oscillator = synth->m_oscillators[0];
         oscillator.m_synthesisPhase[bin] = initialPhase;
-        Resynthesizer::PVDR pvdr(synth.get(), 0);
+        Resynthesizer::PVDR pvdr;
         pvdr.m_size = 1;
         pvdr.m_results[0].m_bin = bin;
         pvdr.m_results[0].m_parent = bin;

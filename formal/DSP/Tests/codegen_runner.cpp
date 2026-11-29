@@ -1,4 +1,6 @@
 #include "PackedCopy.hpp"
+#include "PolyXFaderCore.hpp"
+#include "PolyXFaderMorph.hpp"
 #include "TPTSVFLowPass.hpp"
 #include "TPTSVFHighPass.hpp"
 #include "TPTSVFBandPass.hpp"
@@ -27,13 +29,16 @@
 #include "ReadBorrowedSample.hpp"
 #include "ReplaceBorrowedSample.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
 #include <string>
+#include <type_traits>
 
 struct BorrowedSampleStorage
 {
@@ -244,13 +249,110 @@ bool RunFMA()
     return true;
 }
 
+template<typename Number, size_t Size>
+auto PolyXFaderInput(size_t firstLane)
+{
+    typename PolyXFaderCore<Number, Size>::Input input{};
+    input.m_size = 2;
+    input.m_phaseTravel = 0.000125;
+    input.m_maxSlewCycles = 0.03125;
+    input.m_slewStepScale = 0.5;
+    input.m_slewDoublings = 1;
+    input.m_cycleRatio = {2.125, 3.375};
+    input.m_minWaveMultLimit = 2;
+    input.m_waveMultLimits = {3, 2};
+    for (size_t lane = 0; lane < Size; ++lane)
+    {
+        const auto channel = static_cast<Number>(firstLane + lane);
+        input.m_phaseShift[lane] = channel * 0.125;
+        input.m_mult[lane] = 1.25 + channel * 0.75;
+        input.m_attackFrac[lane] = 0.25 + channel * 0.125;
+        input.m_shape[lane] = 0.25 + channel * 0.25;
+        input.m_slope[lane] = 0.125 + 0.25 * channel;
+        input.m_center[lane] = 0.125 + 0.25 * channel;
+        input.m_externalWeights[0][lane] = 1;
+        input.m_externalWeights[1][lane] = 0.5;
+        input.m_shFade[lane] = 0.25 * channel;
+        input.m_amplitude[lane] = 0.875;
+    }
+
+    return input;
+}
+
+template<typename Number, size_t Size>
+void CheckPolyXFaderChannels()
+{
+    using Core = PolyXFaderCore<Number, Size>;
+    using Mono = PolyXFaderCore<Number, 1>;
+    auto input = PolyXFaderInput<Number, Size>(0);
+    typename Core::State state{};
+    static_assert(std::is_same_v<decltype(state.m_mixOutput), MultiChannelNumber<double, Size>>);
+    state.m_holdAlpha = 0.125;
+    std::array<typename Mono::Input, Size> referenceInput;
+    std::array<typename Mono::State, Size> referenceState{};
+    for (size_t lane = 0; lane < Size; ++lane)
+    {
+        referenceInput[lane] = PolyXFaderInput<Number, 1>(lane);
+        referenceState[lane].m_holdAlpha = state.m_holdAlpha;
+    }
+
+    for (size_t step = 0; step < 128; ++step)
+    {
+        input.m_masterPhase = 67108864.0 + 0.03125 * step;
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            input.m_trig[lane] = (step + lane) % 11 == 0 ? 1 : 0;
+        }
+
+        Core::Process(state, input);
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            auto& monoInput = referenceInput[lane];
+            auto& monoState = referenceState[lane];
+            monoInput.m_masterPhase = input.m_masterPhase;
+            monoInput.m_trig[0] = input.m_trig[lane];
+            Mono::Process(monoState, monoInput);
+            assert(std::abs(state.m_output[lane] - monoState.m_output[0]) < 2e-6);
+            assert(std::abs(state.m_mixOutput[lane] - monoState.m_mixOutput[0]) < 2e-6);
+        }
+    }
+
+    assert(state.m_mixOutput[0] > 0.03);
+}
+
+void CheckPolyXFaderShapes()
+{
+    constexpr size_t x_samples = 16384;
+    for (size_t i = 0; i <= x_samples; ++i)
+    {
+        const auto ramp = static_cast<float>(i) / x_samples;
+        const double raised = (1 - std::cos(M_PI * ramp)) * 0.5;
+        const double t = 8 * (2 * raised - 1);
+        const double square = t * t;
+        const double hard = (1 + std::clamp(t * (27 + square) / (27 + 9 * square), -1.0, 1.0)) * 0.5;
+        assert(std::abs(PolyXFaderMorph::Evaluate({0.5f}, ramp) - raised) < 3e-6);
+        assert(std::abs(PolyXFaderMorph::Evaluate({1.0f}, ramp) - hard) < 3e-5);
+        const auto phases = MultiChannelNumber<float, 3>(ramp, 1 - ramp, 0.5f * ramp);
+        assert(Math4096::Cos2piUnit(phases) == Math4096::Cos2pi(phases));
+        assert(Math4096::Sin2piUnit(phases) == Math4096::Sin2pi(phases));
+        assert(std::abs(0.5f * (1 - Math4096::CosPiUnit(phases)[0]) - raised) < 3e-6);
+        assert(std::abs(0.5f * (1 + Math4096::SatNegCosPiUnit(phases)[0]) - hard) < 3e-5);
+    }
+}
+
 int main()
 {
-    using PackedFloat = MultiChannelNumber<float, 3>;
-    const PackedCopy::Input packedInput{{PackedFloat(1.0f, 2.0f, 3.0f), PackedFloat(-4.0f, 5.0f, 6.0f)}};
-    PackedCopy::State packedState{};
-    PackedCopy::Process(packedState, packedInput);
+    using Copy = PackedCopy<float, 3>;
+    using PackedFloat = Copy::Vector;
+    const Copy::Input packedInput{{PackedFloat(1.0f, 2.0f, 3.0f), PackedFloat(-4.0f, 5.0f, 6.0f)}};
+    Copy::State packedState{};
+    Copy::Process(packedState, packedInput);
     assert(packedState.m_samples == packedInput.m_samples);
+
+    CheckPolyXFaderShapes();
+    CheckPolyXFaderChannels<float, 3>();
+    CheckPolyXFaderChannels<float, 4>();
+    CheckPolyXFaderChannels<double, 3>();
 
     struct RecordState
     {

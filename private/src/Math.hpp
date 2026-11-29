@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <cassert>
 #include <complex>
 #include <cmath>
 #include <cstddef>
@@ -46,7 +48,26 @@ struct MathGeneric
         return result;
     }
 
-    float m_cosTable[x_tableSize];
+    struct TableSegment
+    {
+        float m_value;
+        float m_delta;
+    };
+
+    struct PeriodicTable
+    {
+        TableSegment m_segments[x_tableSize];
+
+        void PrepareDeltas()
+        {
+            for (size_t i = 0; i < x_tableSize; ++i)
+            {
+                m_segments[i].m_delta = m_segments[(i + 1) % x_tableSize].m_value - m_segments[i].m_value;
+            }
+        }
+    };
+
+    PeriodicTable m_cosTable;
     std::complex<float> m_rootOfUnity[x_tableSize];
     std::complex<float> m_hannKernel[x_hannKernelTableSize + 1];
 
@@ -67,24 +88,26 @@ struct MathGeneric
         //
         for (size_t i = 0; i < x_tableSize; ++i)
         {
-            m_cosTable[i] = static_cast<float>(std::cos(2.0 * M_PI * i / x_tableSize));
+            m_cosTable.m_segments[i].m_value = static_cast<float>(std::cos(2.0 * M_PI * i / x_tableSize));
         }
 
         // Exact axes preserve relative accuracy when interpolating near zero.
         //
         if constexpr (Bits >= 2)
         {
-            m_cosTable[x_tableSize / 4] = 0;
-            m_cosTable[3 * x_tableSize / 4] = 0;
+            m_cosTable.m_segments[x_tableSize / 4].m_value = 0;
+            m_cosTable.m_segments[3 * x_tableSize / 4].m_value = 0;
         }
 
         if constexpr (Bits >= 3)
         {
             for (size_t i = 0; i < 8; ++i)
             {
-                m_cosTable[i * x_tableSize / 8] = CosEighth(i);
+                m_cosTable.m_segments[i * x_tableSize / 8].m_value = CosEighth(i);
             }
         }
+
+        m_cosTable.PrepareDeltas();
 
         // Initialize root of unity table
         //
@@ -116,11 +139,27 @@ struct MathGeneric
 
     static float EvaluateCosTable(float phase, size_t indexOffset)
     {
-        float pos = phase * x_tableSize;
-        float floored = std::floor(pos);
-        size_t index = (static_cast<size_t>(floored) + indexOffset) % x_tableSize;
-        float frac = pos - floored;
-        return s_instance.m_cosTable[index] * (1.0f - frac) + s_instance.m_cosTable[(index + 1) % x_tableSize] * frac;
+        return EvaluatePeriodicTable(s_instance.m_cosTable, phase, indexOffset);
+    }
+
+    static float EvaluatePeriodicTable(const PeriodicTable& table, float phase, size_t indexOffset)
+    {
+        const float pos = phase * x_tableSize;
+        const float floored = std::floor(pos);
+        const size_t index = (static_cast<size_t>(floored) + indexOffset) % x_tableSize;
+        const auto& segment = table.m_segments[index];
+        return std::fma(pos - floored, segment.m_delta, segment.m_value);
+    }
+
+    template<typename Number, size_t Size>
+    static void AssertUnitPhase([[maybe_unused]] const MultiChannelNumber<Number, Size>& phase)
+    {
+#ifndef NDEBUG
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            assert(phase[lane] >= 0 && phase[lane] <= 1);
+        }
+#endif
     }
 
     template<typename Number, size_t Size>
@@ -132,16 +171,76 @@ struct MathGeneric
     template<typename Number, size_t Size>
     static MultiChannelNumber<Number, Size> EvaluateCosTable(const MultiChannelNumber<Number, Size>& phase, size_t indexOffset)
     {
+        return EvaluatePeriodicTable(s_instance.m_cosTable, phase, indexOffset);
+    }
+
+    template<typename Number, size_t Size>
+    static MultiChannelNumber<Number, Size> EvaluatePeriodicTable(const PeriodicTable& table,
+        const MultiChannelNumber<Number, Size>& phase, size_t indexOffset)
+    {
         using Vector = MultiChannelNumber<Number, Size>;
-        using Index = MultiChannelNumber<uint32_t, Size>;
         Vector pos = phase * x_tableSize;
         Vector floored = pos.Floor();
         Vector frac = pos - floored;
-        const auto indices = floored.template Convert<uint32_t>().Load() + static_cast<uint32_t>(indexOffset);
-        const Vector y0 = Vector::Gather(s_instance.m_cosTable, Index::FromVector(indices & (x_tableSize - 1)));
-        const Vector y1 = Vector::Gather(s_instance.m_cosTable, Index::FromVector((indices + 1) & (x_tableSize - 1)));
+        const auto indices = floored.template Convert<uint32_t>();
+        Vector value;
+        Vector delta;
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            const size_t index = (indices[lane] + indexOffset) % x_tableSize;
+            const auto& segment = table.m_segments[index];
+            value[lane] = segment.m_value;
+            delta[lane] = segment.m_delta;
+        }
 
-        return Vector::FusedMultiplyAdd(frac, y1 - y0, y0);
+        return Vector::FusedMultiplyAdd(frac, delta, value);
+    }
+
+    static float Cos2piUnit(float phase)
+    {
+        assert(phase >= 0 && phase <= 1);
+        return EvaluateCosTable(phase);
+    }
+
+    template<typename Number, size_t Size>
+    static MultiChannelNumber<Number, Size> Cos2piUnit(const MultiChannelNumber<Number, Size>& phase)
+    {
+        AssertUnitPhase(phase);
+        return EvaluateCosTable(phase);
+    }
+
+    static float Sin2piUnit(float phase)
+    {
+        assert(phase >= 0 && phase <= 1);
+        if constexpr (Bits >= 2)
+        {
+            return EvaluateCosTable(phase, 3 * x_tableSize / 4);
+        }
+        else
+        {
+            return Sin2pi(phase);
+        }
+    }
+
+    template<typename Number, size_t Size>
+    static MultiChannelNumber<Number, Size> Sin2piUnit(const MultiChannelNumber<Number, Size>& phase)
+    {
+        AssertUnitPhase(phase);
+        if constexpr (Bits >= 2)
+        {
+            return EvaluateCosTable(phase, 3 * x_tableSize / 4);
+        }
+        else
+        {
+            return Sin2pi(phase);
+        }
+    }
+
+    template<typename Number, size_t Size>
+    static MultiChannelNumber<Number, Size> CosPiUnit(const MultiChannelNumber<Number, Size>& phase)
+    {
+        AssertUnitPhase(phase);
+        return EvaluateCosTable(phase * static_cast<Number>(0.5));
     }
 
     static float Sin2pi(float x)
@@ -178,6 +277,42 @@ struct MathGeneric
         phase = phase + 0.75f;
         phase = phase - phase.Floor();
         return EvaluateCosTable(phase);
+    }
+
+    struct SaturatedSineTable : PeriodicTable
+    {
+        SaturatedSineTable()
+        {
+            for (size_t i = 0; i < x_tableSize; ++i)
+            {
+                const double t = 8.0 * std::sin(2.0 * M_PI * i / x_tableSize);
+                const double square = t * t;
+                this->m_segments[i].m_value =
+                    static_cast<float>(std::clamp(t * (27.0 + square) / (27.0 + 9.0 * square), -1.0, 1.0));
+            }
+
+            this->m_segments[x_tableSize / 2].m_value = 0;
+            this->PrepareDeltas();
+        }
+    };
+
+    inline static const SaturatedSineTable s_saturatedSine;
+
+    template<typename Number, size_t Size>
+    static MultiChannelNumber<Number, Size> SatNegCosPiUnit(const MultiChannelNumber<Number, Size>& phase)
+    {
+        static_assert(Bits >= 2);
+        AssertUnitPhase(phase);
+        return EvaluatePeriodicTable(s_saturatedSine, phase * static_cast<Number>(0.5), 3 * x_tableSize / 4);
+    }
+
+    template<typename Number, size_t Size>
+    static MultiChannelNumber<Number, Size> SatSin2pi(const MultiChannelNumber<Number, Size>& x)
+    {
+        using Vector = MultiChannelNumber<Number, Size>;
+        const Vector magnitude = x.Abs();
+        const Vector phase = magnitude - magnitude.Floor();
+        return EvaluatePeriodicTable(s_saturatedSine, phase, 0) * Vector::Splat(1).CopySign(x);
     }
 
     static float Sin(float x)
@@ -241,7 +376,7 @@ struct MathGeneric
         // Reduce in double precision before narrowing to the float lookup phase.
         //
         const float wrappedPhase = static_cast<float>(phase - std::floor(phase));
-        return std::complex<float>(mag * Cos2pi(wrappedPhase), mag * Sin2pi(wrappedPhase));
+        return std::complex<float>(mag * Cos2piUnit(wrappedPhase), mag * Sin2piUnit(wrappedPhase));
     }
 
     template<size_t Size>
@@ -250,12 +385,12 @@ struct MathGeneric
         // Reduce in double precision before narrowing to the float lookup phase.
         //
         MultiChannelNumber<float, Size> wrappedPhase = (phase - phase.Floor()).template Convert<float>();
-        return MultiChannelComplex<float, Size>(mag * Cos2pi(wrappedPhase), mag * Sin2pi(wrappedPhase));
+        return MultiChannelComplex<float, Size>(mag * Cos2piUnit(wrappedPhase), mag * Sin2piUnit(wrappedPhase));
     }
 
     static float Hann(size_t index)
     {
-        return 0.5f * (1.0f - s_instance.m_cosTable[index]);
+        return 0.5f * (1.0f - s_instance.m_cosTable.m_segments[index].m_value);
     }
 
     template<typename Number, size_t Size>

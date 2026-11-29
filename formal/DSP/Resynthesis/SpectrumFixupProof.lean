@@ -80,12 +80,12 @@ private theorem visit_agrees (widen : R → P) (lane : Lane) (osc : Oscillator) 
   simp only [Nat.beq_eq, ← Fin.ext_iff]
   split
   · simp only [run_bind]
-    dsimp [phase, analysisPhase, gate, setPhase, StateT.run]
+    dsimp [phase, analysisPhase, gate, setPhase, inSpectrum, project_self, replace_self, StateT.run]
     simp only [Function.update_self]
     congr 3
     cases (state.gates lane).get ((state.graph lane).order[↑i]?.getD 0) <;> rfl
   · simp only [run_bind]
-    dsimp [phase, omega, setOmega, setPhase, StateT.run]
+    dsimp [phase, omega, setOmega, setPhase, inSpectrum, project_self, replace_self, StateT.run]
     simp only [Function.update_self]
 
 private def binIndex {n : Nat} (bound : n ≤ 2047) (i : Fin n) : Bin :=

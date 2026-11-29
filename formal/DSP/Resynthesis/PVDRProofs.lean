@@ -71,7 +71,7 @@ theorem drain_preserves_recorded [Sub R] [Add P] [Mul P] (widen : R → P)
       | some entry =>
         exact ih (visit_preserves_recorded widen hop queue input entry h)
 
-private theorem foldlM_recorded {S : Type}
+theorem foldlM_recorded {S : Type}
     (step : Work P Q n → ActiveBin n → StateM S (Work P Q n))
     (stepRecorded : ∀ work bin state, work.Recorded → work.computed.get bin = false →
       ((step work bin).run state).1.Recorded)

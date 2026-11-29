@@ -27,30 +27,42 @@ private def math : GrainMath Float32 Float where
 private def draw : StateM Nat Float32 := fun count =>
   ((Float32.ofNat (count % 8) - 4) / 8, count + 1)
 
-private def spectrum (lane frame : Nat) : DFT Float32 4096 := ⟨fun bin =>
-  let center := 32 + 8 * lane
-  let amplitude : Float32 :=
-    if frame = 3 then 0
-    else if bin.val = center then 0.5
-    else if bin.val + 1 = center then 0.25
-    else if bin.val = center + 1 then 0.125
-    else if bin.val = center + 8 then 0.0625
-    else if bin.val = center + 9 then 0.03125
-    else 0
-  let amplitude := amplitude * (if frame % 2 = 0 then 1 else 0.75)
-  if (frame + bin.val) % 2 = 0 then ⟨amplitude, 0⟩ else ⟨0, amplitude⟩⟩
+private def readSpectra (stream : IO.FS.Stream) (width grain lane : Nat) :
+    IO (DFT Float32 4096 × DFT Float32 4096) := do
+  let line ← stream.getLine
+  let fields := line.trimAscii.toString.splitOn " "
+  unless fields.take 4 == ["input", toString width, toString grain, toString lane] do
+    throw (IO.userError s!"missing FFT fixture for width {width}, grain {grain}, lane {lane}")
+  let values ← (fields.drop 4).mapM fun field => do
+    let some bits := field.toNat? | throw (IO.userError "invalid FFT coefficient")
+    return Float32.ofBits (UInt32.ofNat bits)
+  let samples := values.toArray
+  unless samples.size = 8192 do
+    throw (IO.userError "unexpected FFT fixture size")
+  let spectrum (offset : Nat) : DFT Float32 4096 := ⟨fun bin =>
+    ⟨samples[offset + 2 * bin.val]!, samples[offset + 2 * bin.val + 1]!⟩⟩
+  return (spectrum 0, spectrum 4096)
+
+private def renderSample (dft : DFT Float32 4096) (sample : Nat) : Float32 :=
+  let angle := tau * Float.ofNat sample / 16384
+  let value := Fin.foldl 2048 (fun sum bin =>
+    let coefficient := dft.coeff bin
+    let phase := angle * Float.ofNat bin.val
+    if bin.val = 0 then sum + coefficient.real.toFloat
+    else sum + 2 * (coefficient.real.toFloat * phase.cos - coefficient.imag.toFloat * phase.sin)) 0
+  (value * (0.5 * (1 - angle.cos))).toFloat32
 
 private def controls (lane : Nat) : Controls Float32 :=
   ⟨if lane % 3 = 0 then ⟨1, 1⟩ else if lane % 3 = 1 then ⟨3, 2⟩ else ⟨1, 2⟩,
     0.75, 0.5, 1.0625, if lane % 2 = 0 then 0.5 else 0.0625⟩
 
-private def run (width : Nat) (widthBound : width ≤ 4) : IO Unit := do
+private def run (stream : IO.FS.Stream) (width : Nat) (widthBound : width ≤ 4) : IO Unit := do
   let mut states : Vector (ChannelState Float32 Float 4096) width := Vector.ofFn fun _ => .clear
   let mut cursor := 0
   for grain in [1:6] do
+    let mut rows := #[]
     for lane in List.finRange width do
-      let previous := spectrum lane.val (if grain = 4 then 1 else grain - 1)
-      let current := spectrum lane.val grain
+      let (previous, current) ← readSpectra stream width grain lane.val
       let queue := PVDR.binaryQueue (n := 4096) (fun (a b : Float32) => decide (a < b))
       let ((st, out), next) := (processSpectrum math queue draw states[lane] (controls lane.val)
         previous current).run cursor
@@ -63,15 +75,20 @@ private def run (width : Nat) (widthBound : width ≤ 4) : IO Unit := do
         | .low => 0
         | .triggered => 1
         | .high => 2
-      let mut row := s!"{width} {grain} {lane.val} {cursor} {gate} {(st.magnitude.get center).toBits}"
+      let mut row := s!"{gate} {(st.magnitude.get center).toBits}"
       for osc in List.finRange 3 do
         row := row ++ s!" {((st.phase osc).get center).toBits}"
       for bin in List.finRange 128 do
         let z := out.coeff ⟨bin.val, by have h := bin.isLt; omega⟩
         row := row ++ s!" {z.real.toBits} {z.imag.toBits}"
-      IO.println row
+      for i in [:16] do
+        row := row ++ s!" {(renderSample out (i * 1024)).toBits}"
+      rows := rows.push (lane.val, row)
+    for (lane, row) in rows do
+      IO.println s!"{width} {grain} {lane} {cursor} {row}"
 
 def main : IO Unit := do
-  run 1 (by decide)
-  run 3 (by decide)
-  run 4 (by decide)
+  let stream ← IO.getStdin
+  run stream 1 (by decide)
+  run stream 3 (by decide)
+  run stream 4 (by decide)

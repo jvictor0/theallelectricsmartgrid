@@ -64,13 +64,27 @@ void FillSpectrum(DFT& dft, size_t frame)
     }
 }
 
+template<typename DFT>
+void PrintSpectrum(const DFT& dft, size_t lane, size_t count)
+{
+    for (size_t bin = 0; bin < count; ++bin)
+    {
+        std::cout << ' ' << AsBits<uint32_t>(dft.m_components[bin].m_real[lane])
+                  << ' ' << AsBits<uint32_t>(dft.m_components[bin].m_imag[lane]);
+    }
+}
+
 template<size_t Size>
 void Run()
 {
     using Synth = ResynthesizerGeneric<float, Size>;
     using DFT = typename Synth::DFT;
     auto synth = std::make_unique<Synth>();
-    auto dft = std::make_unique<DFT>();
+    auto previous = std::make_unique<typename Synth::Buffer>();
+    auto current = std::make_unique<typename Synth::Buffer>();
+    auto output = std::make_unique<typename Synth::SynthesisFrame>();
+    auto previousDft = std::make_unique<DFT>();
+    auto currentDft = std::make_unique<DFT>();
     std::array<ResynthesizerInput, Size> input;
     for (size_t lane = 0; lane < Size; ++lane)
     {
@@ -91,42 +105,48 @@ void Run()
 
     for (size_t grain = 1; grain < 6; ++grain)
     {
-        FillSpectrum<DFT, Size>(*dft, grain == 4 ? 1 : grain - 1);
-        synth->PrimePhases(*dft);
-        FillSpectrum<DFT, Size>(*dft, grain);
-        typename Synth::Vector cutoff;
+        FillSpectrum<DFT, Size>(*previousDft, grain == 4 ? 1 : grain - 1);
+        FillSpectrum<DFT, Size>(*currentDft, grain);
+        previousDft->InverseTransform(*previous, Synth::x_maxComponents, synth->m_workspace);
+        currentDft->InverseTransform(*current, Synth::x_maxComponents, synth->m_workspace);
+
+        // Record the forward FFT inputs to the independent Lean spectral model.
+        //
+        previousDft->Transform(*previous, synth->m_workspace);
+        currentDft->Transform(*current, synth->m_workspace);
         for (size_t lane = 0; lane < Size; ++lane)
         {
-            cutoff[lane] = input[lane].m_slewUp;
+            std::cout << "input " << Size << ' ' << grain << ' ' << lane;
+            PrintSpectrum(*previousDft, lane, Synth::x_maxComponents);
+            PrintSpectrum(*currentDft, lane, Synth::x_maxComponents);
+            std::cout << '\n';
         }
 
-        synth->SetSlewUp(cutoff);
-        synth->ProcessPhases(*dft);
-        std::array<size_t, Size> cursors;
-        for (size_t lane = 0; lane < Size; ++lane)
-        {
-            auto& tracker = synth->m_pvdr[lane];
-            tracker.Clear();
-            tracker.AnalyzeStorage(nextPhase);
-            cursors[lane] = cursor;
-        }
-
-        synth->SynthesizeSpectrum(input.data());
+        synth->Process(*previous, *current, *output, input.data(), nextPhase);
         for (size_t lane = 0; lane < Size; ++lane)
         {
             const size_t center = 32 + 8 * lane;
-            const auto gate = static_cast<unsigned>(synth->m_pvdr[lane].m_gate[center]);
-            std::cout << Size << ' ' << grain << ' ' << lane << ' ' << cursors[lane] << ' ' << gate << ' '
+            const auto& tracker = synth->m_pvdr[lane];
+            assert(tracker.m_size == Synth::x_maxComponents - 1);
+            for (size_t slot = 0; slot < tracker.m_size; ++slot)
+            {
+                const auto& link = tracker.m_results[slot];
+                assert(tracker.m_resultIndices[link.m_bin] == slot);
+                assert(tracker.m_resultIndices[link.m_parent] <= slot);
+            }
+
+            std::cout << "result " << Size << ' ' << grain << ' ' << lane << ' ' << cursor << ' '
+                      << static_cast<unsigned>(tracker.m_gate[center]) << ' '
                       << AsBits<uint32_t>(synth->SynthesisMagnitudes()[center][lane]);
             for (const auto& oscillator : synth->m_oscillators)
             {
                 std::cout << ' ' << AsBits<uint64_t>(oscillator.m_synthesisPhase[center][lane]);
             }
 
-            for (size_t bin = 0; bin < 128; ++bin)
+            PrintSpectrum(synth->m_synthDft, lane, 128);
+            for (size_t sample = 0; sample < Synth::x_synthesisFrameSize; sample += 1024)
             {
-                const auto& z = synth->m_synthDft.m_components[bin];
-                std::cout << ' ' << AsBits<uint32_t>(z.m_real[lane]) << ' ' << AsBits<uint32_t>(z.m_imag[lane]);
+                std::cout << ' ' << AsBits<uint32_t>(output->m_table[sample][lane]);
             }
 
             std::cout << '\n';
@@ -134,56 +154,8 @@ void Run()
     }
 }
 
-template<size_t Size>
-void VerifyGrainSequence()
-{
-    using Synth = ResynthesizerGeneric<float, Size>;
-    auto integrated = std::make_unique<Synth>();
-    auto staged = std::make_unique<Synth>();
-    auto previous = std::make_unique<typename Synth::Buffer>();
-    auto current = std::make_unique<typename Synth::Buffer>();
-    auto output = std::make_unique<typename Synth::SynthesisFrame>();
-    auto reference = std::make_unique<typename Synth::SynthesisFrame>();
-    std::array<ResynthesizerInput, Size> input;
-    typename Synth::Vector cutoff;
-    for (size_t lane = 0; lane < Size; ++lane)
-    {
-        input[lane].m_shift[0] = Q(3, 2);
-        input[lane].m_fade[0] = 0.75f;
-        input[lane].m_unisonGain = 0.25f;
-        input[lane].m_slewUp = 0.1f * static_cast<float>(lane + 1);
-        cutoff[lane] = input[lane].m_slewUp;
-        for (size_t i = 0; i < Synth::x_N; ++i)
-        {
-            const auto value = static_cast<float>((i * (lane + 3)) % 73) * (1.0f / 73.0f);
-            previous->m_table[i][lane] = value * Math4096::Hann(i);
-            current->m_table[i][lane] = previous->m_table[i][lane] * 0.75f;
-        }
-    }
-
-    RGen::s_gen.seed(4821);
-    integrated->Process(*previous, *current, *output, input.data());
-    RGen::s_gen.seed(4821);
-    staged->SetSlewUp(cutoff);
-    staged->PrimeAnalysis(*previous);
-    staged->Analyze(staged->m_pvdr, *current);
-    staged->SynthesizeSpectrum(input.data());
-    staged->m_synthDft.InverseTransform(*reference, Synth::x_maxComponents, staged->m_workspace);
-    MathGeneric<Synth::x_synthesisBits>::Hann(*reference);
-    for (size_t i = 0; i < Synth::x_synthesisFrameSize; ++i)
-    {
-        for (size_t lane = 0; lane < Size; ++lane)
-        {
-            assert(AsBits<uint32_t>(output->m_table[i][lane]) == AsBits<uint32_t>(reference->m_table[i][lane]));
-        }
-    }
-}
-
 int main()
 {
-    VerifyGrainSequence<1>();
-    VerifyGrainSequence<3>();
-    VerifyGrainSequence<4>();
     Run<1>();
     Run<3>();
     Run<4>();

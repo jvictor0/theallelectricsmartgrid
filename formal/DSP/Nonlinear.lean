@@ -1,5 +1,6 @@
 import DSP.FMA
 import DSP.IfLess
+import DSP.Transcendental
 
 namespace DSP
 
@@ -12,9 +13,27 @@ class Tanh (R : Type) where
 class SquareRoot (R : Type) where
   sqrt : R → R
 
+/-- A bipolar periodic sine shaped by the gain-eight clamped rational
+saturator. The native implementation interpolates a 4096-entry table. -/
+class SatSin (R : Type) where
+  sin2pi : R → R
+
 /-- Match `MultiChannelNumber::Min/Max`, including their operand ordering. -/
 def minValue {R : Type} [IfLess R] (a b : R) : R := IfLess.ifLess b a b a
 def maxValue {R : Type} [IfLess R] (a b : R) : R := IfLess.ifLess a b b a
+
+def SatSin.curve {R : Type} [Trig R] [OfNat R 1] [OfNat R 8] [OfNat R 9] [OfNat R 27]
+    [Neg R] [Add R] [Mul R] [Div R] [IfLess R] (phase : R) : R :=
+  let t := 8 * Trig.sin2pi phase
+  let t2 := t * t
+  minValue 1 (maxValue (-1) (t * (27 + t2) / (27 + 9 * t2)))
+
+def SatSin.float (phase : Float) : Float := SatSin.curve phase
+def SatSin.float32 (phase : Float32) : Float32 := (SatSin.float phase.toFloat).toFloat32
+
+instance : SatSin Float := ⟨SatSin.float⟩
+instance : SatSin Float32 := ⟨SatSin.float32⟩
+instance {ι R : Type} [SatSin R] : SatSin (ι → R) := ⟨fun x i => SatSin.sin2pi (x i)⟩
 
 /-- The executable approximation, also available over real arithmetic for
 future approximation-specific analysis. Preserve the app's explicit FMA. -/

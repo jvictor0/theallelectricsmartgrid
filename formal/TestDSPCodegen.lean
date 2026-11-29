@@ -7,6 +7,7 @@ import DSP.Filters.Capture
 import DSP.Filters.MultibandSaturator.Exports
 import DSP.Resynthesis.FrameStorage
 import DSP.Resynthesis.PVDRStorage
+import DSP.PolyXFader
 
 #generate_cpp DSP.Tests.swapProcessor as SwapProcessor to "build/lean/codegen-test/fixtures/SwapProcessor.hpp"
 #generate_cpp DSP.Tests.gainProcessor as GainProcessor to "build/lean/codegen-test/fixtures/GainProcessor.hpp"
@@ -61,59 +62,28 @@ def focusCapturesParent (_ : PUnit.{1}) : StateM FocusState Float := fun parent 
     let saved := (readFocusParent ⟨⟩).run parent
     (saved.1, child))).run parent
 
-structure PackedCopyInput where
-  samples : Vector (Packed Float32 3) 2
+structure PackedCopyInput (R : Type) where
+  samples : Vector R 2
 
-structure PackedCopyState where
-  samples : Vector (Packed Float32 3) 2
+structure PackedCopyState (R : Type) where
+  samples : Vector R 2
 
-def copyPacked (input : PackedCopyInput) : StateM PackedCopyState PUnit :=
+def copyPacked {R : Type} (input : PackedCopyInput R) : StateM (PackedCopyState R) PUnit :=
   modify fun _ => ⟨input.samples⟩
-
-@[reducible] private def leftAdd : Add Float32 := ⟨fun x _ => x⟩
-
-def packedCustomAdd (input : PackedCopyInput) : StateM PackedCopyState PUnit :=
-  let samples := input.samples
-  let sum := @Packed.add Float32 3 leftAdd (samples.get 0) (samples.get 1)
-  modify fun _ => ⟨samples.set 0 sum (by decide)⟩
-
-@[reducible] private def alwaysEqual : BEq Float32 := ⟨fun _ _ => true⟩
-
-def packedCustomEquality (input : PackedCopyInput) : StateM PackedCopyState Bool :=
-  pure (@Packed.anyDifferent Float32 3 alwaysEqual (input.samples.get 0) (input.samples.get 1))
 
 structure ScalarViewInput where
   value : Float32
 
 def curveBodyView (input : ScalarViewInput) : Float32 :=
-  (PolyXFader.curvesFloat32 input.value).1
-
-def packedBodyView (input : ScalarViewInput) : Bool :=
-  Packed.anyDifferent (Packed.splat (n := 3) input.value) 0
+  (PolyXFader.curves input.value).1
 
 end DSP.Tests
 
-#generate_cpp_state DSP.Tests.copyPacked owning as PackedCopy to "build/lean/codegen-test/fixtures/PackedCopy.hpp"
+#generate_cpp_state_generic DSP.Tests.copyPacked owning as PackedCopy to "build/lean/codegen-test/fixtures/PackedCopy.hpp"
 #generate_cpp_view DSP.Tests.curveBodyView as CurveBodyView to "build/lean/codegen-test/fixtures/CurveBodyView.hpp"
-#generate_cpp_view DSP.Tests.packedBodyView as PackedBodyView to "build/lean/codegen-test/fixtures/PackedBodyView.hpp"
 #generate_cpp_state DSP.Tests.recordPairUpdate outlined as RecordPairUpdate to "build/lean/codegen-test/fixtures/RecordPairUpdate.hpp"
 #generate_cpp_state DSP.Tests.recordUpdate as RecordUpdate to "build/lean/codegen-test/fixtures/RecordUpdate.hpp"
 #generate_cpp_state DSP.Tests.readFocusParent outlined as ReadFocusParent to "build/lean/codegen-test/fixtures/ReadFocusParent.hpp"
-
-open Lean Elab Command in
-run_cmd liftTermElabM do
-  for source in #[``DSP.Tests.packedCustomAdd, ``DSP.Tests.packedCustomEquality] do
-    let mut rejected := false
-    try
-      let _ ← DSP.Codegen.generateEffect source "CustomPackedInstance"
-        (ownRecord := true) (declareState := true)
-    catch error =>
-      let message ← error.toMessageData.toString
-      unless (message.splitOn "requires the standard packed arithmetic instance").length > 1 do
-        throwError "unexpected packed instance rejection for {source}: {message}"
-      rejected := true
-    unless rejected do throwError "C++ codegen accepted custom packed arithmetic in {source}"
-  logInfo "Packed arithmetic instance rejection checks passed."
 
 open Lean Elab Command in
 run_cmd liftTermElabM do
@@ -142,34 +112,35 @@ namespace DSP.Tests
 
 open DSP.Resynthesis.PVDR
 
-abbrev BorrowedPVDR := Storage Float32 Float Storage.Heap32 Nat 4096
+abbrev BorrowedPVDR := Resynthesis.FrameStorage.Scene Float32 Float
+abbrev BorrowedPVDRInput := Resynthesis.FrameStorage.RuntimeInput Float32 Float
 
-def staleBorrowedBranch (input : Storage.Input) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
+def staleBorrowedBranch (input : BorrowedPVDRInput) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
   if input.schmitt then
-    let next := (Storage.setGate 0 .high).run state
+    let next := (Storage.setGate 0 0 .high).run state
     (next.1, state)
   else (⟨⟩, state)
 
-def staleEmptyFold (_ : Storage.Input) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
-  let next := (Storage.setGate 0 .high).run state
+def staleEmptyFold (_ : BorrowedPVDRInput) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
+  let next := (Storage.setGate 0 0 .high).run state
   let loop : StateM BorrowedPVDR PUnit := Fin.foldlM 0 (fun _ _ => pure ⟨⟩) ⟨⟩
   let old := loop.run state
   (next.1, old.2)
 
-def staleLoopCapture (_ : Storage.Input) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
+def staleLoopCapture (_ : BorrowedPVDRInput) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
   let step (_ : PUnit) (_ : Fin 2) : StateM BorrowedPVDR PUnit :=
-    fun _ => (Storage.setGate 0 .high).run state
+    fun _ => (Storage.setGate 0 0 .high).run state
   (Fin.foldlM 2 step ⟨⟩).run state
 
-def staleStorageArgument (_ : Storage.Input) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
-  (Storage.setGate 0 (((do
-    Storage.setGate 1 .low
-    Storage.gate 1 : StateM BorrowedPVDR DSP.Resynthesis.GateState).run state).1)).run state
+def staleStorageArgument (_ : BorrowedPVDRInput) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
+  (Storage.setGate 0 0 (((do
+    Storage.setGate 0 1 .low
+    Storage.gate 0 1 : StateM BorrowedPVDR DSP.Resynthesis.GateState).run state).1)).run state
 
-def staleValueReturn (_ : Storage.Input) (state : BorrowedPVDR) : Float32 × BorrowedPVDR :=
+def staleValueReturn (_ : BorrowedPVDRInput) (state : BorrowedPVDR) : Float32 × BorrowedPVDR :=
   let next := ((do
-    Storage.setGate 0 .high
-    Storage.magnitude 0 : StateM BorrowedPVDR Float32).run state)
+    Storage.setGate 0 0 .high
+    Storage.magnitude 0 0 : StateM BorrowedPVDR Float32).run state)
   (next.1, state)
 
 structure BorrowedSampleInput where

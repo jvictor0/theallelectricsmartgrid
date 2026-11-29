@@ -26,24 +26,26 @@ def main():
         "-I", str(BUILD / "generated"), "-I", str(ROOT / "private/src"),
         str(ROOT / "formal/DSP/Tests/codegen_resynthesis_runner.cpp"), "-o", str(runner),
     ], check=True)
+    output = subprocess.run([str(runner)], check=True, capture_output=True, text=True, timeout=60).stdout.splitlines()
+    inputs = "\n".join(row for row in output if row.startswith("input ")) + "\n"
+    actual = [row.removeprefix("result ") for row in output if row.startswith("result ")]
     expected = subprocess.run([
         str(ROOT / "scripts/lean.sh"), "env", "lean", "-DautoImplicit=false",
         "-DwarningAsError=true", "--run", str(ROOT / "formal/DSP/Tests/ResynthesisReference.lean"),
-    ], check=True, capture_output=True, text=True, timeout=60).stdout.splitlines()
-    actual = subprocess.run([str(runner)], check=True, capture_output=True, text=True, timeout=60).stdout.splitlines()
+    ], input=inputs, check=True, capture_output=True, text=True, timeout=60).stdout.splitlines()
     assert len(actual) == len(expected) == 40
     for found, wanted in zip(actual, expected):
         found, wanted = found.split(), wanted.split()
-        assert len(found) == len(wanted) == 9 + 2 * 128
+        assert len(found) == len(wanted) == 9 + 2 * 128 + 16
         assert found[:5] == wanted[:5], (found[:5], wanted[:5])
         for i in range(5, len(wanted)):
             precision = 64 if 6 <= i <= 8 else 32
             observed, reference = unpack(found[i], precision), unpack(wanted[i], precision)
-            tolerance = 1e-12 if precision == 64 else 2e-6
+            tolerance = 1e-12 if precision == 64 else 2e-5 if i >= 9 + 2 * 128 else 2e-6
             assert math.isclose(observed, reference, rel_tol=tolerance, abs_tol=tolerance), (
                 wanted[:5], i, observed, reference,
             )
-    print("Resynthesis: 40 channel-grains match Lean phase, gate, draw count, slew and spectrum checks.")
+    print("Resynthesis: 40 production channel-grains match Lean phase, gate, draw count, slew, spectrum and waveform checks.")
 
 
 if __name__ == "__main__":

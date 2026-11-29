@@ -10,6 +10,8 @@ run_cmd do
   let required := #[
     ``DSP.TapeHead.project_phase_bounds,
     ``DSP.PolyXFader.fractional_bounds,
+    ``DSP.PolyXFader.preparedRamp_bounds,
+    ``DSP.PolyXFader.boundedRamps_of_nonnegative,
     ``DSP.PolyXFader.shapePrepared_periodic,
     ``DSP.PolyXFader.holdAndBlend_dry,
     ``DSP.PolyXFader.gridTopologyRatio_le,
@@ -56,7 +58,8 @@ run_cmd do
     ``DSP.Resynthesis.SpectrumStorage.accumulateShifted_run,
     ``DSP.Resynthesis.SpectrumStorage.synthesize_one_lane_eq,
     ``DSP.Resynthesis.FrameStorage.analyzeFrame_run,
-    ``DSP.Resynthesis.FrameStorage.analyzeGraph_run_exact,
+    ``DSP.Resynthesis.FrameStorage.trackLane_run_exact,
+    ``DSP.Resynthesis.FrameStorage.trackLane_heap_empty,
     ``DSP.Resynthesis.FrameStorage.exactGraph_bounds_and_roots,
     ``DSP.Resynthesis.FrameStorage.applyWindow_run,
     ``DSP.Resynthesis.FrameStorage.processOne_refines,

@@ -3,6 +3,7 @@ import DSP.Resynthesis.FrameGraphProof
 import DSP.Resynthesis.FrameWindowProof
 import DSP.Resynthesis.FrameModelMonoProof
 import DSP.Resynthesis.SpectrumStageProof
+import DSP.Resynthesis.SpectrumStorageSimulation
 import DSP.Resynthesis.Real
 
 namespace DSP.Resynthesis.FrameStorage
@@ -12,15 +13,16 @@ open SpectrumStorage (Lane forLanes)
 noncomputable section
 
 /-- The reference max heap over the 4096-point frame's active bins. -/
-abbrev exactQueue :=
-  PVDR.binaryQueue (n := 4096) (fun (a b : ℝ) => decide (a < b))
+abbrev exactQueue := graphQueue (R := ℝ)
 
 /-- The gate, magnitude, and phase memories retained by the one-channel model. -/
 def exactChannel (state : Scene ℝ ℝ) : ChannelState ℝ ℝ 4096 :=
   ⟨state.spectrum.gates 0, state.spectrum.magnitudes 0, state.spectrum.phases 0⟩
 
-private def renderOne (s : Scene ℝ ℝ) : Scene ℝ ℝ :=
-  ((applyWindow 1 16384).run (ifft.run ((synthesize 1).run s).2).2).2
+private def frameOutput {S : Type} (render inverse window : StateM S PUnit) (state : S) : S :=
+  (window.run (inverse.run (render.run state).2).2).2
+
+private abbrev renderOne := frameOutput (synthesize (R := ℝ) (P := ℝ) 1) ifft (applyWindow 1 16384)
 
 private def output (spectrum : SpectrumStorage.Scene ℝ ℝ) (lane : Lane) : DFT ℝ 4096 :=
   ⟨fun k => if h : 0 < k.val then
@@ -49,7 +51,7 @@ private theorem finishOne_run (state : Scene ℝ ℝ)
         (DSP.Resynthesis.ifft (m := 16384) dft).sample sample.val * state.window sample := by
   have hs := SpectrumStorage.synthesize_one_lane_eq state.spectrum bound flattened
   dsimp only at hs ⊢
-  unfold renderOne
+  unfold renderOne frameOutput
   rw [applyWindow_run]
   simp only [ifft, synthesize, StateT.run]
   simp only [StateT.run] at hs
@@ -74,34 +76,122 @@ private theorem oneLane {S : Type} (step : Lane → StateM S PUnit) :
   change Fin.foldlM (0 + 1) _ _ = _
   simp [Fin.foldlM_succ]
 
-/-- The generated process stage interpreted over the reals for one channel. -/
-def processOne : StateM (Scene ℝ ℝ) PUnit :=
-  run exactMath.widen exactMath.natSample exactMath.natPhase exactMath.phaseFloor
-    ⟨.process, 1, 16384, 0, 0⟩
+private def exactInput (state : Scene ℝ ℝ) : RuntimeInput ℝ ℝ :=
+  ⟨⟨.process, 1, 16384, 0, 0⟩,
+    Vector.ofFn fun lane => (state.spectrum.controls lane).slewUp, 0, true, 0⟩
+
+/-- The same runtime entry as the native exports, instantiated over the reals. -/
+def processOne (state : Scene ℝ ℝ) : StateM (Scene ℝ ℝ) PUnit :=
+  runRuntime exactMath.widen id exactMath.natSample exactMath.natPhase
+    exactMath.phaseFloor exactMath.sqrt (exactInput state)
 
 private def analyzeOne : StateM (Scene ℝ ℝ) PUnit :=
-  analyzeFrame exactMath.widen exactMath.natSample exactMath.natPhase exactMath.phaseFloor 1
+  analyzeFrame exactMath.widen exactMath.natSample exactMath.natPhase exactMath.phaseFloor 1 prepareSlew
 
-private theorem run_grouped {A : Type} (a b c d e : StateM A PUnit) (s : A) :
-    ((do a; b; c; d; e : StateM A PUnit).run s).2 =
-      (e.run (d.run (c.run (b.run (a.run s).2).2).2).2).2 := rfl
+private def exactTrack :=
+  trackLane (R := ℝ) (P := ℝ) exactMath.widen id (exactMath.natPhase 1024) true 0
 
-private theorem processOne_run (state : Scene ℝ ℝ) :
-    let analyzed := (analyzeOne.run state).2
-    let tracked := ((analyzeGraph 0).run analyzed).2
-    (processOne.run state).2 = renderOne tracked := by
-  have grouped : processOne = (do
-      analyzeOne
-      analyzeGraph 0
-      synthesize 1
+private def runtimeAnalysis (state : Scene ℝ ℝ) : StateM (Scene ℝ ℝ) PUnit :=
+  analyzeFrame exactMath.widen exactMath.natSample exactMath.natPhase
+    exactMath.phaseFloor 1 (exactInput state).prepareLane
+
+private theorem analyzeOne_production (state : Scene ℝ ℝ) :
+    (runtimeAnalysis state).run state = analyzeOne.run state := by
+  have value : (exactInput state).slewUp.get 0 = (state.spectrum.controls 0).slewUp := by
+    let requested := fun lane : Lane => (state.spectrum.controls lane).slewUp
+    change (Vector.ofFn requested)[0] = requested 0
+    exact Vector.getElem_ofFn (by decide)
+  let prepare := (exactInput state).prepareLane
+  have cutoff : (prepare 0).run state = (prepareSlew 0).run state :=
+    congrArg (fun sample => (setSlewCutoff 0 sample).run state) value
+  have preparation : (forLanes 1 prepare).run state = (forLanes 1 prepareSlew).run state :=
+    (congrArg (fun step => step.run state) (oneLane prepare)).trans
+      (cutoff.trans (congrArg (fun step => step.run state) (oneLane prepareSlew).symm))
+  exact analyzeFrame_prepare_congr exactMath.widen exactMath.natSample exactMath.natPhase
+    exactMath.phaseFloor 1 prepare prepareSlew state preparation
+
+private def runtimeSpectrum : StateM (Scene ℝ ℝ) PUnit :=
+  SpectrumStorage.synthesize exactMath.widen exactMath.natSample exactMath.natPhase exactMath.sqrt 1
+
+private theorem runtimeSpectrum_run (state : Scene ℝ ℝ) (math : state.spectrum.math = exactMath) :
+    runtimeSpectrum.run state = (synthesize 1).run state := by
+  have simulation := SpectrumStorage.synthesize_storageRun
+    (embed := fun spectrum => {state with spectrum})
+    (fun _ => rfl) (fun _ _ => rfl)
+    exactMath.widen exactMath.natSample exactMath.natPhase exactMath.sqrt 1 state.spectrum
+  change runtimeSpectrum.run state = _ at simulation
+  refine simulation.trans ?_
+  simp only [synthesize, StateT.run, math]
+
+private theorem runRuntime_process {R P : Type}
+    [OfScientific R] [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
+    [LE R] [DecidableLE R] [LT R] [DecidableLT R] [Max R]
+    [Div R] [Sub R] [Add R] [Mul R] [IfLess R]
+    [OfNat P 0] [OfNat P 1] [Add P] [Sub P] [Mul P] [Div P] [Neg P]
+    [OfScientific P] [LT P] [DecidableLT P] [IfLess P]
+    (widen : R → P) (narrow : P → R) (natSample : Nat → R) (natPhase : Nat → P)
+    (floor : P → P) (sqrt : R → R) (input : RuntimeInput R P) (stage : input.frame.stage = .process) :
+    runRuntime widen narrow natSample natPhase floor sqrt input = (do
+      analyzeFrame widen natSample natPhase floor input.frame.count input.prepareLane
+      forLanes input.frame.count
+        (trackLane widen narrow (natPhase 1024) input.schmitt input.fixedFloor)
+      SpectrumStorage.synthesize widen natSample natPhase sqrt input.frame.count
+      ifft
+      applyWindow input.frame.count input.frame.frameSize) := by
+  simp only [runRuntime, run, stage]
+
+section
+
+attribute [local irreducible] analyzeFrame trackLane SpectrumStorage.synthesize ifft applyWindow
+
+private theorem processOne_schedule (state : Scene ℝ ℝ) :
+    processOne state = (do
+      runtimeAnalysis state
+      exactTrack 0
+      runtimeSpectrum
       ifft
       applyWindow 1 16384) := by
-    unfold processOne run analyzeOne
-    dsimp only
-    rw [oneLane (analyzeGraph (R := ℝ) (P := ℝ))]
-  unfold renderOne
-  rw [grouped]
-  exact run_grouped analyzeOne (analyzeGraph 0) (synthesize 1) ifft (applyWindow 1 16384) state
+  let input := exactInput state
+  have stage : input.frame.stage = .process := rfl
+  unfold processOne
+  rw [runRuntime_process exactMath.widen id exactMath.natSample exactMath.natPhase
+    exactMath.phaseFloor exactMath.sqrt input stage]
+  simp only [input, exactInput, oneLane, runtimeAnalysis, exactTrack, runtimeSpectrum]
+
+private def FrameStagesResult {S : Type}
+    (process referenceRender inverse window : StateM S PUnit) (state tracked : S) : Prop :=
+  (process.run state).2 = frameOutput referenceRender inverse window tracked
+
+private theorem frameStages_eq {S : Type}
+    (process analyze reference track render referenceRender inverse window : StateM S PUnit)
+    (state tracked : S)
+    (schedule : process = (do analyze; track; render; inverse; window))
+    (analysis : analyze.run state = reference.run state)
+    (tracking : (track.run (reference.run state).2).2 = tracked)
+    (spectrum : render.run tracked = referenceRender.run tracked) :
+    FrameStagesResult process referenceRender inverse window state tracked := by
+  simp only [FrameStagesResult, frameOutput, schedule, StorageRun.runBind, analysis, tracking, spectrum]
+
+private theorem observeFrameStages {S O : Type}
+    {process referenceRender inverse window : StateM S PUnit} {state tracked : S}
+    (observe : S → O) (expected : O)
+    (stages : FrameStagesResult process referenceRender inverse window state tracked)
+    (model : observe (frameOutput referenceRender inverse window tracked) = expected) :
+    observe (process.run state).2 = expected :=
+  (congrArg observe stages).trans model
+
+attribute [local irreducible] runtimeAnalysis analyzeOne exactTrack runtimeSpectrum
+  processOne runRuntime
+
+private theorem processOne_run (state tracked : Scene ℝ ℝ)
+    (tracking : ((exactTrack 0).run ((analyzeOne.run state).2)).2 = tracked)
+    (math : tracked.spectrum.math = exactMath) :
+    FrameStagesResult (processOne state) (synthesize 1) ifft (applyWindow 1 16384) state tracked :=
+  frameStages_eq (processOne state) (runtimeAnalysis state) analyzeOne (exactTrack 0)
+    runtimeSpectrum (synthesize 1) ifft (applyWindow 1 16384) state tracked
+    (processOne_schedule state) (analyzeOne_production state) tracking (runtimeSpectrum_run tracked math)
+
+end
 
 private abbrev SpectralResult := (ChannelState ℝ ℝ 4096 × DFT ℝ 4096) × Nat
 private abbrev GraphResult := (BinTable GateState 4096 × PVDRGraph ℝ 4096) × Nat
@@ -115,6 +205,7 @@ private def synthesisFromGraph (state : Scene ℝ ℝ) (input : PVDRInput ℝ �
     input.omega magnitude phases result.1.2), result.2)
 
 private theorem finishOne_with_graph (state analyzed : Scene ℝ ℝ)
+    (scratch : Option (GraphTraversal ℝ ℝ))
     (input : PVDRInput ℝ ℝ 4096) (magnitude : BinTable ℝ 4096)
     (result : (BinTable GateState 4096 × PVDRGraph ℝ 4096) × Nat)
     (math : state.spectrum.math = exactMath)
@@ -127,15 +218,16 @@ private theorem finishOne_with_graph (state analyzed : Scene ℝ ℝ)
       (result.1.2.link.get root).root = root)
     (inverse : ∀ spectra, state.inverse spectra 0 =
       fun sample => (DSP.Resynthesis.ifft (m := 16384) (spectra 0)).sample sample.val) :
-    let tracked := installGraphResult analyzed 0 result
+    let tracked := {installGraphResult analyzed 0 result with traversal := scratch}
     let actual := renderOne tracked
     let expected := synthesisFromGraph state input magnitude result
     exactChannel actual = expected.1.1 ∧ actual.rng = expected.2 ∧
       ∀ sample : FrameIndex, actual.frame 0 sample =
         (DSP.Resynthesis.ifft (m := 16384) expected.1.2).sample sample.val * state.window sample := by
   simp only [downstreamFields, Prod.mk.injEq] at fields
-  obtain ⟨hMath, hControls, _, _, hPhases, _, _, _, hInverse, hWindow, _, _, _⟩ := fields
-  have inverseTracked : ∀ spectra, (installGraphResult analyzed 0 result).inverse spectra 0 =
+  obtain ⟨hMath, hControls, _, _, hPhases, _, _, _, hInverse, hWindow, _, _, _, _⟩ := fields
+  let tracked := {installGraphResult analyzed 0 result with traversal := scratch}
+  have inverseTracked : ∀ spectra, tracked.inverse spectra 0 =
       fun sample => (DSP.Resynthesis.ifft (m := 16384) (spectra 0)).sample sample.val := by
     change ∀ spectra, analyzed.inverse spectra 0 = _
     rw [hInverse]
@@ -146,8 +238,8 @@ private theorem finishOne_with_graph (state analyzed : Scene ℝ ℝ)
       let root := (((installGraphResult analyzed 0 result).spectrum.graph 0).link.get bin).root
       (((installGraphResult analyzed 0 result).spectrum.graph 0).link.get root).root = root := by
     simpa only [installGraphResult, Function.update_self] using flattened
-  have finished := finishOne_run (installGraphResult analyzed 0 result) hBound hFlattened inverseTracked
-  simpa only [installGraphResult, Function.update_self, hMath, math, hControls, hInput, hMagnitude,
+  have finished := finishOne_run tracked hBound hFlattened inverseTracked
+  simpa only [tracked, installGraphResult, Function.update_self, hMath, math, hControls, hInput, hMagnitude,
     hPhases, hWindow, synthesisFromGraph, exactChannel] using finished
 
 private def modelAnalysis (s : Scene ℝ ℝ) : PVDRInput ℝ ℝ 4096 :=
@@ -201,21 +293,26 @@ private theorem frameAnalysis (state : Scene ℝ ℝ) (math : state.spectrum.mat
   simpa only [analyzeOne, modelAnalysis, modelMagnitude, exactChannel] using analysis
 
 private theorem frameGraph (state analyzed : Scene ℝ ℝ)
-    (math : state.spectrum.math = exactMath)
+    (empty : traversalHeap state = #[])
     (fields : downstreamFields analyzed = downstreamFields state)
     (input : analyzed.spectrum.input 0 = modelAnalysis state) :
-    ((analyzeGraph 0).run analyzed).2 = installGraphResult analyzed 0 (modelGraph state) := by
+    let final := ((exactTrack 0).run analyzed).2
+    final = {installGraphResult analyzed 0 (modelGraph state) with traversal := final.traversal} := by
   simp only [downstreamFields, Prod.mk.injEq] at fields
-  obtain ⟨hMath, _, hGates, _, _, _, _, _, _, _, hDraw, hRng, _⟩ := fields
-  have step := analyzeGraph_run_exact analyzed 0 (hMath.trans math)
+  obtain ⟨_, _, hGates, _, _, _, _, _, _, _, hDraw, hRng, _, hHeap⟩ := fields
+  have step := trackLane_run_exact analyzed 0 (hHeap.trans empty)
+  have hop : exactMath.natPhase 1024 = (1024 : ℝ) := by norm_num [exactMath]
+  have widen : exactMath.widen = @id ℝ := rfl
   have transfer : exactGraphResult exactQueue analyzed.draw (analyzed.spectrum.gates 0)
       (analyzed.spectrum.input 0) analyzed.rng = modelGraph state := by
     unfold modelGraph exactChannel
     rw [hDraw, hRng, hGates, input]
-  exact (congrArg (fun x : PUnit × Scene ℝ ℝ => x.2) step).trans
-    (congrArg (installGraphResult analyzed 0) transfer)
+  dsimp only at step ⊢
+  rw [transfer] at step
+  simpa only [exactTrack, hop, widen] using step
 
 private theorem frameRender (state analyzed : Scene ℝ ℝ)
+    (scratch : Option (GraphTraversal ℝ ℝ))
     (graph : GraphResult)
     (math : state.spectrum.math = exactMath)
     (fields : downstreamFields analyzed = downstreamFields state)
@@ -227,12 +324,13 @@ private theorem frameRender (state analyzed : Scene ℝ ℝ)
       root ∈ graph.1.2.order ∧ (graph.1.2.link.get root).root = root)
     (inverse : ∀ spectra, state.inverse spectra 0 =
       fun sample => (DSP.Resynthesis.ifft (m := 16384) (spectra 0)).sample sample.val) :
-    observeFrame (renderOne (installGraphResult analyzed 0 graph)) = observeSpectrum state (modelSynthesis state graph) := by
+    let tracked := {installGraphResult analyzed 0 graph with traversal := scratch}
+    observeFrame (renderOne tracked) = observeSpectrum state (modelSynthesis state graph) := by
   have flatOnly (bin : ActiveBin 4096) (inOrder : bin ∈ graph.1.2.order) :
       let root := (graph.1.2.link.get bin).root
       (graph.1.2.link.get root).root = root := (flat bin inOrder).2
-  exact observe_eq state (renderOne (installGraphResult analyzed 0 graph)) (modelSynthesis state graph)
-    (finishOne_with_graph state analyzed _ _ graph math fields hInput hMagnitude bound flatOnly inverse)
+  exact observe_eq state _ (modelSynthesis state graph)
+    (finishOne_with_graph state analyzed scratch _ _ graph math fields hInput hMagnitude bound flatOnly inverse)
 
 private theorem frameGraphFacts (state : Scene ℝ ℝ) (heap : PVDR.QueueMembership exactQueue) :
     let graph := (modelGraph state).1.2
@@ -243,32 +341,31 @@ private theorem frameGraphFacts (state : Scene ℝ ℝ) (heap : PVDR.QueueMember
   exact exactGraph_bounds_and_roots exactQueue heap state.draw (exactChannel state).gates
     (modelAnalysis state) state.rng
 
-private theorem pipelineObserve
-    (state analyzed : Scene ℝ ℝ) (graph : GraphResult)
-    (actual : MonoObservation)
-    (hProcess : actual = observeFrame (renderOne ((analyzeGraph 0).run analyzed).2))
-    (hGraph : ((analyzeGraph 0).run analyzed).2 = installGraphResult analyzed 0 graph)
-    (hRender : observeFrame (renderOne (installGraphResult analyzed 0 graph)) =
-      observeSpectrum state (modelSynthesis state graph))
-    (hModel : processOneSpectrum state = modelSynthesis state graph) :
-    actual = observeSpectrum state (processOneSpectrum state) :=
-  hProcess.trans ((congrArg (observeFrame ∘ renderOne) hGraph).trans
-    (hRender.trans (congrArg (observeSpectrum state) hModel.symm)))
-
 private theorem frame_observations (state : Scene ℝ ℝ) (math : state.spectrum.math = exactMath)
     (heap : PVDR.QueueMembership exactQueue)
+    (empty : traversalHeap state = #[])
     (inverse : ∀ spectra, state.inverse spectra 0 =
       fun sample => (DSP.Resynthesis.ifft (m := 16384) (spectra 0)).sample sample.val) :
-    observeFrame (processOne.run state).2 = observeSpectrum state (processOneSpectrum state) := by
+    observeFrame ((processOne state).run state).2 = observeSpectrum state (processOneSpectrum state) := by
   let analyzed := (analyzeOne.run state).2
+  let tracked := ((exactTrack 0).run analyzed).2
   have analyzedEq := frameAnalysis state math
   have facts := frameGraphFacts state heap
-  exact pipelineObserve state analyzed (modelGraph state) (observeFrame (processOne.run state).2)
-    (congrArg observeFrame (processOne_run state))
-    (frameGraph state analyzed math analyzedEq.1 analyzedEq.2.1)
-    (frameRender state analyzed (modelGraph state) math analyzedEq.1 analyzedEq.2.1 analyzedEq.2.2
-      facts.1 facts.2 inverse)
-    (synthesize_model state)
+  have graph := frameGraph state analyzed empty analyzedEq.1 analyzedEq.2.1
+  have trackedMath : tracked.spectrum.math = exactMath := by
+    change tracked = {installGraphResult analyzed 0 (modelGraph state) with
+      traversal := tracked.traversal} at graph
+    have analyzedMath := congrArg Prod.fst analyzedEq.1
+    change analyzed.spectrum.math = state.spectrum.math at analyzedMath
+    exact (congrArg (fun s => s.spectrum.math) graph).trans (analyzedMath.trans math)
+  have tracking : ((exactTrack 0).run (analyzeOne.run state).2).2 = tracked := Eq.refl tracked
+  have rendered : observeFrame (renderOne tracked) = observeSpectrum state (processOneSpectrum state) :=
+    (congrArg (observeFrame ∘ renderOne) graph).trans
+      ((frameRender state analyzed tracked.traversal (modelGraph state) math analyzedEq.1
+        analyzedEq.2.1 analyzedEq.2.2 facts.1 facts.2 inverse).trans
+        (congrArg (observeSpectrum state) (synthesize_model state).symm))
+  exact observeFrameStages observeFrame (observeSpectrum state (processOneSpectrum state))
+    (processOne_run state tracked tracking trackedMath) rendered
 
 private theorem observeComponents (before after : Scene ℝ ℝ) (result : SpectralResult)
     (related : observeFrame after = observeSpectrum before result) :
@@ -284,15 +381,16 @@ supplied window. The result includes every frame sample and all retained
 channel and random-source state. -/
 theorem processOne_refines (state : Scene ℝ ℝ) (math : state.spectrum.math = exactMath)
     (heap : PVDR.QueueMembership exactQueue)
+    (empty : traversalHeap state = #[])
     (inverse : ∀ spectra, state.inverse spectra 0 =
       fun sample => (DSP.Resynthesis.ifft (m := 16384) (spectra 0)).sample sample.val) :
     let result := processOneSpectrum state
-    let actual := (processOne.run state).2
+    let actual := ((processOne state).run state).2
     exactChannel actual = result.1.1 ∧ actual.rng = result.2 ∧
     ∀ sample : FrameIndex, actual.frame 0 sample =
       (DSP.Resynthesis.ifft (m := 16384) result.1.2).sample sample.val * state.window sample :=
-  observeComponents state (processOne.run state).2 (processOneSpectrum state)
-    (frame_observations state math heap inverse)
+  observeComponents state ((processOne state).run state).2 (processOneSpectrum state)
+    (frame_observations state math heap empty inverse)
 
 end
 

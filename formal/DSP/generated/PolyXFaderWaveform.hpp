@@ -10,7 +10,9 @@
 #include <array>
 #include <cmath>
 
-#include "PolyXFaderTables.hpp"
+#include "Math.hpp"
+#include "MultiChannelNumber.hpp"
+
 struct PolyXFaderWaveform
 {
     static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
@@ -206,25 +208,32 @@ struct PolyXFaderWaveform
             v62 = v57;
         }
 
-        const auto v63 = PolyXFaderTables::Evaluate(v62);
-        const bool v64 = (v5 < v54);
-        float v65;
-        if (v64)
+        const float v63 = Math4096::CosPiUnit(MultiChannelNumber<float, 1>::Splat(v62))[0];
+        const float v64 = (1.0f - v63);
+        const float v65 = (v64 * 0x800000p-24f);
+        const bool v66 = (v35 == 0.0f);
+        const bool v67 = !v66;
+        const bool v68 = (v67 == true);
+        float v72;
+        if (v68)
         {
-            v65 = v60;
+            const float v69 = Math4096::SatNegCosPiUnit(MultiChannelNumber<float, 1>::Splat(v62))[0];
+            const float v70 = (1.0f + v69);
+            const float v71 = (v70 * 0x800000p-24f);
+            v72 = v71;
         }
         else
         {
-            v65 = v57;
+            v72 = 0.0f;
         }
 
-        const float v66 = (v65 * v36);
-        const float v67 = (v63.first * v37);
-        const float v68 = (v66 + v67);
-        const float v69 = (v63.second * v35);
-        const float v70 = (v68 + v69);
-        const float v71 = (v56 * v70);
-        return v71;
+        const float v73 = (v62 * v36);
+        const float v74 = (v65 * v37);
+        const float v75 = (v73 + v74);
+        const float v76 = (v72 * v35);
+        const float v77 = (v75 + v76);
+        const float v78 = (v56 * v77);
+        return v78;
     }
 
 };

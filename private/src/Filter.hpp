@@ -194,8 +194,8 @@ struct OPLowPassFilterGeneric
             return a1 / safeAlpha;
         }
 
-        float sinOmega = Math::Sin2pi(safeFreq);
-        float cosOmega = Math::Cos2pi(safeFreq);
+        float sinOmega = Math::Sin2piUnit(safeFreq);
+        float cosOmega = Math::Cos2piUnit(safeFreq);
         float denominatorReal = 1.0f - a1 * cosOmega;
         float denominatorImag = a1 * sinOmega;
         float phaseMagnitude = std::atan2(denominatorImag, denominatorReal);

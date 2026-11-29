@@ -223,21 +223,36 @@ def enumConstructors (name : Name) : MetaM (Option (Array Name)) := do
 
 private def quadAgesType := "MultiChannelNumber<std::uint32_t, 4>"
 
+private def associatedNumber (type : Expr) (className fieldName : Name) : MetaM (Option Expr) := do
+  let dictionary ← match type with
+    | .proj name 0 dictionary => if name == className then pure (some dictionary) else pure none
+    | _ => pure (if type.isAppOfArity fieldName 2 then type.getAppArgs[1]? else none)
+  let some dictionary := dictionary | return none
+  unless dictionary.isFVar do return none
+  let instanceType ← whnf (← inferType dictionary)
+  return if instanceType.isAppOfArity className 1 then instanceType.getAppArgs[0]? else none
+
+private def genericCppType (type : Expr) (numberType : Option Expr) : MetaM (Option String) := do
+  let some number := numberType | return none
+  if type == number then return some "Vector"
+  if (← associatedNumber type ``DSP.Widening ``DSP.Widening.Wide) == some number then
+    return some "WideVector"
+  if let some lane ← associatedNumber type ``DSP.LaneOps ``DSP.LaneOps.Scalar then
+    let lane ← whnf lane
+    if lane == number then return some "Number"
+    if (← associatedNumber lane ``DSP.Widening ``DSP.Widening.Wide) == some number then
+      return some "double"
+  return none
+
+private def packedElementType (type : String) : Option String :=
+  if type == "Vector" then some "Number"
+  else if type == "WideVector" then some "double"
+  else none
+
 def scalarType (type : Expr) (numberType : Option Expr) : MetaM String := do
   let type ← whnf type
-  if numberType == some type then return "Vector"
+  if let some type ← genericCppType type numberType then return type
   if type.isAppOfArity ``Fin 1 then return "size_t"
-  if type.isAppOfArity ``DSP.Packed 2 then
-    let args := type.getAppArgs
-    let number ← match ← whnf args[0]! with
-      | .const ``Float _ => pure "double"
-      | .const ``Float32 _ => pure "float"
-      | _ => throwError "C++ codegen: packed numbers must use Float or Float32"
-    let .lit (.natVal count) ← whnf args[1]!
-      | throwError "C++ codegen: packed lane count must be static"
-    unless count == 3 || (0 < count && count &&& (count - 1) == 0) do
-      throwError "C++ codegen: unsupported packed lane count {count}"
-    return s!"MultiChannelNumber<{number}, {count}>"
   match type with
   | .const ``Float _ => return "double"
   | .const ``Float32 _ => return "float"
@@ -293,7 +308,8 @@ partial def fieldShape (type : Expr) (numberType : Option Expr)
   let type ← whnf type
   if nativeStorage then
     if let some shape ← packedStorageShape type numberType then return shape
-  if numberType == some type then return .scalar numberName
+  if let some type ← genericCppType type numberType then
+    return .scalar (if type == "Vector" then numberName else type)
   if type.isConstOf ``PUnit then return .record #[]
   if type.isAppOfArity ``Subtype 2 then return ← fieldShape type.getAppArgs[0]! numberType numberName
   if type.isAppOfArity ``Scratch 3 then
@@ -308,7 +324,7 @@ partial def fieldShape (type : Expr) (numberType : Option Expr)
     unless !body.hasLooseBVars do throwError "C++ codegen: dependent vector elements are unsupported"
     return .vector (← finSize domain) (← fieldShape body numberType numberName nativeStorage)
   if #[``Float, ``Float32, ``Bool, ``Int, ``UInt64, ``DelayBuffer.QuadAges].any type.isConstOf ||
-      type.isAppOfArity ``Fin 1 || type.isAppOfArity ``DSP.Packed 2 then
+      type.isAppOfArity ``Fin 1 then
     return .scalar (← scalarType type numberType)
   let .const name _ := type.getAppFn
     | throwError "C++ codegen: unsupported field type {type}"
@@ -482,7 +498,7 @@ def natLiteral : Expr → Option Nat
   | .lit (.natVal n) => some n
   | _ => none
 
-def floatLiteral (name : Name) (args : Array Expr) : GenM Value := do
+def floatLiteral (name : Name) (args : Array Expr) (genericType : String := "Vector") : GenM Value := do
   let arg ← expose args[0]!
   let some mantissa := natLiteral arg
     | throwError "C++ codegen: only literal numeric conversions are supported: {arg}"
@@ -502,7 +518,18 @@ def floatLiteral (name : Name) (args : Array Expr) : GenM Value := do
       else Float32.ofNat mantissa
     let double := if scientific then Float.ofScientific mantissa negativeExponent exponent
       else Float.ofNat mantissa
-    return ← rememberConstant (.scalar "Vector" (← vectorLiteral single double)) single double
+    let text ← match genericType with
+      | "Vector" => vectorLiteral single double
+      | "WideVector" => do
+        let text ← hexLiteral double.toBits.toNat 52 11 1023 ""
+        pure s!"WideVector::Splat({text})"
+      | "double" => hexLiteral double.toBits.toNat 52 11 1023 ""
+      | "Number" =>
+        let a ← hexLiteral single.toBits.toNat 23 8 127 "f"
+        let b ← hexLiteral double.toBits.toNat 52 11 1023 ""
+        pure s!"static_cast<Number>(std::is_same_v<Number, float> ? {a} : {b})"
+      | _ => throwError "C++ codegen: invalid generic numeric literal for {genericType}"
+    return ← rememberConstant (.scalar genericType text) single double
   else if name == ``Float.ofNat || name == ``Float.ofScientific then
     let value := if scientific then Float.ofScientific mantissa negativeExponent exponent
       else Float.ofNat mantissa
@@ -658,7 +685,7 @@ def eighthCycle (x : Float) : Option Nat := do
 def constantEighth (type value : String) : GenM (Option Nat) := do
   let some (single, double) := (← get).constants[value]? | return none
   if type == "float" then return eighthCycle single.toFloat
-  if type == "double" then return eighthCycle double
+  if type == "double" || type == "WideVector" then return eighthCycle double
   let a := eighthCycle single.toFloat
   let b := eighthCycle double
   return if a == b then a else none
@@ -667,25 +694,28 @@ def constantEighth (type value : String) : GenM (Option Nat) := do
 and the same lookup/interpolation path as the multichannel export. -/
 def emitTranscendental (operation type value : String) : GenM Value := do
   modify fun s => { s with usesMath := true }
+  let packed := packedElementType type
   if operation == "Cos2pi" then
     if let some index ← constantEighth type value then
-      return ← temporary type (if type == "Vector" then
-        s!"Vector::Splat(static_cast<Number>(Math4096::CosEighth({index})))"
+      return ← temporary type (if let some number := packed then
+        s!"{type}::Splat(static_cast<{number}>(Math4096::CosEighth({index})))"
         else s!"static_cast<{type}>(Math4096::CosEighth({index}))")
   if operation == "ExpNegTwoPi" then
     let literal := if type == "Vector" then
         "Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xC90FDBp-21f : 0x1921FB54442D18p-50))"
       else if type == "float" then "0xC90FDBp-21f" else "0x1921FB54442D18p-50"
     let (_, argument) ← scalar (← temporary type s!"(-({literal} * {value}))")
-    return ← temporary type (if type == "Vector" then s!"{argument}.Exp()" else s!"MultiChannelNumber<{type}, 1>::Splat({argument}).Exp()[0]")
-  return ← temporary type (if type == "Vector" then s!"Math4096::{operation}({value})"
+    return ← temporary type (if packed.isSome then s!"{argument}.Exp()" else s!"MultiChannelNumber<{type}, 1>::Splat({argument}).Exp()[0]")
+  return ← temporary type (if packed.isSome then s!"Math4096::{operation}({value})"
     else s!"Math4096::{operation}(MultiChannelNumber<{type}, 1>::Splat({value}))[0]")
 
-private def emitNumeric (operation : NumericLowering) (type : String) (values : Array String) :
-    GenM Value := do
-  let vector := type == "Vector"
-  let literal (single double : String) := if vector then
+private def emitNumeric (operation : NumericLowering) (type : String) (values : Array String)
+    (resultType : String := type) : GenM Value := do
+  let packed := packedElementType type
+  let vector := packed.isSome
+  let literal (single double : String) := if type == "Vector" then
     s!"Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? {single} : {double}))"
+    else if type == "WideVector" then s!"WideVector::Splat({double})"
     else if type == "float" then single else double
   match operation, values with
   | .trig method, #[x] => emitTranscendental method type x
@@ -710,21 +740,31 @@ private def emitNumeric (operation : NumericLowering) (type : String) (values : 
   | .tanh, #[x] =>
     -- Preserve the multiplication, FMA and ordered clamp of Tanh.rational.
     let (_, x2) ← scalar (← temporary type s!"({x} * {x})")
-    let (_, numerator) ← scalar (← temporary type s!"({x} * ({x2} + Vector::Splat(27)))")
+    let (_, numerator) ← scalar (← temporary type s!"({x} * ({x2} + {type}::Splat(27)))")
     let (_, denominator) ← scalar (← temporary type
-      s!"Vector::FusedMultiplyAdd({x} * Vector::Splat(9), {x}, Vector::Splat(27))")
+      s!"{type}::FusedMultiplyAdd({x} * {type}::Splat(9), {x}, {type}::Splat(27))")
     let (_, y) ← scalar (← temporary type s!"({numerator} / {denominator})")
-    temporary type s!"Vector::Min(Vector::Splat(1), Vector::Max(Vector::Splat(-1), {y}))"
-  | .ifLess, #[a, b, yes, no] => temporary type s!"Vector::IfLess({a}, {b}, {yes}, {no})"
+    temporary type s!"{type}::Min({type}::Splat(1), {type}::Max({type}::Splat(-1), {y}))"
+  | .ifLess, #[a, b, yes, no] => temporary type s!"{type}::IfLess({a}, {b}, {yes}, {no})"
   | .fma, #[a, b, c] =>
-    let method := if vector then "Vector::FusedMultiplyAdd" else "std::fma"
+    let method := if vector then s!"{type}::FusedMultiplyAdd" else "std::fma"
     temporary type s!"{method}({a}, {b}, {c})"
+  | .splat, #[x] =>
+    unless vector do throwError "C++ codegen: broadcast expects a packed result"
+    temporary type s!"{type}::Splat({x})"
+  | .splatNat, #[x] =>
+    let some number := packed | throwError "C++ codegen: natural broadcast expects a packed result"
+    temporary type s!"{type}::Splat(static_cast<{number}>({x}))"
+  | .convert, #[x] =>
+    let some number := packedElementType resultType
+      | throwError "C++ codegen: precision conversion expects a packed result"
+    unless vector do throwError "C++ codegen: precision conversion expects a packed operand"
+    temporary resultType s!"{x}.template Convert<{number}>()"
+  | .anyDifferent, #[x, y] =>
+    unless vector do throwError "C++ codegen: lane comparison expects packed operands"
+    binaryTemporary "bool" "!=" x y
+  | .abs, #[x] => temporary type (if vector then s!"{x}.Abs()" else s!"std::abs({x})")
   | .libm method result, #[x] => temporary result s!"std::{method}({x})"
-  | .curvePair header method, #[x] => do
-    modify fun s => { s with stateHeaders := s.stateHeaders.push header }
-    let pair ← fresh
-    emit s!"const auto {pair} = {method}({x});"
-    return .record #[.scalar type s!"{pair}.first", .scalar type s!"{pair}.second"]
   | _, _ => throwError "C++ codegen: invalid native numeric application"
 
 private partial def callArgument : Value → GenM String
@@ -942,23 +982,35 @@ partial def evaluate (expression : Expr) (locals : Locals)
   if let .proj name index (.fvar instanceId) := e.getAppFn then
     if (← get).arithmetic.contains instanceId then
       let args := e.getAppArgs
+      let instanceType ← whnf (← inferType (.fvar instanceId))
+      let type ← scalarType instanceType.getAppArgs[0]! (← get).numberType
       if name == ``OfNat then
-        let type ← inferType (.fvar instanceId)
-        return ← floatLiteral ``OfNat.ofNat #[type.getAppArgs[1]!]
+        return ← floatLiteral ``OfNat.ofNat #[instanceType.getAppArgs[1]!] type
       if name == ``OfScientific then
-        return ← floatLiteral ``OfScientific.ofScientific args
-      let values ← args.mapM fun arg => do
-        let (type, value) ← scalar (← evaluate arg locals)
-        unless type == "Vector" do throwError "C++ codegen: generic arithmetic expects Vector operands"
-        return value
+        return ← floatLiteral ``OfScientific.ofScientific args type
+      let operands ← args.mapM fun arg => do scalar (← evaluate arg locals)
+      let values := operands.map Prod.snd
       if let some operation := (arithmeticLowerings.find? name).bind (·[index]?) then
-        return ← emitNumeric operation "Vector" values
+        let resultType ← scalarType (← inferType e) (← get).numberType
+        let expected := match operation with
+          | .splat => packedElementType type
+          | .splatNat => some "size_t"
+          | .convert => if type != "Vector" then none
+              else if resultType == "WideVector" then some "Vector"
+              else if resultType == "Vector" then some "WideVector" else none
+          | _ => some type
+        unless expected.isSome && operands.all (fun operand => some operand.1 == expected) do
+          throwError "C++ codegen: generic operation {name} has incompatible operand types"
+        let operandType := match operation with | .convert => operands[0]!.1 | _ => type
+        return ← emitNumeric operation operandType values resultType
+      unless operands.all (fun operand => operand.1 == type) do
+        throwError "C++ codegen: generic arithmetic operand type mismatch"
       if name == ``Neg && values.size == 1 then
-        return ← negativeTemporary "Vector" values[0]!
+        return ← negativeTemporary type values[0]!
       if let some (_, op) := #[(``Add, "+"), (``Sub, "-"), (``Mul, "*"), (``Div, "/")].find?
           (fun item => item.1 == name) then
         unless values.size == 2 do throwError "C++ codegen: invalid generic arithmetic application"
-        return ← binaryTemporary "Vector" op values[0]! values[1]!
+        return ← binaryTemporary type op values[0]! values[1]!
       throwError "C++ codegen: unsupported generic arithmetic {e}"
   match e with
   | .lit (.natVal n) =>
@@ -1425,31 +1477,6 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let pairs ← args.mapM fun arg => do scalar (← evaluate arg locals)
       let some (type, _) := pairs[0]? | throwError "C++ codegen: native numeric operation needs operands"
       return ← emitNumeric operation type (pairs.map Prod.snd)
-    | some (.packedArithmetic operation arity instances) =>
-      if let some (doubleInstance, singleInstance) := instances then
-        let expected ← match ← whnf args[0]! with
-          | .const ``Float _ => pure doubleInstance
-          | .const ``Float32 _ => pure singleInstance
-          | _ => throwError "C++ codegen: packed arithmetic requires Float or Float32"
-        let actual ← expose args[2]! #[expected]
-        unless actual.isConstOf expected do
-          throwError "C++ codegen: {name} requires the standard packed arithmetic instance {expected}"
-      let pairs ← (args.extract (args.size - arity) args.size).mapM fun arg => do
-        scalar (← evaluate arg locals)
-      let values := pairs.map Prod.snd
-      modify fun s => { s with stateHeaders := s.stateHeaders.push "MultiChannelNumber.hpp" }
-      if let .curvePair header method := operation then
-        return ← emitNumeric (.curvePair header method) pairs[0]!.1 values
-      let result ← scalarType (← inferType e) (← get).numberType
-      match operation, values with
-      | .splat, #[x] => return ← temporary result s!"{result}::Splat({x})"
-      | .binary op, #[a, b] => return ← binaryTemporary result op a b
-      | .neg, #[a] => return ← negativeTemporary result a
-      | .member method, #[x] => return ← temporary result s!"{x}.{method}()"
-      | .method method, _ =>
-        return ← temporary result (s!"{result}::{method}(" ++ String.intercalate ", " values.toList ++ ")")
-      | .convert number, #[x] => return ← temporary result s!"{x}.template Convert<{number}>()"
-      | _, _ => throwError "C++ codegen: invalid packed arithmetic application"
     | some (.packedStorage (.sampleWord fromWord)) =>
       let (type, value) ← scalar (← evaluate args.back! locals)
       unless (← get).numberType == some args[0]! && (← get).checkedIndices do
@@ -1583,19 +1610,6 @@ partial def evaluate (expression : Expr) (locals : Locals)
     | _ => pure ()
     throwError "C++ codegen: unsupported expression {e}"
 
-private partial def usesConcretePackedNumber : Shape → Bool
-  | .scalar type => type.startsWith "MultiChannelNumber<float, " ||
-      type.startsWith "MultiChannelNumber<double, "
-  | .record fields => fields.any fun (_, field) => usesConcretePackedNumber field
-  | .vector _ element | .indexed _ element => usesConcretePackedNumber element
-  | .storage _ _ => false
-
-private def withPackedNumberInclude (includes : Array String) (shapes : Array Shape) :
-    Array String :=
-  let header := "#include \"MultiChannelNumber.hpp\""
-  if !includes.contains header && shapes.any usesConcretePackedNumber then includes.push header
-  else includes
-
 /-- A reusable data template, independent of the processor's channel wrapper.
 `Number` may be a scalar or MultiChannelNumber; no arithmetic is generated. -/
 def generateRecord (record : Name) (cppName : String) : MetaM String := do
@@ -1610,19 +1624,19 @@ def generateRecord (record : Name) (cppName : String) : MetaM String := do
     unless (← inferType parameters[0]!) == mkSort (.succ .zero) do
       throwError "C++ codegen: record export expects one number type parameter"
     let fields ← fieldShape (mkAppN (mkConst record) parameters) (some parameters[0]!) "Number"
-    let includes := withPackedNumberInclude #["#include <array>", "#include <cstdint>", "#include <stddef.h>"]
-      #[fields]
+    let includes := #["#include <array>", "#include <cstdint>", "#include <stddef.h>"]
     let header := #["#pragma once", "", s!"// Generated from {record}. Do not edit.", "//", ""] ++
       includes ++ #["", "template<typename Number>"]
     return String.intercalate "\n" (header ++ (← renderRecord cppName fields "")).toList
 
 def renderHeader (function : Name) (cppName : String) (generic : Bool)
-    (includes : Array String := #[]) : Array String :=
+    (includes : Array String := #[]) (wideNumber : Bool := false) : Array String :=
   let templateHeader := if generic then
       #["#include \"MultiChannelNumber.hpp\"", "#include <type_traits>", "",
         "template<typename Number, size_t Size>", s!"struct {cppName}", "{",
         "    static_assert(std::is_same_v<Number, float> || std::is_same_v<Number, double>);",
-        "    using Vector = MultiChannelNumber<Number, Size>;", ""]
+        "    using Vector = MultiChannelNumber<Number, Size>;"] ++
+        (if wideNumber then #["    using WideVector = MultiChannelNumber<double, Size>;"] else #[]) ++ #[""]
     else #[s!"struct {cppName}", "{"]
   #["#pragma once", "", s!"// Generated from {function}. Do not edit.",
     "// This backend is validated by tests; it is not a verified compiler.", "//",
@@ -1693,8 +1707,7 @@ def renderFunction (function : Name) (method : String) (parameters runtime : Arr
       body := #[s!"static_cast<void>({name});"] ++ body
   let record ← renderRecord "Snapshot" snapshotFields
   let declarations := if declareRecords then aliases ++ record ++ outputDeclaration else #[]
-  let includes := withPackedNumberInclude (includes ++ emissionIncludes emission)
-    #[snapshotFields, inputFields, resultShape]
+  let includes := includes ++ emissionIncludes emission
   return (includes, declarations ++
     #[s!"    static {resultCppType} {method}(const Snapshot& snapshot, const {inputCppType}& input)", "    {"] ++
     body.map (fun line => if line.isEmpty then "" else "        " ++ line) ++ #["    }", ""])
@@ -1726,10 +1739,16 @@ def renderSnapshot (function : Name) (parameters runtime : Array Expr)
     emit "return result;").run { numberType, arithmetic }
   let body := if emission.lines.any (fun line => (line.splitOn "spec.").length > 1)
     then emission.lines else #["static_cast<void>(spec);"] ++ emission.lines
-  return (withPackedNumberInclude (emissionIncludes emission) #[inputFields, outputFields],
+  return (emissionIncludes emission,
     (← renderRecord "Snapshot" outputFields) ++
     #["    static Snapshot MakeSnapshot(const LogicalSpec& spec)", "    {"] ++
     (pruneTemporaries body).map (fun line => if line.isEmpty then "" else "        " ++ line) ++ #["    }", ""])
+
+private def entryParameters (parameters : Array Expr) (contract : Bool) : MetaM (Array Expr) := do
+  let runtime ← parameters.filterM fun parameter => return !(← isProp (← inferType parameter))
+  unless contract == (runtime.size < parameters.size) do
+    throwError "C++ codegen: contract exports must explicitly declare their proof parameters with with_contract"
+  return runtime
 
 def generateParts (function : Name) (cppName : String) (generic : Bool)
     (method : Option String) (inputName : String) (declareRecords : Bool := true)
@@ -1739,7 +1758,7 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
     (resetState : Option Expr := none) (preparation : Bool := false)
     (declareCache : Bool := true) (copySpec : Bool := false)
     (resetOutput : Option Expr := none) (boundedIndices : Bool := false)
-    (recordFunctionResult : Bool := false) :
+    (recordFunctionResult : Bool := false) (entryContract : Bool := false) :
     MetaM (Array String × Array String) := do
   unless validIdentifier cppName && cppName.toList.head!.isUpper do
     throwError "C++ codegen: processor name must be a simple uppercase C++ identifier"
@@ -1760,29 +1779,30 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
   forallTelescopeReducing info.type fun parameters resultType => do
     let mut numberType := none
     let mut arithmetic := #[]
-    let mut runtime := parameters
+    let values ← entryParameters parameters entryContract
+    let mut runtime := values
     let runtimeCount := if captureSpec.isSome || resetState.isSome || preparation then 1 else 2
     if generic then
-      unless parameters.size ≥ runtimeCount + 1 do
+      unless values.size ≥ runtimeCount + 1 do
         throwError "C++ codegen: generic export expects one arithmetic type parameter"
-      unless (← inferType parameters[0]!) == mkSort (.succ .zero) do
+      unless (← inferType values[0]!) == mkSort (.succ .zero) do
         throwError "C++ codegen: generic export expects one arithmetic type parameter"
-      let number := parameters[0]!
+      let number := values[0]!
       numberType := some number
-      for instanceParam in parameters.extract 1 (parameters.size - runtimeCount) do
+      for instanceParam in values.extract 1 (values.size - runtimeCount) do
         let type ← whnf (← inferType instanceParam)
         let name := type.getAppFn.constName?
         let args := type.getAppArgs
         unless args.size ≥ 1 && args[0]! == number &&
             (name.any (fun source =>
               #[``Add, ``Sub, ``Mul, ``Div, ``Neg, ``OfNat, ``OfScientific].contains source ||
-                arithmeticLowerings.contains source)) do
+                (source != ``DSP.Widening && arithmeticLowerings.contains source))) do
           throwError "C++ codegen: unsupported generic parameter {type}"
         if name == some ``OfNat then
           unless args.size == 2 && (natLiteral (← expose args[1]!)).isSome do
             throwError "C++ codegen: generic OfNat requires a literal numeral"
         arithmetic := arithmetic.push instanceParam.fvarId!
-      runtime := parameters.extract (parameters.size - runtimeCount) parameters.size
+      runtime := values.extract (values.size - runtimeCount) values.size
     unless runtime.size == runtimeCount do
       throwError "C++ codegen: expected exactly {if runtimeCount == 2 then "two" else "one"} runtime arguments"
     if preparation then
@@ -1800,7 +1820,7 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
         emit "Prepared result{};"
         commitValue outputShape output "result"
         emit "return result;").run {numberType,arithmetic}
-      return (withPackedNumberInclude (emissionIncludes emission) #[inputShape, outputShape],
+      return (emissionIncludes emission,
         inputDeclaration ++ (← renderRecord "Prepared" outputShape) ++
         #[s!"    static Prepared Prepare(const {inputCppType}& input)", "    {"] ++
         (pruneTemporaries emission.lines).map ("        " ++ ·) ++ #["    }", ""])
@@ -1830,8 +1850,7 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
         for line in assignments do emit line
         if let some outputFields := outputFields then
           commitValue outputFields output.get! "m_output").run {numberType, arithmetic}
-      return (withPackedNumberInclude (emissionIncludes emission)
-          (#[fields] ++ outputFields.toArray),
+      return (emissionIncludes emission,
         #["    void Reset()", "    {"] ++ (pruneTemporaries emission.lines).map ("        " ++ ·) ++ #["    }", ""])
     if let some expected := captureSpec then
       return ← renderSnapshot function parameters runtime resultType numberType arithmetic expected
@@ -1903,7 +1922,7 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
       let lines := cache ++ specRecord ++ inlineAttribute ++
         #[s!"    void {tuningMethod}({specArgument})", "    {"] ++
         (pruneTemporaries body).map (fun line => if line.isEmpty then "" else "        " ++ line) ++ #["    }", ""]
-      return (withPackedNumberInclude (emissionIncludes emission) #[inputFields], lines)
+      return (emissionIncludes emission, lines)
     let outputLines ← match outputFields with
       | none => pure #["    State m_state;", ""]
       | some outputFields => do
@@ -1914,8 +1933,7 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
       (scheduleStores (pruneTemporaries body)).map (fun line => if line.isEmpty then "" else "        " ++ line) ++
       #["    }", ""]
     let indexIncludes := if boundedIndices then #["#include \"CodegenInteger.hpp\""] else #[]
-    return (withPackedNumberInclude (indexIncludes ++ emissionIncludes emission)
-        (#[stateFields, inputFields] ++ outputFields.toArray), lines)
+    return (indexIncludes ++ emissionIncludes emission, lines)
 
 private def generateResetParts (step reset : Name) (cppName : String) (generic : Bool) :
     MetaM (Array String × Array String) := do
@@ -1932,8 +1950,10 @@ private def generateResetParts (step reset : Name) (cppName : String) (generic :
   return (includes, #[s!"    // Reset generated from {reset}.", "    //", ""] ++ body)
 
 def generateWithTarget (function : Name) (cppName : String) (generic : Bool)
-    (method : Option String) (reset : Option Name := none) (recordResult : Bool := false) : MetaM String := do
-  let (includes, body) ← generateParts function cppName generic method "Input" (recordFunctionResult := recordResult)
+    (method : Option String) (reset : Option Name := none) (recordResult : Bool := false)
+    (entryContract : Bool := false) : MetaM String := do
+  let (includes, body) ← generateParts function cppName generic method "Input"
+    (recordFunctionResult := recordResult) (entryContract := entryContract)
   let (resetIncludes, resetBody) ← match reset with
     | none => pure (#[], #[])
     | some name => generateResetParts function name cppName generic
@@ -1981,8 +2001,7 @@ def generateView (function : Name) (cppName : String) (into : Bool := false) : M
         "    static void Evaluate([[maybe_unused]] const Input& input, Output& output)"]
       else #["    template<typename Input>",
         s!"    static {result} Evaluate([[maybe_unused]] const Input& input)"]
-    let includes := withPackedNumberInclude (#["#include \"CodegenInteger.hpp\""] ++ emissionIncludes emission)
-      #[shape, outputShape]
+    let includes := #["#include \"CodegenInteger.hpp\""] ++ emissionIncludes emission
     return String.intercalate "\n" (renderHeader function cppName false includes ++ declarations ++
       signature ++ #["    {"] ++ body ++ #["    }", "", "};", ""]).toList
 
@@ -2003,11 +2022,9 @@ def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := fal
   let info ← getConstInfo function
   unless info.levelParams.isEmpty do throwError "C++ codegen: state export needs a specialized action"
   forallTelescopeReducing info.type fun parameters resultType => do
-    let values ← parameters.filterM fun parameter => return !(← isProp (← inferType parameter))
+    let values ← entryParameters parameters entryContract
     unless (if generic then values.size ≥ 3 else values.size == 2) do
       throwError "C++ codegen: state export expects one input and one state"
-    unless entryContract == (values.size < parameters.size) do
-      throwError "C++ codegen: contract exports must explicitly declare their proof parameters with with_contract"
     let numberType ← if generic then do
       let number := values[0]!
       unless (← inferType number) == mkSort (.succ .zero) do
@@ -2015,6 +2032,8 @@ def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := fal
       pure (some number)
     else pure none
     let arithmetic := if generic then (values.extract 1 (values.size - 2)).map Expr.fvarId! else #[]
+    let wideNumber ← arithmetic.anyM fun id => do
+      return (← whnf (← inferType (.fvar id))).isAppOfArity ``DSP.Widening 1
     let input := values[values.size - 2]!
     let state := values.back!
     let inputType ← whnf (← inferType input)
@@ -2089,16 +2108,14 @@ def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := fal
       else if ownRecord || callable || scalarInputs then "    template<typename State>"
       else "    template<typename State, typename Input>"
     let inlineAttribute := if outlined then "[[gnu::noinline]] " else ""
-    let includes := withPackedNumberInclude
-      (#["#include \"CodegenInteger.hpp\"", "#include <tuple>"] ++
-        emissionIncludes emission (recordState.elim #[] storageHeaders))
-      (#[shape, outputShape] ++ recordState.toArray)
+    let includes := #["#include \"CodegenInteger.hpp\"", "#include <tuple>"] ++
+      emissionIncludes emission (recordState.elim #[] storageHeaders)
     let stateDeclaration ← if declareState then
       renderRecord "State" recordState.get!
     else pure #[]
     let sizeAssert := if emission.usesWideIndices then
       #["    static_assert(std::numeric_limits<std::size_t>::digits >= 64);", ""] else #[]
-    return String.intercalate "\n" (renderHeader function cppName generic includes ++
+    return String.intercalate "\n" (renderHeader function cppName generic includes wideNumber ++
       sizeAssert ++ stateDeclaration ++ inputDeclaration ++ outputDeclaration ++
       #[template, s!"    {inlineAttribute}static {returnType} Process({parameters})", "    {"] ++
       body ++ #["    }", "", "};", ""]).toList
@@ -2252,8 +2269,9 @@ def generatePreparation (function : Name) (cppName : String) (generic : Bool) : 
   return String.intercalate "\n" (renderHeader function cppName generic includes ++ body ++ #["};", ""]).toList
 
 def generateFunction (function : Name) (cppName method : String) (generic : Bool)
-    (recordResult : Bool := false) : MetaM String :=
-  generateWithTarget function cppName generic (some method) (recordResult := recordResult)
+    (recordResult : Bool := false) (entryContract : Bool := false) : MetaM String :=
+  generateWithTarget function cppName generic (some method)
+    (recordResult := recordResult) (entryContract := entryContract)
 
 elab "#generate_cpp_filter " step:ident " response " response:ident " as " cppName:ident
     " to " path:str : command => do
@@ -2368,10 +2386,11 @@ elab "#generate_cpp_generic " function:ident resetSyntax:(cppReset)?
 
 syntax cppFunctionResult := "returning_record"
 
-elab "#generate_cpp_function " function:ident " as " cppName:ident " method " methodName:ident result:(cppFunctionResult)?
+elab "#generate_cpp_function " function:ident contract:(&"with_contract")?
+    " as " cppName:ident " method " methodName:ident result:(cppFunctionResult)?
     " to " path:str : command => do
   let code ← liftTermElabM <| generateFunction function.getId cppName.getId.toString
-    methodName.getId.toString false result.isSome
+    methodName.getId.toString false (recordResult := result.isSome) (entryContract := contract.isSome)
   let output : System.FilePath := path.getString
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
@@ -2461,9 +2480,9 @@ elab "#generate_cpp_state " function:ident " owning " "as " cppName:ident " to "
   exportStateAction function.getId cppName.getId.toString path.getString false true
 
 private def exportPackedStateAction (function : Name) (cppName path : String)
-    (declareState : Bool) : CommandElabM Unit := do
+    (declareState : Bool) (entryContract : Bool := false) : CommandElabM Unit := do
   let code ← liftTermElabM <| generateEffect function cppName
-    (ownRecord := true) (generic := true) (declareState := declareState)
+    (ownRecord := true) (generic := true) (declareState := declareState) (entryContract := entryContract)
   let output : System.FilePath := path
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
@@ -2472,8 +2491,9 @@ private def exportPackedStateAction (function : Name) (cppName path : String)
 elab "#generate_cpp_state_generic " function:ident " as " cppName:ident " to " path:str : command =>
   exportPackedStateAction function.getId cppName.getId.toString path.getString false
 
-elab "#generate_cpp_state_generic " function:ident " owning " "as " cppName:ident " to " path:str : command =>
-  exportPackedStateAction function.getId cppName.getId.toString path.getString true
+elab "#generate_cpp_state_generic " function:ident " owning " contract:(&"with_contract")?
+    " as " cppName:ident " to " path:str : command =>
+  exportPackedStateAction function.getId cppName.getId.toString path.getString true contract.isSome
 
 private def exportPreparation (function : Name) (cppName path : String) (generic : Bool) :
     CommandElabM Unit := do

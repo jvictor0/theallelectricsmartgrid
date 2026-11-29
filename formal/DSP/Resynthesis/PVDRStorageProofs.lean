@@ -1,8 +1,113 @@
 import DSP.Resynthesis.PVDRStorage
+import DSP.Resynthesis.StorageSimulation
 
 namespace DSP.Resynthesis.PVDR.Storage
 
 variable {R P Q RNG : Type} {n : Nat}
+
+private theorem project_self (state : Storage R P Q RNG n) (lane : Fin 4) :
+    Access.project state lane = state := rfl
+
+private theorem replace_self (state next : Storage R P Q RNG n) (lane : Fin 4) :
+    Access.replace state lane next = next := rfl
+
+local macro "traversalStep" get:ident putLaw:ident : tactic =>
+  `(tactic| focus (
+    intro state
+    simp [magnitude, previousMagnitude, phase, omega, gate, setGate, computed, link, put, push,
+      pop, nextPhase, readTraversal, inTraversal, StateT.run, project_self, replace_self, ($get), ($putLaw)]
+    done))
+
+section Borrow
+
+variable {S : Type} [Access S R P Q RNG n]
+  {embed : Storage R P Q RNG n → S} {lane : Fin 4}
+
+/-- Traversal only observes the selected storage and installs its updates through
+the same access law. This holds for the actual bounded seeding and drain loops. -/
+theorem analyzeWith_storageRun [OfNat R 0] [Max R] [Sub R] [Add P] [Mul P]
+    (get : ∀ state, Access.project (embed state) lane = state)
+    (put : ∀ state next, Access.replace (embed state) lane next = embed next)
+    (classify : R → R → R → GateState → GateState)
+    (widen : R → P) (hop : P) (thresholds : R → R × R) :
+    StorageRun embed
+      (analyzeWith classify lane widen hop thresholds)
+      (analyzeWith classify 0 widen hop thresholds) := by
+  have read {A : Type} (f : Storage R P Q RNG n → A) :
+      StorageRun embed (readTraversal lane f) (readTraversal 0 f) := by
+    intro state
+    simp only [readTraversal, StateT.run, get]
+    rfl
+  have attachStep (parent : ActiveBin n) (neighbor : Option (ActiveBin n)) :
+      StorageRun embed (attach lane widen parent neighbor) (attach 0 widen parent neighbor) := by
+    cases neighbor with
+    | none => exact StorageRun.pure _
+    | some bin =>
+      simp only [attach]
+      apply StorageRun.bind
+      · exact read (fun state => state.work.computed.get bin)
+      · intro computed
+        cases computed
+        · simp only [Bool.false_eq_true, if_false]
+          repeat' first | apply StorageRun.bind | traversalStep get put | intro _
+        · exact StorageRun.pure _
+  have visitStep (entry : Entry R n) :
+      StorageRun embed (visit lane widen hop entry) (visit 0 widen hop entry) := by
+    unfold visit
+    split
+    · apply StorageRun.bind
+      · exact read (fun state => state.work.computed.get entry.bin)
+      · intro computed
+        cases computed
+        · simp only [Bool.false_eq_true, if_false]
+          repeat' first | apply StorageRun.bind | traversalStep get put | intro _
+        · exact StorageRun.pure _
+    · exact StorageRun.bind (attachStep _ _) (fun _ => attachStep _ _)
+  have seedStep (low trigger : R) (bin : ActiveBin n) :
+      StorageRun embed (initializeBinWith classify lane widen low trigger bin)
+        (initializeBinWith classify 0 widen low trigger bin) := by
+    unfold initializeBinWith
+    apply StorageRun.bind
+    · exact read (fun state => state.input.magnitude.get bin)
+    intro current
+    apply StorageRun.bind
+    · exact read (fun state => state.work.gates.get bin)
+    intro gate
+    apply StorageRun.bind
+    · traversalStep get put
+    intro _
+    cases classify low trigger current gate <;>
+      repeat' first | apply StorageRun.bind | traversalStep get put | intro _
+  unfold analyzeWith
+  apply StorageRun.bind
+  · apply StorageRun.finFold
+    intro acc bin
+    apply StorageRun.bind
+    · exact read (fun state => state.input.magnitude.get bin)
+    intro current
+    apply StorageRun.bind
+    · exact read (fun state => state.input.prevMagnitude.get bin)
+    intro previous
+    exact StorageRun.pure (max (max acc current) previous)
+  intro peak
+  apply StorageRun.bind
+  · exact StorageRun.finFold (fun _ bin => seedStep _ _ bin) _
+  intro _
+  unfold drain
+  apply StorageRun.foldUntil
+  intro _
+  apply StorageRun.bind
+  · traversalStep get put
+  intro entry
+  cases entry with
+  | none => exact StorageRun.pure _
+  | some item =>
+    apply StorageRun.bind
+    · exact visitStep item
+    · intro _
+      exact StorageRun.pure _
+
+end Borrow
 
 theorem foldlM_read_run {S A : Type} (k : Nat) (f : S → A → Fin k → A)
     (init : A) (state : S) :
@@ -16,17 +121,17 @@ theorem foldlM_read_run {S A : Type} (k : Nat) (f : S → A → Fin k → A)
 
 theorem peak_run [OfNat R 0] [Max R] (state : Storage R P Q RNG n) :
     (Fin.foldlM (n / 2 - 1) (fun peak bin => do
-      let current ← magnitude bin
-      let previous ← previousMagnitude bin
+      let current ← magnitude 0 bin
+      let previous ← previousMagnitude 0 bin
       pure (max (max peak current) previous)) 0).run state =
         (referenceMagnitude state.input, state) := by
   exact foldlM_read_run _ (fun s peak bin =>
     max (max peak (s.input.magnitude.get bin)) (s.input.prevMagnitude.get bin)) 0 state
 
-def modelSeedStep [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
+def modelSeedStep (classify : R → R → R → GateState → GateState)
     (widen : R → P) (low trigger : R) (input : PVDRInput R P n) (queue : Queue R Q n)
     (draw : StateM RNG R) (work : Work P Q n) (bin : ActiveBin n) : StateM RNG (Work P Q n) := do
-  let gate := updateGate low trigger (input.magnitude.get bin) (work.gates.get bin)
+  let gate := classify low trigger (input.magnitude.get bin) (work.gates.get bin)
   let work := { work with gates := work.gates.set bin gate }
   if gate == .low then
     let delta ← draw
@@ -34,15 +139,15 @@ def modelSeedStep [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
   else
     pure { work with queue := queue.push work.queue (makeEntry input bin true) }
 
-theorem initializeBin_run [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
+theorem initializeBin_run (classify : R → R → R → GateState → GateState)
     (widen : R → P) (low trigger : R) (bin : ActiveBin n) (state : Storage R P Q RNG n) :
-    (initializeBin widen low trigger bin).run state =
-      let result := (modelSeedStep widen low trigger state.input state.queue state.draw state.work bin).run state.rng
+    (initializeBinWith classify 0 widen low trigger bin).run state =
+      let result := (modelSeedStep classify widen low trigger state.input state.queue state.draw state.work bin).run state.rng
       (⟨⟩, { state with work := result.1, rng := result.2 }) := by
-  cases next : updateGate low trigger (state.input.magnitude.get bin) (state.work.gates.get bin) <;>
-    simp [initializeBin, initializeBinWith, modelSeedStep, magnitude, gate, setGate, nextPhase, put,
-      previousMagnitude, push, makeEntry, StateT.run, Bind.bind, StateT.bind,
-      Pure.pure, next] <;> rfl
+  cases next : classify low trigger (state.input.magnitude.get bin) (state.work.gates.get bin) <;>
+    simp [initializeBinWith, modelSeedStep, magnitude, gate, setGate, nextPhase, put,
+      previousMagnitude, push, readTraversal, project_self, replace_self, makeEntry,
+      StateT.run, Bind.bind, StateT.bind, Pure.pure, next] <;> rfl
 
 theorem foldlM_finRange {m : Type → Type} [Monad m] [LawfulMonad m] {A : Type}
     (k : Nat) (f : A → Fin k → m A) (init : A) :
@@ -56,11 +161,11 @@ theorem foldlM_finRange {m : Type → Type} [Monad m] [LawfulMonad m] {A : Type}
     funext acc
     exact ih _ acc
 
-theorem seedList_run [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
+theorem seedList_run (classify : R → R → R → GateState → GateState)
     (widen : R → P) (low trigger : R) (bins : List (ActiveBin n))
     (state : Storage R P Q RNG n) :
-    (bins.foldlM (fun _ bin => initializeBin widen low trigger bin) (⟨⟩ : PUnit)).run state =
-      let result := (bins.foldlM (modelSeedStep widen low trigger state.input state.queue state.draw)
+    (bins.foldlM (fun _ bin => initializeBinWith classify 0 widen low trigger bin) (⟨⟩ : PUnit)).run state =
+      let result := (bins.foldlM (modelSeedStep classify widen low trigger state.input state.queue state.draw)
         state.work).run state.rng
       (⟨⟩, { state with work := result.1, rng := result.2 }) := by
   induction bins generalizing state with
@@ -69,11 +174,12 @@ theorem seedList_run [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
     simp only [List.foldlM_cons, StateT.run_bind, initializeBin_run, ih]
     rfl
 
-theorem seed_run [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
+theorem seed_run (classify : R → R → R → GateState → GateState)
     (widen : R → P) (low trigger : R) (state : Storage R P Q RNG n) :
-    (Fin.foldlM (n / 2 - 1) (fun _ bin => initializeBin widen low trigger bin) (⟨⟩ : PUnit)).run state =
+    (Fin.foldlM (n / 2 - 1) (fun _ bin => initializeBinWith classify 0 widen low trigger bin)
+      (⟨⟩ : PUnit)).run state =
       let result := ((List.finRange (n / 2 - 1)).foldlM
-        (modelSeedStep widen low trigger state.input state.queue state.draw) state.work).run state.rng
+        (modelSeedStep classify widen low trigger state.input state.queue state.draw) state.work).run state.rng
       (⟨⟩, { state with work := result.1, rng := result.2 }) := by
   rw [foldlM_finRange, seedList_run]
 
@@ -86,7 +192,7 @@ private theorem run_pure {S A : Type} (value : A) (state : S) :
 
 theorem attach_run [Sub R] [Add P] (widen : R → P) (parent : ActiveBin n)
     (neighbor : Option (ActiveBin n)) (state : Storage R P Q RNG n) :
-    ((Storage.attach widen parent neighbor).run state).2 =
+    ((Storage.attach 0 widen parent neighbor).run state).2 =
       { state with work := PVDR.attach widen state.queue state.input parent neighbor state.work } := by
   cases neighbor with
   | none => rfl
@@ -100,21 +206,21 @@ theorem attach_run [Sub R] [Add P] (widen : R → P) (parent : ActiveBin n)
 
 theorem visit_run [Sub R] [Add P] [Mul P] (widen : R → P) (hop : P) (entry : Entry R n)
     (state : Storage R P Q RNG n) :
-    ((Storage.visit widen hop entry).run state).2 =
+    ((Storage.visit 0 widen hop entry).run state).2 =
       { state with work := PVDR.visit widen hop state.queue state.input entry state.work } := by
   by_cases previous : entry.previous
   · simp only [Storage.visit, PVDR.visit, previous, if_true, run_bind]
     change ((if state.work.computed.get entry.bin then (pure PUnit.unit : StateM (Storage R P Q RNG n) PUnit) else _).run state).2 = _
     split <;> rfl
   · simp only [Storage.visit, PVDR.visit, previous]
-    change ((Storage.attach widen entry.bin entry.bin.below).run
-      ((Storage.attach widen entry.bin entry.bin.above).run state).2).2 = _
+    change ((Storage.attach 0 widen entry.bin entry.bin.below).run
+      ((Storage.attach 0 widen entry.bin entry.bin.above).run state).2).2 = _
     rw [attach_run, attach_run]
     rfl
 
 theorem drain_run [Sub R] [Add P] [Mul P] (widen : R → P) (hop : P) (fuel : Nat)
     (state : Storage R P Q RNG n) :
-    ((Storage.drain widen hop fuel).run state).2 =
+    ((Storage.drain 0 widen hop fuel).run state).2 =
       { state with work := PVDR.drain widen hop state.queue state.input fuel state.work } := by
   induction fuel generalizing state with
   | zero => rfl
@@ -123,16 +229,16 @@ theorem drain_run [Sub R] [Add P] [Mul P] (widen : R → P) (hop : P) (fuel : Na
     rcases popped : state.queue.pop state.work.queue with ⟨entry, rest⟩
     cases entry with
     | none =>
-      have popRun : (Storage.pop.run state) = (none, state) := by
-        simp [Storage.pop, StateT.run, popped]
+      have popRun : ((Storage.pop 0).run state) = (none, state) := by
+        simp [Storage.pop, StateT.run, inTraversal, project_self, replace_self, popped]
       simp only [Storage.drain, foldUntilM, run_bind, popRun, run_pure]
     | some entry =>
       simp only [Storage.drain, foldUntilM, run_bind]
-      have popRun : (Storage.pop.run state) = (some entry, { state with work.queue := rest }) := by
-        simp [Storage.pop, StateT.run, popped]
+      have popRun : ((Storage.pop 0).run state) = (some entry, { state with work.queue := rest }) := by
+        simp [Storage.pop, StateT.run, inTraversal, project_self, replace_self, popped]
       rw [popRun]
-      change ((Storage.drain widen hop fuel).run
-        ((Storage.visit widen hop entry).run { state with work.queue := rest }).2).2 = _
+      change ((Storage.drain 0 widen hop fuel).run
+        ((Storage.visit 0 widen hop entry).run { state with work.queue := rest }).2).2 = _
       rw [ih, visit_run]
 
 /-- The storage action computes the same gates, ordered links and RNG state as
@@ -145,13 +251,10 @@ theorem analyze_run [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
     let work : Work P Q n :=
       ⟨gates, BinTable.ofFn (fun _ => false), BinTable.ofFn (fun bin => ⟨bin, 0, true⟩), [], queue.empty⟩
     let storage : Storage R P Q RNG n := ⟨input, queue, draw, rng, work⟩
-    let final := ((Storage.analyze widen hop thresholds).run storage).2
+    let final := ((Storage.analyze 0 widen hop thresholds).run storage).2
     (PVDR.analyze widen hop thresholds queue draw gates input).run rng =
       ((final.work.gates, ⟨final.work.reverseOrder.reverse, final.work.links⟩), final.rng) := by
-  have seedEq (low trigger : R) (bin : ActiveBin n) :
-      initializeBinWith (Q := Q) (RNG := RNG) updateGate widen low trigger bin =
-        initializeBin widen low trigger bin := rfl
-  simp only [Storage.analyze, Storage.analyzeWith, seedEq, run_bind, peak_run, seed_run, drain_run]
+  simp only [Storage.analyze, Storage.analyzeWith, run_bind, peak_run, seed_run, drain_run]
   rfl
 
 end DSP.Resynthesis.PVDR.Storage

@@ -192,9 +192,7 @@ The [native allowlist](NativeBindings.lean) binds Lean names to storage types
 and methods, existing C++ records, and numerical and packed operations. Both
 scalar calls and packed arithmetic class fields use this list. The common
 emitter handles language constructs such as casts, branches, and finite loops
-and interprets the registered lowerings.
-Packed arithmetic lowers the standard Float and Float32 instances. Other
-instances are rejected at generation time.
+and interprets the registered lowerings for the selected number type.
 
 For index operations with established bounds, use the proof-carrying operations
 in [Index.lean](Index.lean). They lower to native additions, subtractions, and
@@ -227,6 +225,14 @@ child filter or a ring and to read small fields of a state that contains native
 storage. `#generate_cpp_state_generic` lowers packed record actions. Its
 `owning` form also emits their state layout, including fixed products and
 registered native storage fields.
+
+Mixed-precision state actions use `Widening` and `LaneOps`. The generic
+arithmetic parameter `R` becomes `MultiChannelNumber<Number, Size>`. Its
+associated `WideType R` becomes `MultiChannelNumber<double, Size>`, and their
+associated scalar types become `Number` and `double`. Explicit precision
+changes use `Convert`, and explicit scalar broadcasts use `Splat`. The real
+interpretation uses real numbers at both precisions with identity conversions.
+PolyXFader exports one state action for all channel counts.
 
 `#generate_cpp_view_into` writes a pure record result into a compatible output
 view. The emitter snapshots the result before writing, so the input and output
@@ -412,6 +418,13 @@ integrator gain `g` and damping `k`, avoiding a conversion to frequency and back
 Its ordinary cutoff/Q preparation delegates to the same Lean function.
 
 `Trig.sin2pi/cos2pi/tanPi` lower to `Math4096::Sin2pi/Cos2pi/TanPi`.
+`SatSin.sin2pi` lowers to `Math4096::SatSin2pi`, a periodic lookup of the
+gain-eight clamped rational saturation of a bipolar sine.
+For inputs already in [0, 1], `UnitPhase R` carries the range proof and
+`UnitTrig` uses the direct table lookup. The backend erases the proof.
+An owning generic state action or standalone function with a proof parameter
+declares `with_contract`, and its native entry establishes the contract.
+Both lookup paths share tables of starting values and precomputed deltas.
 `ExpDecay.expNegTwoPi` lowers to `MultiChannelNumber::Exp()` after multiplication
 by the target-precision −2π constant. Scalar exports use the one-lane vector
 overloads as well, including for exponential decay. The recognized native Lean
@@ -647,25 +660,23 @@ native index. Other capacities use the conditional forms from `address` and
 `ReadAge` accepts `[0,Capacity)`, `ReadDelay` accepts `[1,Capacity]`, and
 `ReadDelays` gathers independent channel taps.
 
-The phase vocoder uses the common state exporter for `ResynthesisFrame`,
-`AnalyzePVDR`, and `SynthesizeSpectrum`. The exact model uses a cyclic sample
+The phase vocoder uses the common state exporter for `ResynthesisFrame`.
+The exact model uses a cyclic sample
 grid, one-sided spectra, and mathlib's finite DFT with the existing forward
 normalization and inverse grid expansion. The app's storage views expose
 packed transforms, heap operations, phase draws, coefficient access and
 numerical lookups. Lean orders the transform calls, bin visits, phase updates,
-pitch scatter, and window application. Native comparisons check the spectral
-step with the same phase draws, and compare the full grain with the staged
-transform and window calls. The fixed-floor experiments select a Lean
-classifier in the same generated PVDR traversal.
+pitch scatter, and window application. Native comparisons run the production
+frame and compare its spectrum and waveform samples with Lean using the same
+FFT inputs and phase draws. The fixed-floor experiments select a Lean
+classifier in the same frame action.
 
 | Export | Native storage and numerical operations |
 | --- | --- |
-| `AnalyzePVDR32/64` | Read coefficient data and graph links, store gates and visits, push and pop heap entries, draw a random phase |
-| `SynthesizeSpectrum32/64` | Read controls and visits, read and store phases and coefficients, clear the spectrum, evaluate polar coefficients and pitch ratios, round bin positions |
-| `ResynthesisFrame32/64` | FFT and IFFT, coefficient magnitude and argument, slew coefficient approximation, Hann coefficients, sample and state field reads and writes, per-field fills |
+| `ResynthesisFrame32/64` | FFT and IFFT, coefficient magnitude and argument, slew and Hann coefficients, graph and spectral storage, heap push and pop, and scalar phase draws |
 
-The frame's `AnalyzeGraph` and `Synthesize` bindings forward to the other
-generated procedures. The common emitter handles standard arithmetic,
+One frame action composes graph traversal and spectrum synthesis in Lean.
+The common emitter handles standard arithmetic,
 comparisons, numeric casts, square root, floor and the unison exponential.
 The packed FFT, IFFT and numerical leaf implementations use the app's
 [storage adapters](../../../private/src/Resynthesis.hpp).

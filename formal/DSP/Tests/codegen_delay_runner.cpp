@@ -192,6 +192,18 @@ void Run(const std::string& kind)
     std::cout << '\n';
 }
 
+template<typename Number>
+void CheckWanderingStartup()
+{
+    for (std::uint64_t seed : std::array<std::uint64_t, 4>{1, 9, 10, 11})
+    {
+        WanderingRandomLFOGeneric<Number, false> sampled(6, seed);
+        WanderingRandomLFOGeneric<Number, true> framed(6, seed);
+        assert(sampled.m_state.m_phase > 0.0 && sampled.m_state.m_phase < 1.0);
+        assert(sampled.Process() == framed.Process());
+    }
+}
+
 template<bool Framed>
 void CheckReverbClocks()
 {
@@ -374,6 +386,8 @@ void RunSpline()
 
 int main()
 {
+    CheckWanderingStartup<float>();
+    CheckWanderingStartup<double>();
     CheckReverbClocks<false>();
     CheckReverbClocks<true>();
     std::string kind;

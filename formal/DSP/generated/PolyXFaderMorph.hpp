@@ -10,7 +10,9 @@
 #include <array>
 #include <cmath>
 
-#include "PolyXFaderTables.hpp"
+#include "Math.hpp"
+#include "MultiChannelNumber.hpp"
+
 struct PolyXFaderMorph
 {
     static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
@@ -103,13 +105,53 @@ struct PolyXFaderMorph
 
         const float v24 = (1.0f - v9);
         const float v25 = (v9 - v23);
-        const auto v26 = PolyXFaderTables::Evaluate(input);
-        const float v27 = (input * v24);
-        const float v28 = (v26.first * v25);
-        const float v29 = (v27 + v28);
-        const float v30 = (v26.second * v23);
-        const float v31 = (v29 + v30);
-        return v31;
+        const bool v26 = (1.0f < input);
+        float v27;
+        if (v26)
+        {
+            v27 = 1.0f;
+        }
+        else
+        {
+            v27 = input;
+        }
+
+        const bool v28 = (0.0f < v27);
+        float v31;
+        if (v28)
+        {
+            const bool v29 = (1.0f < input);
+            float v30;
+            if (v29)
+            {
+                v30 = 1.0f;
+            }
+            else
+            {
+                v30 = input;
+            }
+
+            v31 = v30;
+        }
+        else
+        {
+            v31 = 0.0f;
+        }
+
+        const float v32 = (v31 * 0x800000p-24f);
+        const float v33 = (v32 - 0x800000p-25f);
+        const float v34 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v33))[0];
+        const float v35 = (1.0f + v34);
+        const float v36 = (v35 * 0x800000p-24f);
+        const float v37 = Math4096::SatSin2pi(MultiChannelNumber<float, 1>::Splat(v33))[0];
+        const float v38 = (1.0f + v37);
+        const float v39 = (v38 * 0x800000p-24f);
+        const float v40 = (input * v24);
+        const float v41 = (v36 * v25);
+        const float v42 = (v40 + v41);
+        const float v43 = (v39 * v23);
+        const float v44 = (v42 + v43);
+        return v44;
     }
 
 };

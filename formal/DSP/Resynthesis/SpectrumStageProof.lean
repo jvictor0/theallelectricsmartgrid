@@ -60,7 +60,7 @@ private theorem fixup_keeps_context [Add P] [Mul P] (widen : R → P) (lane : La
   · intros
     rfl
   · intros
-    dsimp [setOmega, StateT.run]
+    dsimp [setOmega, inSpectrum, project_self, replace_self, StateT.run]
     congr 7
     funext l
     by_cases h : l = lane
@@ -74,7 +74,7 @@ private theorem fixup_keeps_other_phase [Add P] [Mul P] (widen : R → P) (lane 
     ((fixup widen lane osc detune).run state).2.phases target chosen = state.phases target chosen := by
   refine fixup_preserves widen lane osc detune (fun s => s.phases target chosen) ?_ ?_ state
   · intro state bin value
-    dsimp [setPhase, StateT.run]
+    dsimp [setPhase, inSpectrum, project_self, replace_self, StateT.run]
     rcases other with h | h
     · rw [Function.update_of_ne (Ne.symm h)]
     · by_cases hl : target = lane
@@ -145,7 +145,7 @@ private theorem fixup_keeps_root_omega [Add P] [Mul P] (widen : R → P) (lane :
     then some ((s.input lane).omega.get root) else none
   have kept := fixup_preserves widen lane osc detune project (fun _ _ _ => rfl) (by
     intro s bin value follower
-    dsimp [project, setOmega, StateT.run]
+    dsimp [project, setOmega, inSpectrum, project_self, replace_self, StateT.run]
     rw [Function.update_self]
     split
     · rename_i self'
@@ -236,7 +236,7 @@ private theorem accumulateOscillators_run (state : Scene R P) (lane : Lane) (con
       lane control).run state =
         (PUnit.unit, replaceOutput state lane ((List.finRange 3).foldl
           (spectrumUpdate state lane control) (state.output lane))) := by
-  let step := fun osc => do
+  let step (osc : Oscillator) : StateM (Scene R P) PUnit := do
     let fade := fadeWeight control.fade
     let gain := oscillatorGain state.math control osc
     accumulateDry lane osc (max 0 (1 - fade) * gain)

@@ -73,7 +73,7 @@ inline MultiChannelNumber<float, Size> GangedRandomLFOShapedInterpolate(
     using DoubleVector = MultiChannelNumber<double, Size>;
     Vector p = DoubleVector::Min(DoubleVector::Splat(1), DoubleVector::Max(DoubleVector(), progress)).template Convert<float>();
     Vector s = Vector::Min(Vector::Splat(1), Vector::Max(Vector(), shape));
-    Vector smooth = Vector::Splat(0.5f) - Math::Cos2pi(p * 0.5f) * 0.5f;
+    Vector smooth = Vector::Splat(0.5f) - Math::CosPiUnit(p) * 0.5f;
     Vector shaped = s * smooth + (Vector::Splat(1) - s) * p;
     return target * shaped + source * (Vector::Splat(1) - shaped);
 }

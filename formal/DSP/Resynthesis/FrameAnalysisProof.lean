@@ -113,7 +113,7 @@ private theorem get_set {A : Type} {n : Nat} (table : BinTable A n)
 def downstreamFields (s : Scene R P) :=
   (s.spectrum.math, s.spectrum.controls, s.spectrum.gates, s.spectrum.graph,
     s.spectrum.phases, s.spectrum.output, s.spectrum.drive, s.forward, s.inverse,
-    s.window, s.draw, s.rng, s.frame)
+    s.window, s.draw, s.rng, s.frame, traversalHeap s)
 
 /-- Priming measures the loaded DFT in all active lanes and preserves the analysis inputs
 that are read by later stages. -/
@@ -320,7 +320,8 @@ theorem analyzeFrame_run (state : Scene R P) (count : Fin 5) (lane : Lane)
     let previous := state.forward true lane
     let current := state.forward false lane
     let input := analysisInput math previous current
-    let final := ((analyzeFrame math.widen math.natSample math.natPhase math.phaseFloor count).run state).2
+    let final :=
+      ((analyzeFrame math.widen math.natSample math.natPhase math.phaseFloor count prepareSlew).run state).2
     downstreamFields final = downstreamFields state ∧
     final.spectrum.input lane = input ∧
     final.spectrum.magnitudes lane =
@@ -414,6 +415,19 @@ theorem analyzeFrame_run (state : Scene R P) (count : Fin 5) (lane : Lane)
       exact Vector.getElem_ofFn bin.isLt
     rw [currentMagnitude]
     exact congrArg (fun tuple => tuple.2.2.2) (expected bin).2
+
+theorem analyzeFrame_prepare_congr
+    (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P) (floor : P → P)
+    (count : Fin 5) (first second : Lane → StateM (Scene R P) PUnit) (state : Scene R P)
+    (prepared : (forLanes count first).run state = (forLanes count second).run state) :
+    (analyzeFrame widen natSample natPhase floor count first).run state =
+      (analyzeFrame widen natSample natPhase floor count second).run state := by
+  let rest : StateM (Scene R P) PUnit := do
+    fft true
+    primeCoefficients count
+    fft false
+    analyzeCoefficients widen natSample natPhase floor count
+  exact congrArg (fun result => rest.run result.2) prepared
 
 end Analysis
 

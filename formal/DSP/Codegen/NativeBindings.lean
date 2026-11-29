@@ -3,7 +3,8 @@ import DSP.ChannelMean
 import DSP.DelayBuffer.Quad
 import DSP.DelayMath
 import DSP.Nonlinear
-import DSP.PolyXFader
+import DSP.UnitPhase
+import DSP.Widening
 
 namespace DSP.Codegen
 
@@ -36,6 +37,7 @@ structure RecordExport where
   header : String
 
 inductive NumericLowering where
+  | typeField
   | trig (method : String)
   | expDecay
   | exp2
@@ -47,8 +49,12 @@ inductive NumericLowering where
   | channelMean
   | ifLess
   | fma
+  | splat
+  | splatNat
+  | convert
+  | anyDifferent
+  | abs
   | libm (method result : String)
-  | curvePair (header method : String)
 
 inductive PackedStorageLowering where
   | sampleWord (fromWord : Bool)
@@ -57,20 +63,9 @@ inductive PackedStorageLowering where
   | broadcastLane
   | gather
 
-inductive PackedArithmeticLowering where
-  | splat
-  | binary (operator : String)
-  | neg
-  | member (method : String)
-  | method (name : String)
-  | convert (number : String)
-  | curvePair (header method : String)
-
 inductive ValueLowering where
   | numeric (operation : NumericLowering)
   | packedStorage (operation : PackedStorageLowering)
-  | packedArithmetic (operation : PackedArithmeticLowering) (arguments : Nat)
-      (instances : Option (Name × Name))
 
 inductive NativeBinding where
   | action (binding : StateBinding)
@@ -86,16 +81,14 @@ private def native (source : Name) (method : String) (arguments : Nat) : NativeB
 private def numeric (source : Name) (operation : NumericLowering) : NativeBinding :=
   .value source (.numeric operation)
 
-/-- The optional pair names the standard Float and Float32 instances,
-respectively, required by the native operation. -/
-private def packed (source : Name) (operation : PackedArithmeticLowering) (arguments : Nat)
-    (instances : Option (Name × Name) := none) : NativeBinding :=
-  .value source (.packedArithmetic operation arguments instances)
-
 /-- The native storage and numeric allowlist. Actions marked generated must
 resolve to two emitted Lean procedures, one per sample precision. -/
 def nativeBindings : Array NativeBinding := #[
   .arithmetic ``Trig #[.trig "Sin2pi", .trig "Cos2pi", .trig "TanPi"],
+  .arithmetic ``SatSin #[.trig "SatSin2pi"],
+  .arithmetic ``UnitTrig #[.trig "Sin2piUnit", .trig "Cos2piUnit", .trig "CosPiUnit", .trig "SatNegCosPiUnit"],
+  .arithmetic ``Widening #[.typeField, .convert, .convert],
+  .arithmetic ``LaneOps #[.typeField, .splat, .splatNat, .anyDifferent, .abs, .floor],
   .arithmetic ``ExpDecay #[.expDecay],
   .arithmetic ``DelayMath #[.exp2, .floor, .phaseTurns, .decay],
   .arithmetic ``Tanh #[.tanh],
@@ -109,6 +102,16 @@ def nativeBindings : Array NativeBinding := #[
   numeric ``Trig.cosFloat32 (.trig "Cos2pi"),
   numeric ``Trig.tanFloat (.trig "TanPi"),
   numeric ``Trig.tanFloat32 (.trig "TanPi"),
+  numeric ``SatSin.float (.trig "SatSin2pi"),
+  numeric ``SatSin.float32 (.trig "SatSin2pi"),
+  numeric ``UnitTrig.sineFloat (.trig "Sin2piUnit"),
+  numeric ``UnitTrig.sineFloat32 (.trig "Sin2piUnit"),
+  numeric ``UnitTrig.cosineFloat (.trig "Cos2piUnit"),
+  numeric ``UnitTrig.cosineFloat32 (.trig "Cos2piUnit"),
+  numeric ``UnitTrig.halfCosineFloat (.trig "CosPiUnit"),
+  numeric ``UnitTrig.halfCosineFloat32 (.trig "CosPiUnit"),
+  numeric ``UnitTrig.saturatedFloat (.trig "SatNegCosPiUnit"),
+  numeric ``UnitTrig.saturatedFloat32 (.trig "SatNegCosPiUnit"),
   numeric ``ExpDecay.float .expDecay,
   numeric ``ExpDecay.float32 .expDecay,
   numeric ``DelayMath.exp2Float .exp2,
@@ -125,22 +128,6 @@ def nativeBindings : Array NativeBinding := #[
   numeric ``Float32.sqrt .sqrt,
   numeric ``Float.floor (.libm "floor" "double"),
   numeric ``Float32.floor (.libm "floor" "float"),
-  numeric ``DSP.PolyXFader.curvesFloat32 (.curvePair "PolyXFaderTables.hpp" "PolyXFaderTables::Evaluate"),
-  packed ``DSP.Packed.splat .splat 1,
-  packed ``DSP.Packed.add (.binary "+") 2 (some (``instAddFloat, ``instAddFloat32)),
-  packed ``DSP.Packed.sub (.binary "-") 2 (some (``instSubFloat, ``instSubFloat32)),
-  packed ``DSP.Packed.mul (.binary "*") 2 (some (``instMulFloat, ``instMulFloat32)),
-  packed ``DSP.Packed.div (.binary "/") 2 (some (``instDivFloat, ``instDivFloat32)),
-  packed ``DSP.Packed.neg .neg 1 (some (``instNegFloat, ``instNegFloat32)),
-  packed ``DSP.Packed.anyDifferent (.binary "!=") 2 (some (``instBEqFloat, ``instBEqFloat32)),
-  packed ``DSP.Packed.abs32 (.member "Abs") 1,
-  packed ``DSP.Packed.floor32 (.member "Floor") 1,
-  packed ``DSP.Packed.floor64 (.member "Floor") 1,
-  packed ``DSP.Packed.widen (.convert "double") 1,
-  packed ``DSP.Packed.narrow (.convert "float") 1,
-  packed ``DSP.Packed.ifLess (.method "IfLess") 4 (some (``DSP.instIfLessFloat, ``DSP.instIfLessFloat32)),
-  packed ``DSP.Packed.fma (.method "FusedMultiplyAdd") 3 (some (``DSP.instFMAFloat, ``DSP.instFMAFloat32)),
-  packed ``DSP.PolyXFader.curvesPacked (.curvePair "PolyXFaderTables.hpp" "PolyXFaderTables::Evaluate") 1,
   numeric ``Float.ceil (.libm "ceil" "double"),
   numeric ``Float.isFinite (.libm "isfinite" "bool"),
   numeric ``Float.exp (.libm "exp" "double"),
@@ -172,15 +159,15 @@ def nativeBindings : Array NativeBinding := #[
     (`DSP.WanderingRandomLFO.processFramed32, `DSP.WanderingRandomLFO.processFramed64)⟩,
   .action ⟨`DSP.WanderingRandomLFO.Stream.nextValue, "NextSpline", 0, some
     (`DSP.WanderingRandomLFO.process32, `DSP.WanderingRandomLFO.process64)⟩,
-  native `DSP.Resynthesis.PVDR.Storage.magnitude "Magnitude" 1,
-  native `DSP.Resynthesis.PVDR.Storage.previousMagnitude "PreviousMagnitude" 1,
-  native `DSP.Resynthesis.PVDR.Storage.phase "Phase" 1,
-  native `DSP.Resynthesis.PVDR.Storage.omega "Omega" 1,
-  native `DSP.Resynthesis.PVDR.Storage.gate "Gate" 1,
-  native `DSP.Resynthesis.PVDR.Storage.setGate "SetGate" 2,
-  native `DSP.Resynthesis.PVDR.Storage.computed "Computed" 1,
-  native `DSP.Resynthesis.PVDR.Storage.link "Link" 1,
-  native `DSP.Resynthesis.PVDR.Storage.put "Put" 2,
+  native `DSP.Resynthesis.PVDR.Storage.magnitude "Magnitude" 2,
+  native `DSP.Resynthesis.PVDR.Storage.previousMagnitude "PreviousMagnitude" 2,
+  native `DSP.Resynthesis.PVDR.Storage.phase "AnalysisPhase" 2,
+  native `DSP.Resynthesis.PVDR.Storage.omega "Omega" 2,
+  native `DSP.Resynthesis.PVDR.Storage.gate "Gate" 2,
+  native `DSP.Resynthesis.PVDR.Storage.setGate "SetGate" 3,
+  native `DSP.Resynthesis.PVDR.Storage.computed "Computed" 2,
+  native `DSP.Resynthesis.PVDR.Storage.link "Link" 2,
+  native `DSP.Resynthesis.PVDR.Storage.put "Put" 3,
   native `DSP.Resynthesis.PVDR.Storage.push "Push" 1,
   native `DSP.Resynthesis.PVDR.Storage.pop "Pop" 0,
   native `DSP.Resynthesis.PVDR.Storage.nextPhase "NextPhase" 0,
@@ -208,18 +195,13 @@ def nativeBindings : Array NativeBinding := #[
   native `DSP.Resynthesis.FrameStorage.current "Current" 2,
   native `DSP.Resynthesis.FrameStorage.setPrevious "SetPrevious" 3,
   native `DSP.Resynthesis.FrameStorage.setCurrent "SetCurrent" 4,
-  native `DSP.Resynthesis.FrameStorage.magnitude "Magnitude" 2,
+  native `DSP.Resynthesis.FrameStorage.magnitude "SynthesisMagnitude" 2,
   native `DSP.Resynthesis.FrameStorage.setMagnitude "SetMagnitude" 3,
   native `DSP.Resynthesis.FrameStorage.slewCutoff "SlewCutoff" 1,
-  native `DSP.Resynthesis.FrameStorage.prepareSlew "PrepareSlew" 1,
   native `DSP.Resynthesis.FrameStorage.slewCoefficient "SlewCoefficient" 1,
   native `DSP.Resynthesis.FrameStorage.getSample "GetSample" 2,
   native `DSP.Resynthesis.FrameStorage.putSample "PutSample" 3,
   native `DSP.Resynthesis.FrameStorage.window "Window" 1,
-  .action ⟨`DSP.Resynthesis.FrameStorage.analyzeGraph, "AnalyzeGraph", 1, some
-    (`DSP.Resynthesis.PVDR.Storage.analyze32, `DSP.Resynthesis.PVDR.Storage.analyze64)⟩,
-  .action ⟨`DSP.Resynthesis.FrameStorage.synthesize, "Synthesize", 1, some
-    (`DSP.Resynthesis.SpectrumStorage.synthesize32, `DSP.Resynthesis.SpectrumStorage.synthesize64)⟩,
   native `DSP.Resynthesis.FrameStorage.clearAnalysisMagnitude "ClearAnalysisMagnitude" 1,
   native `DSP.Resynthesis.FrameStorage.clearPreviousMagnitude "ClearPreviousMagnitude" 1,
   native `DSP.Resynthesis.FrameStorage.clearAnalysisPhase "ClearAnalysisPhase" 1,

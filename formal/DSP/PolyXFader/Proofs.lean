@@ -1,6 +1,9 @@
 import DSP.PolyXFader
+import DSP.Channels.Arithmetic
 import DSP.FMA.Algebra
 import DSP.IfLess.Real
+import DSP.Nonlinear.Real
+import DSP.Widening.Real
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Analysis.Complex.Exponential
@@ -14,6 +17,22 @@ namespace DSP.PolyXFader
 open scoped BigOperators
 
 noncomputable section
+
+example (n : Nat) : True := by
+  letI : LaneOps (WideType (Fin n → ℝ)) := inferInstanceAs (LaneOps (Fin n → ℝ))
+  letI : OfNat (WideType (Fin n → ℝ)) 0 := inferInstanceAs (OfNat (Fin n → ℝ) 0)
+  letI : OfNat (WideType (Fin n → ℝ)) 1 := inferInstanceAs (OfNat (Fin n → ℝ) 1)
+  letI : OfNat (WideType (Fin n → ℝ)) 8 := inferInstanceAs (OfNat (Fin n → ℝ) 8)
+  letI : OfScientific (WideType (Fin n → ℝ)) := inferInstanceAs (OfScientific (Fin n → ℝ))
+  letI : IfLess (WideType (Fin n → ℝ)) := inferInstanceAs (IfLess (Fin n → ℝ))
+  letI : Add (WideType (Fin n → ℝ)) := inferInstanceAs (Add (Fin n → ℝ))
+  letI : Sub (WideType (Fin n → ℝ)) := inferInstanceAs (Sub (Fin n → ℝ))
+  letI : Mul (WideType (Fin n → ℝ)) := inferInstanceAs (Mul (Fin n → ℝ))
+  letI : FMA (WideType (Fin n → ℝ)) := inferInstanceAs (FMA (Fin n → ℝ))
+  letI : Mul (ScalarType (WideType (Fin n → ℝ))) := inferInstanceAs (Mul ℝ)
+  let _ : (input : Input (Fin n → ℝ)) → input.BoundedRamps → StateM (State (Fin n → ℝ)) PUnit :=
+    process (R := Fin n → ℝ)
+  trivial
 
 def realFloor (x : ℝ) : ℝ := (⌊x⌋ : ℝ)
 
@@ -30,6 +49,90 @@ theorem fractional_add_int (phase : ℝ) (cycles : ℤ) :
   rw [Int.floor_add_intCast, Int.cast_add]
   ring
 
+theorem rampAt_bounds (position attack : ℝ) (hp : 0 ≤ position ∧ position ≤ 1)
+    (ha : 0 < attack ∧ attack < 1) :
+    UnitPhaseBounds.contains (rampAt position attack (1 / attack) (1 / (1 - attack))) := by
+  change 0 ≤ rampAt position attack (1 / attack) (1 / (1 - attack)) ∧
+    rampAt position attack (1 / attack) (1 / (1 - attack)) ≤ 1
+  simp only [rampAt, IfLess.ifLess]
+  by_cases h : attack < position
+  · rw [if_pos h, ← div_eq_mul_one_div]
+    have hd : 0 < 1 - attack := by linarith [ha.2]
+    have hlo : 0 ≤ (position - attack) / (1 - attack) :=
+      div_nonneg (sub_nonneg.mpr h.le) hd.le
+    have hhi : (position - attack) / (1 - attack) ≤ 1 :=
+      (div_le_one hd).2 (sub_le_sub_right hp.2 attack)
+    constructor <;> linarith
+  · rw [if_neg h, ← div_eq_mul_one_div]
+    exact ⟨div_nonneg hp.1 ha.1.le, (div_le_one ha.1).2 (le_of_not_gt h)⟩
+
+/-- The ramp producer fits the checked lookup interval in the exact
+interpretation, including when the final lobe has a fractional multiplier. -/
+theorem preparedRamp_bounds (control : Waveform ℝ) (phase : ℝ) (hm : 0 ≤ control.mult) :
+    UnitPhaseBounds.contains
+      (rampPreparedWith realFloor realFloor id (prepareWith realFloor id control) phase).1 := by
+  let attack : ℝ := clamp 0.001 0.999 control.attackFrac
+  let t := fractional realFloor (phase + control.phaseShift + 0.75) * control.mult
+  let whole := realFloor control.mult
+  let partialAmp := control.mult - whole
+  let position := IfLess.ifLess whole t ((t - whole) * (1 / IfLess.ifLess 0 partialAmp partialAmp 1))
+    (fractional realFloor t)
+  change UnitPhaseBounds.contains (rampAt position attack (1 / attack) (1 / (1 - attack)))
+  apply rampAt_bounds
+  · have ht : t ≤ control.mult := by
+      have h := (fractional_bounds (phase + control.phaseShift + 0.75)).2.le
+      simpa only [one_mul] using mul_le_mul_of_nonneg_right h hm
+    by_cases h : whole < t
+    · have ha : 0 < partialAmp := sub_pos.mpr (h.trans_le ht)
+      simp only [position, IfLess.ifLess, if_pos h, if_pos ha, ← div_eq_mul_one_div]
+      exact ⟨div_nonneg (sub_nonneg.mpr h.le) ha.le,
+        (div_le_one ha).2 (sub_le_sub_right ht whole)⟩
+    · simp only [position, IfLess.ifLess, if_neg h]
+      have hfrac := fractional_bounds t
+      exact ⟨hfrac.1, hfrac.2.le⟩
+  · simp only [attack, clamp, maxOf, minOf, IfLess.ifLess]
+    split_ifs <;> constructor <;> linarith
+
+local instance {n : Nat} : LaneOps (WideType (Fin n → ℝ)) :=
+  inferInstanceAs (LaneOps (Fin n → ℝ))
+local instance {n : Nat} : OfScientific (WideType (Fin n → ℝ)) :=
+  inferInstanceAs (OfScientific (Fin n → ℝ))
+local instance {n : Nat} : Add (WideType (Fin n → ℝ)) :=
+  inferInstanceAs (Add (Fin n → ℝ))
+local instance {n : Nat} : Sub (WideType (Fin n → ℝ)) :=
+  inferInstanceAs (Sub (Fin n → ℝ))
+local instance {n : Nat} : Mul (ScalarType (WideType (Fin n → ℝ))) :=
+  inferInstanceAs (Mul ℝ)
+
+/-- Discharge the packed export's lookup contract in the exact interpretation.
+The application supplies a nonnegative requested multiplier and per-loop caps. -/
+theorem boundedRamps_of_nonnegative {n : Nat} (input : Input (Fin n → ℝ))
+    (hm : ∀ lane, 0 ≤ input.mult lane)
+    (hc : ∀ index, (0 : ℝ) ≤ (show ℝ from input.waveMultLimits.get index)) :
+    input.BoundedRamps := by
+  intro index limited lane
+  let capped : Fin n → ℝ := waveMultiplier input.mult (LaneOps.splat (input.waveMultLimits.get index))
+  let phase : ℝ := (show ℝ from input.masterPhase) * (show ℝ from input.cycleRatio.get index)
+  have hcap : 0 ≤ capped lane := by
+    change 0 ≤ IfLess.ifLess (input.mult lane) (input.waveMultLimits.get index)
+      (input.mult lane) (input.waveMultLimits.get index)
+    exact ite_nonneg (hm lane) (hc index)
+  have original := preparedRamp_bounds
+    ⟨input.phaseShift lane, input.mult lane, input.attackFrac lane, input.shape lane⟩ phase (hm lane)
+  have clipped := preparedRamp_bounds
+    ⟨input.phaseShift lane, capped lane, input.attackFrac lane, input.shape lane⟩ phase hcap
+  let prepared := prepareInput input
+  cases limited
+  · exact original
+  · change UnitPhaseBounds.contains
+      ((rampPreparedWith LaneOps.floor LaneOps.floor Widening.narrow
+        { prepared with multiplier := (if LaneOps.anyDifferent capped input.mult then
+            prepareMultiplierWith LaneOps.floor capped else prepared.multiplier) }
+        (LaneOps.splat phase)).1 lane)
+    split
+    · exact clipped
+    · exact original
+
 /-- The actual shaping definition reduces the phase before applying the
 multiplier, so even the partial lobe repeats after any integer phase change. -/
 theorem shapePrepared_periodic (p : PreparedWaveform ℝ ℝ) (curves : ℝ → ℝ × ℝ)
@@ -38,7 +141,7 @@ theorem shapePrepared_periodic (p : PreparedWaveform ℝ ℝ) (curves : ℝ → 
       shapePreparedWith realFloor realFloor id curves p phase := by
   have h : phase + (cycles : ℝ) + p.phaseShift + 0.75 =
       phase + p.phaseShift + 0.75 + cycles := by ring
-  simp only [shapePreparedWith, h, fractional_add_int]
+  simp only [shapePreparedWith, rampPreparedWith, h, fractional_add_int]
 
 theorem holdAndBlend_dry (trigger live latched held alpha amplitude : ℝ) :
     let next := holdAndBlend trigger live latched held alpha 0 amplitude

@@ -1,10 +1,8 @@
 #pragma once
 
 #include "Filter.hpp"
-#include "PolyXFaderMono.hpp"
+#include "PolyXFaderCore.hpp"
 #include "PolyXFaderMorph.hpp"
-#include "PolyXFaderQuad.hpp"
-#include "PolyXFaderTrio.hpp"
 #include "PolyXFaderWaveform.hpp"
 #include "TheoryOfTimeBase.hpp"
 #include "Tuning.hpp"
@@ -18,7 +16,6 @@
 #include <limits>
 #include <numeric>
 #include <tuple>
-#include <type_traits>
 
 // A snapshot of one clock domain. The multiplier ceilings depend only on
 // nominal tempo and loop ratios.
@@ -59,8 +56,7 @@ struct PolyXFaderGeneric
     static_assert(Size == 1 || Size == 3 || Size == 4);
     using Vector = MultiChannelNumber<float, Size>;
     using DoubleVector = MultiChannelNumber<double, Size>;
-    using Core = std::conditional_t<Size == 1, PolyXFaderMono,
-        std::conditional_t<Size == 3, PolyXFaderTrio, PolyXFaderQuad>>;
+    using Core = PolyXFaderCore<float, Size>;
     using Input = typename Core::Input;
     static constexpr float x_maxMappedMult = 16.0f;
     static constexpr size_t x_maxSize = std::tuple_size_v<decltype(Input::m_cycleRatio)>;

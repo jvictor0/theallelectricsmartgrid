@@ -64,8 +64,8 @@ struct ResponseFrequencyGeneric
         else
         {
             const auto halfPhase = MultiChannelNumber<double, 1>::Splat(frequency * 0.5);
-            s = Math4096::Sin2pi(halfPhase)[0];
-            c = Math4096::Cos2pi(halfPhase)[0];
+            s = Math4096::Sin2piUnit(halfPhase)[0];
+            c = Math4096::Cos2piUnit(halfPhase)[0];
         }
 
         return {BroadcastValue<Value>(frequency), BroadcastValue<Value>(s), BroadcastValue<Value>(c),

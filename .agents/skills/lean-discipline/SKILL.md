@@ -1,6 +1,6 @@
 ---
 name: lean-discipline
-description: Apply the project's Lean proof discipline when writing, reviewing, or reporting proofs about code generated from Lean, including exact arithmetic and numerical approximations in code generation.
+description: Apply the project's Lean discipline when writing or reviewing Lean DSP, proofs, or Lean-to-C++ code generation, including emitter changes, native bindings, and numerical approximations.
 ---
 
 # Lean discipline
@@ -29,10 +29,19 @@ bindings to representation and primitive data-structure operations, such as
 array reads and writes and heap push and pop. The Lean caller owns traversal,
 ordering, and the decision to perform each operation.
 
-When the common emitter cannot express a required operation, extend its
-general lowering support. Treat custom algorithm emitters in existing exports
-as migration work. Tests compare the behavior of allowed lowerings and cannot
-substitute for deriving the algorithm body from Lean.
+Reuse existing lowerings and approved bindings. Adding an emitter, a lowering
+case, or a native binding that introduces a C++ call requires explicit human
+approval before implementation and is strongly discouraged when the existing
+mechanisms can express the operation. When requesting approval, show the Lean
+operation, the gap in existing support, and representative emitted C++.
+
+Reject escape hatches that accept raw C++ or turn arbitrary headers, symbols,
+or callable names into kernel code. Apply the same rules to scalar, packed,
+vector, and multi-result operations. A binding must have a specific mathematical
+or storage contract that reviewers can check against its native implementation.
+Keep DSP-specific decisions in the Lean kernel. Treat existing custom algorithm
+emitters as migration work. Use tests to compare allowed lowerings, and verify
+from the export that the algorithm body is derived from Lean.
 
 ## Compose stateful processors with StateM
 

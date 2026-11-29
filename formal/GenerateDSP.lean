@@ -40,10 +40,8 @@ import DSP.PolyXFader
 #generate_cpp_bounded DSP.TapeHead.run as ReadTapeHead to "build/lean/generated/ReadTapeHead.hpp"
 
 #generate_cpp_function DSP.PolyXFader.shapeRamp as PolyXFaderMorph method Evaluate to "build/lean/generated/PolyXFaderMorph.hpp"
-#generate_cpp_function DSP.PolyXFader.shapeSingle as PolyXFaderWaveform method Evaluate to "build/lean/generated/PolyXFaderWaveform.hpp"
-#generate_cpp_state DSP.PolyXFader.processMono owning as PolyXFaderMono to "build/lean/generated/PolyXFaderMono.hpp"
-#generate_cpp_state DSP.PolyXFader.processTrio owning as PolyXFaderTrio to "build/lean/generated/PolyXFaderTrio.hpp"
-#generate_cpp_state DSP.PolyXFader.processQuad owning as PolyXFaderQuad to "build/lean/generated/PolyXFaderQuad.hpp"
+#generate_cpp_function DSP.PolyXFader.shapeSingle with_contract as PolyXFaderWaveform method Evaluate to "build/lean/generated/PolyXFaderWaveform.hpp"
+#generate_cpp_state_generic DSP.PolyXFader.process owning with_contract as PolyXFaderCore to "build/lean/generated/PolyXFaderCore.hpp"
 
 #generate_cpp_function_generic DSP.LissajousLFO.evaluate as LissajousFigureGeneric method Evaluate returning_record
   to "build/lean/generated/LissajousFigureGeneric.hpp"
@@ -76,10 +74,6 @@ import DSP.PolyXFader
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeFramed as SquiggleBoyQuadReverbInitFramed to "build/lean/generated/SquiggleBoyQuadReverbInitFramed.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeSample as SquiggleBoyQuadReverbInitEverySample to "build/lean/generated/SquiggleBoyQuadReverbInitEverySample.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.tuneFramed as SquiggleBoyQuadReverbTuning to "build/lean/generated/SquiggleBoyQuadReverbTuning.hpp"
-#generate_cpp_effect DSP.Resynthesis.PVDR.Storage.analyze32 as AnalyzePVDR32 to "build/lean/generated/AnalyzePVDR32.hpp"
-#generate_cpp_effect DSP.Resynthesis.PVDR.Storage.analyze64 as AnalyzePVDR64 to "build/lean/generated/AnalyzePVDR64.hpp"
-#generate_cpp_effect DSP.Resynthesis.SpectrumStorage.synthesize32 as SynthesizeSpectrum32 to "build/lean/generated/SynthesizeSpectrum32.hpp"
-#generate_cpp_effect DSP.Resynthesis.SpectrumStorage.synthesize64 as SynthesizeSpectrum64 to "build/lean/generated/SynthesizeSpectrum64.hpp"
 #generate_cpp_effect DSP.Resynthesis.FrameStorage.run32 as ResynthesisFrame32 to "build/lean/generated/ResynthesisFrame32.hpp"
 #generate_cpp_effect DSP.Resynthesis.FrameStorage.run64 as ResynthesisFrame64 to "build/lean/generated/ResynthesisFrame64.hpp"
 #generate_cpp_view DSP.Resynthesis.Runtime.oscillatorControl32 as GrainControl32 to "build/lean/generated/GrainControl32.hpp"

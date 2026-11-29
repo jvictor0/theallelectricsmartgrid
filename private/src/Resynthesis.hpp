@@ -4,10 +4,6 @@
 #include "AdaptiveWaveTable.hpp"
 #include "Q.hpp"
 #include "Slew.hpp"
-#include "AnalyzePVDR32.hpp"
-#include "AnalyzePVDR64.hpp"
-#include "SynthesizeSpectrum32.hpp"
-#include "SynthesizeSpectrum64.hpp"
 #include "ResynthesisFrame32.hpp"
 #include "ResynthesisFrame64.hpp"
 #include "GrainControl32.hpp"
@@ -20,6 +16,7 @@
 #include "PriorityQueue.hpp"
 #include "SampleTimer.hpp"
 #include "SpectralModel.hpp"
+#include <cassert>
 
 // Controls for one channel. Every channel count shares this type, and a
 // multichannel resynthesizer takes one per channel.
@@ -129,8 +126,6 @@ struct ResynthesizerGeneric
     //
     struct PVDR
     {
-        using Owner = ResynthesizerGeneric;
-
         enum class GateState : uint8_t
         {
             Low,
@@ -160,179 +155,15 @@ struct ResynthesizerGeneric
             bool m_isPrev;
             Number m_magnitude;
 
-            Entry()
-                : m_bin(0)
-                , m_isPrev(false)
-                , m_magnitude(0.0f)
-            {
-            }
-
-            Entry(int16_t bin, bool isPrev, Number magnitude)
-                : m_bin(bin)
-                , m_isPrev(isPrev)
-                , m_magnitude(magnitude)
-            {
-            }
-
             bool operator<(const Entry& other) const
             {
                 return m_magnitude < other.m_magnitude;
             }
         };
 
-        template<typename Draw>
-        struct Storage
-        {
-            struct LinkValue
-            {
-                size_t m_root;
-                double m_delta;
-                bool m_small;
-            };
-
-            struct EntryValue
-            {
-                size_t m_bin;
-                bool m_previous;
-                Number m_magnitude;
-            };
-
-            struct PopResult
-            {
-                bool m_present;
-                EntryValue m_value;
-            };
-
-            PVDR& m_tracker;
-            Draw& m_draw;
-            bool m_computed[x_maxComponents - 1]{};
-            PriorityQueue<Entry, 2 * x_maxComponents> m_queue;
-
-            Number Magnitude(size_t index) const
-            {
-                return m_tracker.m_owner->AnalysisMagnitudes()[index + 1][m_tracker.m_channel];
-            }
-
-            Number PreviousMagnitude(size_t index) const
-            {
-                return m_tracker.m_owner->m_prevAnalysisMagnitudes[index + 1][m_tracker.m_channel];
-            }
-
-            Number Phase(size_t index) const
-            {
-                return m_tracker.m_owner->m_analysisPhase[index + 1][m_tracker.m_channel];
-            }
-
-            double Omega(size_t index) const
-            {
-                return m_tracker.m_owner->m_omegaInstantaneous[index + 1][m_tracker.m_channel];
-            }
-
-            unsigned Gate(size_t index) const
-            {
-                return static_cast<unsigned>(m_tracker.m_gate[index + 1]);
-            }
-
-            void SetGate(size_t index, unsigned gate)
-            {
-                m_tracker.m_gate[index + 1] = static_cast<GateState>(gate);
-            }
-
-            bool Computed(size_t index) const
-            {
-                return m_computed[index];
-            }
-
-            LinkValue Link(size_t index) const
-            {
-                const auto& result = m_tracker.m_results[m_tracker.m_resultIndices[index + 1]];
-                return {static_cast<size_t>(result.m_parent) - 1, result.m_delta, result.m_small};
-            }
-
-            void Put(size_t index, LinkValue link)
-            {
-                const auto bin = index + 1;
-                const auto slot = m_tracker.m_size;
-                auto& result = m_tracker.m_results[slot];
-                result.m_bin = static_cast<int16_t>(bin);
-                result.m_parent = static_cast<int16_t>(link.m_root + 1);
-                result.m_delta = link.m_delta;
-                result.m_small = link.m_small;
-                m_tracker.m_resultIndices[bin] = static_cast<uint16_t>(slot);
-                ++m_tracker.m_size;
-                m_computed[index] = true;
-            }
-
-            void Push(EntryValue entry)
-            {
-                m_queue.Push(Entry(static_cast<int16_t>(entry.m_bin + 1), entry.m_previous, entry.m_magnitude));
-            }
-
-            PopResult Pop()
-            {
-                if (m_queue.IsEmpty())
-                {
-                    return {false, {}};
-                }
-
-                const auto entry = m_queue.Pop();
-                return {true, {static_cast<size_t>(entry.m_bin) - 1, entry.m_isPrev, entry.m_magnitude}};
-            }
-
-            Number NextPhase()
-            {
-                return m_draw();
-            }
-        };
-
-        template<typename Draw>
-        void AnalyzeStorage(Draw draw, bool schmitt, double fixedFloor)
-        {
-            struct InputView
-            {
-                double m_hop;
-                bool m_schmitt;
-                double m_fixedFloor;
-            };
-
-            using Kernel = std::conditional_t<std::is_same_v<Number, float>, AnalyzePVDR32, AnalyzePVDR64>;
-            Storage<Draw> storage{*this, draw, {}, {}};
-            Kernel::Process(storage, InputView{static_cast<double>(x_H), schmitt, fixedFloor});
-        }
-
-        template<typename Draw>
-        void AnalyzeStorage(Draw draw)
-        {
-            AnalyzeStorage(draw, true, 0.0);
-        }
-
-        void AnalyzeWithFloor(double floor)
-        {
-            RGen random;
-            AnalyzeStorage([&]() { return random.UniGenRange(-0.5f, 0.5f); }, false, floor);
-        }
-
-        void Analyze()
-        {
-            RGen random;
-            AnalyzeStorage([&]() { return random.UniGenRange(-0.5f, 0.5f); });
-        }
-
         bool IsLeader(int16_t bin)
         {
             return m_results[m_resultIndices[bin]].m_parent == bin && !m_results[m_resultIndices[bin]].m_small;
-        }
-
-        PVDR()
-            : PVDR(nullptr, 0)
-        {
-        }
-
-        PVDR(ResynthesizerGeneric* owner, size_t channel)
-            : m_size(0)
-            , m_owner(owner)
-            , m_channel(channel)
-        {
         }
 
         // Clear the per-grain graph while preserving the Schmitt history.
@@ -344,10 +175,8 @@ struct ResynthesizerGeneric
 
         GateState m_gate[x_maxComponents]{};
         Result m_results[x_maxComponents];
-        uint16_t m_resultIndices[x_maxComponents];
-        size_t m_size;
-        ResynthesizerGeneric* m_owner;
-        size_t m_channel;
+        uint16_t m_resultIndices[x_maxComponents]{};
+        size_t m_size{0};
     };
 
     struct Oscillator
@@ -359,12 +188,16 @@ struct ResynthesizerGeneric
 
         void FixupPhases(const Vector& detune, PVDR* trackers)
         {
-            m_owner->RunSpectrum(SpectrumStage::Fixup, *this, m_owner->m_synthDft, trackers, nullptr, detune);
+            m_owner->RunFrame(FrameStage::Fixup,
+                {nullptr, nullptr, nullptr, nullptr, nullptr, trackers, nullptr, &detune},
+                {0, 0, static_cast<size_t>(this - m_owner->m_oscillators)});
         }
 
         void SynthesizeNoShift(DFT& dft, const Vector& gain)
         {
-            m_owner->RunSpectrum(SpectrumStage::Dry, *this, dft, m_owner->m_pvdr, nullptr, gain);
+            m_owner->RunFrame(FrameStage::Dry,
+                {nullptr, nullptr, nullptr, nullptr, nullptr, m_owner->m_pvdr, &dft, &gain},
+                {0, 0, static_cast<size_t>(this - m_owner->m_oscillators)});
         }
 
         DoubleVector m_synthesisPhase[x_maxComponents];
@@ -411,7 +244,7 @@ struct ResynthesizerGeneric
         const Input* m_controls;
         DFT& m_output;
         PVDR* m_trackers;
-        const Vector& m_drive;
+        const Vector* m_drive;
 
         ControlValue Controls(size_t lane) const
         {
@@ -503,7 +336,7 @@ struct ResynthesizerGeneric
 
         Number Drive(size_t lane) const
         {
-            return m_drive[lane];
+            return (*m_drive)[lane];
         }
 
         static double Ratio(PitchValue shift)
@@ -511,30 +344,6 @@ struct ResynthesizerGeneric
             return static_cast<double>(shift.m_numerator) / static_cast<double>(shift.m_denominator);
         }
     };
-
-    enum class SpectrumStage : unsigned
-    {
-        Spectrum,
-        Fixup,
-        Dry
-    };
-
-    void RunSpectrum(SpectrumStage stage, Oscillator& oscillator, DFT& output, PVDR* trackers,
-        const Input* controls, const Vector& drive)
-    {
-        struct InputView
-        {
-            unsigned m_stage;
-            size_t m_count;
-            size_t m_oscillator;
-        };
-
-        static_assert(Size <= 4);
-        using Kernel = std::conditional_t<std::is_same_v<Number, float>, SynthesizeSpectrum32, SynthesizeSpectrum64>;
-        SpectrumStorage storage{*this, controls, output, trackers, drive};
-        Kernel::Process(storage, InputView{static_cast<unsigned>(stage), Size,
-            static_cast<size_t>(&oscillator - m_oscillators)});
-    }
 
     struct FramePorts
     {
@@ -544,18 +353,39 @@ struct ResynthesizerGeneric
         SynthesisFrame* m_frame;
         const Input* m_controls;
         PVDR* m_trackers;
+        DFT* m_output = nullptr;
+        const Vector* m_drive = nullptr;
     };
 
-    struct FrameStorage
+    template<typename Draw>
+    struct FrameStorage : SpectrumStorage
     {
+        using SpectrumStorage::m_owner;
+        using SpectrumStorage::m_trackers;
+        using LinkValue = typename SpectrumStorage::LinkValue;
+
+        struct EntryValue
+        {
+            size_t m_bin;
+            bool m_previous;
+            Number m_magnitude;
+        };
+
+        struct PopResult
+        {
+            bool m_present;
+            EntryValue m_value;
+        };
+
         struct MeasurementValue
         {
             Number m_magnitude;
             Number m_phase;
         };
 
-        ResynthesizerGeneric& m_owner;
         FramePorts m_ports;
+        Draw& m_draw;
+        PriorityQueue<typename PVDR::Entry, 2 * x_maxComponents> m_queue;
 
         void FFT(bool previous)
         {
@@ -565,7 +395,7 @@ struct ResynthesizerGeneric
 
         void IFFT()
         {
-            m_owner.m_synthDft.InverseTransform(*m_ports.m_frame, x_maxComponents, m_owner.m_workspace);
+            this->m_output.InverseTransform(*m_ports.m_frame, x_maxComponents, m_owner.m_workspace);
         }
 
         MeasurementValue Measurement(size_t lane, size_t bin) const
@@ -602,7 +432,7 @@ struct ResynthesizerGeneric
 
         Number Magnitude(size_t lane, size_t bin) const
         {
-            return m_owner.SynthesisMagnitudes()[bin + 1][lane];
+            return m_owner.AnalysisMagnitudes()[bin + 1][lane];
         }
 
         void SetMagnitude(size_t lane, size_t bin, Number value)
@@ -613,11 +443,6 @@ struct ResynthesizerGeneric
         Number SlewCutoff(size_t lane) const
         {
             return m_owner.m_slewCutoff[lane];
-        }
-
-        void PrepareSlew(size_t lane)
-        {
-            m_owner.m_slewCutoff[lane] = m_ports.m_controls[lane].m_slewUp;
         }
 
         static Number SlewCoefficient(Number cutoff)
@@ -641,19 +466,62 @@ struct ResynthesizerGeneric
             return MathGeneric<x_synthesisBits>::Hann(sample);
         }
 
-        void AnalyzeGraph(size_t lane)
+        Number PreviousMagnitude(size_t lane, size_t bin) const
         {
-            auto& tracker = m_ports.m_trackers[lane];
-            tracker.Clear();
-            tracker.Analyze();
+            return m_owner.m_prevAnalysisMagnitudes[bin + 1][lane];
         }
 
-        void Synthesize(size_t count)
+        void SetGate(size_t lane, size_t bin, unsigned gate)
         {
-            assert(count == Size);
-            static_cast<void>(count);
-            m_owner.RunSpectrum(SpectrumStage::Spectrum, m_owner.m_oscillators[0], m_owner.m_synthDft,
-                m_ports.m_trackers, m_ports.m_controls, Vector::Splat(0));
+            m_trackers[lane].m_gate[bin + 1] = static_cast<typename PVDR::GateState>(gate);
+        }
+
+        bool Computed(size_t lane, size_t bin) const
+        {
+            const auto& tracker = m_trackers[lane];
+            const size_t slot = tracker.m_resultIndices[bin + 1];
+            return slot < tracker.m_size && static_cast<size_t>(tracker.m_results[slot].m_bin) == bin + 1;
+        }
+
+        LinkValue Link(size_t lane, size_t bin) const
+        {
+            const auto& tracker = m_trackers[lane];
+            const auto& result = tracker.m_results[tracker.m_resultIndices[bin + 1]];
+            return {static_cast<size_t>(result.m_parent) - 1, result.m_delta, result.m_small};
+        }
+
+        void Put(size_t lane, size_t bin, LinkValue link)
+        {
+            auto& tracker = m_trackers[lane];
+            const auto slot = tracker.m_size;
+            auto& result = tracker.m_results[slot];
+            result.m_bin = static_cast<int16_t>(bin + 1);
+            result.m_parent = static_cast<int16_t>(link.m_root + 1);
+            result.m_delta = link.m_delta;
+            result.m_small = link.m_small;
+            tracker.m_resultIndices[bin + 1] = static_cast<uint16_t>(slot);
+            ++tracker.m_size;
+        }
+
+        void Push(EntryValue entry)
+        {
+            m_queue.Push({static_cast<int16_t>(entry.m_bin + 1), entry.m_previous, entry.m_magnitude});
+        }
+
+        PopResult Pop()
+        {
+            if (m_queue.IsEmpty())
+            {
+                return {false, {}};
+            }
+
+            const auto entry = m_queue.Pop();
+            return {true, {static_cast<size_t>(entry.m_bin) - 1, entry.m_isPrev, entry.m_magnitude}};
+        }
+
+        Number NextPhase()
+        {
+            return m_draw();
         }
 
         template<typename Table>
@@ -702,7 +570,8 @@ struct ResynthesizerGeneric
 
         void ClearOrder(size_t lane)
         {
-            m_ports.m_trackers[lane].Clear();
+            assert(m_queue.IsEmpty());
+            m_trackers[lane].Clear();
         }
 
         void ClearMagnitude(size_t lane)
@@ -719,7 +588,6 @@ struct ResynthesizerGeneric
     enum class FrameStage : unsigned
     {
         Process,
-        Synthesize,
         Analyze,
         Prime,
         PrimeSpectrum,
@@ -728,12 +596,25 @@ struct ResynthesizerGeneric
         UpdateFrequency,
         Clear,
         ClearChannel,
-        RenderCurrent
+        RenderCurrent,
+        Track,
+        Fixup,
+        Dry
     };
 
-    void RunFrame(FrameStage stage, FramePorts ports, size_t lane, size_t bin)
+    struct FrameOptions
     {
-        struct InputView
+        size_t m_lane = 0;
+        size_t m_bin = 0;
+        size_t m_oscillator = 0;
+        bool m_schmitt = true;
+        double m_fixedFloor = 0.0;
+    };
+
+    template<typename Draw>
+    void RunFrame(FrameStage stage, FramePorts ports, FrameOptions options, Draw& draw)
+    {
+        struct FrameInput
         {
             unsigned m_stage;
             size_t m_count;
@@ -742,30 +623,55 @@ struct ResynthesizerGeneric
             size_t m_bin;
         };
 
+        struct SlewUpView
+        {
+            const Input* m_controls;
+
+            Number operator[](size_t index) const
+            {
+                return m_controls[index].m_slewUp;
+            }
+        };
+
+        struct InputView
+        {
+            FrameInput m_frame;
+            SlewUpView m_slewUp;
+            size_t m_oscillator;
+            bool m_schmitt;
+            double m_fixedFloor;
+        };
+
         using Kernel = std::conditional_t<std::is_same_v<Number, float>, ResynthesisFrame32, ResynthesisFrame64>;
-        FrameStorage storage{*this, ports};
-        Kernel::Process(storage, InputView{static_cast<unsigned>(stage), Size, x_synthesisFrameSize, lane, bin});
+        auto& output = ports.m_output ? *ports.m_output : m_synthDft;
+        FrameStorage<Draw> storage{{*this, ports.m_controls, output, ports.m_trackers, ports.m_drive},
+            ports, draw, {}};
+        Kernel::Process(storage, InputView{
+            {static_cast<unsigned>(stage), Size, x_synthesisFrameSize, options.m_lane, options.m_bin},
+            {ports.m_controls}, options.m_oscillator, options.m_schmitt, options.m_fixedFloor});
+        assert(storage.m_queue.IsEmpty());
+    }
+
+    void RunFrame(FrameStage stage, FramePorts ports, FrameOptions options)
+    {
+        RGen random;
+        auto draw = [&random]() { return random.UniGenRange(-0.5f, 0.5f); };
+        RunFrame(stage, ports, options, draw);
     }
 
     void ClearChannel(size_t channel)
     {
-        RunFrame(FrameStage::ClearChannel, {nullptr, nullptr, nullptr, nullptr, nullptr, m_pvdr}, channel, 0);
+        RunFrame(FrameStage::ClearChannel, {nullptr, nullptr, nullptr, nullptr, nullptr, m_pvdr}, {channel});
     }
 
     void Clear()
     {
-        RunFrame(FrameStage::Clear, {nullptr, nullptr, nullptr, nullptr, nullptr, m_pvdr}, 0, 0);
+        RunFrame(FrameStage::Clear, {nullptr, nullptr, nullptr, nullptr, nullptr, m_pvdr}, {});
     }
 
     ResynthesizerGeneric()
         : m_oscillators{Oscillator(this), Oscillator(this), Oscillator(this)}
     {
-        for (size_t channel = 0; channel < Size; ++channel)
-        {
-            m_pvdr[channel].m_owner = this;
-            m_pvdr[channel].m_channel = channel;
-        }
-
         Clear();
     }
 
@@ -779,17 +685,17 @@ struct ResynthesizerGeneric
 
     void PrimePhases(DFT& dft)
     {
-        RunFrame(FrameStage::PrimeSpectrum, {nullptr, nullptr, &dft, nullptr, nullptr, m_pvdr}, 0, 0);
+        RunFrame(FrameStage::PrimeSpectrum, {nullptr, nullptr, &dft, nullptr, nullptr, m_pvdr}, {});
     }
 
     void PrimeFromPrevious()
     {
-        RunFrame(FrameStage::Copy, {nullptr, nullptr, nullptr, nullptr, nullptr, m_pvdr}, 0, 0);
+        RunFrame(FrameStage::Copy, {nullptr, nullptr, nullptr, nullptr, nullptr, m_pvdr}, {});
     }
 
     void ProcessPhases(DFT& dft)
     {
-        RunFrame(FrameStage::Measure, {nullptr, nullptr, &dft, nullptr, nullptr, m_pvdr}, 0, 0);
+        RunFrame(FrameStage::Measure, {nullptr, nullptr, &dft, nullptr, nullptr, m_pvdr}, {});
     }
 
     static double PrincArg(double arg)
@@ -801,32 +707,46 @@ struct ResynthesizerGeneric
     void SetAnalysisOmega(int bin)
     {
         RunFrame(FrameStage::UpdateFrequency, {nullptr, nullptr, nullptr, nullptr, nullptr, m_pvdr},
-            0, static_cast<size_t>(bin - 1));
+            {0, static_cast<size_t>(bin - 1)});
     }
 
     void Analyze(PVDR* trackers, Buffer& buffer)
     {
-        RunFrame(FrameStage::Analyze, {nullptr, &buffer, &m_analysisDft, nullptr, nullptr, trackers}, 0, 0);
+        RunFrame(FrameStage::Analyze, {nullptr, &buffer, &m_analysisDft, nullptr, nullptr, trackers}, {});
+    }
+
+    void AnalyzeTrackers(PVDR* trackers)
+    {
+        RunFrame(FrameStage::Track, {nullptr, nullptr, nullptr, nullptr, nullptr, trackers}, {});
+    }
+
+    void AnalyzeTrackers(PVDR* trackers, double fixedFloor)
+    {
+        RunFrame(FrameStage::Track, {nullptr, nullptr, nullptr, nullptr, nullptr, trackers},
+            {0, 0, 0, false, fixedFloor});
     }
 
     void PrimeAnalysis(Buffer& waveTable)
     {
-        RunFrame(FrameStage::Prime, {&waveTable, nullptr, &m_analysisDft, nullptr, nullptr, m_pvdr}, 0, 0);
+        RunFrame(FrameStage::Prime, {&waveTable, nullptr, &m_analysisDft, nullptr, nullptr, m_pvdr}, {});
     }
 
     void Synthesize(Buffer& buffer, SynthesisFrame& frame, Input* input)
     {
-        RunFrame(FrameStage::RenderCurrent, {nullptr, &buffer, &m_analysisDft, &frame, input, m_pvdr}, 0, 0);
-    }
-
-    void SynthesizeSpectrum(const Input* input)
-    {
-        RunFrame(FrameStage::Synthesize, {nullptr, nullptr, nullptr, nullptr, input, m_pvdr}, 0, 0);
+        RunFrame(FrameStage::RenderCurrent, {nullptr, &buffer, &m_analysisDft, &frame, input, m_pvdr}, {});
     }
 
     void Process(Buffer& previousWaveTable, Buffer& buffer, SynthesisFrame& frame, Input* input)
     {
-        RunFrame(FrameStage::Process, {&previousWaveTable, &buffer, &m_analysisDft, &frame, input, m_pvdr}, 0, 0);
+        RGen random;
+        const auto draw = [&random]() { return random.UniGenRange(-0.5f, 0.5f); };
+        Process(previousWaveTable, buffer, frame, input, draw);
+    }
+
+    template<typename Draw>
+    void Process(Buffer& previousWaveTable, Buffer& buffer, SynthesisFrame& frame, Input* input, Draw& draw)
+    {
+        RunFrame(FrameStage::Process, {&previousWaveTable, &buffer, &m_analysisDft, &frame, input, m_pvdr}, {}, draw);
     }
 
     void PrintTopStuff()

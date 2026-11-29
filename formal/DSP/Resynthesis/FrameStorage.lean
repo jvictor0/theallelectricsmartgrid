@@ -1,4 +1,5 @@
 import DSP.Resynthesis.SpectrumStorage
+import DSP.Resynthesis.PVDRStorage
 
 namespace DSP.Resynthesis.FrameStorage
 
@@ -9,6 +10,12 @@ abbrev FrameIndex := Fin 16384
 structure Measurement (R : Type) where
   magnitude : R
   phase : R
+
+abbrev GraphHeap (R : Type) := Array (PVDR.Entry R 4096)
+
+structure GraphTraversal (R P : Type) where
+  spectrumBefore : SpectrumStorage.Scene R P
+  storage : PVDR.Storage R P (GraphHeap R) Nat 4096
 
 structure Scene (R P : Type) where
   spectrum : SpectrumStorage.Scene R P
@@ -21,8 +28,46 @@ structure Scene (R P : Type) where
   frame : Lane → FrameIndex → R
   prevPhase : Lane → BinTable R 4096
   slew : Lane → R
+  traversal : Option (GraphTraversal R P) := none
 
 variable {R P : Type}
+
+instance : SpectrumStorage.Access (Scene R P) R P where
+  project := Scene.spectrum
+  replace state spectrum := { state with spectrum }
+
+def graphQueue [LT R] [DecidableLT R] : PVDR.Queue R (GraphHeap R) 4096 :=
+  let queue := PVDR.binaryQueue (n := 4096) (fun (a b : R) => decide (a < b))
+  ⟨#[], fun array entry => (queue.push ⟨array⟩ entry).arr,
+    fun array => let (entry, next) := queue.pop ⟨array⟩; (entry, next.arr)⟩
+
+def traversalHeap (state : Scene R P) : GraphHeap R :=
+  (state.traversal.map fun traversal => traversal.storage.work.queue).getD #[]
+
+/-- A fresh traversal has no recorded links. The native representation stores
+only the active prefix, so its inactive entries carry no logical link. -/
+def startTraversal [LT R] [DecidableLT R] [OfNat P 0]
+    (state : Scene R P) (lane : Lane) : PVDR.Storage R P (GraphHeap R) Nat 4096 :=
+  ⟨state.spectrum.input lane, graphQueue, state.draw, state.rng,
+    ⟨state.spectrum.gates lane, BinTable.ofFn fun _ => false,
+      BinTable.ofFn fun bin => ⟨bin, 0, true⟩, [], traversalHeap state⟩⟩
+
+def installTraversal (state : Scene R P) (before : SpectrumStorage.Scene R P) (lane : Lane)
+    (next : PVDR.Storage R P (GraphHeap R) Nat 4096) : Scene R P :=
+  let graph : Thunk (PVDRGraph P 4096) := Thunk.mk fun _ =>
+    ⟨next.work.reverseOrder.reverse, next.work.links⟩
+  { state with
+    rng := next.rng
+    traversal := some ⟨before, next⟩
+    spectrum := { state.spectrum with
+      gates := Function.update before.gates lane next.work.gates
+      graph := Function.update before.graph lane graph.get } }
+
+instance [LT R] [DecidableLT R] [OfNat P 0] :
+    PVDR.Storage.Access (Scene R P) R P (GraphHeap R) Nat 4096 where
+  project state lane := (state.traversal.map GraphTraversal.storage).getD (startTraversal state lane)
+  replace state lane next :=
+    installTraversal state ((state.traversal.map GraphTraversal.spectrumBefore).getD state.spectrum) lane next
 
 def fft (previous : Bool) : StateM (Scene R P) PUnit :=
   fun state => (⟨⟩, {state with dft := state.forward previous})
@@ -73,8 +118,11 @@ def setMagnitude (lane : Lane) (bin : Bin) (value : R) : StateM (Scene R P) PUni
 def slewCutoff (lane : Lane) : StateM (Scene R P) R :=
   fun state => (state.slew lane, state)
 
+def setSlewCutoff (lane : Lane) (cutoff : R) : StateM (Scene R P) PUnit := fun state =>
+  (⟨⟩, {state with slew := Function.update state.slew lane cutoff})
+
 def prepareSlew (lane : Lane) : StateM (Scene R P) PUnit :=
-  fun state => (⟨⟩, {state with slew := Function.update state.slew lane (state.spectrum.controls lane).slewUp})
+  fun state => (setSlewCutoff lane (state.spectrum.controls lane).slewUp).run state
 
 def slewCoefficient (cutoff : R) : StateM (Scene R P) R :=
   fun state => (state.spectrum.math.slewCoefficient cutoff, state)
@@ -88,18 +136,6 @@ def putSample (lane : Lane) (sample : FrameIndex) (value : R) : StateM (Scene R 
 
 def window (sample : FrameIndex) : StateM (Scene R P) R :=
   fun state => (state.window sample, state)
-
-def analyzeGraph [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
-    [Max R] [Sub R] [OfNat P 0] [Add P] [Mul P] (lane : Lane) : StateM (Scene R P) PUnit := fun state =>
-  let math := state.spectrum.math
-  let queue := PVDR.binaryQueue (fun (a b : R) => decide (a < b))
-  let result :=
-    (PVDR.analyze math.widen (math.natPhase 1024) math.thresholds queue state.draw
-      (state.spectrum.gates lane) (state.spectrum.input lane)).run state.rng
-  (⟨⟩, {state with
-    spectrum.gates := Function.update state.spectrum.gates lane result.1.1
-    spectrum.graph := Function.update state.spectrum.graph lane result.1.2
-    rng := result.2})
 
 def synthesize [Add R] [Sub R] [Mul R] [Div R] [OfNat R 0] [OfNat R 1] [OfNat R 2]
     [OfNat R 3] [Max R] [Add P] [Sub P] [Mul P] [Div P] [Neg P]
@@ -140,18 +176,15 @@ def clearGates (lane : Lane) : StateM (Scene R P) PUnit := fun state =>
   let gates := Function.update state.spectrum.gates lane (BinTable.ofFn fun _ => .low)
   (⟨⟩, {state with spectrum.gates := gates})
 
-def clearOrder (lane : Lane) : StateM (Scene R P) PUnit := fun state =>
-  let graph := {state.spectrum.graph lane with order := []}
-  (⟨⟩, {state with spectrum.graph := Function.update state.spectrum.graph lane graph})
+def clearOrder [LT R] [DecidableLT R] [OfNat P 0] (lane : Lane) : StateM (Scene R P) PUnit :=
+  fun state => (⟨⟩, installTraversal state state.spectrum lane (startTraversal state lane))
 
 def clearMagnitude [OfNat R 0] (lane : Lane) : StateM (Scene R P) PUnit := fun state =>
   let magnitudes := Function.update state.spectrum.magnitudes lane (BinTable.ofFn fun _ => 0)
   (⟨⟩, {state with spectrum.magnitudes := magnitudes})
 
-def setSlewCutoff (lane : Lane) (cutoff : R) : StateM (Scene R P) PUnit := fun state =>
-  (⟨⟩, {state with slew := Function.update state.slew lane cutoff})
-
-def clearLane [OfNat R 0] [OfNat P 0] (lane : Lane) : StateM (Scene R P) PUnit := do
+def clearLane [OfNat R 0] [OfNat P 0] [LT R] [DecidableLT R]
+    (lane : Lane) : StateM (Scene R P) PUnit := do
   clearAnalysisMagnitude lane
   clearPreviousMagnitude lane
   clearAnalysisPhase lane
@@ -200,8 +233,8 @@ def analyzeFrame [OfScientific R] [OfNat R 1] [LE R] [DecidableLE R] [Div R]
     [Sub R] [Add R] [Mul R] [IfLess R]
     [Add P] [Sub P] [Mul P] [Div P] [OfNat P 1] [OfScientific P] [IfLess P]
     (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P) (floor : P → P)
-    (count : Fin 5) : StateM (Scene R P) PUnit := do
-  forLanes count prepareSlew
+    (count : Fin 5) (prepareLane : Lane → StateM (Scene R P) PUnit) : StateM (Scene R P) PUnit := do
+  forLanes count prepareLane
   fft true
   primeCoefficients count
   fft false
@@ -216,8 +249,8 @@ def applyWindow [Mul R] (count : Fin 5) (frameSize : Fin 16385) : StateM (Scene 
       putSample lane sample (value * weight)) ⟨⟩
 
 inductive Stage where
-  | process | synthesize | analyze | prime | primeSpectrum | measure | copy | updateFrequency
-  | clear | clearChannel | renderCurrent
+  | process | analyze | prime | primeSpectrum | measure | copy | updateFrequency
+  | clear | clearChannel | renderCurrent | track | fixup | dry
 
 structure Input where
   stage : Stage
@@ -232,21 +265,23 @@ def run [OfScientific R] [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
     [OfNat P 0] [OfNat P 1] [Add P] [Sub P] [Mul P] [Div P] [Neg P]
     [OfScientific P] [LT P] [DecidableLT P] [IfLess P]
     (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P) (floor : P → P)
-    (input : Input) : StateM (Scene R P) PUnit := do
+    (input : Input) (prepareLane : Lane → StateM (Scene R P) PUnit)
+    (trackLane : Lane → StateM (Scene R P) PUnit)
+    (renderSpectrum : Fin 5 → StateM (Scene R P) PUnit)
+    (oscillator : SpectrumStorage.Oscillator) : StateM (Scene R P) PUnit := do
   let count := input.count
   let measure := analyzeCoefficients widen natSample natPhase floor count
   match input.stage with
   | .process =>
-    analyzeFrame widen natSample natPhase floor count
-    forLanes count analyzeGraph
-    synthesize count
+    analyzeFrame widen natSample natPhase floor count prepareLane
+    forLanes count trackLane
+    renderSpectrum count
     ifft
     applyWindow count input.frameSize
-  | .synthesize => synthesize count
   | .analyze =>
     fft false
     measure
-    forLanes count analyzeGraph
+    forLanes count trackLane
   | .prime =>
     fft true
     primeCoefficients count
@@ -263,15 +298,58 @@ def run [OfScientific R] [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
     clearMagnitude input.lane
     setSlewCutoff input.lane 0
   | .renderCurrent =>
-    forLanes count prepareSlew
+    forLanes count prepareLane
     fft false
     measure
-    forLanes count analyzeGraph
-    synthesize count
+    forLanes count trackLane
+    renderSpectrum count
     ifft
     applyWindow count input.frameSize
+  | .track => forLanes count trackLane
+  | .fixup => forLanes count fun lane => do
+    let detune ← SpectrumStorage.drive lane
+    SpectrumStorage.fixup widen lane oscillator detune
+  | .dry => forLanes count fun lane => do
+    let gain ← SpectrumStorage.drive lane
+    SpectrumStorage.accumulateDry lane oscillator gain
 
-def run32 := run (R := Float32) Float32.toFloat Float32.ofNat Float.ofNat Float.floor
-def run64 := run (R := Float) id Float.ofNat Float.ofNat Float.floor
+structure RuntimeInput (R P : Type) where
+  frame : Input
+  slewUp : Vector R 4
+  oscillator : SpectrumStorage.Oscillator
+  schmitt : Bool
+  fixedFloor : P
+
+def RuntimeInput.prepareLane (input : RuntimeInput R P) (lane : Lane) : StateM (Scene R P) PUnit :=
+  setSlewCutoff lane (input.slewUp.get lane)
+
+def graphThresholds [Mul P] [OfScientific P] (widen : R → P) (narrow : P → R)
+    (schmitt : Bool) (fixedFloor : P) (peak : R) : R × R :=
+  let lowRatio := if schmitt then 0.000251188643150958 else fixedFloor
+  (narrow (widen peak * lowRatio), narrow (widen peak * 0.001))
+
+def trackLane [OfNat R 0] [Max R] [Sub R] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
+    [OfNat P 0] [Add P] [Mul P] [OfScientific P]
+    (widen : R → P) (narrow : P → R) (hop : P) (schmitt : Bool) (fixedFloor : P)
+    (lane : Lane) : StateM (Scene R P) PUnit := do
+  clearOrder lane
+  PVDR.Storage.analyzeWith (PVDR.Storage.classify schmitt) lane widen hop
+    (graphThresholds widen narrow schmitt fixedFloor)
+
+def runRuntime [OfScientific R] [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
+    [LE R] [DecidableLE R] [LT R] [DecidableLT R] [Max R]
+    [Div R] [Sub R] [Add R] [Mul R] [IfLess R]
+    [OfNat P 0] [OfNat P 1] [Add P] [Sub P] [Mul P] [Div P] [Neg P]
+    [OfScientific P] [LT P] [DecidableLT P] [IfLess P]
+    (widen : R → P) (narrow : P → R) (natSample : Nat → R) (natPhase : Nat → P)
+    (floor : P → P) (sqrt : R → R) (input : RuntimeInput R P) : StateM (Scene R P) PUnit :=
+  run widen natSample natPhase floor input.frame input.prepareLane
+    (trackLane widen narrow (natPhase 1024) input.schmitt input.fixedFloor)
+    (SpectrumStorage.synthesize widen natSample natPhase sqrt) input.oscillator
+
+def run32 := runRuntime (R := Float32) Float32.toFloat Float.toFloat32
+  Float32.ofNat Float.ofNat Float.floor Float32.sqrt
+
+def run64 := runRuntime (R := Float) id id Float.ofNat Float.ofNat Float.floor Float.sqrt
 
 end DSP.Resynthesis.FrameStorage

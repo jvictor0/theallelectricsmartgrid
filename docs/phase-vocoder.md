@@ -94,8 +94,8 @@ For each oscillator, `SpectrumStorage.synthesize` mixes two shift layers:
 
 Per-bin magnitude comes from `SynthesisMagnitudes()[bin][channel]`.
 [FrameStorage](../formal/DSP/Resynthesis/FrameStorage.lean) owns the analysis,
-magnitude slew, transform order, and window application. Its generated frame
-calls the generated [PVDR traversal](../formal/DSP/Resynthesis/PVDRStorage.lean)
+magnitude slew, transform order, and window application. The same Lean entry
+composes [PVDR traversal](../formal/DSP/Resynthesis/PVDRStorage.lean)
 and [spectrum synthesis](../formal/DSP/Resynthesis/SpectrumStorage.lean).
 
 ## Pitch shifting details
@@ -194,13 +194,14 @@ the model's gates, graph, and random-source state. The spectrum proofs connect
 phase updates and both coefficient accumulation paths to the model. They apply
 to the real interpretation as well as the executable types.
 
-For one 4096-point channel, the exact interpretation of the generated frame
-agrees with the mathematical spectral step, finite inverse DFT, and supplied
-window at every output sample. The proof also identifies the retained channel
-and random-source state. The packed model's one-channel specialization uses
-that spectral step followed by the inverse transform and Hann window. The
-differential tests exercise the generated packed frame and its floating-point
-primitives. [Frame correspondence](../formal/DSP/Resynthesis/FrameExactProof.lean)
+The one-channel theorem instantiates the same frame entry used by both native
+exports over the reals. Starting with an empty frame heap in Schmitt mode,
+the 4096-point process stage agrees with the mathematical spectral step,
+finite inverse DFT and supplied window at every output sample. The proof also
+identifies the retained channel and random-source state. The heap proof shows
+that each traversal leaves the heap empty for the next lane in either analysis
+mode. The differential tests exercise the generated packed frame and its
+floating-point primitives. [Frame correspondence](../formal/DSP/Resynthesis/FrameExactProof.lean)
 
 ## Related
 

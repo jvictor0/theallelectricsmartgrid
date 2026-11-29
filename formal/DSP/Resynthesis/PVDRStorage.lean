@@ -13,150 +13,146 @@ structure Storage (R P Q RNG : Type) (n : Nat) where
 
 namespace Storage
 
-variable {R P Q RNG : Type} {n : Nat}
+class Access (S : Type) (R P Q RNG : outParam Type) (n : outParam Nat) where
+  project : S → Fin 4 → Storage R P Q RNG n
+  replace : S → Fin 4 → Storage R P Q RNG n → S
 
-def magnitude (bin : ActiveBin n) : StateM (Storage R P Q RNG n) R :=
-  fun state => (state.input.magnitude.get bin, state)
+instance {R P Q RNG : Type} {n : Nat} : Access (Storage R P Q RNG n) R P Q RNG n :=
+  ⟨fun state _ => state, fun _ _ next => next⟩
 
-def previousMagnitude (bin : ActiveBin n) : StateM (Storage R P Q RNG n) R :=
-  fun state => (state.input.prevMagnitude.get bin, state)
+variable {S R P Q RNG : Type} {n : Nat} [Access S R P Q RNG n]
 
-def phase (bin : ActiveBin n) : StateM (Storage R P Q RNG n) R :=
-  fun state => (state.input.phase.get bin, state)
+abbrev inTraversal {A : Type} (lane : Fin 4)
+    (action : StateM (Storage R P Q RNG n) A) : StateM S A :=
+  fun state =>
+    let result := action (Access.project state lane)
+    (result.1, Access.replace state lane result.2)
 
-def omega (bin : ActiveBin n) : StateM (Storage R P Q RNG n) P :=
-  fun state => (state.input.omega.get bin, state)
+abbrev readTraversal {A : Type} (lane : Fin 4)
+    (read : Storage R P Q RNG n → A) : StateM S A :=
+  fun state => (read (Access.project state lane), state)
 
-def gate (bin : ActiveBin n) : StateM (Storage R P Q RNG n) GateState :=
-  fun state => (state.work.gates.get bin, state)
+def magnitude (lane : Fin 4) (bin : ActiveBin n) : StateM S R :=
+  readTraversal lane fun state => state.input.magnitude.get bin
 
-def setGate (bin : ActiveBin n) (gate : GateState) : StateM (Storage R P Q RNG n) PUnit :=
-  fun state => (⟨⟩, { state with work.gates := state.work.gates.set bin gate })
+def previousMagnitude (lane : Fin 4) (bin : ActiveBin n) : StateM S R :=
+  readTraversal lane fun state => state.input.prevMagnitude.get bin
 
-def computed (bin : ActiveBin n) : StateM (Storage R P Q RNG n) Bool :=
-  fun state => (state.work.computed.get bin, state)
+def phase (lane : Fin 4) (bin : ActiveBin n) : StateM S R :=
+  readTraversal lane fun state => state.input.phase.get bin
 
-def link (bin : ActiveBin n) : StateM (Storage R P Q RNG n) (PhaseLink P n) :=
-  fun state => (state.work.links.get bin, state)
+def omega (lane : Fin 4) (bin : ActiveBin n) : StateM S P :=
+  readTraversal lane fun state => state.input.omega.get bin
+
+def gate (lane : Fin 4) (bin : ActiveBin n) : StateM S GateState :=
+  readTraversal lane fun state => state.work.gates.get bin
+
+def setGate (lane : Fin 4) (bin : ActiveBin n) (gate : GateState) : StateM S PUnit :=
+  inTraversal lane fun state => (⟨⟩, { state with work.gates := state.work.gates.set bin gate })
+
+def computed (lane : Fin 4) (bin : ActiveBin n) : StateM S Bool :=
+  readTraversal lane fun state => state.work.computed.get bin
+
+def link (lane : Fin 4) (bin : ActiveBin n) : StateM S (PhaseLink P n) :=
+  readTraversal lane fun state => state.work.links.get bin
 
 /-- Append one visited bin and its associated link to the traversal graph. -/
-def put (bin : ActiveBin n) (link : PhaseLink P n) : StateM (Storage R P Q RNG n) PUnit :=
-  fun state => (⟨⟩, { state with work := record state.work bin link })
+def put (lane : Fin 4) (bin : ActiveBin n) (link : PhaseLink P n) : StateM S PUnit :=
+  inTraversal lane fun state => (⟨⟩, { state with work := record state.work bin link })
 
-def push (entry : Entry R n) : StateM (Storage R P Q RNG n) PUnit :=
-  fun state => (⟨⟩, { state with work.queue := state.queue.push state.work.queue entry })
+def push (lane : Fin 4) (entry : Entry R n) : StateM S PUnit :=
+  inTraversal lane fun state => (⟨⟩, { state with work.queue := state.queue.push state.work.queue entry })
 
-def pop : StateM (Storage R P Q RNG n) (Option (Entry R n)) :=
-  fun state => match state.queue.pop state.work.queue with
+def pop (lane : Fin 4) : StateM S (Option (Entry R n)) :=
+  inTraversal lane fun state => match state.queue.pop state.work.queue with
   | (none, _) => (none, state)
   | (some entry, rest) => (some entry, { state with work.queue := rest })
 
-def nextPhase : StateM (Storage R P Q RNG n) R :=
-  fun state =>
+def nextPhase (lane : Fin 4) : StateM S R :=
+  inTraversal lane fun state =>
     let next := state.draw.run state.rng
     (next.1, { state with rng := next.2 })
 
-def attach [Sub R] [Add P] (widen : R → P) (parent : ActiveBin n)
-    (neighbor : Option (ActiveBin n)) : StateM (Storage R P Q RNG n) PUnit := do
+def attach [Sub R] [Add P] (lane : Fin 4) (widen : R → P) (parent : ActiveBin n)
+    (neighbor : Option (ActiveBin n)) : StateM S PUnit := do
   match neighbor with
   | none => pure ⟨⟩
   | some bin =>
-    if ← computed bin then pure ⟨⟩
+    if ← computed lane bin then pure ⟨⟩
     else
-      let root ← link parent
-      let newPhase ← phase bin
-      let oldPhase ← phase parent
+      let root ← link lane parent
+      let newPhase ← phase lane bin
+      let oldPhase ← phase lane parent
       let offset := widen (newPhase - oldPhase)
       let delta := if Nat.beq root.root.val parent.val then offset else offset + root.delta
-      put bin ⟨root.root, delta, false⟩
-      let priority ← magnitude bin
-      push ⟨bin, false, priority⟩
+      put lane bin ⟨root.root, delta, false⟩
+      let priority ← magnitude lane bin
+      push lane ⟨bin, false, priority⟩
 
-def visit [Sub R] [Add P] [Mul P] (widen : R → P) (hop : P)
-    (entry : Entry R n) : StateM (Storage R P Q RNG n) PUnit := do
+def visit [Sub R] [Add P] [Mul P] (lane : Fin 4) (widen : R → P) (hop : P)
+    (entry : Entry R n) : StateM S PUnit := do
   let bin := entry.bin
   if entry.previous then
-    if ← computed bin then pure ⟨⟩
+    if ← computed lane bin then pure ⟨⟩
     else
-      let frequency ← omega bin
-      put bin ⟨bin, frequency * hop, false⟩
-      let priority ← magnitude bin
-      push ⟨bin, false, priority⟩
+      let frequency ← omega lane bin
+      put lane bin ⟨bin, frequency * hop, false⟩
+      let priority ← magnitude lane bin
+      push lane ⟨bin, false, priority⟩
   else
-    attach widen bin bin.above
-    attach widen bin bin.below
+    attach lane widen bin bin.above
+    attach lane widen bin bin.below
 
 def initializeBinWith (classify : R → R → R → GateState → GateState)
-    (widen : R → P) (low trigger : R) (bin : ActiveBin n) : StateM (Storage R P Q RNG n) PUnit := do
-  let current ← magnitude bin
-  let old ← gate bin
+    (lane : Fin 4) (widen : R → P) (low trigger : R) (bin : ActiveBin n) : StateM S PUnit := do
+  let current ← magnitude lane bin
+  let old ← gate lane bin
   let next := classify low trigger current old
-  setGate bin next
+  setGate lane bin next
   match next with
   | .low =>
-    let delta ← nextPhase
-    put bin ⟨bin, widen delta, true⟩
+    let delta ← nextPhase lane
+    put lane bin ⟨bin, widen delta, true⟩
   | .triggered | .high =>
-    let priority ← previousMagnitude bin
-    push ⟨bin, true, priority⟩
+    let priority ← previousMagnitude lane bin
+    push lane ⟨bin, true, priority⟩
 
 def initializeBin [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
-    (widen : R → P) (low trigger : R) (bin : ActiveBin n) : StateM (Storage R P Q RNG n) PUnit :=
-  initializeBinWith updateGate widen low trigger bin
+    (lane : Fin 4) (widen : R → P) (low trigger : R) (bin : ActiveBin n) : StateM S PUnit :=
+  initializeBinWith updateGate lane widen low trigger bin
 
-def drain [Sub R] [Add P] [Mul P] (widen : R → P) (hop : P) (fuel : Nat) :
-    StateM (Storage R P Q RNG n) PUnit :=
+def drain [Sub R] [Add P] [Mul P] (lane : Fin 4) (widen : R → P) (hop : P) (fuel : Nat) :
+    StateM S PUnit :=
   foldUntilM fuel (fun acc => do
-    match ← pop with
+    match ← pop lane with
     | none => pure (.done acc)
     | some entry =>
-      visit widen hop entry
+      visit lane widen hop entry
       pure (.yield acc)) (⟨⟩ : PUnit)
 
 def analyzeWith [OfNat R 0] [Max R] [Sub R] [Add P] [Mul P]
     (classify : R → R → R → GateState → GateState)
-    (widen : R → P) (hop : P) (thresholds : R → R × R) :
-    StateM (Storage R P Q RNG n) PUnit := do
+    (lane : Fin 4) (widen : R → P) (hop : P) (thresholds : R → R × R) :
+    StateM S PUnit := do
   let peak ← Fin.foldlM (n / 2 - 1) (fun peak bin => do
-    let current ← magnitude bin
-    let previous ← previousMagnitude bin
+    let current ← magnitude lane bin
+    let previous ← previousMagnitude lane bin
     pure (max (max peak current) previous)) 0
   let limits := thresholds peak
-  let _ ← Fin.foldlM (n / 2 - 1) (fun _ bin => initializeBinWith classify widen limits.1 limits.2 bin) (⟨⟩ : PUnit)
-  drain widen hop (2 * (n / 2 - 1))
+  let _ ← Fin.foldlM (n / 2 - 1) (fun _ bin => initializeBinWith classify lane widen limits.1 limits.2 bin) (⟨⟩ : PUnit)
+  drain lane widen hop (2 * (n / 2 - 1))
 
 def analyze [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
     [Max R] [Sub R] [Add P] [Mul P]
-    (widen : R → P) (hop : P) (thresholds : R → R × R) :
-    StateM (Storage R P Q RNG n) PUnit :=
-  analyzeWith updateGate widen hop thresholds
-
-structure Input where
-  hop : Float
-  schmitt : Bool
-  fixedFloor : Float
+    (lane : Fin 4) (widen : R → P) (hop : P) (thresholds : R → R × R) :
+    StateM S PUnit :=
+  analyzeWith updateGate lane widen hop thresholds
 
 /-- The historical fixed-floor experiment has no triggered state. -/
 def classify [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
     (schmitt : Bool) (low trigger magnitude : R) (gate : GateState) : GateState :=
   if schmitt then updateGate low trigger magnitude gate
   else if magnitude < low then .low else .high
-
-abbrev Heap32 := Batteries.BinaryHeap (Entry Float32 4096)
-  (fun a b => decide (a.magnitude < b.magnitude))
-
-abbrev Heap64 := Batteries.BinaryHeap (Entry Float 4096)
-  (fun a b => decide (a.magnitude < b.magnitude))
-
-def analyze32 (input : Input) : StateM (Storage Float32 Float Heap32 Nat 4096) PUnit :=
-  analyzeWith (classify input.schmitt) Float32.toFloat input.hop fun peak =>
-    let lowRatio := if input.schmitt then 0.000251188643150958 else input.fixedFloor
-    ((peak.toFloat * lowRatio).toFloat32, (peak.toFloat * 0.001).toFloat32)
-
-def analyze64 (input : Input) : StateM (Storage Float Float Heap64 Nat 4096) PUnit :=
-  analyzeWith (classify input.schmitt) id input.hop fun peak =>
-    let lowRatio := if input.schmitt then 0.000251188643150958 else input.fixedFloor
-    (peak * lowRatio, peak * 0.001)
 
 end Storage
 end DSP.Resynthesis.PVDR

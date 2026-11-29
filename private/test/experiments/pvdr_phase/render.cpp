@@ -131,11 +131,10 @@ struct Experiment
         m_synth.PrimeAnalysis(m_previous);
         m_synth.m_analysisDft.Transform(m_current, m_synth.m_workspace);
         m_synth.ProcessPhases(m_synth.m_analysisDft);
-        m_synth.m_pvdr[0].Clear();
 #ifdef PVDR_EXPERIMENT_FLOOR
-        m_synth.m_pvdr[0].AnalyzeWithFloor(PVDR_EXPERIMENT_FLOOR);
+        m_synth.AnalyzeTrackers(m_synth.m_pvdr, PVDR_EXPERIMENT_FLOOR);
 #else
-        m_synth.m_pvdr[0].Analyze();
+        m_synth.AnalyzeTrackers(m_synth.m_pvdr);
 #endif
         auto& oscillator = m_synth.m_oscillators[0];
         if (!m_initialized && energy > 0)
@@ -238,11 +237,10 @@ void VerifyContracts()
             synth->SetAnalysisOmega(static_cast<int>(bin));
         }
 
-        synth->m_pvdr[0].Clear();
 #ifdef PVDR_EXPERIMENT_FLOOR
-        synth->m_pvdr[0].AnalyzeWithFloor(PVDR_EXPERIMENT_FLOOR);
+        synth->AnalyzeTrackers(synth->m_pvdr, PVDR_EXPERIMENT_FLOOR);
 #else
-        synth->m_pvdr[0].Analyze();
+        synth->AnalyzeTrackers(synth->m_pvdr);
 #endif
         synth->m_oscillators[0].FixupPhases(Resynthesizer::Vector::Splat(1), synth->m_pvdr);
         for (size_t bin = 1; bin < Resynthesizer::x_maxComponents; ++bin)
@@ -265,8 +263,7 @@ void VerifyContracts()
         synth->AnalysisMagnitudes()[x_testBin] = levels[frame];
         synth->m_analysisPhase[x_testBin] = 0.37f;
         synth->SetAnalysisOmega(x_testBin);
-        synth->m_pvdr[0].Clear();
-        synth->m_pvdr[0].Analyze();
+        synth->AnalyzeTrackers(synth->m_pvdr);
         assert(synth->m_pvdr[0].m_gate[x_testBin] == expected[frame]);
         synth->m_oscillators[0].FixupPhases(Resynthesizer::Vector::Splat(1), synth->m_pvdr);
         if (expected[frame] == State::Triggered)
