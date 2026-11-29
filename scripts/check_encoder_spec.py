@@ -6,6 +6,7 @@ a drift alarm, not a proof that Lean definitions refine C++ semantics.
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -13,6 +14,25 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = ROOT / "formal/Encoder"
+HEAD_MANIFEST = Path("formal/Encoder/head.json")
+HEAD_SOURCE_DIR = Path("build/lean/scratch/encoder-head-source")
+
+
+def pinned_revision(head):
+    revision = head["revision"]
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("HEAD model must pin a complete Git commit hash")
+    return revision
+
+
+def read_head_source(repo, revision, path, expected, source_dir=None):
+    if source_dir is None:
+        data = subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=repo)
+    else:
+        data = (source_dir / path).read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError(f"pinned HEAD source hash mismatch: {path}")
+    return data
 
 
 def source_locations(manifest, sources):
@@ -62,17 +82,14 @@ def body(source, symbol):
 
 
 def check_head(contracts, current_sources):
-    head = json.loads((SPEC / "head.json").read_text())
-    revision = head["revision"]
-    if not re.fullmatch(r"[0-9a-f]{40}", revision):
-        raise ValueError("HEAD model must pin a complete Git commit hash")
+    head = json.loads((ROOT / HEAD_MANIFEST).read_text())
+    revision = pinned_revision(head)
     if f'"{revision}"' not in (SPEC / "Head.lean").read_text():
         raise ValueError("HEAD revision differs between Lean and source manifest")
+    source_dir = ROOT / HEAD_SOURCE_DIR if os.environ.get("SMARTGRID_LEAN_STUDIO_WORKER") == "1" else None
     sources = {}
     for path, expected in head["files"].items():
-        data = subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=ROOT)
-        if hashlib.sha256(data).hexdigest() != expected:
-            raise ValueError(f"pinned HEAD source hash mismatch: {path}")
+        data = read_head_source(ROOT, revision, path, expected, source_dir)
         sources[path] = data.decode()
         snapshot = ROOT / "build/lean/head-source" / path
         snapshot.parent.mkdir(parents=True, exist_ok=True)

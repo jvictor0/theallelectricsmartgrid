@@ -3,6 +3,7 @@
 
 import argparse
 from contextlib import contextmanager
+from io import BytesIO
 import difflib
 import fcntl
 import json
@@ -15,6 +16,7 @@ import sys
 import tarfile
 import tempfile
 
+from check_encoder_spec import HEAD_MANIFEST, HEAD_SOURCE_DIR, pinned_revision, read_head_source
 from lean_studio_worker import (DEFAULT_MEMORY_MIB, FORMAL_OUTPUTS, GENERATED, SCRATCH, STUDIO_PATH,
                                 extract_files, file_digest, lake_command_index, relpath, returnable, source_path)
 
@@ -83,8 +85,18 @@ def snapshot(request, extra_inputs, destination):
     files = {relpath(os.fsdecode(name)) for name in git(
         "ls-files", "--cached", "--others", "--exclude-standard", "-z"
     ).split(b"\0") if name}
+    pinned_inputs = {}
+    if request.get("kind") == "make" and request["args"] == ["lean-test"]:
+        # Include the exact manifest used to collect the historical blobs.
+        manifest = (REPO / HEAD_MANIFEST).read_bytes()
+        head = json.loads(manifest)
+        revision = pinned_revision(head)
+        pinned_inputs[HEAD_MANIFEST] = manifest
+        for name, expected in head["files"].items():
+            path = relpath(name)
+            pinned_inputs[HEAD_SOURCE_DIR / path] = read_head_source(REPO, revision, name, expected)
     with tarfile.open(destination, "w:gz") as archive:
-        for path in sorted(files | extra_inputs):
+        for path in sorted((files | extra_inputs) - pinned_inputs.keys()):
             if not source_path(path):
                 continue
             file = REPO / path
@@ -92,6 +104,10 @@ def snapshot(request, extra_inputs, destination):
                 raise ValueError(f"Cannot submit a symlink: {path}")
             if file.is_file():
                 archive.add(file, arcname=path.as_posix(), recursive=False)
+        for path, data in sorted(pinned_inputs.items()):
+            entry = tarfile.TarInfo(path.as_posix())
+            entry.size = len(data)
+            archive.addfile(entry, BytesIO(data))
     request["base_commit"] = git("rev-parse", "HEAD").decode().strip()
     request["source_sha256"] = file_digest(destination)
 

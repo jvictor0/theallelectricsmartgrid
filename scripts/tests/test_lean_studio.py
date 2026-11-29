@@ -1,5 +1,6 @@
 from io import BytesIO
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import check_encoder_spec
 import lean_studio
 import lean_studio_worker as worker
 import resource_lock
@@ -87,6 +89,40 @@ class StudioTests(unittest.TestCase):
         with patch.object(worker.os, "access", return_value=True), patch.object(worker.subprocess, "call") as call:
             worker.run_lake(args)
         self.assertEqual(call.call_args.args[0][1:], args)
+
+    def test_lean_test_snapshot_supplies_verified_historical_input(self):
+        manifest = self.root / check_encoder_spec.HEAD_MANIFEST
+        manifest.parent.mkdir(parents=True)
+        revision = "a" * 40
+        source_path = "private/src/Encoder.hpp"
+        source = b"pinned encoder source"
+        digest = hashlib.sha256(source).hexdigest()
+        manifest.write_text(json.dumps({
+            "revision": revision,
+            "files": {source_path: digest},
+        }))
+        archive = self.root / "snapshot.tar.gz"
+        with patch.object(lean_studio, "REPO", self.root), patch.object(
+            lean_studio, "git", side_effect=[os.fsencode(check_encoder_spec.HEAD_MANIFEST) + b"\0", b"base\n"]
+        ), patch.object(check_encoder_spec.subprocess, "check_output", return_value=source) as git_show:
+            lean_studio.snapshot(self.request, set(), archive)
+        git_show.assert_called_once_with(["git", "show", f"{revision}:{source_path}"], cwd=self.root)
+
+        workspace = self.root / "gitless-workspace"
+        with tarfile.open(archive) as stream:
+            worker.extract_files(stream, workspace, worker.source_path)
+        self.assertEqual((workspace / check_encoder_spec.HEAD_MANIFEST).read_bytes(), manifest.read_bytes())
+        source_dir = workspace / check_encoder_spec.HEAD_SOURCE_DIR
+        with patch.object(check_encoder_spec.subprocess, "check_output") as git_show:
+            self.assertEqual(check_encoder_spec.read_head_source(
+                workspace, revision, source_path, digest, source_dir
+            ), source)
+        git_show.assert_not_called()
+        (source_dir / source_path).write_bytes(b"incorrect historical source")
+        with self.assertRaisesRegex(ValueError, "pinned HEAD source hash mismatch"):
+            check_encoder_spec.read_head_source(
+                workspace, revision, source_path, digest, source_dir
+            )
 
     def test_snapshot_includes_pending_source_and_omits_deleted_files(self):
         (self.root / "edited.lean").write_text("-- edited\n")

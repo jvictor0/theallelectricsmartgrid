@@ -142,7 +142,10 @@ python3 scripts/lean_studio.py cancel JOB_ID
 ```
 
 Submissions include the current tracked files and non-ignored new files,
-including uncommitted edits and deletions. A file under `build/lean/scratch/`
+including uncommitted edits and deletions. For `make lean-test`, the submitter
+also includes the historical encoder sources pinned in `formal/Encoder/head.json`.
+The submitter and the Studio audit both check those sources against the manifest's
+SHA-256 hashes. A file under `build/lean/scratch/`
 that is passed as an argument is included. List additional scratch inputs in
 `SMARTGRID_LEAN_INPUTS` if the check needs them. Standalone Lean commands,
 including `env lean --run`, build their imports on the Studio. Direct checks can
