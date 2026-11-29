@@ -1,0 +1,308 @@
+import DSP.Codegen.Index
+import DSP.IfLess
+import DSP.WanderingRandomLFO
+import DSP.Widening
+
+namespace DSP.GangedRandomLFO
+
+def frameSize : Nat := 32
+def frameSamples : Float := Float.ofNat frameSize
+
+/-- `2^53 - 32 + 1`. Keep room for the right endpoint within the exactly
+representable double-precision integer sample range. -/
+def frameClockBound : Nat := 9007199254740961
+
+abbrev FrameClock := Fin frameClockBound
+
+private def firstFrame : FrameClock := ⟨0, by decide⟩
+private def firstPosition : Fin frameSize := ⟨0, by decide⟩
+
+def frameEndSample (start : FrameClock) : Nat :=
+  Codegen.Index.addNat start.val frameSize (by
+    have h := start.isLt
+    have limit : frameClockBound + frameSize ≤ 2 ^ 64 := by decide
+    omega)
+
+abbrev Lane := Fin 4
+
+structure Timing where
+  muSeconds : Float
+  sigmaSeconds : Float
+  internalSigmaHz : Float
+
+structure Parameters where
+  waiting : Timing
+  moving : Timing
+  targetInternalSigma : Float32
+
+structure RoundInput where
+  parameters : Parameters
+  sampleRate : Float
+  count : Fin 5
+  initial : Bool
+
+structure RoundState where
+  seed : UInt64
+  source : Vector Float32 4
+  target : Vector Float32 4
+  shape : Vector Float32 4
+  waitingIncrement : Vector Float 4
+  movingIncrement : Vector Float 4
+  waitingSamples : Vector Float 4
+  laneEndSamples : Vector Float 4
+  roundSamples : Float
+  initialFrameStart : FrameClock
+  initialPosition : Fin frameSize
+
+private def nonnegative (x : Float) : Float := if 0 < x then x else 0
+
+private def absolute (x : Float) : Float := if x < 0 then -x else x
+
+private def maximum (x y : Float) : Float := if x < y then y else x
+
+private def unit (x : Float) : Float := if x < 0 then 0 else if 1 < x then 1 else x
+
+/-- Box–Muller on Wandering's open-interval uniform source. A zero spread
+requires no draws. -/
+def drawNormal (mean deviation : Float) (seed : UInt64) : Float × UInt64 :=
+  if deviation == 0 then (mean, seed)
+  else
+    let (u, seed) := WanderingRandomLFO.drawUnit seed
+    let (v, seed) := WanderingRandomLFO.drawUnit seed
+    (mean + deviation * Float.sqrt (-2 * Float.log u) * Float.cos (6.283185307179586 * v), seed)
+
+private def normal (mean deviation : Float) : StateM RoundState Float :=
+  modifyGet fun state =>
+    let (sample, seed) := drawNormal mean deviation state.seed
+    (sample, { state with seed })
+
+private def uniform : StateM RoundState Float :=
+  modifyGet fun state =>
+    let (sample, seed) := WanderingRandomLFO.drawUnit state.seed
+    (sample, { state with seed })
+
+private def forLanes (count : Fin 5) (step : Lane → StateM RoundState PUnit) :
+    StateM RoundState PUnit :=
+  Fin.foldlM count.val (fun _ i =>
+    step ⟨i.val, by have := i.isLt; have := count.isLt; omega⟩) ⟨⟩
+
+private def sampleTiming (count : Fin 5) (sampleRate : Float) (timing : Timing)
+    (waiting : Bool) : StateM RoundState PUnit := do
+  let center ← normal timing.muSeconds (nonnegative timing.sigmaSeconds)
+  let centerRate := 1 / maximum (1 / sampleRate) (absolute center)
+  let epsilon := 1 / (sampleRate * 3600)
+  forLanes count fun lane => do
+    let rate ← normal centerRate (nonnegative timing.internalSigmaHz)
+    let increment := maximum epsilon (absolute rate / sampleRate)
+    modify fun state =>
+      if waiting then { state with waitingIncrement := state.waitingIncrement.set lane.val increment lane.isLt }
+      else { state with movingIncrement := state.movingIncrement.set lane.val increment lane.isLt }
+
+private def sampleTargets (count : Fin 5) (deviation : Float32) (source : Bool) :
+    StateM RoundState PUnit := do
+  let center ← uniform
+  forLanes count fun lane => do
+    let value ← normal center (nonnegative deviation.toFloat)
+    let target := (unit value).toFloat32
+    modify fun state =>
+      if source then { state with source := state.source.set lane.val target lane.isLt }
+      else { state with target := state.target.set lane.val target lane.isLt }
+
+/-- Snap the completion sample to the renderer's frame grid, using the same
+multiplication test the voice uses near an integer reciprocal. -/
+def laneEnd (wait increment : Float) : Float :=
+  let candidate := Float.ceil ((wait + Float.ceil (1 / increment)) / frameSamples) * frameSamples
+  let later := if (candidate - wait) * increment < 1 then candidate + frameSamples else candidate
+  if 1 ≤ (later - frameSamples - wait) * increment then later - frameSamples else later
+
+structure LaneCount where
+  count : Fin 5
+
+def measureRound (input : LaneCount) : StateM RoundState PUnit := do
+  modify fun state => { state with
+    roundSamples := 0
+    initialFrameStart := firstFrame
+    initialPosition := firstPosition }
+  forLanes input.count fun lane => do
+    modify fun state =>
+      let wait := Float.ceil (1 / state.waitingIncrement.get lane)
+      let ending := laneEnd wait (state.movingIncrement.get lane)
+      { state with
+        waitingSamples := state.waitingSamples.set lane.val wait lane.isLt
+        laneEndSamples := state.laneEndSamples.set lane.val ending lane.isLt
+        roundSamples := maximum state.roundSamples ending }
+
+/-- Select the frame and the position within it using a uniform phase. The
+floor and minimum operations can be interpreted over exact arithmetic. -/
+def startupCoordinates {N : Type} [OfNat N 1] [Sub N] [Mul N] [Div N]
+    (floor : N → N) (minimum : N → N → N) (width phase duration : N) : N × N :=
+  let elapsed := minimum (floor (phase * duration)) (duration - 1)
+  let start := floor (elapsed / width) * width
+  (start, elapsed - start)
+
+/-- Publish the two checked coordinates together. An out-of-range native
+clock starts at the first sample of the round. -/
+def boundedStartup (start position : Nat) : FrameClock × Fin frameSize :=
+  if hs : start < frameClockBound then
+    if hp : position < frameSize then (⟨start, hs⟩, ⟨position, hp⟩)
+    else (firstFrame, firstPosition)
+  else (firstFrame, firstPosition)
+
+private def integralSample (samples : Float) : Nat :=
+  samples.toInt64.toInt.toNat
+
+def startupFloatCoordinates (phase duration : Float) : Nat × Nat :=
+  let (start, position) := startupCoordinates Float.floor
+    (fun a b => if a < b then a else b) frameSamples phase duration
+  (integralSample start, integralSample position)
+
+def setInitialPosition (phase : Float) : StateM RoundState PUnit :=
+  modify fun state =>
+    let (start, position) := startupFloatCoordinates phase state.roundSamples
+    let (start, position) := boundedStartup start position
+    { state with initialFrameStart := start, initialPosition := position }
+
+/-- Generate all lane parameters and measure the new gang before playback. -/
+def prepareRound (input : RoundInput) : StateM RoundState PUnit := do
+  if input.initial then
+    sampleTargets input.count input.parameters.targetInternalSigma true
+  else
+    modify fun state => { state with source := state.target }
+  sampleTiming input.count input.sampleRate input.parameters.waiting true
+  sampleTiming input.count input.sampleRate input.parameters.moving false
+  sampleTargets input.count input.parameters.targetInternalSigma false
+  forLanes input.count fun lane => do
+    let shape ← uniform
+    modify fun state => { state with shape := state.shape.set lane.val shape.toFloat32 lane.isLt }
+  measureRound ⟨input.count⟩
+  if input.initial then
+    let phase ← uniform
+    setInitialPosition phase
+
+section Playback
+
+variable {R : Type} [Widening R] [LaneOps R] [LaneOps (WideType R)]
+  [OfNat R 1] [OfScientific R] [Add R] [Sub R] [Mul R] [Trig R]
+  [OfNat (WideType R) 0] [OfNat (WideType R) 1]
+  [Sub (WideType R)] [Mul (WideType R)] [IfLess (WideType R)]
+
+structure Segment (R : Type) [Widening R] where
+  source : R
+  target : R
+  shape : R
+  waitingSamples : WideType R
+  movingIncrement : WideType R
+
+structure PlaybackState (R : Type) [Widening R] where
+  source : R
+  target : R
+  shape : R
+  waitingSamples : WideType R
+  movingIncrement : WideType R
+  frameStart : R
+  frameEnd : R
+  frameDelta : R
+  output : R
+  framePosition : Fin (frameSize + 1)
+  frameStartSamples : FrameClock
+  roundSamples : Float
+  sampleRate : Float
+  hasRound : Bool
+
+structure Install (R : Type) [Widening R] where
+  source : R
+  target : R
+  shape : R
+  waitingSamples : WideType R
+  movingIncrement : WideType R
+  frameStartSamples : FrameClock
+  position : Fin frameSize
+  roundSamples : Float
+
+structure Sample where
+  period : Float
+
+def evaluate (segment : Segment R) (elapsed : WideType R) : R :=
+  let t := elapsed - segment.waitingSamples
+  let moving := IfLess.ifLess t 0 0 t
+  let progress := moving * segment.movingIncrement
+  let phase := Widening.narrow (IfLess.ifLess 1 progress 1 progress)
+  let smooth := 0.5 - Trig.cos2pi (phase * 0.5) * 0.5
+  let weight := segment.shape * smooth + (1 - segment.shape) * phase
+  segment.target * weight + segment.source * (1 - weight)
+
+def interpolateFrame {N : Type} [Add N] [Mul N] (left delta fraction : N) : N :=
+  left + delta * fraction
+
+def evaluateAt (segment : Segment R) (elapsed : Nat) : R :=
+  evaluate segment (LaneOps.splatNat elapsed)
+
+/-- Install the frame containing the shared start position, including its two
+endpoints and their difference. -/
+def install (input : Install R) : StateM (PlaybackState R) PUnit := do
+  let state : PlaybackState R ← get
+  let segment : Segment R := ⟨input.source, input.target, input.shape,
+    input.waitingSamples, input.movingIncrement⟩
+  let start := input.frameStartSamples
+  let left := evaluateAt segment start.val
+  let right := evaluateAt segment (frameEndSample start)
+  set { state with
+    source := input.source
+    target := input.target
+    shape := input.shape
+    waitingSamples := input.waitingSamples
+    movingIncrement := input.movingIncrement
+    frameStart := left
+    frameEnd := right
+    frameDelta := right - left
+    output := left
+    framePosition := ⟨input.position.val, Nat.lt_succ_of_lt input.position.isLt⟩
+    frameStartSamples := start
+    roundSamples := input.roundSamples
+    hasRound := true }
+
+/-- Advance the exhausted frame, or request a new random round. The frame
+clock is a shared scalar, including the comparison with the round end. -/
+def renewFrame (input : Sample) : StateM (PlaybackState R) Bool := do
+  let state : PlaybackState R ← get
+  let start := frameEndSample state.frameStartSamples
+  let rate := 1 / input.period
+  if h : start < frameClockBound then
+    if state.hasRound = true ∧ Float.ofNat start < state.roundSamples then
+      let segment : Segment R := ⟨state.source, state.target, state.shape,
+        state.waitingSamples, state.movingIncrement⟩
+      let start : FrameClock := ⟨start, h⟩
+      let left := state.frameEnd
+      let right := evaluateAt segment (frameEndSample start)
+      set { state with
+        frameStart := left
+        frameEnd := right
+        frameDelta := right - left
+        framePosition := 0
+        frameStartSamples := start
+        sampleRate := rate }
+      pure false
+    else
+      set { state with sampleRate := rate }
+      pure true
+  else
+    set { state with sampleRate := rate }
+    pure true
+
+/-- Return false when the caller needs to renew the frame. A rendered sample
+only writes its output and advances the bounded scalar cursor. -/
+def tick (_ : PUnit.{1}) : StateM (PlaybackState R) Bool := do
+  let state : PlaybackState R ← get
+  let index := state.framePosition.val
+  if h : index < frameSize then
+    let fraction : R := LaneOps.splatNat index * 0.03125
+    let next := Codegen.Index.addNat index 1 (by unfold frameSize at h; omega)
+    set { state with
+      output := interpolateFrame state.frameStart state.frameDelta fraction
+      framePosition := ⟨next, by simpa [next, Codegen.Index.addNat] using Nat.succ_lt_succ h⟩ }
+    pure true
+  else
+    pure false
+
+end Playback
+end DSP.GangedRandomLFO

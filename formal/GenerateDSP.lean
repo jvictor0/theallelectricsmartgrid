@@ -26,6 +26,7 @@ import DSP.Filters.Runtime
 import DSP.LissajousLFO
 import DSP.SmoothRandomLFO
 import DSP.WanderingRandomLFO
+import DSP.GangedRandomLFO
 import DSP.AHD
 import DSP.SampleRateReducer
 import DSP.TapeHead
@@ -68,6 +69,12 @@ import DSP.PolyXFader
 #generate_cpp_state DSP.WanderingRandomLFO.initializeFramed64 as WanderingRandomLFOFramedInit64 to "build/lean/generated/WanderingRandomLFOFramedInit64.hpp"
 #generate_cpp_state DSP.WanderingRandomLFO.processFramed32 as WanderingRandomLFOFramed32 to "build/lean/generated/WanderingRandomLFOFramed32.hpp"
 #generate_cpp_state DSP.WanderingRandomLFO.processFramed64 as WanderingRandomLFOFramed64 to "build/lean/generated/WanderingRandomLFOFramed64.hpp"
+
+#generate_cpp_state DSP.GangedRandomLFO.prepareRound owning as GangedRandomLFORound to "build/lean/generated/GangedRandomLFORound.hpp"
+#generate_cpp_state DSP.GangedRandomLFO.measureRound as GangedRandomLFORoundBounds to "build/lean/generated/GangedRandomLFORoundBounds.hpp"
+#generate_cpp_state_generic DSP.GangedRandomLFO.tick owning as GangedRandomLFOPlayback to "build/lean/generated/GangedRandomLFOPlayback.hpp"
+#generate_cpp_state_generic DSP.GangedRandomLFO.renewFrame as GangedRandomLFOFrame to "build/lean/generated/GangedRandomLFOFrame.hpp"
+#generate_cpp_state_generic DSP.GangedRandomLFO.install as GangedRandomLFOInstall to "build/lean/generated/GangedRandomLFOInstall.hpp"
 
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.processFramed owning as SquiggleBoyQuadReverbFramed to "build/lean/generated/SquiggleBoyQuadReverbFramed.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.processSample owning as SquiggleBoyQuadReverbEverySample to "build/lean/generated/SquiggleBoyQuadReverbEverySample.hpp"

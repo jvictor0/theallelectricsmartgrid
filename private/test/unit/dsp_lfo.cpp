@@ -3,7 +3,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <utility>
 #include <vector>
 
 #include "../support/GlobalEnv.hpp"
@@ -87,24 +86,6 @@ DOCTEST_TEST_CASE("RandomLFO: smooth output — MaxAbsDelta bounded by filter")
     DOCTEST_CHECK(maxDelta < 0.01f);
 }
 
-struct ScriptedGangedRandomLFODrawSource
-{
-    std::vector<double> m_normalResults;
-    std::vector<float> m_uniformResults;
-    size_t m_nextNormal{0};
-    size_t m_nextUniform{0};
-
-    double Normal(double, double)
-    {
-        return m_normalResults.at(m_nextNormal++);
-    }
-
-    float Uniform01()
-    {
-        return m_uniformResults.at(m_nextUniform++);
-    }
-};
-
 DOCTEST_TEST_CASE("GangedRandomLFOVoice runs wait move and done states")
 {
     GangedRandomLFOVoice voice;
@@ -129,83 +110,85 @@ DOCTEST_TEST_CASE("GangedRandomLFOVoice runs wait move and done states")
     DOCTEST_CHECK(voice.m_state == GangedRandomLFOVoice::State::Done);
 }
 
-DOCTEST_TEST_CASE("GangedRandomLFO samples a correlated round in canonical order")
+DOCTEST_TEST_CASE("GangedRandomLFO shares its timing and target centers across lanes")
 {
-    ScriptedGangedRandomLFODrawSource draws;
-    draws.m_normalResults = {2.0, 0.4, 0.6, 4.0, 0.2, 0.3, -0.2, 1.2};
-    draws.m_uniformResults = {0.5f, 0.1f, 0.9f};
-    GangedRandomLFO<2, ScriptedGangedRandomLFODrawSource> lfo(std::move(draws));
-
+    GangedRandomLFO<4> lfo(123u);
     GangedRandomLFOInput input;
-    input.m_waiting = {2.0, 0.5, 0.125};
-    input.m_moving = {4.0, 1.0, 0.25};
-    input.m_targetInternalSigma = 0.25f;
-    lfo.m_sampleRate = 10.0;
-    lfo.SampleAndResetRound(input);
+    input.m_waiting = {2.0, 0.5, 0.0};
+    input.m_moving = {4.0, 1.0, 0.0};
+    lfo.Process(0.1, input);
 
-    DOCTEST_CHECK(lfo.m_waitingIncrement[0] == doctest::Approx(0.04));
-    DOCTEST_CHECK(lfo.m_waitingIncrement[1] == doctest::Approx(0.06));
-    DOCTEST_CHECK(lfo.m_movingIncrement[0] == doctest::Approx(0.02));
-    DOCTEST_CHECK(lfo.m_movingIncrement[1] == doctest::Approx(0.03));
-    DOCTEST_CHECK(lfo.m_target[0] == doctest::Approx(0.0f));
-    DOCTEST_CHECK(lfo.m_target[1] == doctest::Approx(1.0f));
-    DOCTEST_CHECK(lfo.m_shape[0] == doctest::Approx(0.1f));
-    DOCTEST_CHECK(lfo.m_shape[1] == doctest::Approx(0.9f));
-    DOCTEST_CHECK(lfo.m_draws.m_nextNormal == 8);
-    DOCTEST_CHECK(lfo.m_draws.m_nextUniform == 3);
+    DOCTEST_CHECK(lfo.m_source[0] != lfo.m_target[0]);
+    for (size_t lane = 1; lane < 4; ++lane)
+    {
+        DOCTEST_CHECK(lfo.m_waitingIncrement[lane] == lfo.m_waitingIncrement[0]);
+        DOCTEST_CHECK(lfo.m_movingIncrement[lane] == lfo.m_movingIncrement[0]);
+        DOCTEST_CHECK(lfo.m_source[lane] == lfo.m_source[0]);
+        DOCTEST_CHECK(lfo.m_target[lane] == lfo.m_target[0]);
+    }
 }
 
 DOCTEST_TEST_CASE("GangedRandomLFO forecasts one round and redraws only on 32-sample boundaries")
 {
-    ScriptedGangedRandomLFODrawSource draws;
-    draws.m_normalResults = {
-        0.6, 0.2,
-        1.0, 1.0, 0.5, 1.0, 1.0, 0.5, 0.25, 0.75,
-        1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.4, 0.6,
-    };
-    draws.m_uniformResults = {0.4f, 0.5f, 0.0f, 1.0f, 0.0f, 0.5f, 0.25f, 0.75f};
-    GangedRandomLFO<2, ScriptedGangedRandomLFODrawSource> lfo(std::move(draws));
+    GangedRandomLFO<2> lfo(123u);
     GangedRandomLFOInput input;
     input.m_waiting = {1.0, 0.0, 0.0};
     input.m_moving = {1.0, 0.0, 0.0};
     input.m_targetInternalSigma = 0.2f;
 
-    // Both voices finish within this frame; no second round is predicted.
-    //
-    for (size_t sample = 0; sample < 32; ++sample)
+    lfo.Process(1.0, input);
+    const auto seedAfterInitialRound = lfo.m_seed;
+    const auto source = lfo.m_source;
+    const auto target = lfo.m_target;
+    const auto start = static_cast<size_t>(lfo.GetRoundElapsedSamples());
+    DOCTEST_REQUIRE(start > 0);
+    DOCTEST_REQUIRE(start < 32);
+    DOCTEST_CHECK(lfo.m_roundSamples == 32.0);
+    DOCTEST_CHECK(source != target);
+
+    for (size_t sample = start; sample < 32; ++sample)
     {
+        DOCTEST_CHECK(lfo.GetRoundElapsedSamples() == static_cast<double>(sample));
+        DOCTEST_CHECK(lfo.m_seed == seedAfterInitialRound);
+        for (size_t lane = 0; lane < 2; ++lane)
+        {
+            const float fraction = static_cast<float>(sample) / 32;
+            DOCTEST_CHECK(lfo.Output(lane) == doctest::Approx(source[lane] + (target[lane] - source[lane]) * fraction));
+        }
+
         lfo.Process(1.0, input);
-        DOCTEST_CHECK(lfo.m_draws.m_nextNormal == 10);
-        DOCTEST_CHECK(lfo.Output(0) == doctest::Approx(0.6f + (0.25f - 0.6f) * sample / 32));
-        DOCTEST_CHECK(lfo.Output(1) == doctest::Approx(0.2f + (0.75f - 0.2f) * sample / 32));
     }
 
-    lfo.Process(1.0, input);
-    DOCTEST_CHECK(lfo.m_draws.m_nextNormal == 18);
-    DOCTEST_CHECK(lfo.Output(0) == doctest::Approx(0.25f));
-    DOCTEST_CHECK(lfo.Output(1) == doctest::Approx(0.75f));
+    DOCTEST_CHECK(lfo.m_seed != seedAfterInitialRound);
+    DOCTEST_CHECK(lfo.GetRoundElapsedSamples() == 0.0);
+    DOCTEST_CHECK_FALSE(lfo.GetOutput() != target);
 }
 
-DOCTEST_TEST_CASE("GangedRandomLFO starts at a shared random time between two random states")
+DOCTEST_TEST_CASE("GangedRandomLFO installs the correct frame at any shared start time")
 {
-    for (float position : {0.0f, 48.0f / 256.0f, 96.0f / 256.0f, 177.0f / 256.0f, 1.0f})
+    GangedRandomLFORound::State round{};
+    round.m_source = {0.2f, 0.8f};
+    round.m_target = {0.9f, 0.1f};
+    round.m_shape = {0.0f, 1.0f};
+    round.m_waitingIncrement = {1.0 / 64, 1.0 / 128};
+    round.m_movingIncrement = {1.0 / 64, 1.0 / 128};
+    GangedRandomLFORoundBounds::Process(round, {2});
+    DOCTEST_REQUIRE(round.m_roundSamples == 256.0);
+    const GangedRandomLFOInput input{{1.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, 0.2f};
+    const auto fromStart = round;
+    for (size_t initialElapsed : {0, 48, 96, 177, 255})
     {
         GlobalEnv::ResetPerTest();
-        DOCTEST_CAPTURE(position);
-        ScriptedGangedRandomLFODrawSource draws;
-        draws.m_normalResults = {
-            0.2, 0.8,
-            1.0, 1.0 / 64.0, 1.0 / 128.0, 1.0, 1.0 / 64.0, 1.0 / 128.0, 0.9, 0.1,
-            1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.4, 0.6,
-        };
-        draws.m_uniformResults = {0.3f, 0.6f, 0.0f, 1.0f, position, 0.5f, 0.25f, 0.75f};
-        GangedRandomLFO<2, ScriptedGangedRandomLFODrawSource> lfo(draws);
-        draws.m_uniformResults[4] = 0.0f;
-        GangedRandomLFO<2, ScriptedGangedRandomLFODrawSource> reference(draws);
+        DOCTEST_CAPTURE(initialElapsed);
+        GangedRandomLFO<2> lfo(123u);
+        GangedRandomLFO<2> reference(123u);
         GangedRandomLFOHistory<2> history;
         lfo.m_history = &history;
-        GangedRandomLFOInput input = GangedRandomLFOInput::Standard(1.0, 0.2f);
-        size_t initialElapsed = std::min(static_cast<size_t>(position * 256), size_t{255});
+        reference.LoadRound(fromStart);
+        round.m_initialFrameStart = initialElapsed / x_gangedRandomFrameSamples * x_gangedRandomFrameSamples;
+        round.m_initialPosition = initialElapsed % x_gangedRandomFrameSamples;
+        lfo.LoadRound(round);
+        lfo.RecordRound(static_cast<double>(initialElapsed));
         for (size_t sample = 0; sample < initialElapsed; ++sample)
         {
             reference.Process(1.0, input);
@@ -215,13 +198,8 @@ DOCTEST_TEST_CASE("GangedRandomLFO starts at a shared random time between two ra
         {
             lfo.Process(1.0, input);
             reference.Process(1.0, input);
-            DOCTEST_CHECK(lfo.m_roundElapsedSamples == static_cast<double>(elapsed));
-            DOCTEST_CHECK(lfo.m_draws.m_nextNormal == 10);
-            DOCTEST_CHECK(lfo.m_draws.m_nextUniform == 5);
-            DOCTEST_CHECK(lfo.m_source[0] == doctest::Approx(0.2f));
-            DOCTEST_CHECK(lfo.m_source[1] == doctest::Approx(0.8f));
-            DOCTEST_CHECK(lfo.m_target[0] == doctest::Approx(0.9f));
-            DOCTEST_CHECK(lfo.m_target[1] == doctest::Approx(0.1f));
+            DOCTEST_CHECK(lfo.GetRoundElapsedSamples() == static_cast<double>(elapsed));
+            DOCTEST_CHECK(lfo.m_seed == 123u);
             for (size_t voice = 0; voice < 2; ++voice)
             {
                 DOCTEST_CHECK(lfo.Output(voice) == doctest::Approx(reference.Output(voice)));
@@ -254,11 +232,10 @@ DOCTEST_TEST_CASE("GangedRandomLFO starts at a shared random time between two ra
         DOCTEST_CHECK(history.m_count.load() == 1);
 
         lfo.Process(1.0, input);
-        DOCTEST_CHECK(lfo.m_roundElapsedSamples == 0.0);
-        DOCTEST_CHECK(lfo.Output(0) == doctest::Approx(0.9f));
-        DOCTEST_CHECK(lfo.Output(1) == doctest::Approx(0.1f));
-        DOCTEST_CHECK(lfo.m_draws.m_nextNormal == 18);
-        DOCTEST_CHECK(lfo.m_draws.m_nextUniform == 8);
+        DOCTEST_CHECK(lfo.GetRoundElapsedSamples() == 0.0);
+        DOCTEST_CHECK(lfo.Output(0) == round.m_target[0]);
+        DOCTEST_CHECK(lfo.Output(1) == round.m_target[1]);
+        DOCTEST_CHECK(lfo.m_seed != 123u);
         DOCTEST_CHECK(history.m_count.load() == 2);
         DOCTEST_REQUIRE(history.GetRound(0, SampleTimer::GetSample(), SampleTimer::GetSample(), value, start, end));
         DOCTEST_CHECK(start == static_cast<double>(256 - initialElapsed));
@@ -298,7 +275,7 @@ DOCTEST_TEST_CASE("GangedRandomLFO holds completed lanes until the slowest lane'
     }
 
     lfo.Process(1.0 / kSampleRate, input);
-    DOCTEST_CHECK(lfo.m_roundElapsedSamples == 0.0);
+    DOCTEST_CHECK(lfo.GetRoundElapsedSamples() == 0.0);
     DOCTEST_CHECK(lfo.Output(0) == 1.0f);
     DOCTEST_CHECK(lfo.Output(1) == 1.0f);
     DOCTEST_CHECK(lfo.m_target[1] != 1.0f);
@@ -307,7 +284,8 @@ DOCTEST_TEST_CASE("GangedRandomLFO holds completed lanes until the slowest lane'
 DOCTEST_TEST_CASE("GangedRandomLFO is bounded NaN clean and deterministic")
 {
     GangedRandomLFO<4> first(0x12345678u);
-    GangedRandomLFO<4> second(0x12345678u);
+    GangedRandomLFO<4> second;
+    second.SetSeed(0x12345678u);
     GangedRandomLFOInput input = GangedRandomLFOInput::Standard(0.05, 0.3f);
     std::vector<float> output;
     output.reserve(40000);
@@ -334,7 +312,7 @@ DOCTEST_TEST_CASE("GangedRandomLFO publishes a coherent predictive snapshot")
     GangedRandomLFO<2> lfo(123u);
     GangedRandomLFOInput input = GangedRandomLFOInput::Standard(0.5, 0.1f);
     lfo.Process(1.0 / kSampleRate, input);
-    double initialElapsed = lfo.m_roundElapsedSamples;
+    double initialElapsed = lfo.GetRoundElapsedSamples();
     lfo.Process(1.0 / kSampleRate, input);
 
     GangedRandomLFOUIState<2> uiState;
@@ -420,7 +398,7 @@ static void CheckPackedGangedRandomRound(size_t timingOffset)
             {
                 DOCTEST_CHECK(lfo.m_roundSamples == static_cast<double>(sample));
                 lfo.Process(input);
-                DOCTEST_CHECK(lfo.m_roundElapsedSamples == 0.0);
+                DOCTEST_CHECK(lfo.GetRoundElapsedSamples() == 0.0);
                 for (size_t lane = 0; lane < Size; ++lane)
                 {
                     DOCTEST_CHECK(lfo.Output(lane) == voices[lane].m_target);
@@ -437,7 +415,7 @@ static void CheckPackedGangedRandomRound(size_t timingOffset)
         }
 
         lfo.Process(input);
-        DOCTEST_CHECK(lfo.m_roundElapsedSamples == static_cast<double>(sample));
+        DOCTEST_CHECK(lfo.GetRoundElapsedSamples() == static_cast<double>(sample));
         float fraction = static_cast<float>(sample % x_gangedRandomFrameSamples) / x_gangedRandomFrameSamples;
         for (size_t lane = 0; lane < Size; ++lane)
         {
@@ -460,26 +438,31 @@ DOCTEST_TEST_CASE("GangedRandomLFO packed forecasts preserve scalar lane complet
     }
 }
 
-DOCTEST_TEST_CASE("GangedRandomLFO vector cosine curve stays within three millionths of cosine")
+DOCTEST_TEST_CASE("GangedRandomLFO generated frame endpoints stay within three millionths of cosine")
 {
     using Vector = MultiChannelNumber<float, 4>;
     using DoubleVector = MultiChannelNumber<double, 4>;
+    using Install = GangedRandomLFOInstall<float, 4>;
     const Vector source(0.0f, 1.0f, 0.3f, 0.8f);
     const Vector target(1.0f, 0.0f, 0.7f, 0.2f);
     const Vector shape(1.0f, 0.0f, 0.25f, 0.75f);
+    GangedRandomLFOPlayback<float, 4>::State playback{};
     for (size_t sample = 0; sample <= 10000; ++sample)
     {
         double progress = -0.1 + 1.2 * sample / 10000.0;
-        auto output = GangedRandomLFOShapedInterpolate(source, target, shape, DoubleVector::Splat(progress));
+        const auto waiting = DoubleVector::Splat(progress < 0.0 ? 64.0 : 0.0);
+        const auto increment = DoubleVector::Splat(std::max(0.0, progress) / 32);
+        Install::Process(playback, Install::Input{source, target, shape, waiting, increment, 0, 0, 64.0});
         for (size_t lane = 0; lane < 4; ++lane)
         {
             double p = std::clamp(progress, 0.0, 1.0);
             double smooth = 0.5 - 0.5 * std::cos(M_PI * p);
             double shaped = shape[lane] * smooth + (1.0 - shape[lane]) * p;
             double expected = target[lane] * shaped + source[lane] * (1.0 - shaped);
-            DOCTEST_CHECK(std::abs(output[lane] - expected) < 3e-6);
-            DOCTEST_CHECK(output[lane] >= std::min(source[lane], target[lane]));
-            DOCTEST_CHECK(output[lane] <= std::max(source[lane], target[lane]));
+            const auto output = playback.m_frameEnd[lane];
+            DOCTEST_CHECK(std::abs(output - expected) < 3e-6);
+            DOCTEST_CHECK(output >= std::min(source[lane], target[lane]));
+            DOCTEST_CHECK(output <= std::max(source[lane], target[lane]));
         }
     }
 }

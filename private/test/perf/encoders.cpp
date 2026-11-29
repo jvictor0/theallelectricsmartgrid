@@ -43,23 +43,23 @@ void Load(synthrig::SynthRig& rig, const char* path)
     {
         for (auto& random : track.m_gangedRandomLFO)
         {
-            random.m_draws = GangedRandomLFODrawSource(seed++);
+            random.SetSeed(seed++);
         }
 
         for (auto& random : track.m_source.m_dualWaveShapingVCO.m_morphRandom)
         {
-            random.m_draws = GangedRandomLFODrawSource(seed++);
+            random.SetSeed(seed++);
         }
     }
 
     for (auto& random : synth.m_quadGangedRandomLFO)
     {
-        random.m_draws = GangedRandomLFODrawSource(seed++);
+        random.SetSeed(seed++);
     }
 
     for (auto& random : synth.m_globalGangedRandomLFO)
     {
-        random.m_draws = GangedRandomLFODrawSource(seed++);
+        random.SetSeed(seed++);
     }
 
     Require(rig.LoadPatch(patch), "Patch load failed");

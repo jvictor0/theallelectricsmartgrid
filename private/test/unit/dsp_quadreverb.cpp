@@ -17,8 +17,7 @@ QuadReverb::LogicalSpec ReverbSpec(float feedback, float saturatorGain)
 
 double ReverbImpulseEnergy(float feedback, float saturatorGain, size_t startSample)
 {
-    auto reverb = std::make_unique<QuadReverb>();
-    reverb->ComputeCoefficients(ReverbSpec(feedback, saturatorGain));
+    auto reverb = std::make_unique<QuadReverb::Core>(ReverbSpec(feedback, saturatorGain), 0);
     double energy = 0;
     for (size_t sample = 0; sample < 192000; ++sample)
     {

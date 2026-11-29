@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MultiChannelNumber.hpp"
+#include "RandomLFOSeed.hpp"
 #include "WanderingRandomLFO32.hpp"
 #include "WanderingRandomLFO64.hpp"
 #include "WanderingRandomLFOFramed32.hpp"
@@ -31,6 +32,11 @@ struct WanderingRandomLFOGeneric
     State m_state{};
 
     WanderingRandomLFOGeneric() = default;
+
+    explicit WanderingRandomLFOGeneric(double lambdaSamples)
+        : WanderingRandomLFOGeneric(lambdaSamples, NextRandomLFOSeed())
+    {
+    }
 
     WanderingRandomLFOGeneric(double lambdaSamples, std::uint64_t seed)
     {

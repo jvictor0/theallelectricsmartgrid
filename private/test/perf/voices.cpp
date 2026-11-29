@@ -133,7 +133,7 @@ struct Dual
         {
             for (size_t j = 0; j < 2; ++j)
             {
-                core.m_morphRandom[j].m_draws = GangedRandomLFODrawSource(seed++);
+                core.m_morphRandom[j].SetSeed(seed++);
                 for (size_t c = 0; c < Size; ++c)
                 {
                     core.m_vco[j].SetLeft(c, m_left.get());

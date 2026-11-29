@@ -1,4 +1,5 @@
 #include "CircularBuffer.hpp"
+#include "GangedRandomLFO.hpp"
 #include "SchroederAllPassCoreGeneric.hpp"
 #include "SquiggleBoyQuadReverb.hpp"
 #include "TunedDecayCombCoreGeneric.hpp"
@@ -195,6 +196,12 @@ void Run(const std::string& kind)
 template<typename Number>
 void CheckWanderingStartup()
 {
+    const WanderingRandomLFOGeneric<Number, false> first(6);
+    const WanderingRandomLFOGeneric<Number, false> second(6);
+    const WanderingRandomLFOGeneric<Number, true> framedFirst(6);
+    const WanderingRandomLFOGeneric<Number, true> framedSecond(6);
+    assert(first.m_state.m_seed != second.m_state.m_seed);
+    assert(framedFirst.m_state.m_endpoint.m_seed != framedSecond.m_state.m_endpoint.m_seed);
     for (std::uint64_t seed : std::array<std::uint64_t, 4>{1, 9, 10, 11})
     {
         WanderingRandomLFOGeneric<Number, false> sampled(6, seed);
@@ -202,6 +209,44 @@ void CheckWanderingStartup()
         assert(sampled.m_state.m_phase > 0.0 && sampled.m_state.m_phase < 1.0);
         assert(sampled.Process() == framed.Process());
     }
+}
+
+template<size_t Size>
+void CheckGangedStartup()
+{
+    const GangedRandomLFO<Size> first;
+    const GangedRandomLFO<Size> second;
+    assert(first.m_seed != second.m_seed);
+
+    GangedRandomLFO<Size> lfo(123);
+    GangedRandomLFO<Size> replay(123);
+    const GangedRandomLFOInput input{{1.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, 0.2f};
+    lfo.Process(1.0, input);
+    replay.Process(1.0, input);
+    const auto start = lfo.GetRoundElapsedSamples();
+    const auto seed = lfo.m_seed;
+    const auto source = lfo.m_source;
+    const auto target = lfo.m_target;
+    assert(start > 0 && start < 32);
+    assert(source != target);
+    for (double elapsed = start; elapsed < 32; ++elapsed)
+    {
+        assert(lfo.GetRoundElapsedSamples() == elapsed);
+        assert(lfo.m_seed == seed);
+        assert(!(lfo.GetOutput() != replay.GetOutput()));
+        const auto fraction = static_cast<float>(elapsed / 32);
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            assert(lfo.Output(lane) == source[lane] + (target[lane] - source[lane]) * fraction);
+        }
+
+        lfo.Process(1.0, input);
+        replay.Process(1.0, input);
+    }
+
+    assert(lfo.m_seed != seed);
+    assert(lfo.GetRoundElapsedSamples() == 0);
+    assert(!(lfo.GetOutput() != target));
 }
 
 template<bool Framed>
@@ -214,7 +259,26 @@ void CheckReverbClocks()
     const typename Core::LogicalSpec spec{
         Vector::Splat(32), silence, Vector::Splat(0.125f),
         Vector::Splat(2), Vector::Splat(1)};
-    const auto core = std::make_unique<Core>(spec);
+    const auto reverbA = std::make_unique<Core>(spec);
+    const auto reverbB = std::make_unique<Core>(spec);
+    const auto& clockA = reverbA->m_state.m_first.m_clock;
+    const auto& clockB = reverbB->m_state.m_first.m_clock;
+    const auto seed = [](const Clock& clock)
+    {
+        if constexpr (Framed)
+        {
+            return clock.m_state.m_endpoint.m_seed;
+        }
+        else
+        {
+            return clock.m_state.m_seed;
+        }
+    };
+    assert(seed(clockA.m_lane0) != seed(clockB.m_lane0));
+    assert(seed(clockA.m_lane0) != seed(clockA.m_lane1));
+    assert(seed(clockA.m_lane1) != seed(clockA.m_lane2));
+    assert(seed(clockA.m_lane2) != seed(clockA.m_lane3));
+    const auto core = std::make_unique<Core>(spec, 0);
     std::array<Clock, 4> first;
     std::array<Clock, 4> second;
     for (size_t lane = 0; lane < first.size(); ++lane)
@@ -263,7 +327,7 @@ void RunReverb()
     const auto audio = readVector();
     if (!state)
     {
-        state = std::make_unique<Core>(spec);
+        state = std::make_unique<Core>(spec, 0);
     }
     else
     {
@@ -388,6 +452,10 @@ int main()
 {
     CheckWanderingStartup<float>();
     CheckWanderingStartup<double>();
+    CheckGangedStartup<1>();
+    CheckGangedStartup<2>();
+    CheckGangedStartup<3>();
+    CheckGangedStartup<4>();
     CheckReverbClocks<false>();
     CheckReverbClocks<true>();
     std::string kind;

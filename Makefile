@@ -99,7 +99,7 @@ DSP_RUNTIME_MODULES := DSP.Filters.Capture DSP.Filters.OnePoleZOHLowPass.Respons
 	DSP.Filters.MorphingTPTSVF DSP.Filters.TPTSVF4Pole DSP.Filters.TPTLadder \
 	DSP.Filters.LinkwitzRileySplitter DSP.Filters.Coupled \
 	DSP.Filters.NaiveReuppingLadder.Runtime DSP.Filters.MultibandSaturator.Runtime DSP.Filters.Runtime \
-	DSP.Filters.DelayKernels.Runtime DSP.LissajousLFO DSP.SmoothRandomLFO DSP.WanderingRandomLFO DSP.AHD DSP.TapeHead \
+	DSP.Filters.DelayKernels.Runtime DSP.LissajousLFO DSP.SmoothRandomLFO DSP.WanderingRandomLFO DSP.GangedRandomLFO DSP.AHD DSP.TapeHead \
 	DSP.SampleRateReducer \
 	DSP.Filters.SquiggleBoyQuadReverb.Runtime \
 	DSP.Resynthesis.Runtime DSP.Resynthesis.PVDRStorage DSP.Resynthesis.SpectrumStorage DSP.Resynthesis.FrameStorage

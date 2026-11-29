@@ -6,33 +6,17 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <random>
-#include <utility>
+#include "GangedRandomLFOFrame.hpp"
+#include "GangedRandomLFOInstall.hpp"
+#include "GangedRandomLFOPlayback.hpp"
+#include "GangedRandomLFORound.hpp"
+#include "GangedRandomLFORoundBounds.hpp"
 #include "MultiChannelNumber.hpp"
+#include "RandomLFOSeed.hpp"
 #include "SampleEventHistory.hpp"
 #include "SampleTimer.hpp"
 
 inline constexpr size_t x_gangedRandomFrameSamples = 32;
-
-// Match the scalar voice's completion test at a frame boundary, including
-// reciprocal rounding close to an integer number of samples.
-//
-inline double GangedRandomLFOLaneEnd(double waitingSamples, double movingIncrement)
-{
-    double end = std::ceil((waitingSamples + std::ceil(1.0 / movingIncrement))
-        / x_gangedRandomFrameSamples) * x_gangedRandomFrameSamples;
-    if ((end - waitingSamples) * movingIncrement < 1.0)
-    {
-        end += x_gangedRandomFrameSamples;
-    }
-
-    if ((end - x_gangedRandomFrameSamples - waitingSamples) * movingIncrement >= 1.0)
-    {
-        end -= x_gangedRandomFrameSamples;
-    }
-
-    return end;
-}
 
 struct GangedRandomLFOTiming
 {
@@ -73,7 +57,7 @@ inline MultiChannelNumber<float, Size> GangedRandomLFOShapedInterpolate(
     using DoubleVector = MultiChannelNumber<double, Size>;
     Vector p = DoubleVector::Min(DoubleVector::Splat(1), DoubleVector::Max(DoubleVector(), progress)).template Convert<float>();
     Vector s = Vector::Min(Vector::Splat(1), Vector::Max(Vector(), shape));
-    Vector smooth = Vector::Splat(0.5f) - Math::CosPiUnit(p) * 0.5f;
+    Vector smooth = Vector::Splat(0.5f) - Math4096::CosPiUnit(p) * 0.5f;
     Vector shaped = s * smooth + (Vector::Splat(1) - s) * p;
     return target * shaped + source * (Vector::Splat(1) - shaped);
 }
@@ -299,15 +283,15 @@ struct GangedRandomLFOHistory : SampleEventHistory<5 * x_voiceCount + 1, 256>
         }
 
         start = static_cast<double>(event.m_sample) - event.m_values[5 * x_voiceCount];
-        end = start;
+        GangedRandomLFORound::State round{};
         for (size_t lane = 0; lane < x_voiceCount; ++lane)
         {
-            double duration = GangedRandomLFOLaneEnd(std::ceil(1.0 / event.m_values[lane * 5 + 2]),
-                event.m_values[lane * 5 + 3]);
-            end = std::max(end, start + duration);
+            round.m_waitingIncrement[lane] = event.m_values[lane * 5 + 2];
+            round.m_movingIncrement[lane] = event.m_values[lane * 5 + 3];
         }
 
-        end = start + std::ceil((end - start) / x_gangedRandomFrameSamples) * x_gangedRandomFrameSamples;
+        GangedRandomLFORoundBounds::Process(round, {x_voiceCount});
+        end = start + round.m_roundSamples;
         value = Evaluate(event, voice, sample);
         return true;
     }
@@ -364,84 +348,52 @@ struct GangedRandomLFOUIState
     }
 };
 
-struct GangedRandomLFODrawSource
+template<size_t x_voiceCount>
+struct GangedRandomLFO : GangedRandomLFOPlayback<float, x_voiceCount>::State
 {
-    std::mt19937 m_engine;
-    std::normal_distribution<double> m_normal;
-    std::uniform_real_distribution<float> m_uniform;
-
-    GangedRandomLFODrawSource()
-        : GangedRandomLFODrawSource(std::random_device{}())
-    {
-    }
-
-    explicit GangedRandomLFODrawSource(uint32_t seed)
-        : m_engine(seed)
-        , m_normal(0.0, 1.0)
-        , m_uniform(0.0f, 1.0f)
-    {
-    }
-
-    double Normal(double mean, double sigma)
-    {
-        if (sigma == 0.0)
-        {
-            return mean;
-        }
-
-        using Parameters = std::normal_distribution<double>::param_type;
-        return m_normal(m_engine, Parameters(mean, sigma));
-    }
-
-    float Uniform01()
-    {
-        return m_uniform(m_engine);
-    }
-};
-
-template<size_t x_voiceCount, typename DrawSource = GangedRandomLFODrawSource>
-struct GangedRandomLFO
-{
-    static_assert(x_voiceCount > 0, "a ganged random LFO requires at least one voice");
+    static_assert(x_voiceCount >= 1 && x_voiceCount <= 4);
     using Vector = MultiChannelNumber<float, x_voiceCount>;
     using DoubleVector = MultiChannelNumber<double, x_voiceCount>;
+    using Kernel = GangedRandomLFOPlayback<float, x_voiceCount>;
+    using Frame = GangedRandomLFOFrame<float, x_voiceCount>;
+    using Install = GangedRandomLFOInstall<float, x_voiceCount>;
+    using State = typename Kernel::State;
+    using Round = GangedRandomLFORound::State;
 
-    Vector m_source;
-    Vector m_target;
-    Vector m_shape;
+    using State::m_framePosition;
+    using State::m_frameStartSamples;
+    using State::m_hasRound;
+    using State::m_movingIncrement;
+    using State::m_output;
+    using State::m_sampleRate;
+    using State::m_shape;
+    using State::m_source;
+    using State::m_target;
+
     DoubleVector m_waitingIncrement;
-    DoubleVector m_movingIncrement;
-    DoubleVector m_waitingSamples;
     DoubleVector m_laneEndSamples;
-    Vector m_frameStart;
-    Vector m_frameEnd;
-    Vector m_output;
-    size_t m_framePosition = 0;
-    bool m_frameInitialized = false;
-    bool m_hasRound = false;
-    double m_roundSamples = 0.0;
-    DrawSource m_draws;
-    double m_sampleRate{0.0};
-    double m_roundElapsedSamples{0.0};
+    uint64_t m_seed;
     GangedRandomLFOHistory<x_voiceCount>* m_history = nullptr;
 
-    GangedRandomLFO() = default;
-
-    explicit GangedRandomLFO(uint32_t seed)
-        : m_draws(seed)
+    GangedRandomLFO()
+        : GangedRandomLFO(NextRandomLFOSeed())
     {
     }
 
-    explicit GangedRandomLFO(DrawSource draws)
-        : m_draws(std::move(draws))
+    explicit GangedRandomLFO(uint64_t seed)
+        : State{}
+        , m_seed(seed)
     {
+        m_framePosition = x_gangedRandomFrameSamples;
     }
 
-    [[gnu::always_inline]]
-    Vector EvaluateRound(double elapsed) const
+    void SetSeed(uint64_t seed)
     {
-        DoubleVector movingSamples = DoubleVector::Max(DoubleVector(), DoubleVector::Splat(elapsed) - m_waitingSamples);
-        return GangedRandomLFOShapedInterpolate(m_source, m_target, m_shape, movingSamples * m_movingIncrement);
+        static_cast<State&>(*this) = {};
+        m_framePosition = x_gangedRandomFrameSamples;
+        m_waitingIncrement = {};
+        m_laneEndSamples = {};
+        m_seed = seed;
     }
 
     [[gnu::always_inline]]
@@ -452,31 +404,10 @@ struct GangedRandomLFO
             return;
         }
 
-        if (m_frameInitialized)
+        if (!Kernel::Process(*this))
         {
-            m_roundElapsedSamples += 1.0;
+            ProcessFrame(dt, input);
         }
-
-        if (m_framePosition == 0)
-        {
-            m_sampleRate = 1.0 / dt;
-            if (!m_hasRound || m_roundElapsedSamples >= m_roundSamples)
-            {
-                BeginRound(input);
-            }
-            else if (m_frameInitialized)
-            {
-                m_frameStart = m_frameEnd;
-            }
-
-            double frameStart = m_roundElapsedSamples - static_cast<double>(m_framePosition);
-            m_frameEnd = EvaluateRound(frameStart + x_gangedRandomFrameSamples);
-            m_frameInitialized = true;
-        }
-
-        float fraction = static_cast<float>(m_framePosition) / x_gangedRandomFrameSamples;
-        m_output = m_frameStart + (m_frameEnd - m_frameStart) * fraction;
-        m_framePosition = (m_framePosition + 1) % x_gangedRandomFrameSamples;
     }
 
     // One engine sample, the same Process shape as the other per-voice DSP.
@@ -498,109 +429,79 @@ struct GangedRandomLFO
         return m_output;
     }
 
-    std::array<double, x_voiceCount> SampleCorrelatedIncrements(
-        const GangedRandomLFOTiming& timing)
+    double GetRoundElapsedSamples() const
     {
-        double sampledCenterSeconds = m_draws.Normal(
-            timing.m_muSeconds,
-            std::max(0.0, timing.m_sigmaSeconds));
-        double centerSeconds = std::max(1.0 / m_sampleRate, std::abs(sampledCenterSeconds));
-        double centerRateHz = 1.0 / centerSeconds;
-        double epsilonIncrement = 1.0 / (m_sampleRate * 3600.0);
-
-        std::array<double, x_voiceCount> increments{};
-        for (size_t voice = 0; voice < x_voiceCount; ++voice)
-        {
-            double sampledRateHz = m_draws.Normal(
-                centerRateHz,
-                std::max(0.0, timing.m_internalSigmaHz));
-            increments[voice] = std::max(
-                epsilonIncrement,
-                std::abs(sampledRateHz) / m_sampleRate);
-        }
-
-        return increments;
+        const auto lastIndex = m_framePosition > 0 ? m_framePosition - 1 : 0;
+        return m_hasRound ? static_cast<double>(m_frameStartSamples) + static_cast<double>(lastIndex) : 0.0;
     }
 
-    std::array<float, x_voiceCount> SampleTargets(const GangedRandomLFOInput& input)
+    void LoadRound(const Round& round)
     {
-        float targetCenter = std::clamp(m_draws.Uniform01(), 0.0f, 1.0f);
-        std::array<float, x_voiceCount> targets{};
-        for (size_t voice = 0; voice < x_voiceCount; ++voice)
-        {
-            double sampledTarget = m_draws.Normal(
-                static_cast<double>(targetCenter),
-                static_cast<double>(std::max(0.0f, input.m_targetInternalSigma)));
-            targets[voice] = static_cast<float>(std::clamp(sampledTarget, 0.0, 1.0));
-        }
-
-        return targets;
+        m_waitingIncrement = DoubleVector(round.m_waitingIncrement.data());
+        m_laneEndSamples = DoubleVector(round.m_laneEndSamples.data());
+        Install::Process(*this, typename Install::Input{
+            Vector(round.m_source.data()),
+            Vector(round.m_target.data()),
+            Vector(round.m_shape.data()),
+            DoubleVector(round.m_waitingSamples.data()),
+            DoubleVector(round.m_movingIncrement.data()),
+            round.m_initialFrameStart,
+            round.m_initialPosition,
+            round.m_roundSamples});
     }
 
-    [[gnu::noinline]]
-    void SampleAndResetRound(const GangedRandomLFOInput& input)
-    {
-        std::array<double, x_voiceCount> waitingIncrements =
-            SampleCorrelatedIncrements(input.m_waiting);
-        std::array<double, x_voiceCount> movingIncrements =
-            SampleCorrelatedIncrements(input.m_moving);
-        std::array<float, x_voiceCount> targets = SampleTargets(input);
-        float shapes[x_voiceCount];
-        for (size_t voice = 0; voice < x_voiceCount; ++voice)
-        {
-            shapes[voice] = std::clamp(m_draws.Uniform01(), 0.0f, 1.0f);
-        }
-
-        m_source = m_target;
-        for (size_t voice = 0; voice < x_voiceCount; ++voice)
-        {
-            m_waitingIncrement[voice] = waitingIncrements[voice];
-            m_movingIncrement[voice] = movingIncrements[voice];
-            m_shape[voice] = shapes[voice];
-            m_target[voice] = targets[voice];
-        }
-
-        ResetRound();
-    }
-
-    // Cache lane boundaries once per round.
-    //
     void ResetRound()
     {
-        m_roundSamples = 0.0;
-        for (size_t voice = 0; voice < x_voiceCount; ++voice)
+        Round round{};
+        for (size_t lane = 0; lane < x_voiceCount; ++lane)
         {
-            m_waitingSamples[voice] = std::ceil(1.0 / m_waitingIncrement[voice]);
-            m_laneEndSamples[voice] = GangedRandomLFOLaneEnd(m_waitingSamples[voice], m_movingIncrement[voice]);
-            m_roundSamples = std::max(m_roundSamples, m_laneEndSamples[voice]);
+            round.m_source[lane] = m_source[lane];
+            round.m_target[lane] = m_target[lane];
+            round.m_shape[lane] = m_shape[lane];
+            round.m_waitingIncrement[lane] = m_waitingIncrement[lane];
+            round.m_movingIncrement[lane] = m_movingIncrement[lane];
         }
 
-        m_hasRound = true;
-        m_frameInitialized = false;
-        m_framePosition = 0;
-        m_roundElapsedSamples = 0.0;
-        m_frameStart = m_source;
-        m_frameEnd = m_source;
-        m_output = m_source;
+        GangedRandomLFORoundBounds::Process(round, GangedRandomLFORoundBounds::Input{x_voiceCount});
+        LoadRound(round);
+    }
+
+    void BeginRound(const GangedRandomLFOInput& input)
+    {
+        Round round{};
+        round.m_seed = m_seed;
+        for (size_t lane = 0; lane < x_voiceCount; ++lane)
+        {
+            round.m_target[lane] = m_target[lane];
+        }
+
+        GangedRandomLFORound::Process(round, GangedRandomLFORound::Input{
+            {{input.m_waiting.m_muSeconds, input.m_waiting.m_sigmaSeconds, input.m_waiting.m_internalSigmaHz},
+                {input.m_moving.m_muSeconds, input.m_moving.m_sigmaSeconds, input.m_moving.m_internalSigmaHz},
+                input.m_targetInternalSigma},
+            m_sampleRate, x_voiceCount, !m_hasRound});
+        m_seed = round.m_seed;
+        LoadRound(round);
     }
 
     [[gnu::noinline]]
-    void BeginRound(const GangedRandomLFOInput& input)
+    void ProcessFrame(double dt, const GangedRandomLFOInput& input)
     {
-        bool initial = !m_hasRound;
-        if (initial)
+        const bool newRound = Frame::Process(*this, typename Frame::Input{dt});
+        if (newRound)
         {
-            auto sources = SampleTargets(input);
-            m_target = Vector(sources.data());
+            BeginRound(input);
         }
 
-        SampleAndResetRound(input);
-        if (initial)
+        Kernel::Process(*this);
+        if (newRound)
         {
-            RandomizeInitialRoundPosition();
+            RecordRound(GetRoundElapsedSamples());
         }
+    }
 
-        m_frameStart = EvaluateRound(m_roundElapsedSamples - static_cast<double>(m_framePosition));
+    void RecordRound(double elapsed)
+    {
         if (m_history)
         {
             GangedRandomLFOVoice voices[x_voiceCount];
@@ -612,25 +513,8 @@ struct GangedRandomLFO
                 inputs[voice] = GetVoiceInput(voice);
             }
 
-            m_history->RecordRound(SampleTimer::GetSample(), voices, inputs, m_roundElapsedSamples);
+            m_history->RecordRound(SampleTimer::GetSample(), voices, inputs, elapsed);
         }
-    }
-
-    void RandomizeInitialRoundPosition()
-    {
-        double durationSamples = 0.0;
-        for (size_t voice = 0; voice < x_voiceCount; ++voice)
-        {
-            durationSamples = std::max(durationSamples,
-                m_waitingSamples[voice] + std::ceil(1.0 / m_movingIncrement[voice]));
-        }
-
-        durationSamples = std::ceil(durationSamples / x_gangedRandomFrameSamples) * x_gangedRandomFrameSamples;
-        double position = std::clamp(static_cast<double>(m_draws.Uniform01()), 0.0, 1.0);
-        size_t elapsedSamples = static_cast<size_t>(std::min(
-            std::floor(position * durationSamples), durationSamples - 1.0));
-        m_roundElapsedSamples = static_cast<double>(elapsedSamples);
-        m_framePosition = elapsedSamples % x_gangedRandomFrameSamples;
     }
 
     GangedRandomLFOVoiceInput GetVoiceInput(size_t voice) const
@@ -645,10 +529,9 @@ struct GangedRandomLFO
         {
             source.m_target = m_source[voice];
             source.Reset(m_target[voice]);
-            double frameStart = std::floor(m_roundElapsedSamples / x_gangedRandomFrameSamples) * x_gangedRandomFrameSamples;
             auto input = GetVoiceInput(voice);
-            source.Process(input, static_cast<size_t>(std::min(frameStart, m_laneEndSamples[voice])));
-            source.Process(input, static_cast<size_t>(m_roundElapsedSamples - frameStart));
+            source.Process(input, static_cast<size_t>(std::min(static_cast<double>(m_frameStartSamples), m_laneEndSamples[voice])));
+            source.Process(input, m_framePosition > 0 ? m_framePosition - 1 : 0);
         }
 
         source.m_output = m_output[voice];
@@ -664,7 +547,7 @@ struct GangedRandomLFO
 
         uint32_t startRevision = uiState->m_revision.fetch_add(1, std::memory_order_acq_rel);
         uiState->m_sampleRate.store(m_sampleRate, std::memory_order_relaxed);
-        uiState->m_roundElapsedSamples.store(m_roundElapsedSamples, std::memory_order_relaxed);
+        uiState->m_roundElapsedSamples.store(GetRoundElapsedSamples(), std::memory_order_relaxed);
         for (size_t voice = 0; voice < x_voiceCount; ++voice)
         {
             GangedRandomLFOVoice source = GetVoiceState(voice);

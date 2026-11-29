@@ -32,7 +32,7 @@ struct ReverbWorkload
         if constexpr (x_generated)
         {
             return Core({QuadFloat::Splat(1), QuadFloat(), QuadFloat::Splat(0.1f), QuadFloat::Splat(2),
-                QuadFloat::Splat(QuadReverb::x_defaultSaturatorGain)});
+                QuadFloat::Splat(QuadReverb::x_defaultSaturatorGain)}, 0);
         }
         else
         {

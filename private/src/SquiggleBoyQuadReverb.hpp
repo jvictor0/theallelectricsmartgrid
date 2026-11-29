@@ -1,5 +1,6 @@
 #pragma once
 
+#include "RandomLFOSeed.hpp"
 #include "SquiggleBoyQuadReverbEverySample.hpp"
 #include "SquiggleBoyQuadReverbFramed.hpp"
 #include "SquiggleBoyQuadReverbInitEverySample.hpp"
@@ -28,9 +29,17 @@ struct SquiggleBoyQuadReverb
     State m_state{};
 
     explicit SquiggleBoyQuadReverb(const LogicalSpec& spec)
+        : SquiggleBoyQuadReverb(spec, NextRandomLFOSeed())
+    {
+    }
+
+    SquiggleBoyQuadReverb(const LogicalSpec& spec, uint64_t seedBase)
     {
         CheckSpec(spec);
-        Initialize::Process(m_state, spec);
+        Initialize::Process(m_state, typename Initialize::Input{
+            {spec.m_delaySamples, spec.m_feedback, spec.m_dampingBase, spec.m_dampingWidth,
+                spec.m_saturatorGain},
+            seedBase});
     }
 
     void ComputeCoefficients(const LogicalSpec& spec)

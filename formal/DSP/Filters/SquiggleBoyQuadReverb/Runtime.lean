@@ -20,6 +20,10 @@ structure Spec (R : Type) where
   dampingWidth : R
   saturatorGain : R
 
+structure Initial (R : Type) where
+  spec : Spec R
+  seedBase : UInt64
+
 structure Damping (R : Type) where
   filter : TPTBaseWidth.Runtime.State R
   snapshot : TPTBaseWidth.Snapshot R
@@ -77,16 +81,16 @@ private def init {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add 
   tune spec
 
 def initializeFramed {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Sub R] [Mul R]
-    [Div R] [Trig R] [IfLess R] [FMA R] [WanderingRandomLFO.SampleValue R] (spec : Spec R) :
+    [Div R] [Trig R] [IfLess R] [FMA R] [WanderingRandomLFO.SampleValue R] (input : Initial R) :
     StateM (State R (QuadClock (FramedStream R))) PUnit :=
   init (fun lambda seed => QuadClock.initializeLanes fun lane =>
-    FramedStream.initialize lambda (squiggleBoyReverbLaneSeed seed lane)) spec
+    FramedStream.initialize lambda (input.seedBase + squiggleBoyReverbLaneSeed seed lane)) input.spec
 
 def initializeSample {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Mul R]
-    [Div R] [Trig R] [IfLess R] [FMA R] [WanderingRandomLFO.SampleValue R] (spec : Spec R) :
+    [Div R] [Trig R] [IfLess R] [FMA R] [WanderingRandomLFO.SampleValue R] (input : Initial R) :
     StateM (State R (QuadClock (Stream R))) PUnit :=
   init (fun lambda seed => QuadClock.initializeLanes fun lane =>
-    Stream.initialize lambda (squiggleBoyReverbLaneSeed seed lane)) spec
+    Stream.initialize lambda (input.seedBase + squiggleBoyReverbLaneSeed seed lane)) input.spec
 
 def tuneFramed {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Mul R]
     [Div R] [Trig R] [IfLess R] (spec : Spec R) :
