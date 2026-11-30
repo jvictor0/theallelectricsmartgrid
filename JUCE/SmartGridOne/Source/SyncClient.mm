@@ -15,7 +15,6 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
-#include <map>
 #include <mutex>
 #include <set>
 #include <stdexcept>
@@ -318,7 +317,11 @@ struct SyncClient::Impl
         [request setValue:Native("Bearer " + m_token) forHTTPHeaderField:@"Authorization"];
         if (!upload.empty())
         {
-            [request setValue:Native(digest) forHTTPHeaderField:@"X-SHA256"];
+            if (!digest.empty())
+            {
+                [request setValue:Native(digest) forHTTPHeaderField:@"X-SHA256"];
+            }
+
             [request setValue:Native(std::to_string(fs::file_size(upload))) forHTTPHeaderField:@"Content-Length"];
             [request setValue:@"application/octet-stream" forHTTPHeaderField:@"Content-Type"];
         }
@@ -408,7 +411,7 @@ struct SyncClient::Impl
         return result;
     }
 
-    void DownloadPatch(const std::string& relative, const std::string& digest)
+    void DownloadPatch(const std::string& relative)
     {
         const auto destination = Local("patches", relative);
         if (fs::exists(destination))
@@ -423,11 +426,6 @@ struct SyncClient::Impl
         {
             Message("Receiving patch: " + relative);
             Request("GET", "patch", relative, {}, {}, partial, nil);
-            if (Hash(partial) != digest)
-            {
-                throw std::runtime_error("Patch checksum mismatch: " + relative);
-            }
-
             Check();
             if (::link(partial.c_str(), destination.c_str()) != 0 && errno != EEXIST)
             {
@@ -498,22 +496,27 @@ struct SyncClient::Impl
             {
                 Message("Comparing patches");
                 NSDictionary* manifest = Json(Request("GET", "manifest", {}, {}, {}, {}, nil));
-                if (![manifest[@"version"] isKindOfClass:[NSNumber class]] || [manifest[@"version"] intValue] != 1 || ![manifest[@"patches"] isKindOfClass:[NSArray class]])
+                if (![manifest[@"version"] isKindOfClass:[NSNumber class]] || [manifest[@"version"] intValue] != 2)
                 {
-                    throw std::runtime_error("Unsupported receiver manifest");
+                    throw std::runtime_error("Unsupported receiver manifest. Update the Mac sync receiver.");
                 }
 
-                std::map<std::string, std::string> remote;
+                if (![manifest[@"patches"] isKindOfClass:[NSArray class]])
+                {
+                    throw std::runtime_error("Invalid patch manifest");
+                }
+
+                std::set<std::string> remote;
                 for (id patch in manifest[@"patches"])
                 {
-                    if (![patch isKindOfClass:[NSDictionary class]] || ![patch[@"path"] isKindOfClass:[NSString class]] || ![patch[@"sha256"] isKindOfClass:[NSString class]])
+                    if (![patch isKindOfClass:[NSString class]])
                     {
                         throw std::runtime_error("Invalid patch manifest");
                     }
 
-                    const auto relative = Text(patch[@"path"]);
+                    const auto relative = Text(patch);
                     Local("patches", relative);
-                    remote[relative] = Text(patch[@"sha256"]);
+                    remote.insert(relative);
                 }
 
                 for (const auto& relative : Files("patches"))
@@ -522,13 +525,13 @@ struct SyncClient::Impl
                     {
                         const auto path = Local("patches", relative);
                         Message("Sending patch: " + relative);
-                        Request("PUT", "patch", relative, path, Hash(path), {}, nil);
+                        Request("PUT", "patch", relative, path, {}, {}, nil);
                     }
                 }
 
-                for (const auto& patch : remote)
+                for (const auto& relative : remote)
                 {
-                    DownloadPatch(patch.first, patch.second);
+                    DownloadPatch(relative);
                 }
 
                 struct Recording

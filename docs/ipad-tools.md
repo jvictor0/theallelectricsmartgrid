@@ -216,12 +216,14 @@ change access code** to correct a code. The Mac and iPad must share a local
 network; allow Local Network access when prompted and incoming connections to
 the receiver if macOS asks.
 
-Sync copies missing patches both ways without overwriting them, refreshes larger
-logs on the Mac, and sends completed recordings. The Mac retains the original
-and automatically extracts its stereo master while later files transfer. Only a
-verified successful extraction acknowledgement permits deleting that recording
-from the iPad. Unfinished recordings are skipped and retained. An interrupted
-file starts again on the next sync; complete matching Mac originals are reused.
+Sync matches patches by relative filename and copies missing patches both ways
+without overwriting them. Both the iPad app and Mac receiver need to support
+the filename-only manifest. Sync also refreshes larger logs on the Mac and sends
+completed recordings. The Mac retains the original and automatically extracts
+its stereo master while later files transfer. The iPad deletes a recording only
+after verifying that the Mac acknowledged successful extraction. Unfinished
+recordings are skipped and retained. An interrupted file starts again on the
+next sync. Complete matching Mac originals are reused.
 
 **All iPad sync activity belongs to the foreground Sync page.** Leaving the page
 stops discovery and resolving, cancels requests, closes the session, and joins

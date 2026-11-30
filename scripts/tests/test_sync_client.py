@@ -71,6 +71,13 @@ class NativeClientTests(unittest.TestCase):
         return path, body
 
     def test_full_sync_and_repeat_preserves_patches_logs_and_extracts_stereo(self):
+        patch_upload_hashes = []
+        class ObservePatchUploads(SyncHandler):
+            def do_PUT(self):
+                if self.path.startswith('/v1/patch?'):
+                    patch_upload_hashes.append(self.headers.get('X-SHA256'))
+                super().do_PUT()
+        self.m_server.RequestHandlerClass = ObservePatchUploads
         source, original = self.Recording()
         (self.m_ipad / 'patches/from-ipad.json').write_bytes(b'{"ipad":1}')
         (self.m_mac / 'patches/from-mac.json').write_bytes(b'{"mac":1}')
@@ -91,6 +98,7 @@ class NativeClientTests(unittest.TestCase):
         self.assertTrue((self.m_ipad / 'logs/session.log').exists())
         result = self.RunClient()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(patch_upload_hashes, [None])
 
     def test_bonjour_lists_receiver_and_close_clears_it(self):
         advertiser = subprocess.Popen(['dns-sd', '-R', 'SmartGridTest-' + uuid.uuid4().hex[:8],
@@ -198,6 +206,23 @@ class NativeClientTests(unittest.TestCase):
             self.assertEqual(list((self.m_ipad / 'patches').iterdir()), [])
         finally:
             release.set()
+
+    def test_truncated_patch_download_does_not_publish(self):
+        class TruncatedDownload(SyncHandler):
+            def do_GET(self):
+                if not self.path.startswith('/v1/patch?'):
+                    return super().do_GET()
+                self.close_connection = True
+                self.send_response(200)
+                self.send_header('Content-Length', '5')
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                self.wfile.write(b'he')
+        self.m_server.RequestHandlerClass = TruncatedDownload
+        (self.m_mac / 'patches/from-mac.json').write_bytes(b'hello')
+        result = self.RunClient()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(list((self.m_ipad / 'patches').iterdir()), [])
 
     def test_close_during_extraction_retains_original(self):
         entered = threading.Event()

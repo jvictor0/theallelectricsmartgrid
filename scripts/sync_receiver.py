@@ -276,10 +276,9 @@ class SyncHandler(BaseHTTPRequestHandler):
                     for path in sorted(root.rglob('*')):
                         if path.is_symlink():
                             raise ValueError('symlink patch')
-                        if path.is_file():
-                            patches.append({'path': path.relative_to(root).as_posix(),
-                                            'size': path.stat().st_size, 'sha256': _digest(path)})
-                return self._json(200, {'version': 1, 'patches': patches,
+                        if path.is_file() and not (path.name.startswith('.') and '.partial-' in path.name):
+                            patches.append(path.relative_to(root).as_posix())
+                return self._json(200, {'version': 2, 'patches': patches,
                                         'publishing_transfers': self.server.m_publisher is not None})
             if route == '/v1/patch':
                 path = _safe_path(self.server.m_root / 'patches', self._relative(query))
@@ -392,8 +391,9 @@ class SyncHandler(BaseHTTPRequestHandler):
             length = int(length_text)
             if length > x_max_file_size:
                 raise ValueError('file too large')
+            is_patch = route == '/v1/patch'
             digest = self.headers.get('X-SHA256', '')
-            if len(digest) != 64 or any(char not in '0123456789abcdef' for char in digest):
+            if not is_patch and (len(digest) != 64 or any(char not in '0123456789abcdef' for char in digest)):
                 raise ValueError('invalid SHA-256')
             folder = {'/v1/patch': 'patches', '/v1/log': 'logs',
                       '/v1/recording': 'recordings'}[route]
@@ -414,14 +414,15 @@ class SyncHandler(BaseHTTPRequestHandler):
                     return self._json(200, {'state': 'skipped'})
             temporary = destination.with_name(f'.{destination.name}.partial-{uuid.uuid4().hex}')
             try:
-                actual = hashlib.sha256()
+                actual = None if is_patch else hashlib.sha256()
                 with temporary.open('xb') as output:
                     for chunk in self._body(length):
                         output.write(chunk)
-                        actual.update(chunk)
+                        if actual is not None:
+                            actual.update(chunk)
                     output.flush()
                     os.fsync(output.fileno())
-                if actual.hexdigest() != digest:
+                if actual is not None and actual.hexdigest() != digest:
                     raise ValueError('SHA-256 mismatch')
                 _safe_path(self.server.m_root / folder, relative)
                 if route == '/v1/log':
@@ -437,7 +438,7 @@ class SyncHandler(BaseHTTPRequestHandler):
                     self.server.m_receipts[(relative, digest)] = {'state': 'extracting', 'sha256': digest}
                 self.server.m_worker.submit(self.server.Extract, destination, digest, relative)
                 return self._json(200, {'state': 'extracting', 'sha256': digest})
-            return self._json(200, {'sha256': digest})
+            return self._json(200, {'state': 'complete'} if is_patch else {'sha256': digest})
         except FileExistsError:
             return self._json(409, {'error': 'filename conflict'})
         except (ValueError, OSError) as failure:

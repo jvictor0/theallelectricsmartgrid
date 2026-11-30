@@ -15,6 +15,7 @@ import time
 import unittest
 import wave
 from pathlib import Path
+from unittest import mock
 from urllib.parse import quote
 
 
@@ -49,7 +50,7 @@ class IdentityTests(unittest.TestCase):
                 connection.request('GET', '/v1/manifest', headers={'Authorization': 'Bearer secret'})
                 response = connection.getresponse()
                 self.assertEqual(response.status, 200)
-                self.assertEqual(json.loads(response.read()), {'version': 1, 'patches': [], 'publishing_transfers': True})
+                self.assertEqual(json.loads(response.read()), {'version': 2, 'patches': [], 'publishing_transfers': True})
                 connection.close()
             finally:
                 idle.close()
@@ -85,10 +86,10 @@ class ReceiverTests(unittest.TestCase):
         return status, payload
 
     def Put(self, kind, name, body, digest=None):
-        return self.Request('PUT', f'/v1/{kind}?path={quote(name)}', body, {
-            'Content-Length': str(len(body)),
-            'X-SHA256': digest or hashlib.sha256(body).hexdigest(),
-        })
+        headers = {'Content-Length': str(len(body))}
+        if kind != 'patch':
+            headers['X-SHA256'] = digest or hashlib.sha256(body).hexdigest()
+        return self.Request('PUT', f'/v1/{kind}?path={quote(name)}', body, headers)
 
     def test_publishing_snapshot_is_authenticated_and_locally_cached(self):
         status, payload = self.Request('GET', '/v1/publishing')
@@ -187,7 +188,7 @@ class ReceiverTests(unittest.TestCase):
         self.assertEqual(self.Request('POST', '/v1/publishing/uploads', b'bad body', headers)[0], 400)
         self.assertEqual(self.Request('POST', '/v1/publishing/uploads', b'', {'Content-Length': str(12 * 1024 * 1024), **headers})[0], 413)
 
-    def test_manifest_requires_auth_and_reports_patch_hash(self):
+    def test_manifest_requires_auth_and_lists_patch_paths_without_opening_files(self):
         patch = self.m_root / 'patches' / 'sub' / 'tone.json'
         patch.parent.mkdir(parents=True)
         patch.write_bytes(b'abc')
@@ -195,12 +196,10 @@ class ReceiverTests(unittest.TestCase):
         connection.request('GET', '/v1/manifest')
         self.assertEqual(connection.getresponse().status, 401)
         connection.close()
-        status, body = self.Request('GET', '/v1/manifest')
+        with mock.patch.object(Path, 'open', side_effect=AssertionError('manifest opened a patch file')):
+            status, body = self.Request('GET', '/v1/manifest')
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(body), {'version': 1, 'publishing_transfers': True, 'patches': [{
-            'path': 'sub/tone.json', 'size': 3,
-            'sha256': hashlib.sha256(b'abc').hexdigest(),
-        }]})
+        self.assertEqual(json.loads(body), {'version': 2, 'publishing_transfers': True, 'patches': ['sub/tone.json']})
 
     def test_patch_upload_download_and_conflict(self):
         self.assertEqual(self.Request('GET', '/v1/patch?path=missing/tone.json')[0], 404)
@@ -236,9 +235,11 @@ class ReceiverTests(unittest.TestCase):
         finally:
             connection.close()
 
-    def test_wrong_hash_and_unsafe_path_leave_no_file(self):
-        self.assertEqual(self.Put('patch', 'tone.json', b'abc', '0' * 64)[0], 400)
-        self.assertFalse((self.m_root / 'patches/tone.json').exists())
+    def test_wrong_log_hash_leaves_no_file(self):
+        self.assertEqual(self.Put('log', 'session.log', b'abc', '0' * 64)[0], 400)
+        self.assertFalse((self.m_root / 'logs/session.log').exists())
+
+    def test_unsafe_patch_path_leaves_no_file(self):
         self.assertEqual(self.Put('patch', '../escape', b'abc')[0], 400)
         outside = self.m_root / 'outside'
         outside.mkdir()
@@ -249,7 +250,7 @@ class ReceiverTests(unittest.TestCase):
 
     def test_interrupted_body_does_not_publish(self):
         raw = socket.create_connection(('127.0.0.1', self.m_server.server_port))
-        raw.sendall(b'PUT /v1/patch?path=partial.json HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Length: 100\r\nX-SHA256: ' + b'0' * 64 + b'\r\n\r\nabc')
+        raw.sendall(b'PUT /v1/patch?path=partial.json HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Length: 100\r\n\r\nabc')
         raw.shutdown(socket.SHUT_WR)
         raw.close()
         time.sleep(0.1)
@@ -263,8 +264,14 @@ class ReceiverTests(unittest.TestCase):
             connection.putrequest('PUT', '/v1/patch?path=paused.json')
             connection.putheader('Authorization', 'Bearer secret')
             connection.putheader('Content-Length', str(len(body)))
-            connection.putheader('X-SHA256', hashlib.sha256(body).hexdigest())
             connection.endheaders(body[:1024 * 1024])
+            deadline = time.monotonic() + 2
+            while not list((self.m_root / 'patches').glob('.*.partial-*')):
+                self.assertLess(time.monotonic(), deadline)
+                time.sleep(0.01)
+            status, payload = self.Request('GET', '/v1/manifest')
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(payload)['patches'], [])
             time.sleep(6)
             connection.send(body[1024 * 1024:])
             response = connection.getresponse()
@@ -277,7 +284,7 @@ class ReceiverTests(unittest.TestCase):
 
     def test_shutdown_drains_partial_upload(self):
         raw = socket.create_connection(('127.0.0.1', self.m_server.server_port))
-        raw.sendall(b'PUT /v1/patch?path=shutdown.json HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Length: 1000000\r\nX-SHA256: ' + b'0' * 64 + b'\r\n\r\nabc')
+        raw.sendall(b'PUT /v1/patch?path=shutdown.json HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer secret\r\nContent-Length: 1000000\r\n\r\nabc')
         time.sleep(0.05)
         self.m_server.shutdown()
         self.m_server.server_close()
