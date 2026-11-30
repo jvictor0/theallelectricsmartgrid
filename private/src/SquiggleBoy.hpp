@@ -52,7 +52,6 @@ struct SquiggleBoy
     static_assert(x_numTracks == QuadMixerInternal::x_numTracks, "the mixer has one input per track");
     static_assert(x_voicesPerTrack == QuadMixerInternal::x_voicesPerTrack, "mixer tracks are trios");
     static_assert(SourceMixer::x_numSources == QuadMixerInternal::x_numExternalInputs, "the mixer has one external input per source");
-    static_assert(SourceMixer::x_numSourceLanes == QuadMixerInternal::x_externalInputLanes, "external inputs are stereo");
 
     // Host-rate audio input is interpolated to the engine rate for the
     // source mixer. The mixer decimates the output to the host rate.
@@ -134,6 +133,8 @@ struct SquiggleBoy
 
         for (size_t track = 0; track < x_numTracks; ++track)
         {
+            m_tracks[track].m_source.RegisterConfig(*stateSaver, track);
+            m_tracks[track].m_shape.RegisterConfig(*stateSaver, track);
             m_trackState[track].m_sourceInput.m_sourceMixer = &m_sourceMixer;
             m_trackState[track].m_gangedRandomLFOInput = m_gangedRandomLFOInput;
             for (size_t i = 0; i < x_voicesPerTrack; ++i)
@@ -326,7 +327,7 @@ struct SquiggleBoy
         return result;
     }
 
-    void ProcessSample(const AudioInputBuffer& audioInputBuffer, const bool* sourceMonitor, bool transportRunning)
+    void ProcessSample(const AudioInputBuffer& audioInputBuffer, bool transportRunning)
     {
         m_sourceMixerState.SetInputs(UpsampleInputs(audioInputBuffer));
 
@@ -372,24 +373,13 @@ struct SquiggleBoy
         m_deepVocoder.Process(deepVocoderInput, m_deepVocoderState);
         for (size_t i = 0; i < SourceMixer::x_numSources; ++i)
         {
-            bool sourceIsStereo = m_sourceMixerState.m_sources[i].m_config.IsStereo();
+            const auto position = m_sourceMixerState.m_sources[i].m_monitorPosition;
+            const auto pan = SourceMixer::MonitorPan(position);
             QuadMixerInternal::ExternalInput& external = m_mixerState.m_externals[i];
-            external.m_input = m_sourceMixer.m_sources[i].m_output;
-            external.m_monitor = sourceMonitor[i];
-            for (size_t lane = 0; lane < SourceMixer::x_numSourceLanes; ++lane)
-            {
-                if (sourceIsStereo)
-                {
-                    size_t panIndex = i * SourceMixer::x_numSourceLanes + lane + 1;
-                    external.m_x[lane] = (panIndex & 1) ? 1.0f : 0.0f;
-                    external.m_y[lane] = (panIndex & 2) ? 1.0f : 0.0f;
-                }
-                else
-                {
-                    external.m_x[lane] = 0.5f;
-                    external.m_y[lane] = 0.5f;
-                }
-            }
+            external.m_input = StereoFloat(m_sourceMixer.m_sources[i].m_output[0], 0.0f);
+            external.m_monitor = position != SourceMixer::MonitorPosition::Muted;
+            external.m_x = StereoFloat::Splat(pan.m_x);
+            external.m_y = StereoFloat::Splat(pan.m_y);
         }
 
         m_mixer.ProcessInputs(m_mixerState);
@@ -793,7 +783,7 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         }
 
         uiState->SetMeterReaders(&m_mixer);
-        m_sourceMixer.SetupUIState(&uiState->m_sourceMixerUIState, m_sourceMixerState);
+        m_sourceMixer.SetupUIState(&uiState->m_sourceMixerUIState);
         SetupScopeWriters(uiState);
     }
 
@@ -804,7 +794,6 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         float m_sheafyModulators[x_numVoices][3];
 
         float m_faders[x_numFaders];
-        bool m_sourceMonitor[SourceMixer::x_numSources];
         bool m_transportRunning = false;
 
         PhaseUtils::ExpParam m_tempo;
@@ -833,10 +822,6 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
                 m_faders[i] = 0;
             }
 
-            for (size_t i = 0; i < SourceMixer::x_numSources; ++i)
-            {
-                m_sourceMonitor[i] = true;
-            }
         }
     };
 
@@ -1362,7 +1347,6 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         m_delay.PopulateUIState(&uiState->m_delayUIState, m_delayState);
         m_partialMachine.PopulateUIState(uiState->m_partialMachineUIState, m_partialMachineState);
 
-        m_sourceMixer.PopulateUIState(&uiState->m_sourceMixerUIState, m_sourceMixerState);
         m_deepVocoder.PopulateUIState(&uiState->m_deepVocoderUIState);
 
         Bank selectedBank = SmartGridOneEncoders::BankForTrio(m_encoders.m_selectedBank, 0);
@@ -1453,7 +1437,7 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
 
         SetEncoderParameters(input);
 
-        this->SquiggleBoy::ProcessSample(audioInputBuffer, input.m_sourceMonitor, input.m_transportRunning);
+        this->SquiggleBoy::ProcessSample(audioInputBuffer, input.m_transportRunning);
         PopulateUIStateSample();
     }
 };

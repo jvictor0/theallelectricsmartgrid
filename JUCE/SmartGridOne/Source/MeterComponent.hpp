@@ -199,11 +199,6 @@ struct MeteringComponent : public juce::Component
         return &m_uiState->m_squiggleBoyUIState.m_stereoMasteringChainUIState;
     }
 
-    SourceMixer::UIState* GetSourceMixerUIState()
-    {
-        return &m_uiState->m_squiggleBoyUIState.m_sourceMixerUIState;
-    }
-
     static juce::Colour ReturnColor(size_t send)
     {
         // Return colors follow delay, reverb, then partial machine.
@@ -282,26 +277,12 @@ struct MeteringComponent : public juce::Component
             juce::Colour jColor(color.m_red, color.m_green, color.m_blue);
             float groupX0 = x_sourceStart + (x_sourceSlots * static_cast<float>(i)) / SourceMixer::x_numSources;
             float groupX1 = x_sourceStart + (x_sourceSlots * static_cast<float>(i + 1)) / SourceMixer::x_numSources;
-            SourceMixer::SourceConfig sourceConfig;
-            sourceConfig.m_width = GetSourceMixerUIState()->m_sources[i].m_width.load();
-            SourceMeterLayout::Slots slots = SourceMeterLayout::Make(groupX0, groupX1, sourceConfig);
-            bool sourceIsStereo = sourceConfig.IsStereo();
-
-            auto drawLane = [&](size_t meterLane, float meterX0, float meterX1, float reductionX0, float reductionX1)
-            {
-                StereoMeterReader* meterReader = &GetSquiggleBoyUIState()->m_externalMeterReader[i];
-                float rms = meterReader->GetRMSDbFSNormalized(meterLane);
-                float reduction = meterReader->GetReductionDbFSNormalized(meterLane);
-
-                vuBarDrawer.DrawBar(g, jColor, meterX0 / x_totalSlots, meterX1 / x_totalSlots, rms);
-                vuBarDrawer.DrawReduction(g, juce::Colours::red, reductionX0 / x_totalSlots, reductionX1 / x_totalSlots, reduction);
-            };
-
-            drawLane(0, slots.m_leftMeterX0, slots.m_leftMeterX1, slots.m_leftReductionX0, slots.m_leftReductionX1);
-            if (sourceIsStereo)
-            {
-                drawLane(1, slots.m_rightMeterX0, slots.m_rightMeterX1, slots.m_rightReductionX0, slots.m_rightReductionX1);
-            }
+            const float divider = SourceMeterLayout::Divider(groupX0, groupX1);
+            auto& meter = GetSquiggleBoyUIState()->m_externalMeterReader[i];
+            vuBarDrawer.DrawBar(g, jColor,
+                groupX0 / x_totalSlots, divider / x_totalSlots, meter.GetRMSDbFSNormalized(0));
+            vuBarDrawer.DrawReduction(g, juce::Colours::red,
+                divider / x_totalSlots, groupX1 / x_totalSlots, meter.GetReductionDbFSNormalized(0));
         }
     }
 

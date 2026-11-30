@@ -64,6 +64,12 @@ MainComponent::MainComponent()
 
     m_fileManager.SetDefaultRecordingDirectory();
     LoadConfig();
+    m_nonagon.m_midiSender.m_inputTrimWriter.store(&SetAudioInputTrim, std::memory_order_release);
+    for (auto* type : m_deviceManager.getAvailableDeviceTypes())
+    {
+        type->addListener(this);
+    }
+
     OpenAudioDevice();
 
     // Keep UI housekeeping at 60 Hz; painting has its own 30 FPS deadline.
@@ -84,6 +90,12 @@ MainComponent::MainComponent()
 
 MainComponent::~MainComponent()
 {
+    stopTimer();
+    for (auto* type : m_deviceManager.getAvailableDeviceTypes())
+    {
+        type->removeListener(this);
+    }
+
     m_syncPage.reset();
     CloseAudioDevice();
     m_nonagon.ClearLEDs();
@@ -327,14 +339,29 @@ void MainComponent::OpenAudioDevice()
         device->getActiveOutputChannels().countNumberOfSetBits());
 
     m_deviceManager.addAudioCallback(&m_audioSourcePlayer);
+    RefreshInputTrimTarget();
     m_audioSourcePlayer.setSource(this);
 }
 
 void MainComponent::CloseAudioDevice()
 {
+    m_nonagon.m_midiSender.SetInputTrimTarget(0);
     m_audioSourcePlayer.setSource(nullptr);
     m_deviceManager.removeAudioCallback(&m_audioSourcePlayer);
     m_deviceManager.closeAudioDevice();
+}
+
+void MainComponent::audioDeviceListChanged()
+{
+    m_inputTrimRouteChanged.store(true, std::memory_order_release);
+}
+
+void MainComponent::RefreshInputTrimTarget()
+{
+    auto* device = m_deviceManager.getCurrentAudioDevice();
+    const uint64_t target = device == nullptr ? 0 : FindAudioInputTrimTarget(
+        m_deviceManager.getAudioDeviceSetup().inputDeviceName, device->getInputChannelNames().size());
+    m_nonagon.m_midiSender.SetInputTrimTarget(target);
 }
 
 void MainComponent::RestartAudioDeviceForConfiguration()
@@ -541,6 +568,11 @@ void MainComponent::timerCallback()
     {
         m_lastMidiConnectionCheckMs = nowMs;
         m_nonagon.CheckMidiConnections();
+    }
+
+    if (m_inputTrimRouteChanged.exchange(false, std::memory_order_acq_rel))
+    {
+        RefreshInputTrimTarget();
     }
 
     if (m_appObserver.Report(m_deviceManager, m_nonagon.m_midiSender))

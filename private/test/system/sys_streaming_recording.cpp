@@ -107,7 +107,7 @@ DOCTEST_TEST_CASE("recording engine: bulk patch replay checkpoints include loads
         }
         else if (sample == 6)
         {
-            load("{\"nonagon\":{\"Mute_0\":[1,0,1]},\"configGrid\":{\"sourceStereo\":[true,false,true,false],\"sourceSelected\":[[true,true,true,true]],\"sourceMonitor\":[false,true,false,true]}}", true);
+            load(R"({"nonagon":{"Mute_0":[1,0,1]},"stateSaver":{"inputMonitorPosition_0":[5],"thruInput_0_1":[2,0,0,0]}})", true);
         }
         else
         {
@@ -179,7 +179,7 @@ DOCTEST_TEST_CASE("recording engine: full patch loads and resets do not overflow
     std::filesystem::remove_all(directory);
 }
 
-DOCTEST_TEST_CASE("recording engine: source widths stay stable and listening volume follows captured masters")
+DOCTEST_TEST_CASE("recording engine: mono source placement preserves recording track IDs and captured masters")
 {
     struct Directory
     {
@@ -208,16 +208,12 @@ DOCTEST_TEST_CASE("recording engine: source widths stay stable and listening vol
     recordCell.OnPress(127);
     DOCTEST_REQUIRE(synth.IsRecording());
     synth.m_sourceMixerState.m_sources[0].m_gain.m_expParam = 1.0f;
-    synth.m_sourceMixerState.m_sources[0].m_config.m_width = SourceMixer::SourceWidth::Mono;
+    synth.m_sourceMixerState.m_sources[0].m_monitorPosition = SourceMixer::MonitorPosition::Center;
     synth.m_masterVolume.m_expParam = 0.0f;
     AudioInputBuffer input;
     input.m_numInputs = SourceMixer::x_numPhysicalInputChannels;
     input.m_input[0] = 0.3f;
     input.m_input[1] = -0.2f;
-    const bool monitors[SourceMixer::x_numSources] =
-    {
-        true, true, true, true
-    };
 
     // Runs through the next recorded host frame.
     //
@@ -227,7 +223,7 @@ DOCTEST_TEST_CASE("recording engine: source widths stay stable and listening vol
         for (size_t i = 0; i < samples; ++i)
         {
             SampleTimer::IncrementSample();
-            engine.ProcessSample(input, monitors, false);
+            engine.ProcessSample(input, false);
         }
     };
 
@@ -253,7 +249,7 @@ DOCTEST_TEST_CASE("recording engine: source widths stay stable and listening vol
     DOCTEST_CHECK(sample(10) == doctest::Approx(0.0f));
 
     synth.m_masterVolume.m_expParam = 0.25f;
-    synth.m_sourceMixerState.m_sources[0].m_config.m_width = SourceMixer::SourceWidth::Stereo;
+    synth.m_sourceMixerState.m_sources[0].m_monitorPosition = SourceMixer::MonitorPosition::FrontRight;
     for (size_t frame = 0; frame < x_settleFrames; ++frame)
     {
         process();
@@ -271,23 +267,8 @@ DOCTEST_TEST_CASE("recording engine: source widths stay stable and listening vol
     }
 
     DOCTEST_CHECK(sample(9, 1) == doctest::Approx(1.0f));
-    DOCTEST_CHECK(sample(9, 2) == doctest::Approx(0.0f));
-    DOCTEST_CHECK(sample(10, 1) == doctest::Approx(0.0f));
-    DOCTEST_CHECK(sample(10, 2) == doctest::Approx(1.0f));
-    DOCTEST_CHECK(std::abs(sample(10)) > 0.000001f);
-    synth.m_sourceMixerState.m_sources[0].m_config.m_width = SourceMixer::SourceWidth::Mono;
-    for (size_t frame = 0; frame < x_settleFrames; ++frame)
-    {
-        process();
-    }
-
-    // The recording decimator's group delay lags the decaying tail slightly.
-    //
-    Meter tailMeter;
-    const float filteredTail = synth.m_sourceMixer.m_sources[0].m_output[1];
-    DOCTEST_CHECK(sample(10) == doctest::Approx(tailMeter.ProcessAndSaturate(filteredTail) * 0.5f).epsilon(0.02));
-    DOCTEST_CHECK(sample(10, 1) == doctest::Approx(0.5f));
-    DOCTEST_CHECK(sample(10, 2) == doctest::Approx(0.5f));
+    DOCTEST_CHECK(sample(9, 2) == doctest::Approx(1.0f));
+    DOCTEST_CHECK(sample(10) == doctest::Approx(0.0f));
     DOCTEST_REQUIRE(recorder.m_session.m_tracks.size() == tracks.size());
     for (size_t track = 0; track < tracks.size(); ++track)
     {
@@ -338,16 +319,22 @@ DOCTEST_TEST_CASE("recording engine: initial patch and all parameter types reach
     mute->Set(false);
     internal.SetBlendFactor(0.125f);
     auto* encoder = internal.m_squiggleBoy.m_encoders.m_encoderBankBank.GetEncoder(0);
+    internal.m_configGrid.Navigate(SquiggleBoyConfigGrid::Direction::Down);
+    internal.m_configGrid.Navigate(SquiggleBoyConfigGrid::Direction::Down);
     DOCTEST_REQUIRE(rig.PrepareRecording(directory.string()));
     auto session = recorder.m_session;
     session.m_blockFrames = 4;
     DOCTEST_REQUIRE(recorder.Prepare(session, directory.string()));
-    rig.PressPad(synthrig::SynthRig::RouteBottomLeft, -1, 7);
-    rig.PressScenePad(2);
-    rig.RunSamples(hostframes::SamplesBeforeNextHostFrame() + 1);
-    DOCTEST_REQUIRE(recorder.GetState() == StreamingRecorder::State::Recording);
-    DOCTEST_REQUIRE(recorder.m_acceptedFrames == 1);
     AudioInputBuffer input;
+    // Pin the recording start to sample zero of the captured host-rate stream.
+    // A queued pad can land one engine subsample earlier than the first capture.
+    //
+    rig.RunSamples(hostframes::SamplesBeforeNextHostFrame());
+    SampleTimer::IncrementSample();
+    DOCTEST_REQUIRE(internal.StartRecording());
+    internal.SetRightScene(2);
+    internal.ProcessSample(input);
+    DOCTEST_REQUIRE(recorder.m_acceptedFrames == 1);
     for (size_t frame = 1; frame <= 4; ++frame)
     {
         rig.RunSamples(hostframes::SamplesBeforeNextHostFrame());
@@ -357,14 +344,14 @@ DOCTEST_TEST_CASE("recording engine: initial patch and all parameter types reach
             mute->Set(true);
             mute->Set(false);
             mute->Set(true);
-            internal.m_configGrid.Get(6, 0)->OnPress(127);
+            internal.m_configGrid.Get(0, 0)->OnPress(127);
+            internal.m_configGrid.Get(1, 0)->OnPress(127);
             internal.HandleParamSet({SmartGrid::MessageIn::Mode::ParamSet14, 0, 0, 8192});
             internal.HandleParamSet({SmartGrid::MessageIn::Mode::ParamSet14, 4, 0, 4096});
         }
         else if (frame == 2)
         {
-            internal.m_configGrid.m_sourceWidthStates[0]->Set(SourceMixer::SourceWidth::Stereo);
-            internal.m_configGrid.m_sourceSelectedStates[0][1]->Set(true);
+            internal.m_squiggleBoy.m_tracks[0].m_source.m_thru.m_states[1]->Set(1);
             encoder->SetAndRecordValue(0.75f, 0);
             internal.m_squiggleBoy.m_encoders.m_encoderBankBank.GetEncoder(
                 internal.m_squiggleBoy.m_encoders.EncoderIndex(SmartGridOneEncoders::Param::Harmonics1, 1))->SetAndRecordValue(0.625f, 2);
@@ -374,6 +361,8 @@ DOCTEST_TEST_CASE("recording engine: initial patch and all parameter types reach
             mute->LoadValFromScene(2);
             mute->Set(true);
             internal.m_activeTrioState->Set(TheNonagonSmartGrid::Trio::Water);
+            internal.m_configGrid.Get(0, 2)->OnPress(127);
+            internal.m_configGrid.Get(1, 0)->OnPress(127);
             encoder->m_modulators.AddGesture(encoder, 2);
             auto* gesture = encoder->m_modulators.m_gestures[2].get();
             gesture->SetActive(true);
@@ -386,8 +375,6 @@ DOCTEST_TEST_CASE("recording engine: initial patch and all parameter types reach
         }
         else if (frame == 4)
         {
-            internal.m_configGrid.Get(6, 0)->OnPress(127);
-            internal.m_configGrid.Get(7, 0)->OnPress(127);
             encoder->m_modulators.m_gestures[2]->SetActive(false, 0);
             internal.HandleParamSet({SmartGrid::MessageIn::Mode::ParamSet14, 4, 0, 16383});
         }
@@ -421,7 +408,8 @@ DOCTEST_TEST_CASE("recording engine: initial patch and all parameter types reach
     DOCTEST_CHECK(patch.Get("nonagon").Get("Mute_0").GetAt(0).IntegerValue() == 0);
     DOCTEST_CHECK(patch.Get("nonagon").Get("Mute_1").GetAt(0).IntegerValue() == 1);
     DOCTEST_CHECK(patch.Get("stateSaver").Get("sceneStateRight").GetAt(0).IntegerValue() == 1);
-    DOCTEST_CHECK(patch.Get("stateSaver").Get("sourceMonitor_0").GetAt(0).IntegerValue() == 1);
+    DOCTEST_CHECK(patch.Get("stateSaver").Get("inputMonitorPosition_0").GetAt(0).IntegerValue()
+        == static_cast<int>(SourceMixer::MonitorPosition::Muted));
     DOCTEST_CHECK_FALSE(patch.Get("faders").IsNull());
     DOCTEST_CHECK(patch.Get("blend").NumberValue() == 0.125);
     DOCTEST_CHECK(patch.Get("squiggleBoy").Get("Harmonics1Water").Get("gestures").IsNull());
@@ -455,26 +443,28 @@ DOCTEST_TEST_CASE("recording engine: reconstructed patch loads recorded state an
     DOCTEST_CHECK(mute->Get<bool>());
     DOCTEST_CHECK(mute->m_buf[2] == 1);
     DOCTEST_CHECK(internal.m_activeTrio == TheNonagonSmartGrid::Trio::Water);
-    DOCTEST_CHECK(internal.m_configGrid.m_sourceWidthStates[0]->Get<SourceMixer::SourceWidth>() == SourceMixer::SourceWidth::Stereo);
-    DOCTEST_CHECK(internal.m_configGrid.m_sourceSelected[0][1]);
-    DOCTEST_CHECK_FALSE(internal.m_configGrid.m_sourceMonitor[0]);
-    DOCTEST_CHECK(internal.m_configGrid.m_sourceMonitor[1]);
+    using Position = SourceMixer::MonitorPosition;
+    const auto& synth = internal.m_squiggleBoy;
+    DOCTEST_CHECK(synth.m_sourceMixerState.m_sources[0].m_monitorPosition == Position::FrontRight);
+    DOCTEST_CHECK(synth.m_sourceMixerState.m_sources[1].m_monitorPosition == Position::Muted);
+    DOCTEST_CHECK(synth.m_tracks[0].m_source.m_thru.m_inputs[1] == 1);
     DOCTEST_CHECK(internal.m_context.m_sceneManager.m_blendFactor == doctest::Approx(8192.0f / 16383.0f));
     DOCTEST_CHECK(internal.m_squiggleBoyState.m_faders[3] == doctest::Approx(4096.0f / 16383.0f));
     auto* encoder = internal.m_squiggleBoy.m_encoders.m_encoderBankBank.GetEncoder(0);
     auto* fireEncoder = internal.m_squiggleBoy.m_encoders.m_encoderBankBank.GetEncoder(
         internal.m_squiggleBoy.m_encoders.EncoderIndex(SmartGridOneEncoders::Param::Harmonics1, 1));
     DOCTEST_REQUIRE(fireEncoder != nullptr);
-    DOCTEST_CHECK(fireEncoder->m_values[2] == 0.625f);
+    DOCTEST_CHECK(fireEncoder->ToValue(fireEncoder->m_targets[2]) == 0.625f);
     auto* gesture = encoder->m_modulators.m_gestures[2].get();
     DOCTEST_REQUIRE(gesture != nullptr);
     DOCTEST_CHECK(gesture->m_isActive[0]);
-    DOCTEST_CHECK(gesture->m_values[0] == 0.75f);
+    DOCTEST_CHECK(gesture->ToValue(gesture->m_targets[0]) == 0.75f);
     auto* depth = encoder->m_modulators.m_modulators[1].get();
     DOCTEST_REQUIRE(depth != nullptr);
     DOCTEST_REQUIRE(depth->m_modulators.m_gestures[0].get() != nullptr);
     DOCTEST_CHECK(depth->m_modulators.m_gestures[0]->m_isActive[1]);
-    DOCTEST_CHECK(depth->m_modulators.m_gestures[0]->m_values[1] == 0.625f);
+    const auto& nested = *depth->m_modulators.m_gestures[0];
+    DOCTEST_CHECK(nested.ToValue(nested.m_targets[1]) == 0.25f);
 }
 
 DOCTEST_TEST_CASE("recording engine: owner destruction drains events before freeing states")

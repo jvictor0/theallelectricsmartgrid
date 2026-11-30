@@ -51,6 +51,75 @@ struct MidiSender : public juce::Thread
     static constexpr size_t x_basicBatchSize = 256;
     std::atomic<bool> m_shutdown;
     MidiSenderDiagnostics m_diagnostics;
+    using InputTrimWriter = bool (*)(uint64_t, uint8_t);
+    static constexpr int x_inputTrimMaxAttempts = 3;
+    std::atomic<InputTrimWriter> m_inputTrimWriter{nullptr};
+    std::atomic<uint64_t> m_inputTrimTarget{0};
+    std::atomic<uint64_t> m_inputTrimRouteRevision{0};
+    std::atomic<uint64_t> m_inputTrimRequest{0};
+    uint64_t m_workerTrimRouteRevision = 0;
+    uint64_t m_workerTrimRequest = 0;
+    int m_workerTrimAttempts = 0;
+    std::chrono::steady_clock::time_point m_nextTrimAttempt;
+
+    void SetInputTrimTarget(uint64_t target)
+    {
+        m_inputTrimTarget.store(target, std::memory_order_release);
+        m_inputTrimRouteRevision.fetch_add(1, std::memory_order_release);
+    }
+
+    void QueueInputTrim(uint8_t value, bool resend)
+    {
+        const uint64_t request = m_inputTrimRequest.load(std::memory_order_relaxed);
+        if (request == 0 || resend || static_cast<uint8_t>(request) != value)
+        {
+            // Store the value and its revision as one audio-thread publication.
+            //
+            m_inputTrimRequest.store(((request & ~uint64_t{0xff}) + 0x100) | value,
+                std::memory_order_release);
+        }
+    }
+
+    void HandleInputTrim()
+    {
+        const uint64_t revision = m_inputTrimRouteRevision.load(std::memory_order_acquire);
+        const uint64_t target = m_inputTrimTarget.load(std::memory_order_acquire);
+        const uint64_t request = m_inputTrimRequest.load(std::memory_order_acquire);
+        const auto writer = m_inputTrimWriter.load(std::memory_order_acquire);
+        if (!writer || target == 0 || request == 0)
+        {
+            return;
+        }
+
+        if (request != m_workerTrimRequest || revision != m_workerTrimRouteRevision)
+        {
+            m_workerTrimRequest = request;
+            m_workerTrimRouteRevision = revision;
+            m_workerTrimAttempts = 0;
+        }
+
+        if (m_workerTrimAttempts >= x_inputTrimMaxAttempts
+            || (m_workerTrimAttempts > 0 && std::chrono::steady_clock::now() < m_nextTrimAttempt)
+            || target != m_inputTrimTarget.load(std::memory_order_acquire)
+            || revision != m_inputTrimRouteRevision.load(std::memory_order_acquire))
+        {
+            return;
+        }
+
+        const auto value = static_cast<uint8_t>(request);
+        if (writer(target, value))
+        {
+            m_workerTrimAttempts = x_inputTrimMaxAttempts;
+        }
+        else if (++m_workerTrimAttempts == x_inputTrimMaxAttempts)
+        {
+            INFO("Hardware input trim write failed: value=%d", static_cast<int>(value));
+        }
+        else
+        {
+            m_nextTrimAttempt = std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
+        }
+    }
 
     MidiSender()
         : juce::Thread("MidiSender")
@@ -91,6 +160,11 @@ struct MidiSender : public juce::Thread
             for (size_t i = 0; i < x_sysexQueueSize && m_sysexQueue.Peek() != nullptr && !m_shutdown.load(); ++i)
             {
                 HandleSysex();
+            }
+
+            if (!m_shutdown.load())
+            {
+                HandleInputTrim();
             }
 
             std::this_thread::sleep_for(std::chrono::milliseconds(2));

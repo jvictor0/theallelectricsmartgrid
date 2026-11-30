@@ -33,6 +33,7 @@ struct TheNonagonSquiggleBoyInternal
     State* m_sceneStateLeft;
     State* m_sceneStateRight;
     State* m_activeTrioState;
+    uint64_t m_patchLoadRevision = 0;
 
     SquiggleBoyConfigGrid m_configGrid;
 
@@ -236,8 +237,8 @@ struct TheNonagonSquiggleBoyInternal
             FadersFromJSON(rootJ.Get("faders"));
         }
 
-        m_configGrid.PropagateSourceSelection();
         m_squiggleBoy.SetTrack(static_cast<size_t>(m_activeTrio));
+        ++m_patchLoadRevision;
     }
 
     void CopyToScene(int scene)
@@ -425,10 +426,6 @@ struct TheNonagonSquiggleBoyInternal
             trackInput.m_sourceInput.m_theoryOfTime = &m_nonagon.m_nonagon.m_theoryOfTime;
         }
 
-        for (size_t i = 0; i < SourceMixer::x_numSources; ++i)
-        {
-            m_squiggleBoyState.m_sourceMonitor[i] = m_configGrid.m_sourceMonitor[i];
-        }
     }
 
     void SetNonagonInputs()

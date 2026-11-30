@@ -9,6 +9,7 @@
 #include "SampleTop.hpp"
 #include "SmartGridOneEncoders.hpp"
 #include "SourceMixer.hpp"
+#include "StateSaver.hpp"
 #include "SquiggleBoyVoiceConfig.hpp"
 #include "VoiceMachineEnums.hpp"
 
@@ -33,16 +34,107 @@ struct SquiggleBoySourceGeneric
     PhysicalModelingType m_physicalModeling;
     SampleSourceType m_sampleSource;
 
+    struct ThruMachine
+    {
+        static constexpr int x_unassigned = -1;
+        int m_inputs[Size];
+        State* m_states[Size]{};
+
+        ThruMachine()
+        {
+            for (size_t voice = 0; voice < Size; ++voice)
+            {
+                m_inputs[voice] = voice == 0 ? 0 : x_unassigned;
+            }
+        }
+
+        void RegisterConfig(StateSaver& saver, size_t track)
+        {
+            for (size_t voice = 0; voice < Size; ++voice)
+            {
+                m_states[voice] = saver.Insert("thruInput", track, voice, &m_inputs[voice])
+                    ->RestoreRange(x_unassigned, static_cast<int>(SourceMixer::x_numSources) - 1);
+            }
+        }
+
+        static bool HasPad(int voice, int input)
+        {
+            return voice >= 0 && voice < static_cast<int>(Size)
+                && input >= 0 && input < static_cast<int>(SourceMixer::x_numSources);
+        }
+
+        void HandlePress(int voice, int input)
+        {
+            if (HasPad(voice, input))
+            {
+                m_states[voice]->Set(m_inputs[voice] == input ? x_unassigned : input);
+            }
+        }
+
+        SmartGrid::Color GetColor(int voice, int input) const
+        {
+            if (!HasPad(voice, input))
+            {
+                return SmartGrid::Color::Off;
+            }
+
+            const auto color = SourceMixer::GetColor(static_cast<size_t>(input));
+            return m_inputs[voice] == input ? color : color.Dim();
+        }
+
+        float GetSample(const SourceMixer* mixer, size_t voice) const
+        {
+            const int input = m_inputs[voice];
+            if (!mixer || input < 0 || input >= static_cast<int>(SourceMixer::x_numSources))
+            {
+                return 0.0f;
+            }
+
+            return mixer->m_sources[input].m_output[0];
+        }
+    };
+
+    ThruMachine m_thru;
+
+    void RegisterConfig(StateSaver& saver, size_t track)
+    {
+        m_dualWaveShapingVCO.RegisterConfig(saver, track);
+        m_physicalModeling.RegisterConfig(saver, track);
+        m_sampleSource.RegisterConfig(saver, track);
+        m_thru.RegisterConfig(saver, track);
+    }
+
+    void HandlePress(SourceMachine machine, int x, int y)
+    {
+        switch (machine)
+        {
+            case SourceMachine::DualWaveShapingVCO: m_dualWaveShapingVCO.HandlePress(x, y); break;
+            case SourceMachine::PhysicalModeling: m_physicalModeling.HandlePress(x, y); break;
+            case SourceMachine::Sample: m_sampleSource.HandlePress(x, y); break;
+            case SourceMachine::Thru: m_thru.HandlePress(x, y); break;
+            default: break;
+        }
+    }
+
+    SmartGrid::Color GetColor(SourceMachine machine, int x, int y) const
+    {
+        switch (machine)
+        {
+            case SourceMachine::DualWaveShapingVCO: return m_dualWaveShapingVCO.GetColor(x, y);
+            case SourceMachine::PhysicalModeling: return m_physicalModeling.GetColor(x, y);
+            case SourceMachine::Sample: return m_sampleSource.GetColor(x, y);
+            case SourceMachine::Thru: return m_thru.GetColor(x, y);
+            default: return SmartGrid::Color::Off;
+        }
+    }
+
     Vector m_output;
     Vector m_modOut[2];
     SampleTopGeneric<Size> m_top;
 
     struct Input
     {
-        using SourceAssignment = SquiggleBoyVoiceConfig::SourceAssignment;
-
         SourceMachine m_sourceMachine;
-        SourceAssignment m_sourceAssignment[Size];
         SourceMixer* m_sourceMixer;
         TheoryOfTime* m_theoryOfTime;
 
@@ -59,7 +151,6 @@ struct SquiggleBoySourceGeneric
         {
             for (size_t i = 0; i < Size; ++i)
             {
-                m_sourceAssignment[i] = SourceAssignment::Left(0);
                 m_audioBufferBank[i] = nullptr;
             }
         }
@@ -95,7 +186,7 @@ struct SquiggleBoySourceGeneric
                 m_modOut[1] = Vector();
                 for (size_t i = 0; i < Size; ++i)
                 {
-                    m_output[i] = GetThruSample(input, i);
+                    m_output[i] = m_thru.GetSample(input.m_sourceMixer, i);
                 }
 
                 break;
@@ -127,31 +218,6 @@ struct SquiggleBoySourceGeneric
         }
 
         return m_output;
-    }
-
-    float GetThruSample(Input& input, size_t channel)
-    {
-        using SourceAssignment = SquiggleBoyVoiceConfig::SourceAssignment;
-        using Channel = SourceAssignment::Channel;
-
-        if (!input.m_sourceMixer)
-        {
-            return 0.0f;
-        }
-
-        const SourceAssignment& assignment = input.m_sourceAssignment[channel];
-        if (assignment.m_channel == Channel::Silent)
-        {
-            return 0.0f;
-        }
-
-        if (SourceMixer::x_numSources <= assignment.m_sourceIndex)
-        {
-            return 0.0f;
-        }
-
-        size_t lane = assignment.m_channel == Channel::Right ? 1 : 0;
-        return input.m_sourceMixer->m_sources[assignment.m_sourceIndex].m_output[lane];
     }
 
     // Called from SetEncoderParameters to set source-specific encoder params.

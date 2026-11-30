@@ -1,237 +1,48 @@
 #pragma once
 
 #include <JuceHeader.h>
-#include "DirectoryExplorer.hpp"
 #include "NonagonWrapper.hpp"
 #include "VoiceMachineEnums.hpp"
 
 struct VoiceConfigComponent : public juce::Component
 {
-    struct DirectoryExplorerComponent : public juce::Component
-    {
-        NonagonWrapper* m_nonagon;
-
-        DirectoryExplorerComponent(NonagonWrapper* nonagon)
-            : m_nonagon(nonagon)
-        {
-        }
-
-        void paint(juce::Graphics& g) override
-        {
-            auto bounds = getLocalBounds();
-            g.fillAll(juce::Colours::black);
-
-            if (!m_nonagon)
-            {
-                return;
-            }
-
-            auto* squiggleUi = m_nonagon->GetSquiggleBoyUIState();
-
-            if (!squiggleUi)
-            {
-                return;
-            }
-
-            const auto& dirUi = squiggleUi->m_directoryExplorerUIState;
-            const DirectoryExplorer::UISnapshot& snapshot = dirUi.GetCurrentSnapshot();
-
-            if (!snapshot.m_uiExplorerOpen)
-            {
-                return;
-            }
-
-            static constexpr int x_numFileRows = 7;
-            int totalRows = 1 + x_numFileRows;
-            int rowHeight = bounds.getHeight() / totalRows;
-            float fontSize = static_cast<float>(rowHeight) * 0.45f;
-            fontSize = juce::jmin(22.0f, fontSize);
-
-            g.setFont(juce::Font(juce::FontOptions(fontSize, juce::Font::bold)));
-
-            juce::Rectangle<int> headerBounds(0, 0, bounds.getWidth(), rowHeight);
-            g.setColour(juce::Colours::lightgrey);
-            g.drawFittedText(
-                juce::String(snapshot.m_relativePath),
-                headerBounds,
-                juce::Justification::centredLeft,
-                1);
-
-            size_t selectedRow = snapshot.m_selectedListRow;
-
-            for (int i = 0; i < x_numFileRows; ++i)
-            {
-                int y = rowHeight * (1 + i);
-                juce::Rectangle<int> rowBounds(0, y, bounds.getWidth(), rowHeight);
-
-                if (static_cast<size_t>(i) == selectedRow)
-                {
-                    g.setColour(juce::Colours::darkgrey);
-                    g.fillRect(rowBounds);
-
-                    g.setColour(juce::Colours::yellow);
-                }
-                else
-                {
-                    g.setColour(juce::Colours::white);
-                }
-
-                g.drawFittedText(
-                    juce::String(snapshot.m_listLines[i]),
-                    rowBounds.reduced(4, 0),
-                    juce::Justification::centredLeft,
-                    1);
-            }
-        }
-    };
-
     NonagonWrapper* m_nonagon;
 
-    DirectoryExplorerComponent m_directoryExplorerComponent;
-
-    VoiceConfigComponent(NonagonWrapper* nonagon)
+    explicit VoiceConfigComponent(NonagonWrapper* nonagon)
         : m_nonagon(nonagon)
-        , m_directoryExplorerComponent(nonagon)
     {
-        addAndMakeVisible(m_directoryExplorerComponent);
-    }
-
-    void resized() override
-    {
-        m_directoryExplorerComponent.setBounds(getLocalBounds());
     }
 
     void paint(juce::Graphics& g) override
     {
-        auto* squiggleUi = m_nonagon ? m_nonagon->GetSquiggleBoyUIState() : nullptr;
-        bool explorerActive = false;
-
-        if (squiggleUi)
-        {
-            const auto& dirUi = squiggleUi->m_directoryExplorerUIState;
-            explorerActive = dirUi.GetCurrentSnapshot().m_uiExplorerOpen;
-        }
-
-        m_directoryExplorerComponent.setVisible(explorerActive);
-
-        if (explorerActive)
-        {
-            return;
-        }
+        using Row = SquiggleBoyConfigGrid::Row;
+        const auto selected = m_nonagon->GetVoiceConfigRow();
+        auto* ui = m_nonagon->GetSquiggleBoyUIState();
+        const size_t track = std::min(ui->m_activeTrack.load(), SquiggleBoy::x_numTracks - 1);
+        const auto source = ui->m_voiceSourceUIState[track * SquiggleBoy::x_voicesPerTrack].m_sourceMachine.load();
+        const auto filter = ui->m_voiceFilterUIState[track].m_filterMachine.load();
+        const juce::String labels[] = {"Source machine", "Filter machine", "Input config", "Deep vocoder"};
+        const juce::String values[] = {VoiceMachine::ToString(source), VoiceMachine::ToString(filter), "Position / mute", "Input sends"};
 
         auto bounds = getLocalBounds();
         g.fillAll(juce::Colours::black);
-
-        auto* uiState = squiggleUi;
-
-        if (!uiState)
+        const int count = static_cast<int>(Row::Count);
+        const int rowHeight = bounds.getHeight() / count;
+        const int padding = std::max(2, bounds.getWidth() / 32);
+        g.setFont(juce::FontOptions(std::min(19.0f, rowHeight * 0.55f)));
+        for (int i = 0; i < count; ++i)
         {
-            return;
+            auto row = bounds.removeFromTop(i + 1 == count ? bounds.getHeight() : rowHeight);
+            if (i == static_cast<int>(selected))
+            {
+                g.setColour(juce::Colour(0xff223b45));
+                g.fillRect(row);
+            }
+
+            g.setColour(juce::Colours::white);
+            auto label = row.removeFromLeft(row.getWidth() * 47 / 100);
+            g.drawFittedText(labels[i], label.reduced(padding, 0), juce::Justification::centredLeft, 2);
+            g.drawFittedText(values[i], row.reduced(padding, 0), juce::Justification::centredLeft, 2);
         }
-
-        g.setColour(juce::Colours::white);
-        g.drawRect(bounds);
-
-        size_t trackIx = uiState->m_activeTrack.load();
-
-        if (TheNonagonInternal::x_numTrios <= trackIx)
-        {
-            trackIx = 0;
-        }
-
-        size_t voiceIndex = trackIx * TheNonagonInternal::x_voicesPerTrio;
-        auto sourceMachine = uiState->m_voiceSourceUIState[voiceIndex].m_sourceMachine.load();
-        auto filterMachine = uiState->m_voiceFilterUIState[voiceIndex / SquiggleBoy::x_voicesPerTrack].m_filterMachine.load();
-
-        juce::String sourceText = VoiceMachine::ToString(sourceMachine);
-        juce::String filterText = VoiceMachine::ToString(filterMachine);
-
-        auto remaining = bounds;
-        auto topHalf = remaining.removeFromTop(bounds.getHeight() / 2);
-
-        const int topRowH = topHalf.getHeight() / 3;
-        auto headerBounds = topHalf.removeFromTop(topRowH);
-        auto sourceBounds = topHalf.removeFromTop(topRowH);
-        auto filterBounds = topHalf;
-
-        const int cellW = remaining.getWidth() / static_cast<int>(TheNonagonInternal::x_voicesPerTrio);
-        const int cellH = remaining.getHeight();
-
-        g.setColour(juce::Colours::grey);
-        g.drawLine(
-            0.0f,
-            static_cast<float>(headerBounds.getBottom()),
-            static_cast<float>(bounds.getWidth()),
-            static_cast<float>(headerBounds.getBottom()));
-        g.drawLine(
-            0.0f,
-            static_cast<float>(sourceBounds.getBottom()),
-            static_cast<float>(bounds.getWidth()),
-            static_cast<float>(sourceBounds.getBottom()));
-        g.drawLine(
-            0.0f,
-            static_cast<float>(remaining.getY()),
-            static_cast<float>(bounds.getWidth()),
-            static_cast<float>(remaining.getY()));
-
-        for (int i = 1; i < 3; ++i)
-        {
-            float x = static_cast<float>(remaining.getX() + i * cellW);
-            g.drawLine(x, static_cast<float>(remaining.getY()), x, static_cast<float>(remaining.getBottom()));
-        }
-
-        float mainFontSize = std::min(28.0f, static_cast<float>(topRowH) * 0.42f);
-
-        g.setColour(GetTrioJuceColor(trackIx));
-        g.setFont(juce::Font(juce::FontOptions(mainFontSize, juce::Font::bold)));
-        g.drawFittedText(GetTrioName(trackIx), headerBounds, juce::Justification::centred, 1);
-
-        g.setColour(juce::Colours::white);
-        g.setFont(juce::Font(juce::FontOptions(mainFontSize, juce::Font::bold)));
-        g.drawFittedText(sourceText, sourceBounds.reduced(6, 0), juce::Justification::centred, 1);
-
-        g.setColour(juce::Colours::white);
-        g.setFont(juce::Font(juce::FontOptions(mainFontSize, juce::Font::bold)));
-        g.drawFittedText(filterText, filterBounds.reduced(6, 0), juce::Justification::centred, 1);
-
-        float pathFontSize = std::min(16.0f, static_cast<float>(cellH) * 0.28f);
-
-        g.setFont(juce::Font(juce::FontOptions(pathFontSize, juce::Font::plain)));
-        g.setColour(juce::Colours::white);
-
-        for (size_t voiceCol = 0; voiceCol < TheNonagonInternal::x_voicesPerTrio; ++voiceCol)
-        {
-            const int x0 = remaining.getX() + static_cast<int>(voiceCol) * cellW;
-            juce::Rectangle<int> pathCell(x0, remaining.getY(), cellW, cellH);
-
-            const size_t voiceIndex = trackIx * TheNonagonInternal::x_voicesPerTrio + voiceCol;
-            const auto& sampleDirUi = uiState->m_voiceSourceUIState[voiceIndex].m_sampleDirectoryUIState;
-            juce::String path = juce::String(sampleDirUi.GetPath());
-
-            g.drawFittedText(path, pathCell.reduced(4, 2), juce::Justification::centred, 4);
-        }
-    }
-
-    juce::Colour GetTrioJuceColor(size_t trioIndex)
-    {
-        TheNonagonSmartGrid::Trio trio = static_cast<TheNonagonSmartGrid::Trio>(trioIndex);
-        return J(TheNonagonSmartGrid::TrioColor(trio));
-    }
-
-    const char* GetTrioName(size_t trioIndex)
-    {
-        switch (static_cast<TheNonagonSmartGrid::Trio>(trioIndex))
-        {
-            case TheNonagonSmartGrid::Trio::Water:
-                return "Water";
-            case TheNonagonSmartGrid::Trio::Earth:
-                return "Earth";
-            case TheNonagonSmartGrid::Trio::Fire:
-                return "Fire";
-            case TheNonagonSmartGrid::Trio::NumTrios:
-                break;
-        }
-
-        return "Unknown";
     }
 };

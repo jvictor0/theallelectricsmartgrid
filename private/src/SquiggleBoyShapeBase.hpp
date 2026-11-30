@@ -1,5 +1,7 @@
 #pragma once
 
+#include "MachinePadConfig.hpp"
+
 #include "SampleTimer.hpp"
 
 #include <cstddef>
@@ -7,7 +9,7 @@
 // Width-independent parts of the shape section: rate constants and the
 // filter frequency mapping shared by the filter machines.
 //
-struct SquiggleBoyShapeBase
+struct SquiggleBoyShapeBase : MachinePadConfig
 {
     static constexpr float x_lpPitchTracking = 0.707f;
     static constexpr float x_lpTrackingPivot = SampleTimer::HzToCycPerSamp(261.6256f);

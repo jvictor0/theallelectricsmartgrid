@@ -1,4 +1,6 @@
 #pragma once
+
+#include "MachinePadConfig.hpp"
 #include "SampleTop.hpp"
 
 #include "NonagonAHD.hpp"
@@ -30,7 +32,7 @@
 // envelope from the caller; ProcessWithAHD runs the source's own AHD.
 //
 template <size_t Size>
-struct PhysicalModelingSourceGeneric
+struct PhysicalModelingSourceGeneric : MachinePadConfig
 {
     using Vector = MultiChannelNumber<float, Size>;
     using ExcitationLowPass = TPTSVFLowPassFilterGeneric<float, Size>;

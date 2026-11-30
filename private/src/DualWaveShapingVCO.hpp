@@ -1,5 +1,7 @@
 #pragma once
 
+#include "MachinePadConfig.hpp"
+
 #include "BitCrush.hpp"
 #include "GangedRandomLFO.hpp"
 #include "Math.hpp"
@@ -15,7 +17,7 @@
 // Processes one sample per call for every channel.
 //
 template <size_t Size>
-struct DualWaveShapingVCOGeneric
+struct DualWaveShapingVCOGeneric : MachinePadConfig
 {
     using Vector = MultiChannelNumber<float, Size>;
     using VCO = VectorPhaseShaperGeneric<Size>;

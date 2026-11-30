@@ -9,6 +9,7 @@
 #include "SmartGridOneLayout.hpp"
 #include "SmartGridOneModulators.hpp"
 #include "SmartGridOneScopeEnums.hpp"
+#include "SourceMixerColors.hpp"
 #include "VoiceMachineEnums.hpp"
 #include <algorithm>
 #include <array>

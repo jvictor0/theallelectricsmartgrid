@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstring>
+#include <atomic>
 
 #include "SquiggleBoy.hpp"
 #include "TheNonagon.hpp"
@@ -11,8 +11,26 @@
 
 struct SquiggleBoyConfigGrid : public SmartGrid::Grid
 {
-    static constexpr int x_numSourceMachines = static_cast<int>(VoiceMachine::SourceMachine::NumSourceMachines);
-    static constexpr int x_numFilterMachines = static_cast<int>(VoiceMachine::FilterMachine::NumFilterMachines);
+    using SourceMachine = VoiceMachine::SourceMachine;
+    using FilterMachine = VoiceMachine::FilterMachine;
+    using MonitorPosition = SourceMixer::MonitorPosition;
+
+    enum class Row
+    {
+        SourceMachine,
+        FilterMachine,
+        InputConfig,
+        DeepVocoderConfig,
+        Count,
+    };
+
+    enum class Direction
+    {
+        Up,
+        Down,
+        Left,
+        Right,
+    };
 
     enum class SampleDirectorySlot
     {
@@ -20,133 +38,49 @@ struct SquiggleBoyConfigGrid : public SmartGrid::Grid
         One,
     };
 
-    template<typename EnumT, bool Dec, int NumValues>
-    struct EnumIncDecCell : SmartGrid::Cell
+    struct ContextCell : SmartGrid::Cell
     {
         SquiggleBoyConfigGrid* m_owner;
-        State** m_states;
+        int m_x;
+        int m_y;
 
-        EnumIncDecCell(SquiggleBoyConfigGrid* owner, State** states)
+        ContextCell(SquiggleBoyConfigGrid* owner, int x, int y)
             : m_owner(owner)
-            , m_states(states)
+            , m_x(x)
+            , m_y(y)
         {
         }
 
-        virtual SmartGrid::Color GetColor() override
+        SmartGrid::Color GetColor() override
         {
-            TheNonagonSmartGrid::Trio trio = m_owner->ActiveTrio();
-            return IsPressed() ? TheNonagonSmartGrid::TrioColor(trio) : TheNonagonSmartGrid::TrioColor(trio).Dim();
+            return m_owner->GetContextColor(m_x, m_y);
         }
 
-        virtual void OnPress(uint8_t) override
+        void OnPress(uint8_t) override
         {
-            size_t baseIdx = static_cast<size_t>(m_owner->ActiveTrio()) * TheNonagonInternal::x_voicesPerTrio;
-            int current = static_cast<int>(m_states[baseIdx]->template Get<EnumT>());
-            int next = Dec ? (current - 1 + NumValues) % NumValues : (current + 1) % NumValues;
-            EnumT value = static_cast<EnumT>(next);
-
-            for (size_t i = 0; i < TheNonagonInternal::x_voicesPerTrio; ++i)
-            {
-                m_states[baseIdx + i]->Set(value);
-            }
-
-            m_owner->m_squiggleBoy->UpdateEncodersForMachine();
+            m_owner->HandlePress(m_x, m_y);
         }
     };
 
-    struct SourceSelectCell : SmartGrid::Cell
-    {
-        size_t m_sourceIndex;
-        SquiggleBoyConfigGrid* m_owner;
-
-        SourceSelectCell(SquiggleBoyConfigGrid* owner, size_t sourceIndex)
-            : m_sourceIndex(sourceIndex)
-            , m_owner(owner)
-        {
-            for (size_t i = 0; i < TheNonagonInternal::x_numTrios; ++i)
-            {
-                m_states[i] = m_owner->m_sourceSelectedStates[i][m_sourceIndex];
-            }
-        }
-
-        virtual SmartGrid::Color GetColor() override
-        {
-            size_t trioIdx = static_cast<size_t>(m_owner->ActiveTrio());
-            SmartGrid::Color color = m_owner->SourceColor(m_sourceIndex);
-            return m_states[trioIdx]->Get<bool>() ? color : color.Dim();
-        }
-
-        virtual void OnPress(uint8_t) override
-        {
-            size_t trioIdx = static_cast<size_t>(m_owner->ActiveTrio());
-            bool selected = m_states[trioIdx]->Get<bool>();
-            m_states[trioIdx]->Set(!selected);
-            m_owner->EnforceSourceChannelLimit(trioIdx, m_sourceIndex);
-            m_owner->PropagateSourceSelection();
-        }
-
-        State* m_states[TheNonagonInternal::x_numTrios];
-    };
-
-    struct SourceStateCell : SmartGrid::Cell
+    struct DirectionCell : SmartGrid::Cell
     {
         SquiggleBoyConfigGrid* m_owner;
-        size_t m_sourceIndex;
-        State* m_state;
+        Direction m_direction;
 
-        SourceStateCell(SquiggleBoyConfigGrid* owner, size_t sourceIndex, State* state)
+        DirectionCell(SquiggleBoyConfigGrid* owner, Direction direction)
             : m_owner(owner)
-            , m_sourceIndex(sourceIndex)
-            , m_state(state)
+            , m_direction(direction)
         {
         }
 
-        virtual SmartGrid::Color GetColor() override
+        SmartGrid::Color GetColor() override
         {
-            SmartGrid::Color color = m_owner->SourceColor(m_sourceIndex);
-            bool state = m_state->Get<bool>();
-            return state ? color : color.Dim();
+            return IsPressed() ? SmartGrid::Color::Cyan : SmartGrid::Color::Cyan.Dim();
         }
 
-        virtual void OnPress(uint8_t) override
+        void OnPress(uint8_t) override
         {
-            m_state->Set(!m_state->Get<bool>());
-        }
-    };
-
-    struct SourceWidthCell : SmartGrid::Cell
-    {
-        SquiggleBoyConfigGrid* m_owner;
-        size_t m_sourceIndex;
-        State* m_state;
-
-        SourceWidthCell(SquiggleBoyConfigGrid* owner, size_t sourceIndex, State* state)
-            : m_owner(owner)
-            , m_sourceIndex(sourceIndex)
-            , m_state(state)
-        {
-        }
-
-        virtual SmartGrid::Color GetColor() override
-        {
-            SmartGrid::Color color = m_owner->SourceColor(m_sourceIndex);
-            return m_owner->IsSourceStereo(m_sourceIndex) ? color : color.Dim();
-        }
-
-        virtual void OnPress(uint8_t) override
-        {
-            SourceMixer::SourceWidth width = m_state->Get<SourceMixer::SourceWidth>();
-            width = width == SourceMixer::SourceWidth::Stereo
-                ? SourceMixer::SourceWidth::Mono
-                : SourceMixer::SourceWidth::Stereo;
-            m_state->Set(width);
-
-            for (size_t trioIdx = 0; trioIdx < TheNonagonInternal::x_numTrios; ++trioIdx)
-            {
-                m_owner->EnforceSourceChannelLimit(trioIdx, m_sourceIndex);
-            }
-
-            m_owner->PropagateSourceSelection();
+            m_owner->Navigate(m_direction);
         }
     };
 
@@ -259,251 +193,177 @@ struct SquiggleBoyConfigGrid : public SmartGrid::Grid
         }
     };
 
-    void PropagateSourceSelection()
+    Row GetRow() const
     {
-        for (size_t tIdx = 0; tIdx < TheNonagonInternal::x_numTrios; ++tIdx)
-        {
-            size_t voiceIdx = 0;
-
-            for (size_t i = 0; i < SourceMixer::x_numSources; ++i)
-            {
-                if (!m_sourceSelected[tIdx][i])
-                {
-                    continue;
-                }
-
-                AssignSourceChannel(tIdx, voiceIdx, SquiggleBoyTrack::VoiceConfig::SourceAssignment::Left(i));
-                ++voiceIdx;
-
-                if (TheNonagonInternal::x_voicesPerTrio <= voiceIdx)
-                {
-                    break;
-                }
-
-                if (IsSourceStereo(i))
-                {
-                    AssignSourceChannel(tIdx, voiceIdx, SquiggleBoyTrack::VoiceConfig::SourceAssignment::Right(i));
-                    ++voiceIdx;
-                }
-
-                if (TheNonagonInternal::x_voicesPerTrio <= voiceIdx)
-                {
-                    break;
-                }
-            }
-
-            while (voiceIdx < TheNonagonInternal::x_voicesPerTrio)
-            {
-                AssignSourceChannel(tIdx, voiceIdx, SquiggleBoyTrack::VoiceConfig::SourceAssignment::Silent());
-                ++voiceIdx;
-            }
-        }
+        return m_row.load(std::memory_order_relaxed);
     }
 
-    void AssignSourceChannel(
-        size_t trioIdx,
-        size_t voiceInTrio,
-        SquiggleBoyTrack::VoiceConfig::SourceAssignment assignment)
+    TheNonagonSmartGrid::Trio ActiveTrio() const
     {
-        size_t voiceIdx = trioIdx * TheNonagonInternal::x_voicesPerTrio + voiceInTrio;
-        m_squiggleBoy->m_voiceConfig[voiceIdx].m_sourceAssignment = assignment;
+        return m_activeTrio ? *m_activeTrio : TheNonagonSmartGrid::Trio::Fire;
     }
 
-    size_t SourceChannelCount(size_t trioIdx) const
+    template<typename Enum>
+    void CycleMachine(State* const* states, int direction, Enum count)
     {
-        size_t count = 0;
-        for (size_t i = 0; i < SourceMixer::x_numSources; ++i)
+        const size_t firstVoice = static_cast<size_t>(ActiveTrio()) * TheNonagonInternal::x_voicesPerTrio;
+        const int size = static_cast<int>(count);
+        const int current = static_cast<int>(states[firstVoice]->Get<Enum>());
+        const auto next = static_cast<Enum>((current + direction + size) % size);
+        for (size_t voice = 0; voice < TheNonagonInternal::x_voicesPerTrio; ++voice)
         {
-            if (m_sourceSelected[trioIdx][i])
-            {
-                count += SourceChannelWidth(i);
-            }
+            states[firstVoice + voice]->Set(next);
         }
 
-        return count;
+        m_squiggleBoy->UpdateEncodersForMachine();
     }
 
-    size_t SourceChannelWidth(size_t sourceIndex) const
+    void Navigate(Direction direction)
     {
-        return IsSourceStereo(sourceIndex) ? 2 : 1;
-    }
-
-    void EnforceSourceChannelLimit(size_t trioIdx, size_t preferredSource, bool record = true)
-    {
-        size_t count = SourceChannelCount(trioIdx);
-        if (count <= TheNonagonInternal::x_voicesPerTrio)
+        const auto row = GetRow();
+        if (direction == Direction::Up || direction == Direction::Down)
         {
+            const int next = static_cast<int>(row) + (direction == Direction::Up ? -1 : 1);
+            const int count = static_cast<int>(Row::Count);
+            m_row.store(static_cast<Row>((next + count) % count), std::memory_order_relaxed);
             return;
         }
 
-        for (size_t i = 0; i < SourceMixer::x_numSources && TheNonagonInternal::x_voicesPerTrio < count; ++i)
+        const int delta = direction == Direction::Left ? -1 : 1;
+        if (row == Row::SourceMachine)
         {
-            if (i == preferredSource || !m_sourceSelected[trioIdx][i])
-            {
-                continue;
-            }
-
-            count -= SourceChannelWidth(i);
-            if (record)
-            {
-                m_sourceSelectedStates[trioIdx][i]->Set(false);
-            }
-            else
-            {
-                m_sourceSelectedStates[trioIdx][i]->SetRaw(false);
-            }
-
+            CycleMachine(m_voiceSourceMachineStates, delta, SourceMachine::NumSourceMachines);
         }
-
-        if (TheNonagonInternal::x_voicesPerTrio < count && preferredSource < SourceMixer::x_numSources)
+        else if (row == Row::FilterMachine)
         {
-            if (record)
-            {
-                m_sourceSelectedStates[trioIdx][preferredSource]->Set(false);
-            }
-            else
-            {
-                m_sourceSelectedStates[trioIdx][preferredSource]->SetRaw(false);
-            }
-
+            CycleMachine(m_voiceFilterMachineStates, delta, FilterMachine::NumFilterMachines);
         }
     }
 
-    bool IsSourceStereo(size_t sourceIndex) const
+    void HandlePress(int x, int y)
     {
-        return m_squiggleBoy
-            && sourceIndex < SourceMixer::x_numSources
-            && m_squiggleBoy->m_sourceMixerState.m_sources[sourceIndex].m_config.IsStereo();
+        const size_t trio = static_cast<size_t>(ActiveTrio());
+        const size_t firstVoice = trio * TheNonagonInternal::x_voicesPerTrio;
+        auto& track = m_squiggleBoy->m_tracks[trio];
+        const auto& voice = m_squiggleBoy->m_voiceConfig[firstVoice];
+        switch (GetRow())
+        {
+            case Row::SourceMachine:
+                track.m_source.HandlePress(voice.m_sourceMachine, x, y);
+                break;
+            case Row::FilterMachine:
+                track.m_shape.HandlePress(voice.m_filterMachine, x, y);
+                break;
+            case Row::InputConfig:
+            {
+                if (y < static_cast<int>(MonitorPosition::Muted))
+                {
+                    auto* state = m_monitorPositionStates[x];
+                    const auto position = static_cast<MonitorPosition>(y);
+                    state->Set(state->Get<MonitorPosition>() == position ? MonitorPosition::Muted : position);
+                }
+
+                break;
+            }
+            case Row::DeepVocoderConfig:
+            {
+                if (y == 0)
+                {
+                    auto* state = m_deepVocoderSendStates[x];
+                    state->Set(!state->Get<bool>());
+                }
+
+                break;
+            }
+            default:
+                break;
+        }
     }
 
-    SmartGrid::Color SourceColor(size_t sourceIndex) const
+    SmartGrid::Color GetContextColor(int x, int y) const
     {
-        if (!m_squiggleBoy || SourceMixer::x_numSources <= sourceIndex)
+        const size_t trio = static_cast<size_t>(ActiveTrio());
+        const size_t firstVoice = trio * TheNonagonInternal::x_voicesPerTrio;
+        const auto& track = m_squiggleBoy->m_tracks[trio];
+        const auto& voice = m_squiggleBoy->m_voiceConfig[firstVoice];
+        const auto color = SourceMixer::GetColor(static_cast<size_t>(x));
+        switch (GetRow())
         {
-            return SmartGrid::Color::White;
+            case Row::SourceMachine:
+                return track.m_source.GetColor(voice.m_sourceMachine, x, y);
+            case Row::FilterMachine:
+                return track.m_shape.GetColor(voice.m_filterMachine, x, y);
+            case Row::InputConfig:
+            {
+                if (y < static_cast<int>(MonitorPosition::Muted))
+                {
+                    return m_monitorPositionStates[x]->Get<MonitorPosition>() == static_cast<MonitorPosition>(y)
+                        ? color : color.Dim();
+                }
+
+                break;
+            }
+            case Row::DeepVocoderConfig:
+            {
+                if (y == 0)
+                {
+                    return m_deepVocoderSendStates[x]->Get<bool>() ? color : color.Dim();
+                }
+
+                break;
+            }
+            default:
+                break;
         }
 
-        return SourceMixer::GetColor(sourceIndex);
+        return SmartGrid::Color::Off;
     }
 
-    SquiggleBoyConfigGrid()
-        : m_squiggleBoy(nullptr)
-        , m_activeTrio(nullptr)
-        , m_ioTaskThread(nullptr)
+    void Init(SquiggleBoyWithEncoderBank* squiggleBoy, TheNonagonSmartGrid::Trio* activeTrio,
+        SquiggleBoyWithEncoderBank::UIState* uiState)
     {
-        for (size_t i = 0; i < SourceMixer::x_numSources; ++i)
-        {
-            m_sourceMonitor[i] = true;
-        }
-    }
-
-    TheNonagonSmartGrid::Trio ActiveTrio()
-    {
-        if (m_activeTrio)
-        {
-            return *m_activeTrio;
-        }
-
-        return TheNonagonSmartGrid::Trio::Fire;
-    }
-
-    void Init(SquiggleBoyWithEncoderBank* squiggleBoyWithEncoders, TheNonagonSmartGrid::Trio* activeTrio, SquiggleBoyWithEncoderBank::UIState* squiggleBoyUIState)
-    {
-        m_squiggleBoy = squiggleBoyWithEncoders;
+        m_squiggleBoy = squiggleBoy;
         m_activeTrio = activeTrio;
-        m_directoryExplorer.m_UIState = &squiggleBoyUIState->m_directoryExplorerUIState;
+        m_directoryExplorer.m_UIState = &uiState->m_directoryExplorerUIState;
+        auto& saver = *m_squiggleBoy->m_stateSaver;
 
-        for (size_t i = 0; i < TheNonagonInternal::x_numTrios; ++i)
+        for (size_t voice = 0; voice < SquiggleBoy::x_numVoices; ++voice)
         {
-            for (size_t j = 0; j < SourceMixer::x_numSources; ++j)
+            m_voiceSourceMachineStates[voice] = saver.Insert(
+                "voiceSourceMachine", voice, &m_squiggleBoy->m_voiceConfig[voice].m_sourceMachine)
+                ->RestoreRange(SourceMachine::DualWaveShapingVCO, SourceMachine::Sample);
+            m_voiceFilterMachineStates[voice] = saver.Insert(
+                "voiceFilterMachine", voice, &m_squiggleBoy->m_voiceConfig[voice].m_filterMachine)
+                ->RestoreRange(FilterMachine::NaiveReuppingLadder, FilterMachine::SVF2Pole);
+        }
+
+        auto& mixer = m_squiggleBoy->m_sourceMixerState;
+        for (size_t input = 0; input < SourceMixer::x_numSources; ++input)
+        {
+            m_monitorPositionStates[input] = saver.Insert(
+                "inputMonitorPosition", input, &mixer.m_sources[input].m_monitorPosition)
+                ->RestoreRange(MonitorPosition::Center, MonitorPosition::Muted);
+            m_deepVocoderSendStates[input] = saver.Insert("deepVocoderSend", input, &mixer.m_deepVocoderSend[input]);
+        }
+
+        for (int x = 0; x < 4; ++x)
+        {
+            for (int y = 0; y < 8; ++y)
             {
-                m_sourceSelected[i][j] = j == 0;
+                Put(x, y, new ContextCell(this, x, y));
             }
         }
 
-        for (size_t i = 0; i < SquiggleBoy::x_numVoices; ++i)
-        {
-            m_voiceSourceMachineStates[i] = squiggleBoyWithEncoders->m_stateSaver->Insert(
-                "voiceSourceMachine", i, &squiggleBoyWithEncoders->m_voiceConfig[i].m_sourceMachine);
-            m_voiceFilterMachineStates[i] = squiggleBoyWithEncoders->m_stateSaver->Insert(
-                "voiceFilterMachine", i, &squiggleBoyWithEncoders->m_voiceConfig[i].m_filterMachine);
-        }
-
-        for (size_t i = 0; i < SourceMixer::x_numSources; ++i)
-        {
-            m_deepVocoderSendStates[i] = squiggleBoyWithEncoders->m_stateSaver->Insert(
-                "deepVocoderSend", i, &squiggleBoyWithEncoders->m_sourceMixerState.m_deepVocoderSend[i]);
-            m_sourceWidthStates[i] = squiggleBoyWithEncoders->m_stateSaver->Insert(
-                "sourceWidth", i, &squiggleBoyWithEncoders->m_sourceMixerState.m_sources[i].m_config.m_width);
-            m_sourceMonitorStates[i] = squiggleBoyWithEncoders->m_stateSaver->Insert(
-                "sourceMonitor", i, &m_sourceMonitor[i]);
-
-            for (size_t j = 0; j < TheNonagonInternal::x_numTrios; ++j)
-            {
-                m_sourceSelectedStates[j][i] = m_squiggleBoy->m_stateSaver->Insert(
-                    "sourceSelected", j, i, &m_sourceSelected[j][i]);
-            }
-        }
-
-        Put(0, 0, new EnumIncDecCell<SquiggleBoyTrack::VoiceConfig::SourceMachine, true, x_numSourceMachines>(
-            this, m_voiceSourceMachineStates));
-        Put(0, 1, new EnumIncDecCell<SquiggleBoyTrack::VoiceConfig::SourceMachine, false, x_numSourceMachines>(
-            this, m_voiceSourceMachineStates));
-
-        Put(0, 6, new EnumIncDecCell<SquiggleBoyTrack::VoiceConfig::FilterMachine, true, x_numFilterMachines>(
-            this, m_voiceFilterMachineStates));
-        Put(0, 7, new EnumIncDecCell<SquiggleBoyTrack::VoiceConfig::FilterMachine, false, x_numFilterMachines>(
-            this, m_voiceFilterMachineStates));
-
-        Put(1, 0, new SampleDirectoryInitCell(this, SampleDirectorySlot::One, 0));
-        Put(2, 0, new SampleDirectoryInitCell(this, SampleDirectorySlot::One, 1));
-        Put(3, 0, new SampleDirectoryInitCell(this, SampleDirectorySlot::One, 2));
-        Put(4, 0, new RecordingToggleCell(this));
-
-        Put(6, 6, new DirectoryExplorerNavCell(this, DirectoryExplorer::MessageType::Up, SmartGrid::Color::Cyan));
-        Put(5, 6, new DirectoryExplorerNavCell(this, DirectoryExplorer::MessageType::No, SmartGrid::Color::Red));
-        Put(7, 6, new DirectoryExplorerNavCell(this, DirectoryExplorer::MessageType::Yes, SmartGrid::Color::Green));
-        Put(5, 7, new DirectoryExplorerNavCell(this, DirectoryExplorer::MessageType::Left, SmartGrid::Color::Cyan));
-        Put(6, 7, new DirectoryExplorerNavCell(this, DirectoryExplorer::MessageType::Down, SmartGrid::Color::Cyan));
-        Put(7, 7, new DirectoryExplorerNavCell(this, DirectoryExplorer::MessageType::Right, SmartGrid::Color::Cyan));
-
-        for (size_t i = 0; i < SourceMixer::x_numSources; ++i)
-        {
-            Put(0, 2 + i, new SourceSelectCell(this, i));
-            Put(6 + (i % 2), i / 2, new SourceStateCell(
-                this,
-                i,
-                m_sourceMonitorStates[i]));
-            Put(6 + (i % 2), 2 + (i / 2), new SourceStateCell(
-                this,
-                i,
-                m_deepVocoderSendStates[i]));
-            Put(6 + (i % 2), 4 + (i / 2), new SourceWidthCell(this, i, m_sourceWidthStates[i]));
-        }
-
+        Put(6, 6, new DirectionCell(this, Direction::Up));
+        Put(5, 7, new DirectionCell(this, Direction::Left));
+        Put(6, 7, new DirectionCell(this, Direction::Down));
+        Put(7, 7, new DirectionCell(this, Direction::Right));
         SetColors(SmartGrid::Color::White, SmartGrid::Color::Grey.Dim());
         m_squiggleBoy->UpdateEncodersForMachine();
     }
 
     void RevertToDefault()
     {
-        for (size_t i = 0; i < TheNonagonInternal::x_numTrios; ++i)
-        {
-            for (size_t j = 0; j < SourceMixer::x_numSources; ++j)
-            {
-                m_sourceSelectedStates[i][j]->Set(j == 0);
-            }
-        }
-
-        if (m_squiggleBoy)
-        {
-            for (size_t i = 0; i < SourceMixer::x_numSources; ++i)
-            {
-                m_sourceWidthStates[i]->Set(SourceMixer::SourceWidth::Mono);
-                m_sourceMonitorStates[i]->Set(true);
-            }
-        }
-
         if (m_squiggleBoy)
         {
             for (size_t i = 0; i < SquiggleBoy::x_numVoices; ++i)
@@ -519,13 +379,11 @@ struct SquiggleBoyConfigGrid : public SmartGrid::Grid
         m_activeSampleDirectorySlot = SampleDirectorySlot::None;
         m_activeSampleDirectoryVoice = x_noActiveSampleDirectoryVoice;
 
-        PropagateSourceSelection();
     }
 
     JSON ToJSON(JsonArena& a)
     {
         JSON rootJ = a.Object();
-
         if (!m_squiggleBoy)
         {
             return rootJ;
@@ -542,91 +400,12 @@ struct SquiggleBoyConfigGrid : public SmartGrid::Grid
 
         rootJ.SetNew("sampleDirectoryRelative", dirsJ);
 
-        JSON sourceWidthJ = a.Array();
-        for (size_t i = 0; i < SourceMixer::x_numSources; ++i)
-        {
-            bool stereo = m_squiggleBoy->m_sourceMixerState.m_sources[i].m_config.IsStereo();
-            sourceWidthJ.AppendNew(a.Boolean(stereo));
-        }
-
-        rootJ.SetNew("sourceStereo", sourceWidthJ);
-
-        JSON sourceSelectedJ = a.Array();
-        for (size_t trio = 0; trio < TheNonagonInternal::x_numTrios; ++trio)
-        {
-            JSON trioJ = a.Array();
-            for (size_t source = 0; source < SourceMixer::x_numSources; ++source)
-            {
-                trioJ.AppendNew(a.Boolean(m_sourceSelected[trio][source]));
-            }
-
-            sourceSelectedJ.AppendNew(trioJ);
-        }
-
-        rootJ.SetNew("sourceSelected", sourceSelectedJ);
         return rootJ;
     }
 
     void FromJSON(JSON rootJ)
     {
         JSON dirsJ = rootJ.Get("sampleDirectoryRelative");
-
-        JSON sourceWidthJ = rootJ.Get("sourceStereo");
-        if (!sourceWidthJ.IsNull() && m_squiggleBoy)
-        {
-            for (size_t i = 0; i < sourceWidthJ.Size() && i < SourceMixer::x_numSources; ++i)
-            {
-                SourceMixer::SourceWidth width = sourceWidthJ.GetAt(i).BooleanValue()
-                    ? SourceMixer::SourceWidth::Stereo
-                    : SourceMixer::SourceWidth::Mono;
-                m_sourceWidthStates[i]->SetRaw(width);
-            }
-        }
-
-        JSON sourceSelectedJ = rootJ.Get("sourceSelected");
-        if (!sourceSelectedJ.IsNull())
-        {
-            for (size_t trio = 0; trio < TheNonagonInternal::x_numTrios; ++trio)
-            {
-                for (size_t source = 0; source < SourceMixer::x_numSources; ++source)
-                {
-                    m_sourceSelectedStates[trio][source]->SetRaw(false);
-                }
-            }
-
-            for (size_t trio = 0; trio < sourceSelectedJ.Size() && trio < TheNonagonInternal::x_numTrios; ++trio)
-            {
-                JSON trioJ = sourceSelectedJ.GetAt(trio);
-                for (size_t source = 0; source < trioJ.Size() && source < SourceMixer::x_numSources; ++source)
-                {
-                    m_sourceSelectedStates[trio][source]->SetRaw(trioJ.GetAt(source).BooleanValue());
-                }
-
-                EnforceSourceChannelLimit(trio, SourceMixer::x_numSources, false);
-            }
-        }
-        else
-        {
-            for (size_t trio = 0; trio < TheNonagonInternal::x_numTrios; ++trio)
-            {
-                for (size_t source = 0; source < SourceMixer::x_numSources; ++source)
-                {
-                    m_sourceSelectedStates[trio][source]->SetRaw(false);
-                }
-            }
-        }
-
-        // Older patches stored monitors here instead of in StateSaver.
-        //
-        JSON sourceMonitorJ = rootJ.Get("sourceMonitor");
-        if (!sourceMonitorJ.IsNull())
-        {
-            for (size_t i = 0; i < sourceMonitorJ.Size() && i < SourceMixer::x_numSources; ++i)
-            {
-                m_sourceMonitorStates[i]->SetRaw(sourceMonitorJ.GetAt(i).BooleanValue());
-            }
-        }
-
         if (dirsJ.IsNull() || !m_ioTaskThread || !m_squiggleBoy)
         {
             return;
@@ -687,23 +466,18 @@ struct SquiggleBoyConfigGrid : public SmartGrid::Grid
         return pushed;
     }
 
-    SquiggleBoyWithEncoderBank* m_squiggleBoy;
-    TheNonagonSmartGrid::Trio* m_activeTrio;
-    IoTaskThread* m_ioTaskThread;
-
+    SquiggleBoyWithEncoderBank* m_squiggleBoy = nullptr;
+    TheNonagonSmartGrid::Trio* m_activeTrio = nullptr;
+    IoTaskThread* m_ioTaskThread = nullptr;
     DirectoryExplorer m_directoryExplorer;
 
     static constexpr size_t x_noActiveSampleDirectoryVoice = TheNonagonInternal::x_voicesPerTrio;
-
     SampleDirectorySlot m_activeSampleDirectorySlot{SampleDirectorySlot::None};
     size_t m_activeSampleDirectoryVoice{x_noActiveSampleDirectoryVoice};
+    std::atomic<Row> m_row{Row::SourceMachine};
 
-    bool m_sourceSelected[TheNonagonInternal::x_numTrios][SourceMixer::x_numSources];
-    bool m_sourceMonitor[SourceMixer::x_numSources];
-    State* m_voiceSourceMachineStates[SquiggleBoy::x_numVoices];
-    State* m_voiceFilterMachineStates[SquiggleBoy::x_numVoices];
-    State* m_deepVocoderSendStates[SourceMixer::x_numSources];
-    State* m_sourceWidthStates[SourceMixer::x_numSources];
-    State* m_sourceMonitorStates[SourceMixer::x_numSources];
-    State* m_sourceSelectedStates[TheNonagonInternal::x_numTrios][SourceMixer::x_numSources];
+    State* m_voiceSourceMachineStates[SquiggleBoy::x_numVoices]{};
+    State* m_voiceFilterMachineStates[SquiggleBoy::x_numVoices]{};
+    State* m_monitorPositionStates[SourceMixer::x_numSources]{};
+    State* m_deepVocoderSendStates[SourceMixer::x_numSources]{};
 };

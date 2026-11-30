@@ -4,7 +4,7 @@
 #include "TPTSVFFilter.hpp"
 #include "PhaseUtils.hpp"
 #include "AudioInputBuffer.hpp"
-#include "Color.hpp"
+#include "SourceMixerColors.hpp"
 #include "SampleTimer.hpp"
 #include "ScopeWriter.hpp"
 #include "SmartGridOneScopeEnums.hpp"
@@ -12,56 +12,46 @@
 
 struct SourceMixer
 {
-    enum class SourceWidth
+    enum class MonitorPosition : uint8_t
     {
-        Mono,
-        Stereo,
-    };
-
-    enum class SourceLane
-    {
-        Left,
-        Right,
-    };
-
-    struct SourceConfig
-    {
-        SourceWidth m_width;
-
-        SourceConfig()
-            : m_width(SourceWidth::Mono)
-        {
-        }
-
-        bool IsStereo() const
-        {
-            return m_width == SourceWidth::Stereo;
-        }
+        Center,
+        FrontLeft,
+        FrontRight,
+        RearLeft,
+        RearRight,
+        Muted,
     };
 
     static constexpr size_t x_numSources = 4;
-    static constexpr size_t x_numSourceLanes = 2;
-    static constexpr size_t x_numOutputChannels = x_numSources * x_numSourceLanes;
-    static constexpr size_t x_numPhysicalInputChannels = x_numSources * x_numSourceLanes;
+    static constexpr size_t x_numPhysicalInputChannels = x_numSources;
 
-    static constexpr size_t LaneIndex(SourceLane lane)
+    struct Pan
     {
-        return lane == SourceLane::Right ? 1 : 0;
+        float m_x;
+        float m_y;
+    };
+
+    static constexpr Pan MonitorPan(MonitorPosition position)
+    {
+        switch (position)
+        {
+            case MonitorPosition::FrontLeft: return {0, 1};
+            case MonitorPosition::FrontRight: return {1, 1};
+            case MonitorPosition::RearLeft: return {0, 0};
+            case MonitorPosition::RearRight: return {1, 0};
+            case MonitorPosition::Center:
+            case MonitorPosition::Muted: return {0.5f, 0.5f};
+        }
+
+        assert(false);
+        return {0.5f, 0.5f};
     }
 
     static SmartGrid::Color GetColor(size_t i)
     {
-        static const SmartGrid::Color x_sourceColors[x_numSources] =
+        if (i < SourceMixerColors::x_colors.size())
         {
-            SmartGrid::Color::Cyan,
-            SmartGrid::Color::SeaGreen,
-            SmartGrid::Color::Ocean,
-            SmartGrid::Color::Indigo,
-        };
-
-        if (i < x_numSources)
-        {
-            return x_sourceColors[i];
+            return SourceMixerColors::x_colors[i];
         }
 
         return SmartGrid::Color::White;
@@ -71,11 +61,11 @@ struct SourceMixer
     {
         struct Input
         {
-            float m_input[x_numSourceLanes];
+            float m_input;
             PhaseUtils::ZeroedExpParam m_gain;
             PhaseUtils::ExpParam m_hpCutoff;
             PhaseUtils::ExpParam m_lpFactor;
-            SourceConfig m_config;
+            MonitorPosition m_monitorPosition = MonitorPosition::Muted;
 
             Input()
                 : m_input{}
@@ -89,7 +79,6 @@ struct SourceMixer
         struct UIState
         {
             std::atomic<uint32_t> m_color{SmartGrid::Color::White.To32Bit()};
-            std::atomic<SourceWidth> m_width{SourceWidth::Mono};
 
             SmartGrid::Color Color()
             {
@@ -97,7 +86,7 @@ struct SourceMixer
             }
         };
 
-        using Vector = MultiChannelNumber<float, x_numSourceLanes>;
+        using Vector = MultiChannelNumber<float, 1>;
 
         Source()
             : m_output()
@@ -109,7 +98,7 @@ struct SourceMixer
             float gain = input.m_gain.m_expParam;
             float hpCutoff = input.m_hpCutoff.m_expParam;
             float lpFactor = input.m_lpFactor.m_expParam;
-            Vector sample = Vector(input.m_input) * gain;
+            Vector sample = Vector::Splat(input.m_input * gain);
 
             m_hpFilter.SetCutoffAndResonance(Vector::Splat(hpCutoff), Vector());
             m_lpFilter.SetCutoffAndResonance(Vector::Splat(hpCutoff * lpFactor), Vector());
@@ -117,19 +106,14 @@ struct SourceMixer
             m_hpFilter.Process(m_lpFilter.GetLowPass());
             m_output = m_hpFilter.GetHighPass();
 
-            m_preFilterScopeSample = 0.5f * (sample[0] + sample[1]);
-            m_postFilterScopeSample = 0.5f * (m_output[0] + m_output[1]);
-        }
-
-        void SetupUIState(UIState* uiState, const Input& input)
-        {
-            uiState->m_width.store(input.m_config.m_width);
+            m_preFilterScopeSample = sample[0];
+            m_postFilterScopeSample = m_output[0];
         }
 
         Vector m_output;
 
-        TPTSVFLowPassFilterGeneric<float, x_numSourceLanes> m_lpFilter;
-        TPTSVFHighPassFilterGeneric<float, x_numSourceLanes> m_hpFilter;
+        TPTSVFLowPassFilterGeneric<float, 1> m_lpFilter;
+        TPTSVFHighPassFilterGeneric<float, 1> m_hpFilter;
         float m_preFilterScopeSample = 0.0f;
         float m_postFilterScopeSample = 0.0f;
     };
@@ -151,20 +135,7 @@ struct SourceMixer
         {
             for (size_t i = 0; i < x_numSources; ++i)
             {
-                size_t leftInput = i * x_numSourceLanes;
-                size_t rightInput = leftInput + 1;
-
-                m_sources[i].m_input[0] =
-                    leftInput < audioInputBuffer.m_numInputs ? audioInputBuffer.m_input[leftInput] : 0.0f;
-
-                if (m_sources[i].m_config.IsStereo() && rightInput < audioInputBuffer.m_numInputs)
-                {
-                    m_sources[i].m_input[1] = audioInputBuffer.m_input[rightInput];
-                }
-                else
-                {
-                    m_sources[i].m_input[1] = 0.0f;
-                }
+                m_sources[i].m_input = i < audioInputBuffer.m_numInputs ? audioInputBuffer.m_input[i] : 0.0f;
             }
         }
     };
@@ -219,21 +190,11 @@ struct SourceMixer
         return snapshot;
     }
 
-    void PopulateUIState(UIState* uiState, const Input& input)
-    {
-        for (size_t i = 0; i < x_numSources; ++i)
-        {
-            uiState->m_sources[i].m_color.store(GetColor(i).To32Bit());
-            uiState->m_sources[i].m_width.store(input.m_sources[i].m_config.m_width);
-        }
-    }
-
-    void SetupUIState(UIState* uiState, const Input& input)
+    void SetupUIState(UIState* uiState)
     {
         m_responseSampler.Bind(uiState);
         for (size_t i = 0; i < x_numSources; ++i)
         {
-            m_sources[i].SetupUIState(&uiState->m_sources[i], input.m_sources[i]);
             uiState->m_sources[i].m_color.store(GetColor(i).To32Bit());
         }
     }
@@ -264,7 +225,7 @@ struct SourceMixer
         {
             if (input.m_deepVocoderSend[i])
             {
-                dvInput += 0.5f * (m_sources[i].m_output[0] + m_sources[i].m_output[1]);
+                dvInput += 0.5f * m_sources[i].m_output[0];
             }
         }
 

@@ -449,7 +449,6 @@ struct SquiggleBoyTrackGeneric
             m_ampInput.m_sourceMachine = m_voiceConfig[0]->m_sourceMachine;
             for (size_t i = 0; i < Size; ++i)
             {
-                m_sourceInput.m_sourceAssignment[i] = m_voiceConfig[i]->m_sourceAssignment;
                 m_sourceInput.m_audioBufferBank[i] = m_voiceConfig[i]->m_audioBufferBank;
             }
         }

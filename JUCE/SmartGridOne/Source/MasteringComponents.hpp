@@ -240,26 +240,12 @@ struct SourceMixerReductionComponent : public SmartGridOneMainVisualizerComponen
         {
             float groupX0 = static_cast<float>(i) / SourceMixer::x_numSources;
             float groupX1 = static_cast<float>(i + 1) / SourceMixer::x_numSources;
-            SourceMixer::SourceConfig sourceConfig;
-            sourceConfig.m_width = m_uiState->m_squiggleBoyUIState.m_sourceMixerUIState.m_sources[i].m_width.load();
-            SourceMeterLayout::Slots slots = SourceMeterLayout::Make(groupX0, groupX1, sourceConfig);
-            bool sourceIsStereo = sourceConfig.IsStereo();
-
-            auto drawLane = [&](size_t meterLane, float meterX0, float meterX1, float reductionX0, float reductionX1)
-            {
-                StereoMeterReader* meterReader = &m_uiState->m_squiggleBoyUIState.m_externalMeterReader[i];
-                float rms = meterReader->GetRMSDbFSNormalized(meterLane);
-                float reduction = meterReader->GetReductionDbFSNormalized(meterLane);
-
-                vuBarDrawer.DrawBar(g, J(SourceMixer::GetColor(i)), meterX0, meterX1, rms);
-                vuBarDrawer.DrawReduction(g, juce::Colours::red, reductionX0, reductionX1, reduction);
-            };
-
-            drawLane(0, slots.m_leftMeterX0, slots.m_leftMeterX1, slots.m_leftReductionX0, slots.m_leftReductionX1);
-            if (sourceIsStereo)
-            {
-                drawLane(1, slots.m_rightMeterX0, slots.m_rightMeterX1, slots.m_rightReductionX0, slots.m_rightReductionX1);
-            }
+            const float divider = SourceMeterLayout::Divider(groupX0, groupX1);
+            auto& meter = m_uiState->m_squiggleBoyUIState.m_externalMeterReader[i];
+            vuBarDrawer.DrawBar(g, J(SourceMixer::GetColor(i)),
+                groupX0, divider, meter.GetRMSDbFSNormalized(0));
+            vuBarDrawer.DrawReduction(g, juce::Colours::red,
+                divider, groupX1, meter.GetReductionDbFSNormalized(0));
         }
     }
 };

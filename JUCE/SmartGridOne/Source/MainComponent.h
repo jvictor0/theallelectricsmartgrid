@@ -22,7 +22,8 @@
     This component lives inside our window, and this is where you should put all
     your controls and content.
 */
-class MainComponent  : public juce::Component, public juce::AudioSource, public juce::Timer
+class MainComponent  : public juce::Component, public juce::AudioSource, public juce::Timer,
+                       public juce::AudioIODeviceType::Listener
 {
 public:
     //==============================================================================
@@ -215,6 +216,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void timerCallback() override;
+    void audioDeviceListChanged() override;
 
 private:
     //==============================================================================
@@ -229,6 +231,7 @@ private:
     void OpenAudioDevice();
     void CloseAudioDevice();
     void RestartAudioDeviceForConfiguration();
+    void RefreshInputTrimTarget();
 
     juce::AudioDeviceManager m_deviceManager;
     juce::AudioSourcePlayer m_audioSourcePlayer;
@@ -254,6 +257,7 @@ private:
 
     double m_sampleRate = 0.0;
     std::atomic<bool> m_audioReady{false};
+    std::atomic<bool> m_inputTrimRouteChanged{false};
     AppObserver m_appObserver;
     static constexpr uint32_t x_midiReconnectIntervalMs = 1000;
     uint32_t m_lastMidiConnectionCheckMs = 0;

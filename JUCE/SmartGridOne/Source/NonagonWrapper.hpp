@@ -498,6 +498,7 @@ struct NonagonWrapper
     NonagonWrapperQuadLaunchpadTwister m_quadLaunchpadTwister;
     NonagonWrapperWrldBldr m_wrldBldr;
     bool m_audioPrepared = false;
+    uint64_t m_lastTrimPatchRevision = 0;
 
     struct IOInfo
     {
@@ -745,6 +746,11 @@ struct NonagonWrapper
         return m_internal.m_squiggleBoy.m_encoders.GetModeForBank(bank);
     }
 
+    SquiggleBoyConfigGrid::Row GetVoiceConfigRow() const
+    {
+        return m_internal.m_configGrid.GetRow();
+    }
+
     TheNonagonSquiggleBoyWrldBldr::GridsMode GetGridsMode()
     {
         return static_cast<TheNonagonSquiggleBoyWrldBldr::GridsMode>(
@@ -871,6 +877,14 @@ struct NonagonWrapper
                 bufferToFill.buffer->getWritePointer(6, bufferToFill.startSample)[i] = output.m_stereoOutput[1];
             }
         }
+
+        using Encoders = SmartGridOneEncoders;
+        auto& encoders = m_internal.m_squiggleBoy.m_encoders;
+        auto* trim = encoders.m_encoderBankBank.GetEncoder(Encoders::EncoderIndex(Encoders::Param::InputTrim, 0));
+        const auto value = static_cast<uint8_t>(juce::roundToInt(
+            255.0f * std::clamp(trim->GetNormalizedValue(), 0.0f, 1.0f)));
+        m_midiSender.QueueInputTrim(value, m_lastTrimPatchRevision != m_internal.m_patchLoadRevision);
+        m_lastTrimPatchRevision = m_internal.m_patchLoadRevision;
     }
 
     void ClearLEDs()

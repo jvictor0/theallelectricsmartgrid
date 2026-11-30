@@ -34,7 +34,6 @@ struct WrldBuildrVisualizerPage : public juce::Component
     static constexpr int x_meterX = x_gridWidth - x_meterWidth;
     static constexpr int x_meterY = x_encoderY - x_meterHeight;
     static constexpr int x_visualizerY = x_meterY - x_visualizerSize;
-    static constexpr int x_configHeight = 15;
     static constexpr int x_statusButtonWidth = 5;
     static constexpr int x_statusDisplayWidth = 8;
     static constexpr int x_statusGap = 1;
@@ -163,8 +162,7 @@ struct WrldBuildrVisualizerPage : public juce::Component
         m_recordingDisplay.setBounds(GetStatusBounds(x_recordingDisplayX, x_statusDisplayWidth));
         m_meteringComponent.setBounds(
             GetGridBounds(x_meterX, x_meterY, x_meterWidth, x_meterHeight));
-        m_voiceConfigComponent.setBounds(
-            GetGridBounds(x_meterX, x_encoderY - x_configHeight, x_meterWidth, x_configHeight));
+        m_voiceConfigComponent.setBounds(GetSlotBounds(2, 1, VisualizerRegion::Full));
 
         for (int row = 0; row < 4; ++row)
         {
@@ -276,14 +274,13 @@ struct WrldBuildrVisualizerPage : public juce::Component
         bool isConfigMode = m_nonagon->GetGridsMode()
             == TheNonagonSquiggleBoyWrldBldr::GridsMode::Config;
         m_voiceConfigComponent.setVisible(isConfigMode);
-        m_meteringComponent.setVisible(!isConfigMode);
     }
 
     void paint(juce::Graphics& g) override
     {
         UpdateConfigModeVisibility();
         g.fillAll(juce::Colours::black);
-        ForEachVisibleVisualizer([&g](SmartGridOneMainVisualizerComponent& visualizer, juce::Rectangle<int> bounds)
+        ForEachVisibleVisualizer([&g, this](SmartGridOneMainVisualizerComponent& visualizer, juce::Rectangle<int> bounds)
         {
             if (bounds.isEmpty())
             {
@@ -292,6 +289,11 @@ struct WrldBuildrVisualizerPage : public juce::Component
 
             juce::Graphics::ScopedSaveState savedState(g);
             g.reduceClipRegion(bounds);
+            if (m_voiceConfigComponent.isVisible())
+            {
+                g.excludeClipRegion(m_voiceConfigComponent.getBounds());
+            }
+
             g.setOrigin(bounds.getPosition());
             visualizer.Draw(g, bounds.withPosition(0, 0));
         });
@@ -299,6 +301,11 @@ struct WrldBuildrVisualizerPage : public juce::Component
 
     void mouseDown(const juce::MouseEvent& event) override
     {
+        if (m_voiceConfigComponent.isVisible() && m_voiceConfigComponent.getBounds().contains(event.getPosition()))
+        {
+            return;
+        }
+
         ForEachVisibleVisualizer([&event](SmartGridOneMainVisualizerComponent& visualizer, juce::Rectangle<int> bounds)
         {
             if (bounds.contains(event.getPosition()))

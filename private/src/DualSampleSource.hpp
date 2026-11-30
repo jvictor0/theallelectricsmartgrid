@@ -1,5 +1,7 @@
 #pragma once
 
+#include "MachinePadConfig.hpp"
+
 #include "AudioBuffer.hpp"
 #include "DelayLine.hpp"
 #include "MultiChannelNumber.hpp"
@@ -92,7 +94,7 @@ struct SampleSourceBase
 // FFTs run across channels.
 //
 template <size_t Size>
-struct SampleSourceGeneric : SampleSourceBase
+struct SampleSourceGeneric : SampleSourceBase, MachinePadConfig
 {
     using Vector = MultiChannelNumber<float, Size>;
     using TimeVector = MultiChannelNumber<double, Size>;

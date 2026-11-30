@@ -132,6 +132,32 @@ struct SquiggleBoyShapeGeneric : SquiggleBoyShapeBase
 
     ScopeWriterHolderGeneric<Size> m_scopeWriter;
 
+    void RegisterConfig(StateSaverTemp<1>& saver, size_t track)
+    {
+        m_naiveReuppingLadder.RegisterConfig(saver, track);
+        m_svf2Pole.RegisterConfig(saver, track);
+    }
+
+    void HandlePress(FilterMachine machine, int x, int y)
+    {
+        switch (machine)
+        {
+            case FilterMachine::NaiveReuppingLadder: m_naiveReuppingLadder.HandlePress(x, y); break;
+            case FilterMachine::SVF2Pole: m_svf2Pole.HandlePress(x, y); break;
+            default: break;
+        }
+    }
+
+    SmartGrid::Color GetColor(FilterMachine machine, int x, int y) const
+    {
+        switch (machine)
+        {
+            case FilterMachine::NaiveReuppingLadder: return m_naiveReuppingLadder.GetColor(x, y);
+            case FilterMachine::SVF2Pole: return m_svf2Pole.GetColor(x, y);
+            default: return SmartGrid::Color::Off;
+        }
+    }
+
     struct Input
     {
         SourceMachine m_sourceMachine;
