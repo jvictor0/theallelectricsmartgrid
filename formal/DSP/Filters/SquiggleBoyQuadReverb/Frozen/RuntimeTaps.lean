@@ -36,13 +36,13 @@ instance : DelayMath (Lanes ℝ) where
   phaseTurns y x i := DelayMath.phaseTurns (y i) (x i)
   decay x i := DelayMath.decay (x i)
 
-def packedTap {n : ℕ} (hn : 0 < n) (oldest : QuadAges) (fraction : Lanes ℝ) : Tap n ℝ where
-  age i j := ⟨((oldest.lane i).toNat + n - (UInt64.ofNat j.val).toNat % n) % n,
+def packedTap {n : ℕ} (hn : 0 < n) (oldest : PackedAges 4) (fraction : Lanes ℝ) : Tap n ℝ where
+  age i j := ⟨((oldest.lane i).val + n - (UInt64.ofNat j.val).toNat % n) % n,
     Nat.mod_lt _ hn⟩
   fraction := fraction
 
 theorem readCubicAges_frozen {n : ℕ} (hn : 0 < n) (s : DelayBuffer n (Lanes ℝ))
-    (oldest : QuadAges) (fraction : Lanes ℝ) :
+    (oldest : PackedAges 4) (fraction : Lanes ℝ) :
     (readCubicAges oldest fraction).run s =
       (tapRead (packedTap hn oldest fraction) s.history, s) := by
   apply Prod.ext
@@ -56,7 +56,7 @@ theorem readCubicAges_frozen {n : ℕ} (hn : 0 < n) (s : DelayBuffer n (Lanes �
 
 def mainTap (delay : Lanes ℝ) : Tap squiggleBoyReverbDelayCapacity ℝ :=
   let (rounded, fraction) := fractionalPosition delay
-  packedTap (by decide) (SampleAges.toAges rounded) fraction
+  packedTap (by decide) (SampleAges.toAges (lanes := 4) rounded) fraction
 
 theorem readMainDelay_frozen (s : DelayBuffer squiggleBoyReverbDelayCapacity (Lanes ℝ)) (d : Lanes ℝ) :
     (readMainDelay ⟨d⟩).run s = (tapRead (mainTap d) s.history, s) :=

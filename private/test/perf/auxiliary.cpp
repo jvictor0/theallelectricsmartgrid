@@ -1,5 +1,5 @@
 #include "AHD.hpp"
-#include "AdaptiveWaveTable.hpp"
+#include "DiscreteFourierTransform.hpp"
 #include "Bench.hpp"
 #include "Metering.hpp"
 #include <cstring>

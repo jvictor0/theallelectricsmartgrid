@@ -1,6 +1,6 @@
 #include "doctest.h"
 #include "../support/GlobalEnv.hpp"
-#include "AdaptiveWaveTable.hpp"
+#include "DiscreteFourierTransform.hpp"
 #include "OLA.hpp"
 
 #include <cmath>

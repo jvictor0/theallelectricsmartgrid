@@ -100,8 +100,8 @@ def tuneFramed {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Mul 
 section Processing
 variable {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
   [OfNat R 4] [OfNat R 5] [OfScientific R] [Add R] [Sub R] [Neg R] [Mul R]
-  [FMA R] [IfLess R] [DelayMath R] [DelayBuffer.SampleIndex R] [DelayBuffer.SampleAges R]
-  [DelayBuffer.Gather R]
+  [FMA R] [IfLess R] [DelayMath R] [DelayBuffer.SampleIndex R] [DelayBuffer.SampleAges 4 R]
+  [Gather 4 R]
 
 def diffuse (tick : StateM Clock R) :
     (order : List (Fin 8)) → R → StateM (Diffusion R Clock order) R
@@ -116,7 +116,7 @@ def dampingStep (input : R) : StateM (Damping R) R :=
     let (filter, output) := TPTBaseWidth.Runtime.process state.filter ⟨input⟩
     (output.x, { state with filter })
 
-variable [Div R] [Tanh R] [DelayBuffer.BroadcastLane R]
+variable [Div R] [Tanh R] [BroadcastLane 4 R]
 
 def process (tick : StateM Clock R) (input : Sample R) : StateM (State R Clock) R := do
   let diffused ← focus State.diffusion (fun s diffusion => { s with diffusion })
@@ -129,7 +129,7 @@ def process (tick : StateM Clock R) (input : Sample R) : StateM (State R Clock) 
   let samples ← focus State.settings (fun s settings => { s with settings })
     (focus Settings.delaySamples (fun s delaySamples => { s with delaySamples }) get)
   let delayed ← focus State.delay (fun s delay => { s with delay }) (readMainDelay ⟨samples⟩)
-  let mixed := DelayBuffer.Gather.gather (squiggleBoyReverbMix (DelayBuffer.BroadcastLane.lane delayed))
+  let mixed := Gather.gather (lanes := 4) (squiggleBoyReverbMix (BroadcastLane.lane (lanes := 4) delayed))
   let first ← focus State.first (fun s first => { s with first })
     (WanderingSchroederAllPass.step (feedbackTap 0) tick mixed)
   let gain ← focus State.settings (fun s settings => { s with settings })

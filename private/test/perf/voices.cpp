@@ -103,18 +103,23 @@ struct Filters
     }
 };
 
-std::unique_ptr<AdaptiveWaveTable> MakeTable(int harmonic)
+template<size_t Size>
+std::unique_ptr<AdaptiveWaveTableBank<float, Size>> MakeTable(size_t firstHarmonic, size_t harmonicStep)
 {
-    auto table = std::make_unique<AdaptiveWaveTable>();
-    for (size_t i = 0; i < BasicWaveTable::x_tableSize; ++i)
+    auto builder = std::make_unique<AdaptiveWaveTableBuilder<float, Size>>();
+    auto bank = std::make_unique<AdaptiveWaveTableBank<float, Size>>();
+    for (size_t lane = 0; lane < Size; ++lane)
     {
-        double phase = 2 * std::acos(-1.0) * i / BasicWaveTable::x_tableSize;
-        table->m_waveTable.m_table[i] =
-            static_cast<float>(std::sin(phase) + 0.5 * std::sin(harmonic * phase));
+        const size_t harmonic = firstHarmonic + lane * harmonicStep;
+        builder->m_harmonics[harmonic][lane] = 0.25f;
     }
 
-    table->Generate();
-    return table;
+    while (!builder->IsReady())
+    {
+        builder->BuildNext(*bank);
+    }
+
+    return bank;
 }
 
 template <size_t Size, int Mode>
@@ -122,8 +127,8 @@ struct Dual
 {
     using Core = DualWaveShapingVCOGeneric<Size>;
     Signals m_signals{SampleTimer::x_sampleRate};
-    std::unique_ptr<AdaptiveWaveTable> m_left = MakeTable(3);
-    std::unique_ptr<AdaptiveWaveTable> m_right = MakeTable(5);
+    std::unique_ptr<AdaptiveWaveTableBank<float, Size>> m_left = MakeTable<Size>(3, 0);
+    std::unique_ptr<AdaptiveWaveTableBank<float, Size>> m_right = MakeTable<Size>(5, 0);
     Core m_core[3 / Size];
     typename Core::Input m_input[3 / Size];
     Dual()
@@ -134,11 +139,8 @@ struct Dual
             for (size_t j = 0; j < 2; ++j)
             {
                 core.m_morphRandom[j].SetSeed(seed++);
-                for (size_t c = 0; c < Size; ++c)
-                {
-                    core.m_vco[j].SetLeft(c, m_left.get());
-                    core.m_vco[j].SetRight(c, m_right.get());
-                }
+                core.m_vco[j].SetLeftBank(m_left.get());
+                core.m_vco[j].SetRightBank(m_right.get());
             }
         }
     }
@@ -187,23 +189,17 @@ struct VPS
 {
     using Core = VectorPhaseShaperGeneric<Size>;
     Signals m_signals{SampleTimer::x_sampleRate};
-    std::unique_ptr<AdaptiveWaveTable> m_tables[6];
+    std::unique_ptr<AdaptiveWaveTableBank<float, Size>> m_tables[3 / Size][2];
     Core m_core[3 / Size];
     typename Core::Input m_input[3 / Size];
     VPS()
     {
-        for (size_t c = 0; c < 6; ++c)
-        {
-            m_tables[c] = MakeTable(3 + c);
-        }
-
         for (size_t g = 0; g < 3 / Size; ++g)
         {
-            for (size_t c = 0; c < Size; ++c)
-            {
-                m_core[g].SetLeft(c, m_tables[2 * (g * Size + c)].get());
-                m_core[g].SetRight(c, m_tables[2 * (g * Size + c) + 1].get());
-            }
+            m_tables[g][0] = MakeTable<Size>(3 + 2 * g * Size, 2);
+            m_tables[g][1] = MakeTable<Size>(4 + 2 * g * Size, 2);
+            m_core[g].SetLeftBank(m_tables[g][0].get());
+            m_core[g].SetRightBank(m_tables[g][1].get());
         }
     }
 

@@ -2,6 +2,7 @@ import Lean
 import DSP.ChannelMean
 import DSP.DelayBuffer.Quad
 import DSP.DelayMath
+import DSP.FourierStorage
 import DSP.Nonlinear
 import DSP.UnitPhase
 import DSP.Widening
@@ -61,9 +62,11 @@ inductive NumericLowering where
 inductive PackedStorageLowering where
   | sampleWord (fromWord : Bool)
   | sampleAges
-  | packAges
   | broadcastLane
   | gather
+  | gatherScalars
+  | readLane
+  | indexValues
 
 inductive BitVecLowering where
   | fromNat
@@ -176,9 +179,11 @@ def nativeBindings : Array NativeBinding := #[
   .value ``DelayBuffer.SampleIndex.ofWord (.packedStorage (.sampleWord true)),
   .value ``DelayBuffer.SampleIndex.toWord (.packedStorage (.sampleWord false)),
   .value ``DelayBuffer.SampleAges.toAges (.packedStorage .sampleAges),
-  .value ``DelayBuffer.QuadAges.pack (.packedStorage .packAges),
-  .value ``DelayBuffer.BroadcastLane.lane (.packedStorage .broadcastLane),
-  .value ``DelayBuffer.Gather.gather (.packedStorage .gather),
+  .value ``BroadcastLane.lane (.packedStorage .broadcastLane),
+  .value ``Gather.gather (.packedStorage .gather),
+  .value ``GatherScalars.gather (.packedStorage .gatherScalars),
+  .value ``ReadLane.read (.packedStorage .readLane),
+  .value ``IndexValues.values (.packedStorage .indexValues),
   .record `DSP.ResponseFrequency ⟨"ResponseFrequencyGeneric", "ResponseFrequency.hpp"⟩,
   .storage ⟨`DSP.DelayBuffer, "CircularBufferGeneric", "CircularBuffer.hpp", 1,
     #[.number, .channels, .natural 0]⟩,
@@ -190,6 +195,8 @@ def nativeBindings : Array NativeBinding := #[
   native `DSP.DelayBuffer.readAgeOffsets "ReadAgeOffsets" 2,
   native `DSP.DelayBuffer.pushFrame "Push" 1,
   native `DSP.DelayBuffer.clear "Clear" 0,
+  native ``FourierStorage.fft "FFT" 0,
+  native ``FourierStorage.ifft "IFFT" 0,
   .action ⟨`DSP.WanderingRandomLFO.FramedStream.initialize, "Initialize", 2, some
     (`DSP.WanderingRandomLFO.initializeFramed32, `DSP.WanderingRandomLFO.initializeFramed64)⟩,
   .action ⟨`DSP.WanderingRandomLFO.Stream.initialize, "Initialize", 2, some

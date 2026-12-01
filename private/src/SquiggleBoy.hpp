@@ -214,17 +214,11 @@ struct SquiggleBoy
             {
                 m_waveTableGenerator[i].Clear();
                 m_waveTableGenerator[i].GenerateCompletely();
-                for (size_t k = 0; k < x_voicesPerTrack; ++k)
-                {
-                    m_waveTableGenerator[i].SetLeft(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i], k);
-                }
+                m_waveTableGenerator[i].SetLeft(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i]);
 
                 m_waveTableGenerator[i].Clear();
                 m_waveTableGenerator[i].GenerateCompletely();
-                for (size_t k = 0; k < x_voicesPerTrack; ++k)
-                {
-                    m_waveTableGenerator[i].SetRight(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i], k);
-                }
+                m_waveTableGenerator[i].SetRight(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i]);
 
                 m_waveTableGenerator[i].m_leftVisible[j] = true;
                 m_waveTableGenerator[i].m_rightVisible[j] = false;
@@ -263,11 +257,7 @@ struct SquiggleBoy
                     if (needRight)
                     {
                         INFO("New right wavetable for VCO %zu track %zu", i, j);
-                        for (size_t k = 0; k < x_voicesPerTrack; ++k)
-                        {
-                            m_waveTableGenerator[i].SetRight(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i], k);
-                        }
-
+                        m_waveTableGenerator[i].SetRight(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i]);
                         m_waveTableGenerator[i].m_rightVisible[j] = false;
                         m_waveTableGenerator[i].Clear();
                         break;
@@ -276,11 +266,7 @@ struct SquiggleBoy
                     if (needLeft)
                     {
                         INFO("New left wavetable for VCO %zu track %zu", i, j);
-                        for (size_t k = 0; k < x_voicesPerTrack; ++k)
-                        {
-                            m_waveTableGenerator[i].SetLeft(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i], k);
-                        }
-
+                        m_waveTableGenerator[i].SetLeft(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i]);
                         m_waveTableGenerator[i].m_leftVisible[j] = false;
                         m_waveTableGenerator[i].Clear();
                         break;

@@ -3,10 +3,10 @@
 // Spectral.hpp -- FFT wrapper + transfer-function assertions for DSP tests.
 //
 // FROZEN API (WP-2). Built on the repo's own FFT
-// (DiscreteFourierTransformGeneric<float, 1, Bits> in AdaptiveWaveTable.hpp), NOT on
+// (DiscreteFourierTransformGeneric<float, 1, Bits> in DiscreteFourierTransform.hpp), NOT on
 // ScopeWriter::WindowedFFT.
 //
-// NORMALIZATION of the repo FFT (verified by reading AdaptiveWaveTable.hpp and
+// NORMALIZATION of the repo FFT (verified by reading DiscreteFourierTransform.hpp and
 // Math.hpp, and empirically in dsp_dft.cpp):
 //   - Forward transform is a standard DFT with twiddle exp(-i*2*pi*j/len)
 //     scaled by 1/N: m_components[k] = (1/N) * sum_i x[i] exp(-i 2pi k i / N).
@@ -28,7 +28,7 @@
 #include "doctest.h"
 
 #include "BasicWaveTable.hpp"
-#include "AdaptiveWaveTable.hpp"
+#include "DiscreteFourierTransform.hpp"
 
 #include "Signal.hpp"
 

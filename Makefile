@@ -100,7 +100,7 @@ DSP_RUNTIME_MODULES := DSP.Filters.Capture DSP.Filters.OnePoleZOHLowPass.Respons
 	DSP.Filters.LinkwitzRileySplitter DSP.Filters.Coupled \
 	DSP.Filters.NaiveReuppingLadder.Runtime DSP.Filters.MultibandSaturator.Runtime DSP.Filters.Runtime \
 	DSP.Filters.DelayKernels.Runtime DSP.LissajousLFO DSP.SmoothRandomLFO DSP.WanderingRandomLFO DSP.GangedRandomLFO DSP.AHD DSP.AHD.Playback DSP.TapeHead \
-	DSP.SampleRateReducer \
+	DSP.SampleRateReducer DSP.AdaptiveWaveTable.Build DSP.VectorPhaseShaper.Processor \
 	DSP.Filters.SquiggleBoyQuadReverb.Runtime \
 	DSP.Resynthesis.Runtime DSP.Resynthesis.PVDRStorage DSP.Resynthesis.SpectrumStorage DSP.Resynthesis.FrameStorage Nonagon.Runtime
 DSP_GENERATED_DIR := $(REPO_ROOT)/build/lean/generated
@@ -116,7 +116,7 @@ lean-dsp-generate: lean-dsp-codegen
 
 lean-dsp-codegen-test: lean-dsp-codegen
 	python3 "$(REPO_ROOT)/scripts/dsp_generated_headers.py" check
-	"$(REPO_ROOT)/scripts/lean.sh" build DSP.Tests.CodegenFixtures Nonagon.Tests DSP.AHD.Playback dsp_codegen_reference dsp_multiband_reference dsp_delay_codegen_reference
+	"$(REPO_ROOT)/scripts/lean.sh" build DSP.Tests.CodegenFixtures DSP.Tests.PackedStorage Nonagon.Tests DSP.AHD.Playback dsp_codegen_reference dsp_multiband_reference dsp_delay_codegen_reference
 	"$(REPO_ROOT)/scripts/lean.sh" env lean -DwarningAsError=true "$(REPO_ROOT)/formal/TestDSPCodegen.lean"
 	python3 "$(REPO_ROOT)/scripts/test_dsp_codegen.py"
 	python3 "$(REPO_ROOT)/scripts/test_dsp_delay_codegen.py"

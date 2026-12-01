@@ -6,7 +6,7 @@
 #include <limits>
 #include <memory>
 #include <vector>
-#include "AdaptiveWaveTable.hpp"
+#include "DiscreteFourierTransform.hpp"
 #include "ButterworthFilter.hpp"
 #include "Filter.hpp"
 #include "SampleEventHistory.hpp"

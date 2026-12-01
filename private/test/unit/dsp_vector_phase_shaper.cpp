@@ -1,7 +1,11 @@
 #include "doctest.h"
 
 #include "../support/GlobalEnv.hpp"
+#include "../support/WaveTableFixture.hpp"
 #include "VectorPhaseShaper.hpp"
+#include <algorithm>
+#include <array>
+#include <memory>
 
 DOCTEST_TEST_CASE_TEMPLATE("VectorPhaseShaper D range targets a 19 kHz read rate until centered", Shaper,
     VectorPhaseShaperInternal, TrioVectorPhaseShaper)
@@ -143,20 +147,53 @@ DOCTEST_TEST_CASE_TEMPLATE("VectorPhaseShaper matched inflections leave phase un
     }
 }
 
+DOCTEST_TEST_CASE_TEMPLATE("VectorPhaseShaper matches the rounded hinge across a full cycle", Shaper,
+    VectorPhaseShaperInternal, TrioVectorPhaseShaper)
+{
+    using Vector = typename Shaper::Vector;
+    constexpr float x_duties[] = {0.125f, 0.32f, 0.875f};
+    constexpr float x_heights[] = {0.3f, 0.8f, 4.0f};
+    for (size_t shape = 0; shape < 3; ++shape)
+    {
+        Vector duty, height, phase;
+        for (size_t lane = 0; lane < Vector::x_numChannels; ++lane)
+        {
+            duty[lane] = x_duties[(shape + lane) % 3];
+            height[lane] = x_heights[(shape + lane) % 3];
+        }
+
+        for (size_t sample = 0; sample <= 1024; ++sample)
+        {
+            phase = Vector::Splat(static_cast<float>(sample) / 1024.0f);
+            const auto warped = Shaper::PhiVPSQuinticElbow(phase, height, duty);
+            for (size_t lane = 0; lane < Vector::x_numChannels; ++lane)
+            {
+                const double x = phase[lane];
+                const double d = duty[lane];
+                const double v = height[lane];
+                const double delta = 0.25 * std::min(d, 1 - d);
+                const auto hinge = [delta](double offset)
+                {
+                    const double u = std::clamp((offset + delta) / (2 * delta), 0.0, 1.0);
+                    return 2 * delta * u * u * u * (1 - 0.5 * u) + std::max(0.0, offset - delta);
+                };
+                const double left = v / d;
+                const double change = (1 - v) / (1 - d) - left;
+                const double expected = left * x + change * (hinge(x - d) - hinge(x) + x - hinge(x - 1));
+                DOCTEST_CHECK(std::abs(warped[lane] - expected) < 4e-6);
+            }
+        }
+    }
+}
+
 DOCTEST_TEST_CASE("VectorPhaseShaper wraps a negative elbow value that rounds to one")
 {
     GlobalEnv::ResetPerTest();
     VectorPhaseShaperInternal shaper;
     VectorPhaseShaperInternal::Input input;
-    AdaptiveWaveTable table;
-    for (size_t sample = 0; sample < BasicWaveTable::x_tableSize; ++sample)
-    {
-        table.m_waveTable.m_table[sample] = std::sin(2.0 * M_PI * sample / BasicWaveTable::x_tableSize);
-    }
-
-    table.Generate();
-    shaper.SetLeft(&table);
-    shaper.SetRight(&table);
+    auto table = MakeWaveTableFixture<1>([](double phase) { return std::sin(phase); });
+    shaper.SetLeftBank(table.get());
+    shaper.SetRightBank(table.get());
     shaper.m_dScale = 1.0f;
     shaper.m_d = 0.5f;
     shaper.m_v = 0.5f - 1e-7f;
@@ -179,17 +216,11 @@ DOCTEST_TEST_CASE("VectorPhaseShaper applies D and V changes on the current engi
     GlobalEnv::ResetPerTest();
     TrioVectorPhaseShaper shaper;
     TrioVectorPhaseShaper::Input input;
-    AdaptiveWaveTable table;
-    for (size_t sample = 0; sample < BasicWaveTable::x_tableSize; ++sample)
-    {
-        table.m_waveTable.m_table[sample] = std::sin(2.0 * M_PI * sample / BasicWaveTable::x_tableSize);
-    }
-
-    table.Generate();
+    auto table = MakeWaveTableFixture<3>([](double phase) { return std::sin(phase); });
+    shaper.SetLeftBank(table.get());
+    shaper.SetRightBank(table.get());
     for (size_t channel = 0; channel < 3; ++channel)
     {
-        shaper.SetLeft(channel, &table);
-        shaper.SetRight(channel, &table);
         input.m_freq[channel] = 0.001f + 0.0002f * channel;
     }
 
@@ -228,5 +259,57 @@ DOCTEST_TEST_CASE("VectorPhaseShaper applies D and V changes on the current engi
             DOCTEST_INFO("step=" << step << " channel=" << channel);
             DOCTEST_CHECK(std::abs(shaper.m_out[channel] - expected[channel]) < 1e-5f);
         }
+    }
+}
+
+DOCTEST_TEST_CASE("VectorPhaseShaper reads packed banks across harmonic cutoffs")
+{
+    GlobalEnv::ResetPerTest();
+    using Shaper = VectorPhaseShaperGeneric<5>;
+    using Vector = Shaper::Vector;
+    using Table = Shaper::Bank::Table;
+    constexpr size_t x_levelCount = AdaptiveWaveTableLevels::x_maxLevels;
+    auto banks = std::make_unique<std::array<Shaper::Bank, 2>>();
+    for (size_t side = 0; side < banks->size(); ++side)
+    {
+        for (size_t level = 0; level < x_levelCount; ++level)
+        {
+            for (size_t index = 0; index < Table::x_tableSize; ++index)
+            {
+                for (size_t lane = 0; lane < Vector::x_numChannels; ++lane)
+                {
+                    const size_t value = (side * 17 + level * 11 + index * 7 + lane * 19) % 127;
+                    (*banks)[side].m_levels[level].m_table[index][lane] = static_cast<float>(value) / 128.0f;
+                }
+            }
+        }
+    }
+
+    Shaper shaper;
+    shaper.SetLeftBank(&(*banks)[0]);
+    shaper.SetRightBank(&(*banks)[1]);
+    Shaper::Input input;
+    input.m_v = Vector::Splat(0.125f);
+    input.m_freq = Vector::Splat(1.0f / 1024.0f);
+    for (size_t step = 0; step < 4 * x_levelCount; ++step)
+    {
+        Vector phase;
+        for (size_t lane = 0; lane < Vector::x_numChannels; ++lane)
+        {
+            const size_t level = (step / 4 + lane) % x_levelCount;
+            const float count = static_cast<float>(x_adaptiveWaveTableLevels.m_components[level]);
+            const float budget = count + (static_cast<float>((step + lane) % 4) - 1.0f) * 0.25f;
+            input.m_morphHarmonics[lane] = budget * input.m_freq[lane];
+            input.m_wtBlend[lane] = static_cast<float>((step + lane) % 17) / 16.0f;
+            input.m_phaseMod[lane] = static_cast<float>(lane) / 8192.0f;
+            phase[lane] = 0.25f + static_cast<float>(step) / 1024.0f + input.m_phaseMod[lane];
+            shaper.m_phase[lane] = phase[lane] - input.m_phaseMod[lane] - input.m_freq[lane];
+        }
+
+        const Vector expected = -shaper.m_morphingWaveTable.Evaluate(
+            phase, input.m_freq, input.m_morphHarmonics, input.m_wtBlend);
+        shaper.Process(input);
+        DOCTEST_CAPTURE(step);
+        DOCTEST_CHECK(shaper.m_out == expected);
     }
 }

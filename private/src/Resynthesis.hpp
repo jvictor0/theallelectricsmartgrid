@@ -1,7 +1,7 @@
 #pragma once
 
 #include "QuadUtils.hpp"
-#include "AdaptiveWaveTable.hpp"
+#include "DiscreteFourierTransform.hpp"
 #include "Q.hpp"
 #include "Slew.hpp"
 #include "ResynthesisFrame32.hpp"

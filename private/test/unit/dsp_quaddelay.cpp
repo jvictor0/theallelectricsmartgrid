@@ -36,7 +36,7 @@
 #include <memory>
 
 #include "QuadDelay.hpp"
-#include "AdaptiveWaveTable.hpp"
+#include "DiscreteFourierTransform.hpp"
 #include "SampleTimer.hpp"
 
 DOCTEST_TEST_CASE("QuadDelay attack is immediate below 0.05 and resumes smoothing at the boundary")

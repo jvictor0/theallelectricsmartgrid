@@ -1,14 +1,14 @@
 #pragma once
 
-#include "AdaptiveWaveTable.hpp"
+#include "AdaptiveWaveTableBank.hpp"
 #include "MultiplicativeSpectra.hpp"
 #include "FixedAllocator.hpp"
 #include "VectorPhaseShaper.hpp"
+#include <random>
+#include <utility>
 
 struct RandomWaveTable
 {
-    static constexpr size_t x_maxWaveTables = 16;
-
     static std::random_device s_rd;
     static std::mt19937 s_gen;
     static std::uniform_real_distribution<float> s_uniform;
@@ -16,23 +16,6 @@ struct RandomWaveTable
     float m_coefficients[DiscreteFourierTransform::x_maxComponents];
 
     bool m_coefficientsReady;
-    bool m_isReady;
-
-    AdaptiveWaveTable* m_waveTables[x_maxWaveTables];
-    size_t m_waveTableCount;
-
-    void AddWaveTable(AdaptiveWaveTable* waveTable)
-    {
-        m_waveTables[m_waveTableCount] = waveTable;
-        ++m_waveTableCount;
-    }
-
-    AdaptiveWaveTable* PopWaveTable()
-    {
-        assert(m_waveTableCount > 0);
-        --m_waveTableCount;
-        return m_waveTables[m_waveTableCount];
-    }
 
     struct Input
     {
@@ -67,9 +50,7 @@ struct RandomWaveTable
 
     void Init()
     {
-        m_waveTableCount = 0;
         m_coefficientsReady = false;
-        m_isReady = false;
 
         for (int i = 0; i < DiscreteFourierTransform::x_maxComponents; ++i)
         {
@@ -270,84 +251,6 @@ struct RandomWaveTable
         }
     }
 
-    void FillHarmonicsBandLimited(DiscreteFourierTransform& dft, size_t maxHarmonic)
-    {
-        maxHarmonic = std::min(maxHarmonic, DiscreteFourierTransform::x_maxComponents - 2);
-
-        double s_ww = 0.0;
-        double s_aa = 0.0;
-        double s_wa = 0.0;
-        double s_wx = 0.0;
-        double s_ax = 0.0;
-
-        for (int64_t i = 0; i < maxHarmonic; ++i)
-        {
-            const double w = static_cast<double>(i + 2);               // 2,3,4,...
-            const double s = (i % 2 == 0) ? 1.0 : -1.0;                 // +,-,+,-,...
-            const double a = s * w;                                     // 2,-3,4,-5,...
-
-            s_ww += w * w;
-            s_aa += a * a;                                              // equals s_ww, but keep explicit
-            s_wa += w * a;                                              // = sum s_i * w_i^2
-            s_wx += w * static_cast<double>(m_coefficients[i + 2]);
-            s_ax += a * static_cast<double>(m_coefficients[i + 2]);
-        }
-
-        const double det = s_ww * s_aa - s_wa * s_wa;
-
-        assert(det > 0e-30);
-
-        const double c1 = ( s_aa * s_wx - s_wa * s_ax) / det;
-        const double c2 = (-s_wa * s_wx + s_ww * s_ax) / det;
-
-        for (int64_t i = 0; i < maxHarmonic; ++i)
-        {
-            const double w = static_cast<double>(i + 2);
-            const double s = (i % 2 == 0) ? 1.0 : -1.0;
-            const double a = s * w;
-
-            const double corr = c1 * w + c2 * a;
-            dft.m_components[i + 2] = std::complex<float>(static_cast<float>(static_cast<double>(m_coefficients[i + 2]) - corr), 0);
-        }
-    }
-
-    void GenerateWaveTable(BasicWaveTable& waveTable)
-    {
-        DiscreteFourierTransform dft;
-         
-        dft.m_components[1] = std::complex<float>(0.5, 0);
-        
-        FillHarmonicsBandLimited(dft, DiscreteFourierTransform::x_maxComponents - 2);
-
-        dft.InverseTransform(waveTable, DiscreteFourierTransform::x_maxComponents);
-        waveTable.NormalizeAmplitude();
-    }
-
-    void GenerateLevel(AdaptiveWaveTable& waveTable)
-    {
-        size_t level = AdaptiveWaveTable::s_levelComponents[waveTable.m_levelsReady];
-
-        DiscreteFourierTransform dft;
-        
-        dft.m_components[1] = std::complex<float>(0.5, 0);
-        
-        if (level >= 3)
-        {
-            FillHarmonicsBandLimited(dft, level - 1);
-        }
-
-        dft.InverseTransform(waveTable.m_levels[waveTable.m_levelsReady], DiscreteFourierTransform::x_maxComponents);
-        waveTable.m_levels[waveTable.m_levelsReady].NormalizeAmplitude();
-        
-        ++waveTable.m_levelsReady;
-    }
-
-    void GenerateWaveTable(AdaptiveWaveTable& waveTable)
-    {
-        GenerateWaveTable(waveTable.GetWaveTable());
-        waveTable.m_waveTableReady = true;
-    }
-
     void GenerateCoefficients(Input& input)
     {
         MultiplicativeSpectra ms;
@@ -364,48 +267,6 @@ struct RandomWaveTable
         
         m_coefficientsReady = true;
     }
-
-    void GenerateIncrementally(Input& input)
-    {
-        if (!m_coefficientsReady)
-        {
-            GenerateCoefficients(input);
-            return;
-        }
-
-        for (size_t i = 0; i < m_waveTableCount; ++i)
-        {
-            if (!m_waveTables[i]->m_waveTableReady)
-            {
-                FuzzCoefficients();
-                GenerateWaveTable(*m_waveTables[i]);
-                return;
-            }
-
-            if (!m_waveTables[i]->m_dftReady)
-            {
-                m_waveTables[i]->m_dft.Transform(m_waveTables[i]->m_waveTable);
-                m_waveTables[i]->m_dftReady = true;
-                return;
-            }
-
-            if (m_waveTables[i]->m_levelsReady < AdaptiveWaveTable::x_maxLevels)
-            {
-                GenerateLevel(*m_waveTables[i]);
-                return;
-            }
-        }
-
-        m_isReady = true;
-    }
-
-    void GenerateCompletely(Input& input)
-    {
-        while (!m_isReady)
-        {
-            GenerateIncrementally(input);
-        }
-    }
 };
 
 inline std::random_device RandomWaveTable::s_rd;
@@ -416,8 +277,13 @@ struct SquiggleBoyWaveTableGenerator
 {
     static constexpr size_t x_gangSize = 3;
     static constexpr size_t x_numGangs = 3;
+    using Bank = AdaptiveWaveTableBank<float, x_gangSize>;
+
     RandomWaveTable m_randomWaveTable;
-    FixedAllocator<AdaptiveWaveTable, (2 * x_numGangs + 1) * x_gangSize> m_waveTableAllocator;
+    FixedAllocator<Bank, 2 * x_numGangs + 1> m_waveTableAllocator;
+    AdaptiveWaveTableBuilder<float, x_gangSize> m_builder;
+    Bank* m_pending = nullptr;
+    size_t m_preparedLanes = 0;
     RandomWaveTable::Input m_state;
 
     bool m_leftVisible[x_numGangs];
@@ -434,87 +300,88 @@ struct SquiggleBoyWaveTableGenerator
 
     void ProcessFrame()
     {
-        if (!m_randomWaveTable.m_coefficientsReady)   
+        if (IsReady())
+        {
+            return;
+        }
+
+        if (!m_randomWaveTable.m_coefficientsReady)
         {
             m_randomWaveTable.GenerateCoefficients(m_state);
             return;
         }
 
-        while (m_randomWaveTable.m_waveTableCount < x_gangSize)
+        if (!m_pending)
         {
-            AdaptiveWaveTable* waveTable = m_waveTableAllocator.Allocate();
-            
-            if (!waveTable)
+            m_pending = m_waveTableAllocator.Allocate();
+            if (!m_pending)
             {
                 return;
             }
 
-            waveTable->Init();
-            m_randomWaveTable.AddWaveTable(waveTable);
+            m_builder.Reset();
+            m_preparedLanes = 0;
         }
 
-        if (!m_randomWaveTable.m_isReady)
+        if (m_preparedLanes < x_gangSize)
         {
-            m_randomWaveTable.GenerateIncrementally(m_state);
+            m_randomWaveTable.FuzzCoefficients();
+            const size_t lane = x_gangSize - 1 - m_preparedLanes;
+            for (size_t bin = 0; bin < m_builder.m_harmonics.size(); ++bin)
+            {
+                m_builder.m_harmonics[bin][lane] = m_randomWaveTable.m_coefficients[bin];
+            }
+
+            ++m_preparedLanes;
             return;
         }
+
+        m_builder.BuildNext(*m_pending);
     }
 
     void GenerateCompletely()
     {
-        while (m_randomWaveTable.m_waveTableCount < x_gangSize)
+        assert(m_pending || m_waveTableAllocator.Available() > 0);
+        while (!IsReady())
         {
-            AdaptiveWaveTable* waveTable = m_waveTableAllocator.Allocate();
-            assert(waveTable);
-            waveTable->Init();
-            m_randomWaveTable.AddWaveTable(waveTable);
-        }
-
-        m_randomWaveTable.GenerateCompletely(m_state);
-    }
-
-    template <size_t Size>
-    void SetLeft(VectorPhaseShaperGeneric<Size>* vps, size_t channel)
-    {
-        AdaptiveWaveTable* waveTable = vps->SetLeft(channel, m_randomWaveTable.PopWaveTable());
-        if (waveTable)
-        {
-            FreeWaveTable(waveTable);
+            ProcessFrame();
         }
     }
 
-    template <size_t Size>
-    void SetRight(VectorPhaseShaperGeneric<Size>* vps, size_t channel)
+    Bank* TakeBank()
     {
-        AdaptiveWaveTable* waveTable = vps->SetRight(channel, m_randomWaveTable.PopWaveTable());
-        if (waveTable)
+        assert(IsReady());
+        return std::exchange(m_pending, nullptr);
+    }
+
+    void SetLeft(TrioVectorPhaseShaper* vps)
+    {
+        if (auto* old = vps->SetLeftBank(TakeBank()))
         {
-            FreeWaveTable(waveTable);
+            m_waveTableAllocator.Free(old);
         }
     }
 
-    void SetLeft(VectorPhaseShaperInternal* vps)
+    void SetRight(TrioVectorPhaseShaper* vps)
     {
-        SetLeft(vps, 0);
-    }
-
-    void SetRight(VectorPhaseShaperInternal* vps)
-    {
-        SetRight(vps, 0);
-    }
-
-    void FreeWaveTable(AdaptiveWaveTable* waveTable)
-    {
-        m_waveTableAllocator.Free(waveTable);
+        if (auto* old = vps->SetRightBank(TakeBank()))
+        {
+            m_waveTableAllocator.Free(old);
+        }
     }
 
     bool IsReady() const
     {
-        return m_randomWaveTable.m_isReady;
+        return m_pending && m_builder.IsReady();
     }
 
     void Clear()
     {
+        if (auto* pending = std::exchange(m_pending, nullptr))
+        {
+            m_waveTableAllocator.Free(pending);
+        }
+
         m_randomWaveTable.Init();
         m_state.Clear();
     }
@@ -522,10 +389,5 @@ struct SquiggleBoyWaveTableGenerator
     void AddPrime(int prime)
     {
         m_state.AddPrime(prime);
-    }
-
-    AdaptiveWaveTable* GetWaveTable(size_t index)
-    {
-        return m_randomWaveTable.m_waveTables[index];
     }
 };

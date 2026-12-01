@@ -5,7 +5,7 @@
 #include <random>
 #include <type_traits>
 
-#include "AdaptiveWaveTable.hpp"
+#include "DiscreteFourierTransform.hpp"
 #include "MultiChannelComplex.hpp"
 
 namespace

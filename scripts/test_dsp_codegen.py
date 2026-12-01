@@ -3,6 +3,7 @@
 
 import os
 from pathlib import Path
+import re
 import shlex
 import struct
 import subprocess
@@ -145,6 +146,59 @@ def test_smooth_random_lfo(compiler, output):
     print("Smooth random LFO codegen: de Boor agreement, deterministic draws, and per-lane wraps.")
 
 
+def test_packed_storage(compiler, output):
+    body = (FIXTURES / "ObjectGather.hpp").read_text().split("static Output Process", 1)[1]
+    assert "state.m_table[" in body and "state.m_indexed[" in body
+    assert "std::array" not in body, "Gather should read samples without copying table storage"
+    assert "< Size" in body and "static_assert(Size ==" not in body
+    for grid in ("Same", "Expanded"):
+        body = (FIXTURES / f"Fourier{grid}Grid.hpp").read_text().split("static void Process", 1)[1]
+        assert "m_synthesis.m_real[" in body and "m_output.m_table[" in body
+        assert "std::array" not in body, "Fourier actions should reuse the caller's buffers"
+    builder = (GENERATED / "AdaptiveWaveTableBuildLevel.hpp").read_text().split(
+        "static void Process", 1
+    )[1]
+    assert builder.index("m_synthesis.m_real[") < builder.index(".IFFT()") < builder.index("m_output.m_table[")
+    assert "std::array" not in builder, "Bank construction should work in the destination level"
+    packed = (FIXTURES / "PackedWavetableGather.hpp").read_text()
+    for field in ("levels", "samples"):
+        assert f"MultiChannelNumber<std::uint32_t, Size> m_{field};" in packed
+    assert re.search(r"const Number .*\.m_table\[[^;]+\]\[\w+\];", packed), (
+        "The packed lookup should load one requested lane directly"
+    )
+    for header in ("MorphingWaveTableRead", "VectorPhaseShaperStep"):
+        body = (GENERATED / f"{header}.hpp").read_text().split(" Process(", 1)[1]
+        assert "Convert<std::uint32_t>()" in body and "Convert<Number>()" in body
+        assert re.search(r"% (?:1024\b|static_cast<size_t>\(1024\))", body) and "< 1023" not in body, (
+            "Wrap the successor with cyclic indexing"
+        )
+        last_left = body.rindex(".m_left[")
+        first_right = body.index(".m_right[")
+        assert "FusedMultiplyAdd" in body[last_left:first_right], (
+            "Interpolate the left bank before gathering the right"
+        )
+        reads = [line.strip() for line in body.splitlines() if ".m_table[" in line]
+        assert len(reads) == 8 and all(
+            line.startswith("const Number ") and re.search(r"\]\[\w+\];$", line) for line in reads
+        ), f"{header} should gather scalar lanes from the borrowed banks"
+        assert "std::array" not in body and "static_assert(Size ==" not in body
+    shared = (FIXTURES / "GatherRetainingSource.hpp").read_text()
+    assert "Vector::FromVector" in shared and "_lanes{};" not in shared, (
+        "Retain full branch values when they have users outside the gather"
+    )
+    runner = output / "packed-storage"
+    subprocess.run(compiler + [
+        "-std=c++17", "-O2", "-fno-fast-math", "-ffp-contract=off",
+        "-Wall", "-Wextra", "-Werror", "-I", str(FIXTURES), "-I", str(GENERATED),
+        "-I", str(ROOT / "private/src"),
+        str(ROOT / "formal/DSP/Tests/codegen_packed_storage_runner.cpp"), "-o", str(runner),
+    ], check=True)
+    subprocess.run([str(runner)], check=True, timeout=30)
+    print("Packed storage codegen: object gathers and index casts at widths 1, 3, 5, 8; FFT/IFFT at widths 1, 2, 3, 4, 5, 8.")
+    print("Morphing wavetable: generated playback passes analytic sample, band, morph, and silence checks at widths 1, 2, 3, 4, 5, 8.")
+    print("Adaptive banks: per-band spectral constraints and normalization checked at widths 1 and 3.")
+
+
 def main():
     reference = subprocess.run(
         [str(BUILD / "artifacts/bin/dsp_codegen_reference")],
@@ -244,6 +298,7 @@ def main():
     test_response(response_cases, output)
     test_all_responses(all_response_cases, compiler, output)
     test_smooth_random_lfo(compiler, output)
+    test_packed_storage(compiler, output)
     test_tuning(tuning_cases, compiler, output, ROOT)
     test_multiband(compiler, output, ROOT)
 

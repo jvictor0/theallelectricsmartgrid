@@ -1,5 +1,6 @@
 #include "doctest.h"
 #include "../support/SynthRig.hpp"
+#include "../support/WaveTableFixture.hpp"
 
 namespace
 {
@@ -60,22 +61,18 @@ void CheckSourceTaps()
 
         writer->AdvanceIndex();
     };
-    AdaptiveWaveTable table;
-    for (size_t sample = 0; sample < BasicWaveTable::x_tableSize; ++sample)
+    auto table = MakeWaveTableFixture<Size>([](double phase)
     {
-        double phase = 2.0 * M_PI * sample / BasicWaveTable::x_tableSize;
-        table.m_waveTable.m_table[sample] = std::cos(phase) + std::cos(2.0 * phase);
+        return std::cos(phase) + std::cos(2.0 * phase);
+    });
+    for (auto& vco : source->m_dualWaveShapingVCO.m_vco)
+    {
+        vco.SetLeftBank(table.get());
+        vco.SetRightBank(table.get());
     }
 
-    table.Generate();
     for (size_t lane = 0; lane < Size; ++lane)
     {
-        for (auto& vco : source->m_dualWaveShapingVCO.m_vco)
-        {
-            vco.SetLeft(lane, &table);
-            vco.SetRight(lane, &table);
-        }
-
         input.m_dualWaveShapingVCOInput.m_baseFreq[lane] = 0.001f * (lane + 1);
     }
 

@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "../support/GlobalEnv.hpp"
+#include "../support/WaveTableFixture.hpp"
 #include "ScopeWriter.hpp"
 #include "SquiggleBoy.hpp"
 
@@ -213,13 +214,7 @@ DOCTEST_TEST_CASE("ScopeReader: one published sample has a finite display")
 DOCTEST_TEST_CASE("ScopeReader: oscillator tops retain their subsample phase crossing")
 {
     GlobalEnv::ResetPerTest();
-    AdaptiveWaveTable table;
-    for (size_t i = 0; i < BasicWaveTable::x_tableSize; ++i)
-    {
-        table.m_waveTable.m_table[i] = 0.25f;
-    }
-
-    table.Generate();
+    auto table = MakeWaveTableFixture<1>([](double) { return 0.25f; });
     for (size_t topOversample = 0; topOversample < 4; ++topOversample)
     {
         auto writer = std::make_unique<ScopeWriterGeneric<1, 3>>(1, 4096);
@@ -240,8 +235,8 @@ DOCTEST_TEST_CASE("ScopeReader: oscillator tops retain their subsample phase cro
         for (size_t i = 0; i < 2; ++i)
         {
             oscillator.m_vco[i].m_phase = 0.9921875f - static_cast<float>(topOversample) / 64.0f;
-            oscillator.m_vco[i].SetLeft(&table);
-            oscillator.m_vco[i].SetRight(&table);
+            oscillator.m_vco[i].SetLeftBank(table.get());
+            oscillator.m_vco[i].SetRightBank(table.get());
             oscillator.m_scopeWriter[i] = ScopeWriterHolder(writer.get(), i);
         }
 

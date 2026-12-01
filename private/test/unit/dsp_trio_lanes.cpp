@@ -6,6 +6,7 @@
 #include "DualSampleSource.hpp"
 #include "DualWaveShapingVCO.hpp"
 #include "../support/NaiveReuppingLadderReference.hpp"
+#include "../support/WaveTableFixture.hpp"
 #include "Noise.hpp"
 #include "PhasorPlayHead.hpp"
 #include "PhysicalModelingSource.hpp"
@@ -49,17 +50,13 @@ struct ChannelDifference
     }
 };
 
-std::unique_ptr<AdaptiveWaveTable> MakeWaveTable(int harmonic)
+template<size_t Size>
+std::unique_ptr<AdaptiveWaveTableBank<float, Size>> MakeWaveTable(int harmonic)
 {
-    auto table = std::make_unique<AdaptiveWaveTable>();
-    for (size_t i = 0; i < BasicWaveTable::x_tableSize; ++i)
+    return MakeWaveTableFixture<Size>([harmonic](double phase)
     {
-        double phase = 2.0 * M_PI * static_cast<double>(i) / BasicWaveTable::x_tableSize;
-        table->m_waveTable.m_table[i] = static_cast<float>(std::sin(phase) + 0.5 * std::sin(harmonic * phase));
-    }
-
-    table->Generate();
-    return table;
+        return std::sin(phase) + 0.5 * std::sin(harmonic * phase);
+    });
 }
 
 std::shared_ptr<AudioBufferBank> MakeSineBank(size_t length, double cyclesPerSample)
@@ -260,20 +257,26 @@ DOCTEST_TEST_CASE("Trio: Naive Reupping Ladder channels match mono filters")
 
 DOCTEST_TEST_CASE("Trio: dual wave shaping VCO channels match mono cores")
 {
-    auto left = MakeWaveTable(3);
-    auto right = MakeWaveTable(5);
+    auto left = MakeWaveTable<3>(3);
+    auto right = MakeWaveTable<3>(5);
+    auto monoLeft = MakeWaveTable<1>(3);
+    auto monoRight = MakeWaveTable<1>(5);
 
     auto trio = std::make_unique<TrioDualWaveShapingVCO>();
+    for (auto& vco : trio->m_vco)
+    {
+        vco.SetLeftBank(left.get());
+        vco.SetRightBank(right.get());
+    }
+
     std::unique_ptr<DualWaveShapingVCOGeneric<1>> mono[3];
     for (size_t i = 0; i < 3; ++i)
     {
         mono[i] = std::make_unique<DualWaveShapingVCOGeneric<1>>();
         for (size_t j = 0; j < 2; ++j)
         {
-            trio->m_vco[j].SetLeft(i, left.get());
-            trio->m_vco[j].SetRight(i, right.get());
-            mono[i]->m_vco[j].SetLeft(left.get());
-            mono[i]->m_vco[j].SetRight(right.get());
+            mono[i]->m_vco[j].SetLeftBank(monoLeft.get());
+            mono[i]->m_vco[j].SetRightBank(monoRight.get());
 
             // Hold matching owned morph sources while comparing vector DSP.
             //

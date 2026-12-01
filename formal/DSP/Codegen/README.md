@@ -172,6 +172,25 @@ An `Option A` field stores a presence flag and the payload. The evaluator uses
 the same two fields to read options from generated records and native calls
 such as PVDR's heap pop.
 
+[`DSP.Gather`](../Channels/Gather.lean) takes a lane-indexed read of packed
+values. Output lane `i` is lane `i` of the result of calling that read with
+`i`. A callback can use different object and sample indices on each lane.
+The common packed lowering emits the individual bounded reads and assembles
+them into one `MultiChannelNumber`.
+
+A packed state action can declare `{R : Type} {lanes : Nat}` before its
+instances. The export binds `lanes` to the C++ template parameter `Size`.
+`Fin lanes → A` inputs and state fields are borrowed lane arrays. A gather over
+that bound emits a lane loop and can gather a product of packed results from
+one callback. Packed delay ages use the same bound for their unsigned indices.
+
+Use `PackedIndex lanes bound` for one bounded index per lane. It lowers to
+`MultiChannelNumber<std::uint32_t, Size>` with its Lean bound erased.
+`GatherScalars` packs the return values of a lane-local callback, and
+`ReadLane.read` can select a scalar directly from a packed value in storage.
+The wavetable gather takes packed level and sample indices and uses these
+operations to load only the requested channel at each address.
+
 For local scalar scratch space, [Scratch.ofFn](Scratch.lean) uses a literal
 capacity and a runtime count with a proof that it fits. The initializer takes
 a `Fin count` and fills those slots in order. A read requires proof of both
@@ -706,6 +725,13 @@ native index. Other capacities use the conditional forms from `address` and
 `advance`. Native comparisons check reads, writes, and gathers against Lean.
 `ReadAge` accepts `[0,Capacity)`, `ReadDelay` accepts `[1,Capacity]`, and
 `ReadDelays` gathers independent channel taps.
+
+[`FourierStorage.View`](../FourierStorage.lean) exposes caller-owned sample
+and spectrum buffers as bounded vectors. Lean writes coefficients and edits
+samples using the ordinary array lowering. The [native view](../../../private/src/FourierStorage.hpp)
+passes the same buffers and the caller's workspace to the real transform
+kernels. It preserves DC, omits the source Nyquist bin and supports
+reconstruction on the same or a larger power-of-two grid.
 
 The phase vocoder uses the common state exporter for `ResynthesisFrame`.
 The exact model uses a cyclic sample

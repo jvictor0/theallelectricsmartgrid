@@ -1,6 +1,6 @@
 #pragma once
 
-#include "AdaptiveWaveTable.hpp"
+#include "DiscreteFourierTransform.hpp"
 #include "Primes.hpp"
 
 struct MultiplicativeSpectra

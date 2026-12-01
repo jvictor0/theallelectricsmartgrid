@@ -1,6 +1,6 @@
 #pragma once
 
-#include "AdaptiveWaveTable.hpp"
+#include "BasicWaveTable.hpp"
 
 struct SemiQuantizedWavetable
 {

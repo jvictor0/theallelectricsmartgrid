@@ -20,7 +20,7 @@
 #include "../support/Spectral.hpp"
 
 #include "BasicWaveTable.hpp"
-#include "AdaptiveWaveTable.hpp"
+#include "DiscreteFourierTransform.hpp"
 
 using namespace TestSpectral;
 using namespace TestSignal;

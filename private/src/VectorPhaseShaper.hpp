@@ -8,6 +8,12 @@
 #include "Math.hpp"
 #include "MultiChannelNumber.hpp"
 #include "SampleTop.hpp"
+#include "VectorPhaseClock.hpp"
+#include "VectorPhaseControls.hpp"
+#include "VectorPhaseDutyScale.hpp"
+#include "VectorPhaseReadPhase.hpp"
+#include "VectorPhaseShaperStep.hpp"
+#include "VectorPhaseWarp.hpp"
 
 // Each channel reads its own pair of wavetables; the phase distortion runs
 // across all channels at once.
@@ -16,8 +22,11 @@ template <size_t Size>
 struct VectorPhaseShaperGeneric
 {
     using Vector = MultiChannelNumber<float, Size>;
+    using WaveTable = MorphingWaveTableGeneric<float, Size>;
+    using Bank = typename WaveTable::Bank;
+    static constexpr float x_dScalePerFreq = 8.0 / SampleTimer::HzToCycPerSamp(19000.0);
 
-    MorphingWaveTableGeneric<float, Size> m_morphingWaveTable;
+    WaveTable m_morphingWaveTable;
     Vector m_phase;
     Vector m_freq;
     Vector m_vKnob;
@@ -53,12 +62,62 @@ struct VectorPhaseShaperGeneric
 
     void Process(const Input& input)
     {
+        using Kernel = VectorPhaseShaperStep<float, Size>;
+        const struct
+        {
+            const Vector& m_frequency;
+            const Vector& m_phaseMod;
+            struct
+            {
+                const Vector& m_dKnob;
+                const Vector& m_vKnob;
+            } m_knobs;
+            Vector m_scalePerFrequency;
+            const Vector& m_harmonicLimit;
+            const Vector& m_blend;
+            const AdaptiveWaveTableLevels& m_bands;
+        } stepInput{input.m_freq, input.m_phaseMod, {input.m_d, input.m_v}, Vector::Splat(x_dScalePerFreq),
+            input.m_morphHarmonics, input.m_wtBlend, x_adaptiveWaveTableLevels};
+
+        struct
+        {
+            struct
+            {
+                Vector& m_phase;
+            } m_clock;
+
+            struct
+            {
+                Vector& m_dKnob;
+                Vector& m_d;
+                Vector& m_vKnob;
+                Vector& m_v;
+            } m_controls;
+
+            struct
+            {
+                struct
+                {
+                    MultiChannelBool<Size>& m_triggered;
+
+                    void operator=(const Vector& crossed) const
+                    {
+                        m_triggered = MultiChannelBool<Size>::FromComparison(crossed.Load() != 0.0f);
+                    }
+                } m_crossed;
+
+                typename SampleTopGeneric<Size>::OffsetVector& m_offset;
+            } m_top;
+
+            Vector& m_dutyScale;
+            typename WaveTable::BanksView m_banks;
+        } state{{m_phase}, {m_dKnob, m_d, m_vKnob, m_v}, {{m_top.m_triggered}, m_top.m_offset}, m_dScale,
+            m_morphingWaveTable.Banks()};
+
+        const auto result = Kernel::Process(state, stepInput);
         m_freq = input.m_freq;
-        SetDScale();
-        SetDV(input.m_d, input.m_v);
         m_phaseMod = input.m_phaseMod;
-        UpdatePhase();
-        Evaluate(input);
+        m_out = result.m_sample;
     }
 
     VectorPhaseShaperGeneric()
@@ -81,109 +140,33 @@ struct VectorPhaseShaperGeneric
     //
     void SetDScale()
     {
-        constexpr float x_dScalePerFreq = 8.0 / SampleTimer::HzToCycPerSamp(19000.0);
-        m_dScale = Vector::Max(Vector::Splat(0), Vector::Splat(1) - m_freq * x_dScalePerFreq);
+        m_dScale = VectorPhaseDutyScale<float, Size>::Prepare({m_freq, Vector::Splat(x_dScalePerFreq)}).m_scale;
     }
 
     void SetDV(const Vector& d, const Vector& v)
     {
-        if (d != m_dKnob)
-        {
-            m_dKnob = d;
-            m_d = (Vector::Splat(1) - Math::Cos2pi(d * 0.5)) * 0.5;
-        }
-
-        if (v != m_vKnob)
-        {
-            m_vKnob = v;
-            m_v = v * 4;
-        }
+        using Controls = VectorPhaseControls<float, Size>;
+        const typename Controls::Input input{d, v};
+        Controls::Process(*this, input);
     }
 
     void UpdatePhase()
     {
-        m_top = SampleTopGeneric<Size>::Advance(m_phase, m_freq);
+        using Clock = VectorPhaseClock<float, Size>;
+        const typename Clock::Input input{m_freq};
+        const auto top = Clock::Process(*this, input);
+        m_top = {MultiChannelBool<Size>::FromComparison(top.m_crossed.Load() != 0.0f), top.m_offset};
     }
 
-    // Quintic Hermite segment on [a, b] with zero second derivatives at both ends.
-    //
-    static Vector HermiteQuinticSegmentC2Zero(
-        const Vector& a,
-        const Vector& b,
-        const Vector& yA,
-        const Vector& mA,
-        const Vector& yB,
-        const Vector& mB,
-        const Vector& t)
-    {
-        Vector h = b - a;
-        Vector s = (t - a) / h;
-        Vector slope = h * mA;
-        Vector r1 = yB - (yA + slope);
-        Vector r2 = h * mB - slope;
-
-        Vector d = r1 * 10 - r2 * 4;
-        Vector e = r2 * 7 - r1 * 15;
-        Vector f = r1 * 6 - r2 * 3;
-
-        return Vector::FusedMultiplyAdd(s, Vector::FusedMultiplyAdd(s * s,
-            Vector::FusedMultiplyAdd(s, Vector::FusedMultiplyAdd(s, f, e), d), slope), yA);
-    }
-
-    // Two straight segments through (0, 0), (d, v) and (1, 1), joined by C2
-    // quintic elbows of width 2 * delta at d and across the cycle wrap. The
-    // elbows never overlap, so one quintic evaluates whichever elbow t is in.
-    //
     static Vector PhiVPSQuinticElbow(const Vector& t, const Vector& v, const Vector& d)
     {
-        Vector one = Vector::Splat(1);
-        Vector slopeLeft = v / d;
-        Vector slopeRight = (one - v) / (one - d);
-        Vector delta = Vector::Min(d, one - d) * 0.25;
-
-        Vector leftB = delta;
-        Vector midA = d - delta;
-        Vector midB = d + delta;
-        Vector rightA = one - delta;
-
-        Vector lineLeft = slopeLeft * t;
-        Vector lineRight = v + slopeRight * (t - d);
-
-        // Both halves of the wrap share one elbow on [-delta, delta].
-        // Shift the late-cycle phase down by one, then restore that cycle
-        // after evaluation. The seam value is free to move away from zero.
-        //
-        Vector midYA = slopeLeft * midA;
-        Vector midYB = v + slopeRight * (midB - d);
-        Vector elbowT = Vector::IfLess(midB, t, t - one, t);
-        Vector a = Vector::IfLess(leftB, elbowT, midA, -delta);
-        Vector b = Vector::IfLess(leftB, elbowT, midB, delta);
-        Vector yA = Vector::IfLess(leftB, elbowT, midYA, -slopeRight * delta);
-        Vector yB = Vector::IfLess(leftB, elbowT, midYB, slopeLeft * delta);
-        Vector mA = Vector::IfLess(leftB, elbowT, slopeLeft, slopeRight);
-        Vector mB = Vector::IfLess(leftB, elbowT, slopeRight, slopeLeft);
-
-        Vector elbow = HermiteQuinticSegmentC2Zero(a, b, yA, mA, yB, mB, elbowT);
-        elbow = Vector::IfLess(midB, t, elbow + one, elbow);
-
-        Vector result = Vector::IfLess(t, rightA, lineRight, elbow);
-        result = Vector::IfLess(midB, t, result, elbow);
-        result = Vector::IfLess(t, midA, lineLeft, result);
-        return Vector::IfLess(leftB, t, result, elbow);
+        return VectorPhaseWarp<float, Size>::Prepare({t, v, d}).m_phase;
     }
 
     void Evaluate(const Input& input)
     {
-        Vector d = (m_d - 0.5) * m_dScale + 0.5;
-        Vector phase = m_phase + m_phaseMod;
-        phase = phase - phase.Floor();
-        Vector phi = PhiVPSQuinticElbow(phase, m_v, d);
-
-        // A tiny negative phase can round to exactly one after adding its
-        // integer wrap. One cycle is the same phase as zero.
-        //
-        phi = phi - phi.Floor();
-        phi = Vector::IfLess(phi, Vector::Splat(1), phi, Vector::Splat(0));
+        const Vector phi = VectorPhaseReadPhase<float, Size>::Prepare({
+            m_phase, m_phaseMod, m_v, m_d, m_dScale}).m_phase;
 
         for (size_t i = 0; i < Size; ++i)
         {
@@ -194,26 +177,14 @@ struct VectorPhaseShaperGeneric
         m_out = -m_morphingWaveTable.Evaluate(phi, m_freq, input.m_morphHarmonics, input.m_wtBlend);
     }
 
-    AdaptiveWaveTable* SetLeft(size_t channel, AdaptiveWaveTable* left)
+    Bank* SetLeftBank(Bank* bank)
     {
-        return m_morphingWaveTable.SetLeft(channel, left);
+        return m_morphingWaveTable.SetLeftBank(bank);
     }
 
-    AdaptiveWaveTable* SetRight(size_t channel, AdaptiveWaveTable* right)
+    Bank* SetRightBank(Bank* bank)
     {
-        return m_morphingWaveTable.SetRight(channel, right);
-    }
-
-    AdaptiveWaveTable* SetLeft(AdaptiveWaveTable* left)
-    {
-        static_assert(Size == 1, "SetLeft without a channel requires one channel");
-        return SetLeft(0, left);
-    }
-
-    AdaptiveWaveTable* SetRight(AdaptiveWaveTable* right)
-    {
-        static_assert(Size == 1, "SetRight without a channel requires one channel");
-        return SetRight(0, right);
+        return m_morphingWaveTable.SetRightBank(bank);
     }
 };
 

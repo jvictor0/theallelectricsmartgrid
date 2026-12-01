@@ -78,6 +78,10 @@ import DSP.GangedRandomLFO.Proofs
 import DSP.WanderingRandomLFO.Distribution
 import DSP.WanderingRandomLFO.FramedProofs
 import DSP.WanderingRandomLFO.SamplingProofs
+import DSP.FourierStorage
+import DSP.AdaptiveWaveTable.Build
+import DSP.VectorPhaseShaper.Processor
+import DSP.VectorPhaseShaper.Spectrum
 import DSP.Resynthesis.Real
 import DSP.Resynthesis.PVDRProofs
 import DSP.Resynthesis.PVDRRoots

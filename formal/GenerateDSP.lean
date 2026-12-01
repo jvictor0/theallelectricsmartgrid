@@ -31,10 +31,27 @@ import DSP.AHD
 import DSP.SampleRateReducer
 import DSP.TapeHead
 import DSP.PolyXFader
+import DSP.AdaptiveWaveTable.Build
+import DSP.VectorPhaseShaper.Processor
 import DSP.AHD.Playback
 import Nonagon.Runtime
 
 set_option dsp.codegen.requireDirectTabulation true
+
+#generate_cpp_state_generic DSP.AdaptiveWaveTable.read as MorphingWaveTableRead to "build/lean/generated/MorphingWaveTableRead.hpp"
+#generate_cpp_state_generic DSP.AdaptiveWaveTable.buildNext as AdaptiveWaveTableBuildLevel to "build/lean/generated/AdaptiveWaveTableBuildLevel.hpp"
+#generate_cpp_state_generic DSP.VectorPhaseShaper.step as VectorPhaseShaperStep to "build/lean/generated/VectorPhaseShaperStep.hpp"
+
+#generate_cpp_preparation_generic DSP.VectorPhaseShaper.warp as VectorPhaseWarp
+  to "build/lean/generated/VectorPhaseWarp.hpp"
+#generate_cpp_preparation_generic DSP.VectorPhaseShaper.readPhase as VectorPhaseReadPhase
+  to "build/lean/generated/VectorPhaseReadPhase.hpp"
+#generate_cpp_preparation_generic DSP.VectorPhaseShaper.prepareDutyScale as VectorPhaseDutyScale
+  to "build/lean/generated/VectorPhaseDutyScale.hpp"
+#generate_cpp_state_generic DSP.VectorPhaseShaper.setControls as VectorPhaseControls
+  to "build/lean/generated/VectorPhaseControls.hpp"
+#generate_cpp_state_generic DSP.VectorPhaseShaper.advance as VectorPhaseClock
+  to "build/lean/generated/VectorPhaseClock.hpp"
 
 #generate_cpp_record DSP.AHD.Memory as AHDMemory to "build/lean/generated/AHDMemory.hpp"
 #generate_cpp_state DSP.AHD.processFloat as AHDProcess to "build/lean/generated/AHDProcess.hpp"

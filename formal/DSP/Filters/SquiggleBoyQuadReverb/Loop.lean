@@ -80,10 +80,10 @@ def pushDelay {capacity : Nat} {R : Type} (delay : DelayBuffer capacity (Fin 4 �
 
 def readMainDelay {R : Type} [OfNat R 2] [OfNat R 3] [OfNat R 4] [OfNat R 5]
     [OfScientific R] [Neg R] [Sub R] [Mul R] [FMA R] [DelayMath R]
-    [DelayBuffer.SampleAges R] [DelayBuffer.Gather R]
+    [DelayBuffer.SampleAges 4 R] [Gather 4 R]
     (input : Sample R) : StateM (DelayBuffer squiggleBoyReverbDelayCapacity R) R := do
   let (rounded, fraction) := DelayBuffer.fractionalPosition input.x
-  DelayBuffer.readCubicAges (DelayBuffer.SampleAges.toAges rounded) fraction
+  DelayBuffer.readCubicAges (DelayBuffer.SampleAges.toAges (lanes := 4) rounded) fraction
 
 def stepDamping {R : Type} [Sub R] [FMA R] (state : TPTBaseWidth (Fin 4 → R))
     (sample : Sample (Fin 4 → R)) : TPTBaseWidth (Fin 4 → R) :=

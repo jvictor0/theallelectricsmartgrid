@@ -18,14 +18,23 @@ template<class Number, size_t Size>
 struct MultiChannelNumber
 {
     static_assert(std::is_arithmetic<Number>::value, "MultiChannelNumber requires arithmetic elements; use MultiChannelComplex for complex values");
-    static_assert(Size == 3 || (Size > 0 && (Size & (Size - 1)) == 0), "MultiChannelNumber size must be a power of two or three");
+    static_assert(Size > 0, "MultiChannelNumber needs at least one channel");
 
     static constexpr size_t x_numChannels = Size;
 
-    // Three channels are stored in four lanes so Load and Store move one whole
-    // vector. The dummy lane is never read as a channel.
+    // Pad the storage to a native vector width. Padding is outside the logical
+    // channels.
     //
-    static constexpr size_t x_numLanes = Size == 3 ? 4 : Size;
+    static constexpr size_t x_numLanes = []
+    {
+        size_t lanes = 1;
+        while (lanes < Size)
+        {
+            lanes *= 2;
+        }
+
+        return lanes;
+    }();
     using Vector = Number __attribute__((vector_size(sizeof(Number) * x_numLanes)));
 
     Number m_values[x_numLanes];
@@ -112,7 +121,7 @@ struct MultiChannelNumber
     }
 
     // Gather scalar table entries into a vector. Expand only the real channels,
-    // leaving the padding lane zero for Size == 3.
+    // leaving any padding lanes zero.
     //
     template<typename Source, typename Index, size_t... Lanes>
     static MultiChannelNumber Gather(const Source* table, const MultiChannelNumber<Index, Size>& indices,

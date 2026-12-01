@@ -258,7 +258,7 @@ struct SquiggleBoyQuadReverbEverySample
         [[maybe_unused]] const auto v2 = state.m_diffusion.m_fst.m_clock.m_lane2.NextSpline();
         [[maybe_unused]] const auto v3 = state.m_diffusion.m_fst.m_clock.m_lane3.NextSpline();
         static_assert(Size == 4);
-        const Vector v4 = Vector{v0[0], v1[1], v2[2], v3[3]};
+        const Vector v4 = Vector::FromVector(typename Vector::Vector{v0[0], v1[1], v2[2], v3[3]});
         const Vector v5 = Vector::Splat(static_cast<Number>(static_cast<std::uint64_t>(128ULL)));
         const Vector v7 = Vector::IfLess(v4, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v4, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v8 = Vector::IfLess(v4, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v4, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
@@ -278,7 +278,7 @@ struct SquiggleBoyQuadReverbEverySample
         const std::uint64_t v23 = (static_cast<std::uint64_t>(293ULL) - static_cast<std::uint64_t>(128ULL));
         const Vector v24 = Vector::Splat(static_cast<Number>(v23));
         static_assert(Size == 4);
-        const Vector v25 = Vector{v18[0], v20[1], v22[2], v24[3]};
+        const Vector v25 = Vector::FromVector(typename Vector::Vector{v18[0], v20[1], v22[2], v24[3]});
         const Vector v26 = (v25 + v15);
         static_assert(Size == 4);
         const MultiChannelNumber<std::uint32_t, 4> v27 = v26.template Convert<std::uint32_t>();
@@ -303,7 +303,7 @@ struct SquiggleBoyQuadReverbEverySample
         [[maybe_unused]] const auto v47 = state.m_diffusion.m_snd.m_fst.m_clock.m_lane2.NextSpline();
         [[maybe_unused]] const auto v48 = state.m_diffusion.m_snd.m_fst.m_clock.m_lane3.NextSpline();
         static_assert(Size == 4);
-        const Vector v49 = Vector{v45[0], v46[1], v47[2], v48[3]};
+        const Vector v49 = Vector::FromVector(typename Vector::Vector{v45[0], v46[1], v47[2], v48[3]});
         const Vector v50 = Vector::Splat(static_cast<Number>(static_cast<std::uint64_t>(128ULL)));
         const Vector v52 = Vector::IfLess(v49, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v49, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v53 = Vector::IfLess(v49, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v49, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
@@ -323,7 +323,7 @@ struct SquiggleBoyQuadReverbEverySample
         const std::uint64_t v68 = (static_cast<std::uint64_t>(487ULL) - static_cast<std::uint64_t>(128ULL));
         const Vector v69 = Vector::Splat(static_cast<Number>(v68));
         static_assert(Size == 4);
-        const Vector v70 = Vector{v63[0], v65[1], v67[2], v69[3]};
+        const Vector v70 = Vector::FromVector(typename Vector::Vector{v63[0], v65[1], v67[2], v69[3]});
         const Vector v71 = (v70 + v60);
         static_assert(Size == 4);
         const MultiChannelNumber<std::uint32_t, 4> v72 = v71.template Convert<std::uint32_t>();
@@ -348,7 +348,7 @@ struct SquiggleBoyQuadReverbEverySample
         [[maybe_unused]] const auto v92 = state.m_diffusion.m_snd.m_snd.m_fst.m_clock.m_lane2.NextSpline();
         [[maybe_unused]] const auto v93 = state.m_diffusion.m_snd.m_snd.m_fst.m_clock.m_lane3.NextSpline();
         static_assert(Size == 4);
-        const Vector v94 = Vector{v90[0], v91[1], v92[2], v93[3]};
+        const Vector v94 = Vector::FromVector(typename Vector::Vector{v90[0], v91[1], v92[2], v93[3]});
         const Vector v95 = Vector::Splat(static_cast<Number>(static_cast<std::uint64_t>(128ULL)));
         const Vector v97 = Vector::IfLess(v94, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v94, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v98 = Vector::IfLess(v94, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v94, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
@@ -368,7 +368,7 @@ struct SquiggleBoyQuadReverbEverySample
         const std::uint64_t v113 = (static_cast<std::uint64_t>(907ULL) - static_cast<std::uint64_t>(128ULL));
         const Vector v114 = Vector::Splat(static_cast<Number>(v113));
         static_assert(Size == 4);
-        const Vector v115 = Vector{v108[0], v110[1], v112[2], v114[3]};
+        const Vector v115 = Vector::FromVector(typename Vector::Vector{v108[0], v110[1], v112[2], v114[3]});
         const Vector v116 = (v115 + v105);
         static_assert(Size == 4);
         const MultiChannelNumber<std::uint32_t, 4> v117 = v116.template Convert<std::uint32_t>();
@@ -393,7 +393,7 @@ struct SquiggleBoyQuadReverbEverySample
         [[maybe_unused]] const auto v137 = state.m_diffusion.m_snd.m_snd.m_snd.m_fst.m_clock.m_lane2.NextSpline();
         [[maybe_unused]] const auto v138 = state.m_diffusion.m_snd.m_snd.m_snd.m_fst.m_clock.m_lane3.NextSpline();
         static_assert(Size == 4);
-        const Vector v139 = Vector{v135[0], v136[1], v137[2], v138[3]};
+        const Vector v139 = Vector::FromVector(typename Vector::Vector{v135[0], v136[1], v137[2], v138[3]});
         const Vector v140 = Vector::Splat(static_cast<Number>(static_cast<std::uint64_t>(128ULL)));
         const Vector v142 = Vector::IfLess(v139, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v139, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v143 = Vector::IfLess(v139, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v139, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
@@ -413,7 +413,7 @@ struct SquiggleBoyQuadReverbEverySample
         const std::uint64_t v158 = (static_cast<std::uint64_t>(1433ULL) - static_cast<std::uint64_t>(128ULL));
         const Vector v159 = Vector::Splat(static_cast<Number>(v158));
         static_assert(Size == 4);
-        const Vector v160 = Vector{v153[0], v155[1], v157[2], v159[3]};
+        const Vector v160 = Vector::FromVector(typename Vector::Vector{v153[0], v155[1], v157[2], v159[3]});
         const Vector v161 = (v160 + v150);
         static_assert(Size == 4);
         const MultiChannelNumber<std::uint32_t, 4> v162 = v161.template Convert<std::uint32_t>();
@@ -438,7 +438,7 @@ struct SquiggleBoyQuadReverbEverySample
         [[maybe_unused]] const auto v182 = state.m_diffusion.m_snd.m_snd.m_snd.m_snd.m_fst.m_clock.m_lane2.NextSpline();
         [[maybe_unused]] const auto v183 = state.m_diffusion.m_snd.m_snd.m_snd.m_snd.m_fst.m_clock.m_lane3.NextSpline();
         static_assert(Size == 4);
-        const Vector v184 = Vector{v180[0], v181[1], v182[2], v183[3]};
+        const Vector v184 = Vector::FromVector(typename Vector::Vector{v180[0], v181[1], v182[2], v183[3]});
         const Vector v185 = Vector::Splat(static_cast<Number>(static_cast<std::uint64_t>(128ULL)));
         const Vector v187 = Vector::IfLess(v184, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v184, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v188 = Vector::IfLess(v184, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v184, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
@@ -458,7 +458,7 @@ struct SquiggleBoyQuadReverbEverySample
         const std::uint64_t v203 = (static_cast<std::uint64_t>(4493ULL) - static_cast<std::uint64_t>(128ULL));
         const Vector v204 = Vector::Splat(static_cast<Number>(v203));
         static_assert(Size == 4);
-        const Vector v205 = Vector{v198[0], v200[1], v202[2], v204[3]};
+        const Vector v205 = Vector::FromVector(typename Vector::Vector{v198[0], v200[1], v202[2], v204[3]});
         const Vector v206 = (v205 + v195);
         static_assert(Size == 4);
         const MultiChannelNumber<std::uint32_t, 4> v207 = v206.template Convert<std::uint32_t>();
@@ -483,7 +483,7 @@ struct SquiggleBoyQuadReverbEverySample
         [[maybe_unused]] const auto v227 = state.m_diffusion.m_snd.m_snd.m_snd.m_snd.m_snd.m_fst.m_clock.m_lane2.NextSpline();
         [[maybe_unused]] const auto v228 = state.m_diffusion.m_snd.m_snd.m_snd.m_snd.m_snd.m_fst.m_clock.m_lane3.NextSpline();
         static_assert(Size == 4);
-        const Vector v229 = Vector{v225[0], v226[1], v227[2], v228[3]};
+        const Vector v229 = Vector::FromVector(typename Vector::Vector{v225[0], v226[1], v227[2], v228[3]});
         const Vector v230 = Vector::Splat(static_cast<Number>(static_cast<std::uint64_t>(128ULL)));
         const Vector v232 = Vector::IfLess(v229, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v229, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v233 = Vector::IfLess(v229, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v229, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
@@ -503,7 +503,7 @@ struct SquiggleBoyQuadReverbEverySample
         const std::uint64_t v248 = (static_cast<std::uint64_t>(6899ULL) - static_cast<std::uint64_t>(128ULL));
         const Vector v249 = Vector::Splat(static_cast<Number>(v248));
         static_assert(Size == 4);
-        const Vector v250 = Vector{v243[0], v245[1], v247[2], v249[3]};
+        const Vector v250 = Vector::FromVector(typename Vector::Vector{v243[0], v245[1], v247[2], v249[3]});
         const Vector v251 = (v250 + v240);
         static_assert(Size == 4);
         const MultiChannelNumber<std::uint32_t, 4> v252 = v251.template Convert<std::uint32_t>();
@@ -528,7 +528,7 @@ struct SquiggleBoyQuadReverbEverySample
         [[maybe_unused]] const auto v272 = state.m_diffusion.m_snd.m_snd.m_snd.m_snd.m_snd.m_snd.m_fst.m_clock.m_lane2.NextSpline();
         [[maybe_unused]] const auto v273 = state.m_diffusion.m_snd.m_snd.m_snd.m_snd.m_snd.m_snd.m_fst.m_clock.m_lane3.NextSpline();
         static_assert(Size == 4);
-        const Vector v274 = Vector{v270[0], v271[1], v272[2], v273[3]};
+        const Vector v274 = Vector::FromVector(typename Vector::Vector{v270[0], v271[1], v272[2], v273[3]});
         const Vector v275 = Vector::Splat(static_cast<Number>(static_cast<std::uint64_t>(128ULL)));
         const Vector v277 = Vector::IfLess(v274, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v274, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v278 = Vector::IfLess(v274, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v274, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
@@ -548,7 +548,7 @@ struct SquiggleBoyQuadReverbEverySample
         const std::uint64_t v293 = (static_cast<std::uint64_t>(9811ULL) - static_cast<std::uint64_t>(128ULL));
         const Vector v294 = Vector::Splat(static_cast<Number>(v293));
         static_assert(Size == 4);
-        const Vector v295 = Vector{v288[0], v290[1], v292[2], v294[3]};
+        const Vector v295 = Vector::FromVector(typename Vector::Vector{v288[0], v290[1], v292[2], v294[3]});
         const Vector v296 = (v295 + v285);
         static_assert(Size == 4);
         const MultiChannelNumber<std::uint32_t, 4> v297 = v296.template Convert<std::uint32_t>();
@@ -573,7 +573,7 @@ struct SquiggleBoyQuadReverbEverySample
         [[maybe_unused]] const auto v317 = state.m_diffusion.m_snd.m_snd.m_snd.m_snd.m_snd.m_snd.m_snd.m_fst.m_clock.m_lane2.NextSpline();
         [[maybe_unused]] const auto v318 = state.m_diffusion.m_snd.m_snd.m_snd.m_snd.m_snd.m_snd.m_snd.m_fst.m_clock.m_lane3.NextSpline();
         static_assert(Size == 4);
-        const Vector v319 = Vector{v315[0], v316[1], v317[2], v318[3]};
+        const Vector v319 = Vector::FromVector(typename Vector::Vector{v315[0], v316[1], v317[2], v318[3]});
         const Vector v320 = Vector::Splat(static_cast<Number>(static_cast<std::uint64_t>(128ULL)));
         const Vector v322 = Vector::IfLess(v319, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v319, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v323 = Vector::IfLess(v319, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v319, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
@@ -593,7 +593,7 @@ struct SquiggleBoyQuadReverbEverySample
         const std::uint64_t v338 = (static_cast<std::uint64_t>(14033ULL) - static_cast<std::uint64_t>(128ULL));
         const Vector v339 = Vector::Splat(static_cast<Number>(v338));
         static_assert(Size == 4);
-        const Vector v340 = Vector{v333[0], v335[1], v337[2], v339[3]};
+        const Vector v340 = Vector::FromVector(typename Vector::Vector{v333[0], v335[1], v337[2], v339[3]});
         const Vector v341 = (v340 + v330);
         static_assert(Size == 4);
         const MultiChannelNumber<std::uint32_t, 4> v342 = v341.template Convert<std::uint32_t>();
@@ -638,23 +638,31 @@ struct SquiggleBoyQuadReverbEverySample
         const Vector v381 = Vector::FusedMultiplyAdd(v368, v379, v376);
         const Vector v382 = Vector::FusedMultiplyAdd(v368, v381, v371);
         const Vector v383 = Vector::FusedMultiplyAdd(v380, v382, v370[1]);
+        static_assert(Size == 4);
         const Vector v385 = Vector::Splat(v383[0]);
         const Vector v386 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xb9611ap-24f : 0x172c234f72c235p-53)) * v385);
+        static_assert(Size == 4);
         const Vector v388 = Vector::Splat(v383[1]);
         const Vector v389 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xb08d3ep-24f : 0x1611a7b9611a7cp-53)) * v388);
         const Vector v390 = (v386 - v389);
+        static_assert(Size == 4);
         const Vector v392 = Vector::Splat(v383[0]);
         const Vector v393 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xb08d3ep-24f : 0x1611a7b9611a7cp-53)) * v392);
+        static_assert(Size == 4);
         const Vector v395 = Vector::Splat(v383[1]);
         const Vector v396 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xb9611ap-24f : 0x172c234f72c235p-53)) * v395);
         const Vector v397 = (v393 + v396);
+        static_assert(Size == 4);
         const Vector v399 = Vector::Splat(v383[2]);
         const Vector v400 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xd95bc6p-24f : 0x1b2b78c13521d0p-53)) * v399);
+        static_assert(Size == 4);
         const Vector v402 = Vector::Splat(v383[3]);
         const Vector v403 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x873ecbp-24f : 0x10e7d95bc609a9p-53)) * v402);
         const Vector v404 = (v400 - v403);
+        static_assert(Size == 4);
         const Vector v406 = Vector::Splat(v383[2]);
         const Vector v407 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x873ecbp-24f : 0x10e7d95bc609a9p-53)) * v406);
+        static_assert(Size == 4);
         const Vector v409 = Vector::Splat(v383[3]);
         const Vector v410 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xd95bc6p-24f : 0x1b2b78c13521d0p-53)) * v409);
         const Vector v411 = (v407 + v410);
@@ -671,13 +679,13 @@ struct SquiggleBoyQuadReverbEverySample
         const Vector v432 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xab8be0p-24f : 0x15717c0a8e83f5p-53)) * v411);
         const Vector v433 = (v430 + v432);
         static_assert(Size == 4);
-        const Vector v434 = Vector{v417[0], v428[1], v423[2], v433[3]};
+        const Vector v434 = Vector::FromVector(typename Vector::Vector{v417[0], v428[1], v423[2], v433[3]});
         [[maybe_unused]] const auto v435 = state.m_first.m_clock.m_lane0.NextSpline();
         [[maybe_unused]] const auto v436 = state.m_first.m_clock.m_lane1.NextSpline();
         [[maybe_unused]] const auto v437 = state.m_first.m_clock.m_lane2.NextSpline();
         [[maybe_unused]] const auto v438 = state.m_first.m_clock.m_lane3.NextSpline();
         static_assert(Size == 4);
-        const Vector v439 = Vector{v435[0], v436[1], v437[2], v438[3]};
+        const Vector v439 = Vector::FromVector(typename Vector::Vector{v435[0], v436[1], v437[2], v438[3]});
         const Vector v440 = Vector::Splat(static_cast<Number>(static_cast<std::uint64_t>(128ULL)));
         const Vector v442 = Vector::IfLess(v439, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v439, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v443 = Vector::IfLess(v439, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v439, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
@@ -697,7 +705,7 @@ struct SquiggleBoyQuadReverbEverySample
         const std::uint64_t v458 = (static_cast<std::uint64_t>(2753ULL) - static_cast<std::uint64_t>(128ULL));
         const Vector v459 = Vector::Splat(static_cast<Number>(v458));
         static_assert(Size == 4);
-        const Vector v460 = Vector{v453[0], v455[1], v457[2], v459[3]};
+        const Vector v460 = Vector::FromVector(typename Vector::Vector{v453[0], v455[1], v457[2], v459[3]});
         const Vector v461 = (v460 + v450);
         static_assert(Size == 4);
         const MultiChannelNumber<std::uint32_t, 4> v462 = v461.template Convert<std::uint32_t>();
@@ -744,7 +752,7 @@ struct SquiggleBoyQuadReverbEverySample
         [[maybe_unused]] const auto v502 = state.m_second.m_clock.m_lane2.NextSpline();
         [[maybe_unused]] const auto v503 = state.m_second.m_clock.m_lane3.NextSpline();
         static_assert(Size == 4);
-        const Vector v504 = Vector{v500[0], v501[1], v502[2], v503[3]};
+        const Vector v504 = Vector::FromVector(typename Vector::Vector{v500[0], v501[1], v502[2], v503[3]});
         const Vector v505 = Vector::Splat(static_cast<Number>(static_cast<std::uint64_t>(128ULL)));
         const Vector v507 = Vector::IfLess(v504, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v504, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v508 = Vector::IfLess(v504, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v504, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
@@ -764,7 +772,7 @@ struct SquiggleBoyQuadReverbEverySample
         const std::uint64_t v523 = (static_cast<std::uint64_t>(23447ULL) - static_cast<std::uint64_t>(128ULL));
         const Vector v524 = Vector::Splat(static_cast<Number>(v523));
         static_assert(Size == 4);
-        const Vector v525 = Vector{v518[0], v520[1], v522[2], v524[3]};
+        const Vector v525 = Vector::FromVector(typename Vector::Vector{v518[0], v520[1], v522[2], v524[3]});
         const Vector v526 = (v525 + v515);
         static_assert(Size == 4);
         const MultiChannelNumber<std::uint32_t, 4> v527 = v526.template Convert<std::uint32_t>();

@@ -1,6 +1,10 @@
 #include "doctest.h"
 #include "../support/GlobalEnv.hpp"
 #include "MorphingWaveTable.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <iterator>
 #include <memory>
 
 template<typename Number, size_t Size>
@@ -47,76 +51,61 @@ DOCTEST_TEST_CASE("BasicWaveTableGeneric evaluates independent wrapped phases")
     CheckIndependentWaveTablePhases<double, 4>();
 }
 
-// Scalar reference of the original band interpolation, with a linear band
-// search independent of the generic lookup table and packed evaluator.
-//
-template<typename Number>
-Number ReferenceAdaptiveSample(const AdaptiveWaveTableGeneric<Number, 1>& table,
-    Number phase, Number frequency, Number limit)
+template<typename Number, size_t Size>
+std::unique_ptr<AdaptiveWaveTableBank<Number, Size>> BuildTestBank(size_t firstLane)
 {
-    using Table = AdaptiveWaveTableGeneric<Number, 1>;
-    if (limit < frequency)
+    auto builder = std::make_unique<AdaptiveWaveTableBuilder<Number, Size>>();
+    auto bank = std::make_unique<AdaptiveWaveTableBank<Number, Size>>();
+    for (size_t bin = 2; bin < builder->m_harmonics.size(); ++bin)
     {
-        return 0;
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            builder->m_harmonics[bin][lane] = static_cast<Number>(std::cos(0.2 * bin * (1 + lane + firstLane)) / bin);
+        }
     }
 
-    Number components = limit / frequency;
-    size_t level = 0;
-    while (level + 1 < Table::x_maxLevels && Table::s_levelComponents[level + 1] <= components)
+    while (!builder->IsReady())
     {
-        ++level;
+        builder->BuildNext(*bank);
     }
 
-    Number lower = table.m_levels[level].EvaluateLinear(phase)[0];
-    if (level + 1 == Table::x_maxLevels)
-    {
-        return lower;
-    }
-
-    Number weight = (components - Table::s_levelComponents[level]) /
-        static_cast<Number>(Table::s_levelComponents[level + 1] - Table::s_levelComponents[level]);
-    Number upper = table.m_levels[level + 1].EvaluateLinear(phase)[0];
-    return lower * (1 - weight) + upper * weight;
+    return bank;
 }
 
 template<typename Number, size_t Size>
 void CheckAdaptiveWaveTableLanes()
 {
-    using Table = AdaptiveWaveTableGeneric<Number, Size>;
-    using Mono = AdaptiveWaveTableGeneric<Number, 1>;
+    using Bank = AdaptiveWaveTableBank<Number, Size>;
+    using Table = typename Bank::Table;
     using Vector = typename Table::Vector;
-    auto table = std::make_unique<Table>();
-    auto monos = std::make_unique<Mono[]>(Size);
-    for (size_t index = 0; index < Table::WaveTable::x_tableSize; ++index)
-    {
-        for (size_t lane = 0; lane < Size; ++lane)
-        {
-            double phase = 2.0 * M_PI * index / Table::WaveTable::x_tableSize;
-            Number value = static_cast<Number>(std::sin(phase + lane) + 0.3 * std::cos((lane + 3) * phase));
-            table->m_waveTable.m_table[index][lane] = value;
-            monos[lane].m_waveTable.m_table[index] = value;
-        }
-    }
-
-    table->Generate();
+    constexpr size_t x_levelCount = AdaptiveWaveTableLevels::x_maxLevels;
+    auto leftBank = BuildTestBank<Number, Size>(0);
+    auto rightBank = std::make_unique<Bank>();
+    std::array<std::unique_ptr<AdaptiveWaveTableBank<Number, 1>>, Size> monoBanks;
     for (size_t lane = 0; lane < Size; ++lane)
     {
-        monos[lane].Generate();
-        for (size_t level = 0; level < Table::x_maxLevels; ++level)
+        monoBanks[lane] = BuildTestBank<Number, 1>(lane);
+        for (size_t level = 0; level < x_levelCount; ++level)
         {
-            for (size_t index = 0; index < Table::WaveTable::x_tableSize; ++index)
+            const auto& mono = monoBanks[lane]->m_levels[level].m_table;
+            const auto& packed = leftBank->m_levels[level].m_table;
+            auto& right = rightBank->m_levels[level].m_table;
+            for (size_t index = 0; index < Table::x_tableSize; ++index)
             {
-                DOCTEST_CHECK(table->m_levels[level].m_table[index][lane] ==
-                    doctest::Approx(monos[lane].m_levels[level].m_table[index][0]).epsilon(2e-6).scale(1));
+                DOCTEST_CHECK(packed[index][lane] == doctest::Approx(mono[index][0]).epsilon(2e-6).scale(1));
+                right[index][lane] = packed[index][(lane + 1) % Size];
             }
         }
     }
 
     MorphingWaveTableGeneric<Number, Size> morph;
+    DOCTEST_CHECK(morph.SetLeftBank(leftBank.get()) == nullptr);
+    DOCTEST_CHECK(morph.SetRightBank(rightBank.get()) == nullptr);
+    std::array<MorphingWaveTableGeneric<Number, 1>, Size> mono;
     for (size_t lane = 0; lane < Size; ++lane)
     {
-        DOCTEST_CHECK(morph.SetLeft(lane, &monos[lane]) == nullptr);
-        DOCTEST_CHECK(morph.SetRight(lane, &monos[(lane + 1) % Size]) == nullptr);
+        mono[lane].SetLeftBank(monoBanks[lane].get());
+        mono[lane].SetRightBank(monoBanks[(lane + 1) % Size].get());
     }
 
     for (size_t sample = 0; sample < 300; ++sample)
@@ -130,16 +119,11 @@ void CheckAdaptiveWaveTableLanes()
             blend[lane] = static_cast<Number>((sample + lane) % 17) / 16;
         }
 
-        typename Table::EvalSite site;
-        Table::EvaluateSite(freq, limit, site);
-        Vector packed = table->Evaluate(phase, site);
-        Vector morphed = morph.Evaluate(phase, freq, limit, blend);
+        const Vector morphed = morph.Evaluate(phase, freq, limit, blend);
         for (size_t lane = 0; lane < Size; ++lane)
         {
-            Number left = ReferenceAdaptiveSample(monos[lane], phase[lane], freq[lane], limit[lane]);
-            Number right = ReferenceAdaptiveSample(monos[(lane + 1) % Size], phase[lane], freq[lane], limit[lane]);
-            DOCTEST_CHECK(packed[lane] == doctest::Approx(left).epsilon(2e-6).scale(1));
-            DOCTEST_CHECK(morphed[lane] == doctest::Approx(left * (1 - blend[lane]) + right * blend[lane]).epsilon(2e-6).scale(1));
+            const auto expected = mono[lane].Evaluate(phase[lane], freq[lane], limit[lane], blend[lane]);
+            DOCTEST_CHECK(morphed[lane] == doctest::Approx(expected[0]).epsilon(2e-6).scale(1));
         }
     }
 }
@@ -151,35 +135,36 @@ DOCTEST_TEST_CASE("Adaptive and morphing generic tables preserve independent lan
     CheckAdaptiveWaveTableLanes<double, 4>();
 }
 
-DOCTEST_TEST_CASE("AdaptiveWaveTableGeneric selects level boundaries and mutes above the frequency limit")
+DOCTEST_TEST_CASE("Adaptive wavetable playback selects level boundaries and mutes above the frequency limit")
 {
-    using Table = AdaptiveWaveTableGeneric<float, 4>;
-    Table::EvalSite site;
-    for (size_t level = 0; level + 1 < Table::x_maxLevels; ++level)
+    auto bank = std::make_unique<AdaptiveWaveTableBank<float, 4>>();
+    const auto& cutoffs = x_adaptiveWaveTableLevels.m_components;
+    for (size_t level = 0; level < std::size(cutoffs); ++level)
     {
-        float lower = static_cast<float>(Table::s_levelComponents[level]);
-        float upper = static_cast<float>(Table::s_levelComponents[level + 1]);
+        std::fill(std::begin(bank->m_levels[level].m_table), std::end(bank->m_levels[level].m_table),
+            QuadFloat::Splat(static_cast<float>(level + 1)));
+    }
+
+    MorphingWaveTableGeneric<float, 4> morph;
+    morph.SetLeftBank(bank.get());
+    const auto maxLevel = std::find(std::begin(cutoffs), std::end(cutoffs), AdaptiveWaveTableLevels::x_maxComponents);
+    const float maxBand = static_cast<float>(maxLevel - std::begin(cutoffs) + 1);
+    for (size_t level = 0; level + 1 < std::size(cutoffs); ++level)
+    {
+        const float lower = static_cast<float>(cutoffs[level]);
+        const float upper = static_cast<float>(cutoffs[level + 1]);
         if (lower == upper)
         {
             continue;
         }
 
-        Table::EvaluateSite(QuadFloat::Splat(1), QuadFloat(lower, (lower + upper) * 0.5f, 0.5f, 10000.0f), site);
-        DOCTEST_CHECK(site.m_lower[0] == static_cast<int>(level));
-        DOCTEST_CHECK(site.m_wayThrough[0] == 0.0f);
-        DOCTEST_CHECK(site.m_lower[1] == static_cast<int>(level));
-        DOCTEST_CHECK(site.m_upper[1] == static_cast<int>(level + 1));
-        DOCTEST_CHECK(site.m_wayThrough[1] == 0.5f);
-        DOCTEST_CHECK(site.m_lower[2] == -1);
-        DOCTEST_CHECK(site.m_upper[2] == -1);
-        DOCTEST_CHECK(site.m_wayThrough[2] == 0.0f);
-        DOCTEST_CHECK(Table::s_levelComponents[site.m_lower[3]] == Table::DFT::x_maxComponents);
+        const auto result = morph.Evaluate(QuadFloat{}, QuadFloat::Splat(1),
+            QuadFloat(lower, (lower + upper) * 0.5f, 0.5f, 10000.0f), QuadFloat{});
+        DOCTEST_CHECK(result[0] == static_cast<float>(level + 1));
+        DOCTEST_CHECK(result[1] == static_cast<float>(level) + 1.5f);
+        DOCTEST_CHECK(result[2] == 0.0f);
+        DOCTEST_CHECK(result[3] == maxBand);
     }
 
-    Table::EvaluateSite(QuadFloat::Splat(0), QuadFloat::Splat(0.5f), site);
-    for (size_t lane = 0; lane < 4; ++lane)
-    {
-        DOCTEST_CHECK(Table::s_levelComponents[site.m_lower[lane]] == Table::DFT::x_maxComponents);
-        DOCTEST_CHECK(site.m_wayThrough[lane] == 0.0f);
-    }
+    DOCTEST_CHECK(morph.Evaluate(QuadFloat{}, QuadFloat{}, QuadFloat::Splat(0.5f), QuadFloat{}) == QuadFloat::Splat(maxBand));
 }

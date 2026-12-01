@@ -105,7 +105,7 @@ private theorem dampingStep_frozen (state : Runtime.Damping (Lanes ℝ)) (x : La
     ring
 
 private theorem mix_broadcast (x : Lanes ℝ) :
-    (DelayBuffer.Gather.gather (squiggleBoyReverbMix (DelayBuffer.BroadcastLane.lane x)) : Lanes ℝ) =
+    (Gather.gather (lanes := 4) (squiggleBoyReverbMix (BroadcastLane.lane (lanes := 4) x)) : Lanes ℝ) =
       mix x := by
   funext i
   fin_cases i <;> rfl
@@ -113,8 +113,8 @@ private theorem mix_broadcast (x : Lanes ℝ) :
 section
 variable {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
   [OfNat R 4] [OfNat R 5] [OfScientific R] [Add R] [Sub R] [Neg R] [Mul R]
-  [FMA R] [IfLess R] [DelayMath R] [DelayBuffer.SampleIndex R] [DelayBuffer.Gather R]
-  [Div R] [Tanh R] [DelayBuffer.SampleAges R] [DelayBuffer.BroadcastLane R]
+  [FMA R] [IfLess R] [DelayMath R] [DelayBuffer.SampleIndex R] [Gather 4 R]
+  [Div R] [Tanh R] [DelayBuffer.SampleAges 4 R] [BroadcastLane 4 R]
 
 set_option maxHeartbeats 300000 in
 private theorem process_run (s : Runtime.State R Clock) (tick : StateM Clock R) (x : R) :
@@ -122,7 +122,7 @@ private theorem process_run (s : Runtime.State R Clock) (tick : StateM Clock R) 
       let intro := (Runtime.diffuse tick squiggleBoyReverbIntroOrder x).run s.diffusion
       let delay := s.delay.push (sumFeedback intro.1 s.wet s.settings.feedback)
       let read := (readMainDelay ⟨s.settings.delaySamples⟩).run delay
-      let mixed := DelayBuffer.Gather.gather (squiggleBoyReverbMix (DelayBuffer.BroadcastLane.lane read.1))
+      let mixed := Gather.gather (lanes := 4) (squiggleBoyReverbMix (BroadcastLane.lane (lanes := 4) read.1))
       let first := (WanderingSchroederAllPass.step (Runtime.feedbackTap 0) tick mixed).run s.first
       let damping := (Runtime.dampingStep (saturate s.settings.saturatorGain first.1)).run s.damping
       let second := (WanderingSchroederAllPass.step (Runtime.feedbackTap 1) tick damping.1).run s.second

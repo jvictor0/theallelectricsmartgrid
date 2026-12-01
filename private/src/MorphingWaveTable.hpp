@@ -1,51 +1,67 @@
 #pragma once
 
-#include "AdaptiveWaveTable.hpp"
+#include "AdaptiveWaveTableBank.hpp"
+#include "MorphingWaveTableRead.hpp"
+#include <utility>
 
 template<typename Number, size_t Size>
 struct MorphingWaveTableGeneric
 {
     using Vector = MultiChannelNumber<Number, Size>;
-    using Table = AdaptiveWaveTableGeneric<Number, 1>;
-    using Evaluation = AdaptiveWaveTableGeneric<Number, Size>;
+    using Bank = AdaptiveWaveTableBank<Number, Size>;
 
-    Table* m_left[Size]{};
-    Table* m_right[Size]{};
-
-    Table* SetLeft(size_t channel, Table* left)
+    struct PackedTablesView
     {
-        Table* old = m_left[channel];
-        m_left[channel] = left;
-        return old;
+        const Bank& m_bank;
+
+        const Bank& operator[](size_t) const
+        {
+            return m_bank;
+        }
+    };
+
+    struct BanksView
+    {
+        PackedTablesView m_left;
+        PackedTablesView m_right;
+    };
+
+    inline static const Bank s_silence;
+    Bank* m_leftBank = nullptr;
+    Bank* m_rightBank = nullptr;
+
+    Bank* SetLeftBank(Bank* bank)
+    {
+        return std::exchange(m_leftBank, bank);
     }
 
-    Table* SetRight(size_t channel, Table* right)
+    Bank* SetRightBank(Bank* bank)
     {
-        Table* old = m_right[channel];
-        m_right[channel] = right;
-        return old;
+        return std::exchange(m_rightBank, bank);
     }
 
-    Table* SetLeft(Table* left)
+    BanksView Banks() const
     {
-        static_assert(Size == 1, "SetLeft without a channel requires one channel");
-        return SetLeft(0, left);
-    }
-
-    Table* SetRight(Table* right)
-    {
-        static_assert(Size == 1, "SetRight without a channel requires one channel");
-        return SetRight(0, right);
+        return {{m_leftBank ? *m_leftBank : s_silence}, {m_rightBank ? *m_rightBank : s_silence}};
     }
 
     Vector Evaluate(const Vector& phase, const Vector& freq, const Vector& maxFreq, const Vector& blend) const
     {
-        typename Evaluation::EvalSite site;
-        Evaluation::EvaluateSite(freq, maxFreq, site);
-        typename Evaluation::Lookup lookup(phase);
-        Vector left = Evaluation::Evaluate(lookup, site, m_left);
-        Vector right = Evaluation::Evaluate(lookup, site, m_right);
-        return Vector::FusedMultiplyAdd(blend, right - left, left);
+        using Kernel = MorphingWaveTableRead<Number, Size>;
+        const struct
+        {
+            const AdaptiveWaveTableLevels& m_bands;
+            struct
+            {
+                const Vector& m_phase;
+                const Vector& m_frequency;
+                const Vector& m_limit;
+                const Vector& m_blend;
+            } m_playback;
+        } input{x_adaptiveWaveTableLevels, {phase, freq, maxFreq, blend}};
+
+        auto banks = Banks();
+        return Kernel::Process(banks, input);
     }
 
     Vector StartValue(const Vector& blend, const Vector& freq, const Vector& maxFreq) const

@@ -34,13 +34,13 @@ def initializeLanes {Clock : Type} (start : Fin 4 → StateM Clock PUnit) :
   focus QuadClock.lane2 (fun s lane2 => { s with lane2 }) (start 2)
   focus QuadClock.lane3 (fun s lane3 => { s with lane3 }) (start 3)
 
-def nextValue {R Clock : Type} [DelayBuffer.Gather R] (next : StateM Clock R) :
+def nextValue {R Clock : Type} [Gather 4 R] (next : StateM Clock R) :
     StateM (QuadClock Clock) R := do
   let lane0 ← focus QuadClock.lane0 (fun s lane0 => { s with lane0 }) next
   let lane1 ← focus QuadClock.lane1 (fun s lane1 => { s with lane1 }) next
   let lane2 ← focus QuadClock.lane2 (fun s lane2 => { s with lane2 }) next
   let lane3 ← focus QuadClock.lane3 (fun s lane3 => { s with lane3 }) next
-  pure (DelayBuffer.Gather.gather ![lane0, lane1, lane2, lane3])
+  pure (Gather.gather (lanes := 4) ![lane0, lane1, lane2, lane3])
 
 end QuadClock
 
@@ -69,24 +69,24 @@ def initializeStage {capacity : Nat} {R Clock : Type} [OfNat R 0] (start : State
   focus Storage.history (fun s history => { s with history }) DelayBuffer.clear
   focus Storage.clock (fun s clock => { s with clock }) start
 
-def tapBase {R : Type} [DelayBuffer.SampleIndex R] [DelayBuffer.Gather R] (spec : TapSpec) : R :=
-  DelayBuffer.Gather.gather ![
+def tapBase {R : Type} [DelayBuffer.SampleIndex R] [Gather 4 R] (spec : TapSpec) : R :=
+  Gather.gather (lanes := 4) ![
     DelayBuffer.SampleIndex.ofWord (spec.first - spec.depth),
     DelayBuffer.SampleIndex.ofWord (spec.second - spec.depth),
     DelayBuffer.SampleIndex.ofWord (spec.third - spec.depth),
     DelayBuffer.SampleIndex.ofWord (spec.fourth - spec.depth)]
 
 def tapPosition {R : Type} [OfNat R 1] [Add R] [Sub R] [Neg R] [Mul R] [IfLess R]
-    [DelayMath R] [DelayBuffer.SampleIndex R] [DelayBuffer.SampleAges R] [DelayBuffer.Gather R]
-    (spec : TapSpec) (spline : R) : DelayBuffer.QuadAges × R :=
+    [DelayMath R] [DelayBuffer.SampleIndex R] [DelayBuffer.SampleAges 4 R] [Gather 4 R]
+    (spec : TapSpec) (spline : R) : DelayBuffer.PackedAges 4 × R :=
   let offset := WanderingSchroederAllPassGeneric.offsetSamples (DelayBuffer.SampleIndex.ofWord spec.depth) spline
   let (rounded, fraction) := DelayBuffer.fractionalPosition offset
   -- The fit bounds leave three newer samples after each lane's oldest tap.
-  (DelayBuffer.SampleAges.toAges (tapBase spec + rounded), fraction)
+  (DelayBuffer.SampleAges.toAges (lanes := 4) (tapBase spec + rounded), fraction)
 
 def step {capacity : Nat} {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
     [OfNat R 4] [OfNat R 5] [OfScientific R] [Add R] [Sub R] [Neg R] [Mul R] [FMA R] [IfLess R]
-    [DelayMath R] [DelayBuffer.SampleIndex R] [DelayBuffer.SampleAges R] [DelayBuffer.Gather R]
+    [DelayMath R] [DelayBuffer.SampleIndex R] [DelayBuffer.SampleAges 4 R] [Gather 4 R]
     (spec : TapSpec) (next : StateM Clock R) (input : R) : StateM (Storage capacity R Clock) R := do
   let spline ← focus Storage.clock (fun s clock => { s with clock }) next
   let (oldest, fraction) := tapPosition spec spline

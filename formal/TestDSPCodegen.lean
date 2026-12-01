@@ -1,6 +1,7 @@
 import DSP.Filters.Runtime
 import DSP.Codegen.Cpp
 import DSP.Tests.CodegenFixtures
+import DSP.Tests.PackedStorage
 import DSP.Filters.Responses
 import DSP.Filters.LinkwitzRileySplitter
 import DSP.Filters.Capture
@@ -237,6 +238,19 @@ run_cmd liftTermElabM do
 #generate_cpp_generic DSP.Tests.fmaProcessor as FMAProcessorGeneric to "build/lean/codegen-test/fixtures/FMAProcessorGeneric.hpp"
 
 #generate_cpp_generic DSP.Tests.arithmeticProcessor as ArithmeticProcessorGeneric to "build/lean/codegen-test/fixtures/ArithmeticProcessorGeneric.hpp"
+
+#generate_cpp_state_generic DSP.Tests.PackedStorage.gatherObjects owning
+  as ObjectGather to "build/lean/codegen-test/fixtures/ObjectGather.hpp"
+#generate_cpp_state_generic DSP.Tests.PackedStorage.gatherWavetable
+  as PackedWavetableGather to "build/lean/codegen-test/fixtures/PackedWavetableGather.hpp"
+#generate_cpp_state_generic DSP.Tests.PackedStorage.gatherRetainingSource owning
+  as GatherRetainingSource to "build/lean/codegen-test/fixtures/GatherRetainingSource.hpp"
+#generate_cpp_state DSP.Tests.PackedStorage.replaceAfterRead owning
+  as ReplaceAfterFiniteRead to "build/lean/codegen-test/fixtures/ReplaceAfterFiniteRead.hpp"
+#generate_cpp_state_generic DSP.Tests.PackedStorage.sameGrid
+  as FourierSameGrid to "build/lean/codegen-test/fixtures/FourierSameGrid.hpp"
+#generate_cpp_state_generic DSP.Tests.PackedStorage.expandedGrid
+  as FourierExpandedGrid to "build/lean/codegen-test/fixtures/FourierExpandedGrid.hpp"
 
 namespace DSP.Tests
 

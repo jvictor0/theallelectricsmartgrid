@@ -1,6 +1,6 @@
 #pragma once
 
-#include "AdaptiveWaveTable.hpp"
+#include "DiscreteFourierTransform.hpp"
 #include "Array.hpp"
 #include "FixedAllocator.hpp"
 #include "FrequencyDependentParameter.hpp"
