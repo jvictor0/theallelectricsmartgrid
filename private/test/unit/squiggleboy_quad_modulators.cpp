@@ -145,6 +145,9 @@ DOCTEST_TEST_CASE("Quad random LFOs publish all eight sources and each group dis
     for (size_t slot = 0; slot < 8; ++slot)
     {
         auto& lfo = synth.m_quadGangedRandomLFO[slot];
+        // Initialize the sample rate before installing the deterministic test round.
+        //
+        lfo.Process(SampleTimer::x_samplePeriod, synth.m_gangedRandomLFOInput[slot]);
         for (size_t channel = 0; channel < 4; ++channel)
         {
             lfo.m_source[channel] = 0.1f * static_cast<float>(slot + 1);
