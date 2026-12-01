@@ -34,7 +34,7 @@ TheNonagonUIState::VoicePoint PreviewTimePoint(
 
 }
 
-DOCTEST_TEST_CASE("SequencerUI: loop rhythm snapshots retain all sixteen slots and signed lookup")
+DOCTEST_TEST_CASE("SequencerUI: loop rhythm snapshots retain all sixteen slots until republished")
 {
     TheoryOfTimeRhythm rhythm;
     rhythm.m_size = 16;
@@ -45,9 +45,10 @@ DOCTEST_TEST_CASE("SequencerUI: loop rhythm snapshots retain all sixteen slots a
     rhythm.PopulateUIState(ui);
     ui.Snapshot();
     DOCTEST_CHECK_FALSE(ui.Changed());
-    DOCTEST_CHECK(ui.GateAt(-1));
-    DOCTEST_CHECK(ui.GateAt(15));
-    DOCTEST_CHECK_FALSE(ui.GateAt(16));
+    DOCTEST_CHECK(ui.m_snapshot.m_size == 16);
+    DOCTEST_CHECK(ui.m_snapshot.m_resetLoopIndex == 5);
+    DOCTEST_CHECK(ui.m_snapshot.m_gate[15]);
+    DOCTEST_CHECK_FALSE(ui.m_snapshot.m_gate[0]);
 
     rhythm.m_size = 3;
     rhythm.m_resetLoopIndex = -1;
@@ -55,12 +56,13 @@ DOCTEST_TEST_CASE("SequencerUI: loop rhythm snapshots retain all sixteen slots a
     rhythm.m_gate[15] = false;
     rhythm.PopulateUIState(ui);
     DOCTEST_CHECK(ui.Changed());
-    DOCTEST_CHECK(ui.GateAt(15));
+    DOCTEST_CHECK(ui.m_snapshot.m_gate[15]);
     ui.Snapshot();
     DOCTEST_CHECK_FALSE(ui.Changed());
-    DOCTEST_CHECK_FALSE(ui.GateAt(15));
-    DOCTEST_CHECK(ui.GateAt(-2));
-    DOCTEST_CHECK(ui.GateAt(4294967296LL));
+    DOCTEST_CHECK(ui.m_snapshot.m_size == 3);
+    DOCTEST_CHECK(ui.m_snapshot.m_resetLoopIndex == -1);
+    DOCTEST_CHECK_FALSE(ui.m_snapshot.m_gate[15]);
+    DOCTEST_CHECK(ui.m_snapshot.m_gate[1]);
 }
 
 DOCTEST_TEST_CASE("SequencerUI: time points reconstruct six rhythm bits at absolute lattice ticks")
@@ -187,6 +189,10 @@ DOCTEST_TEST_CASE("SequencerUI: reset inference completes the divisibility squar
     preview.Snapshot();
 
     DOCTEST_REQUIRE(ui.GetGlobalPeriodTicks() == 6);
+    DOCTEST_CHECK(time.GetResetCycleCount(size_t{2}, -1) == 0);
+    DOCTEST_CHECK(time.GetResetCycleCount(size_t{2}, 3) == 2);
+    DOCTEST_CHECK(time.GetResetCycleCount(size_t{2}, 1) == 1);
+    DOCTEST_CHECK(time.GetResetCycleCount(size_t{3}, 4) == 0);
     DOCTEST_CHECK(time.GetLoopCyclePosition(2, -1) == 10);
     DOCTEST_CHECK(time.GetLoopCyclePosition(2, 3) == 0);
     DOCTEST_CHECK(PreviewTimePoint(preview, 10, 2, 3).m_loopCyclePosition == 0);

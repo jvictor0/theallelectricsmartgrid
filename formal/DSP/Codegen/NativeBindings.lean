@@ -19,11 +19,11 @@ structure StateBinding where
   source : Name
   method : String
   arguments : Nat
-  generated : Option (Name × Name) := none
+  generated : Array Name := #[]
 
-/-- Template parameters for a native storage representation of packed samples. -/
+/-- Template parameters for a registered native state member. -/
 inductive StorageParameter where
-  | number
+  | number (argument : Nat)
   | channels
   | natural (argument : Nat)
   | boolean (value : Bool)
@@ -32,7 +32,6 @@ structure StorageBinding where
   source : Name
   cppName : String
   header : String
-  sampleArgument : Nat
   parameters : Array StorageParameter
 
 structure RecordExport where
@@ -92,7 +91,7 @@ inductive NativeBinding where
   | arithmetic (source : Name) (fields : Array NumericLowering)
 
 private def native (source : Name) (method : String) (arguments : Nat) : NativeBinding :=
-  .action ⟨source, method, arguments, none⟩
+  .action ⟨source, method, arguments, #[]⟩
 
 private def numeric (source : Name) (operation : NumericLowering) : NativeBinding :=
   .value source (.numeric operation)
@@ -102,8 +101,8 @@ private def integer (source : Name) (method type : String) (operands : Nat) : Na
 
 def rationalWord := "CodegenRational::Value"
 
-/-- The native storage and numeric allowlist. Actions marked generated must
-resolve to two emitted Lean procedures, one per sample precision. -/
+/-- The native storage and numeric allowlist. Generated adapters require their
+underlying Lean procedures to have been exported. -/
 def nativeBindings : Array NativeBinding := #[
   .arithmetic ``Trig #[.trig "Sin2pi", .trig "Cos2pi", .trig "TanPi"],
   .arithmetic ``SatSin #[.trig "SatSin2pi"],
@@ -185,26 +184,30 @@ def nativeBindings : Array NativeBinding := #[
   .value ``ReadLane.read (.packedStorage .readLane),
   .value ``IndexValues.values (.packedStorage .indexValues),
   .record `DSP.ResponseFrequency ⟨"ResponseFrequencyGeneric", "ResponseFrequency.hpp"⟩,
-  .storage ⟨`DSP.DelayBuffer, "CircularBufferGeneric", "CircularBuffer.hpp", 1,
-    #[.number, .channels, .natural 0]⟩,
-  .storage ⟨`DSP.WanderingRandomLFO.Stream, "PackedWanderingRandomLFO", "WanderingRandomLFO.hpp", 0,
-    #[.number, .channels, .boolean false]⟩,
-  .storage ⟨`DSP.WanderingRandomLFO.FramedStream, "PackedWanderingRandomLFO", "WanderingRandomLFO.hpp", 0,
-    #[.number, .channels, .boolean true]⟩,
+  .storage ⟨`DSP.DelayBuffer, "CircularBufferGeneric", "CircularBuffer.hpp",
+    #[.number 1, .channels, .natural 0]⟩,
+  .storage ⟨`DSP.WanderingRandomLFO.Stream, "PackedWanderingRandomLFO", "WanderingRandomLFO.hpp",
+    #[.number 0, .channels, .boolean false]⟩,
+  .storage ⟨`DSP.WanderingRandomLFO.FramedStream, "PackedWanderingRandomLFO", "WanderingRandomLFO.hpp",
+    #[.number 0, .channels, .boolean true]⟩,
+  .storage ⟨`PhaseTime.InverseRuntime.OwnedInverter, "TimeWarpInverter", "TimeWarpInverter.hpp",
+    #[.natural 0, .natural 1]⟩,
   native `DSP.DelayBuffer.readWrappedAge "ReadWrappedAge" 1,
   native `DSP.DelayBuffer.readAgeOffsets "ReadAgeOffsets" 2,
   native `DSP.DelayBuffer.pushFrame "Push" 1,
   native `DSP.DelayBuffer.clear "Clear" 0,
   native ``FourierStorage.fft "FFT" 0,
   native ``FourierStorage.ifft "IFFT" 0,
-  .action ⟨`DSP.WanderingRandomLFO.FramedStream.initialize, "Initialize", 2, some
-    (`DSP.WanderingRandomLFO.initializeFramed32, `DSP.WanderingRandomLFO.initializeFramed64)⟩,
-  .action ⟨`DSP.WanderingRandomLFO.Stream.initialize, "Initialize", 2, some
-    (`DSP.WanderingRandomLFO.initialize32, `DSP.WanderingRandomLFO.initialize64)⟩,
-  .action ⟨`DSP.WanderingRandomLFO.FramedStream.nextValue, "NextSpline", 0, some
-    (`DSP.WanderingRandomLFO.processFramed32, `DSP.WanderingRandomLFO.processFramed64)⟩,
-  .action ⟨`DSP.WanderingRandomLFO.Stream.nextValue, "NextSpline", 0, some
-    (`DSP.WanderingRandomLFO.process32, `DSP.WanderingRandomLFO.process64)⟩,
+  .action ⟨`DSP.WanderingRandomLFO.FramedStream.initialize, "Initialize", 2,
+    #[`DSP.WanderingRandomLFO.initializeFramed32, `DSP.WanderingRandomLFO.initializeFramed64]⟩,
+  .action ⟨`DSP.WanderingRandomLFO.Stream.initialize, "Initialize", 2,
+    #[`DSP.WanderingRandomLFO.initialize32, `DSP.WanderingRandomLFO.initialize64]⟩,
+  .action ⟨`DSP.WanderingRandomLFO.FramedStream.nextValue, "NextSpline", 0,
+    #[`DSP.WanderingRandomLFO.processFramed32, `DSP.WanderingRandomLFO.processFramed64]⟩,
+  .action ⟨`DSP.WanderingRandomLFO.Stream.nextValue, "NextSpline", 0,
+    #[`DSP.WanderingRandomLFO.process32, `DSP.WanderingRandomLFO.process64]⟩,
+  .action ⟨`PhaseTime.InverseRuntime.OwnedInverter.write, "Write", 2,
+    #[`PhaseTime.InverseRuntime.writeFloat]⟩,
   native `DSP.Resynthesis.PVDR.Storage.magnitude "Magnitude" 2,
   native `DSP.Resynthesis.PVDR.Storage.previousMagnitude "PreviousMagnitude" 2,
   native `DSP.Resynthesis.PVDR.Storage.phase "AnalysisPhase" 2,

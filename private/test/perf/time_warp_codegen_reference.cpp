@@ -1,10 +1,14 @@
 #include "TimeWarpInverter.hpp"
+#include "OwnedInverseWrites.hpp"
 #include "reference/LandedTimeWarpInverter.hpp"
+#include <array>
+#include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
 #include <string>
+#include <type_traits>
 
 namespace
 {
@@ -26,6 +30,49 @@ std::string Encode(double value)
     uint64_t bits;
     std::memcpy(&bits, &value, sizeof(bits));
     return std::to_string(bits);
+}
+
+void CheckOwnedInverseWrites()
+{
+    static_assert(!std::is_copy_constructible_v<OwnedInverseWrites::State>);
+    OwnedInverseWrites::State state;
+    const TimeWarpSource* first = &state.m_first;
+    const TimeWarpSource* second = &state.m_second;
+    TimeWarpInverter<8, 4> firstReference;
+    TimeWarpInverter<16, 8> secondReference;
+    assert(first->m_capacity == 8 && first->m_resolution == 4.0);
+    assert(second->m_capacity == 16 && second->m_resolution == 8.0);
+
+    const std::array<OwnedInverseWrites::Input, 5> x_steps = {{
+        {{0.0, 100.0}, {0.25, 100.0}, true},
+        {{0.25, 101.0}, {0.5, 101.0}, false},
+        {{0.5, 102.0}, {0.75, 102.0}, true},
+        {{0.125, 103.0}, {0.5, 103.0}, true},
+        {{0.75, 104.0}, {0.875, 104.0}, true},
+    }};
+    for (const auto& input : x_steps)
+    {
+        OwnedInverseWrites::Process(state, input);
+        firstReference.Write(input.m_first.m_phase, input.m_first.m_time);
+        if (input.m_writeSecond)
+        {
+            secondReference.Write(input.m_second.m_phase, input.m_second.m_time);
+        }
+
+        assert(first == &state.m_first && second == &state.m_second);
+        assert(first->m_observedRealTime == firstReference.m_observedRealTime);
+        assert(second->m_observedRealTime == secondReference.m_observedRealTime);
+        assert(first->m_previousObservedRealTime == firstReference.m_previousObservedRealTime);
+        assert(second->m_previousObservedRealTime == secondReference.m_previousObservedRealTime);
+        for (double phase : {0.0, 0.125, 0.25, 0.375, 0.5, 0.75})
+        {
+            const double cutoff = input.m_first.m_time;
+            assert(Encode(first->ReadInverse(phase, cutoff))
+                == Encode(firstReference.ReadInverse(phase, cutoff)));
+            assert(Encode(second->ReadInverse(phase, cutoff))
+                == Encode(secondReference.ReadInverse(phase, cutoff)));
+        }
+    }
 }
 
 template<typename Inverter>
@@ -99,6 +146,7 @@ int main(int argc, char** argv)
         return 1;
     }
 
+    CheckOwnedInverseWrites();
     const double resolution = Decode(std::stoull(argv[2]));
     switch (std::stoul(argv[1]))
     {

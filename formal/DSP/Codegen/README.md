@@ -288,9 +288,13 @@ when their layout cannot be passed directly to the view.
 `DSP.focus` runs a child action on one field of its parent. The emitter checks
 the getter and setter and passes the field by reference. Use it to access a
 child filter or a ring and to read small fields of a state that contains native
-storage. `#generate_cpp_state_generic` lowers packed record actions. Its
-`owning` form also emits their state layout, including fixed products and
-registered native storage fields.
+storage. `DSP.focusWith` applies the same rule to a transition with a proof
+about the selected child. The emitter erases the proof and keeps the child
+as the receiver for native storage and generated adapter operations.
+The `owning` forms of `#generate_cpp_state` and `#generate_cpp_state_generic`
+emit the layout, including fixed products and registered native members.
+Native layout registrations can use static type parameters such as capacity
+and can refer to the generic sample type and channel count when available.
 
 Mixed-precision state actions use `Widening` and `LaneOps`. The generic
 arithmetic parameter `R` becomes `MultiChannelNumber<Number, Size>`. Its
@@ -303,6 +307,9 @@ PolyXFader exports one state action for all channel counts.
 `#generate_cpp_view_into` writes a pure record result into a compatible output
 view. The emitter snapshots the result before writing, so the input and output
 can refer to the same state record.
+
+`#generate_cpp_view` accepts `always_inline` before `as` when a measured native
+call boundary warrants forcing the compiler to inline `Evaluate`.
 
 For composition, prefer `State × Output`: persistent coefficients and recurrence
 memories belong in `State`; current-sample observations belong in `Output`.

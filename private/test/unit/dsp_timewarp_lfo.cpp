@@ -22,9 +22,7 @@ struct TimeWarpLFORig
 
     float Evaluate(float phase)
     {
-        TheoryOfTimeBase::Sample& sample = m_time.m_sample;
         m_time.m_unmodulatedPhaseClock.m_phase = phase;
-        TheoryOfTimeBase::SetLoopPeriods(sample);
         m_time.ProcessPhaseModLFO(m_input);
         return m_time.m_phaseModLFO.m_dsp.m_values[TheoryOfTimeBase::x_globalLoop][0];
     }
@@ -97,11 +95,13 @@ DOCTEST_TEST_CASE("TimeWarpLFO: the fast loop's cap leaves the global loop multi
 {
     TimeWarpLFORig rig;
     rig.m_time.m_globalPeriodSamples = SampleTimer::x_sampleRate / Tuning::x_maxTempoHz;
-    for (size_t loop = 0; loop < TheoryOfTimeBase::x_globalLoop; ++loop)
+    std::array<TimeLoop::Input, TheoryOfTimeBase::x_globalLoop> edges;
+    for (size_t loop = 0; loop < edges.size(); ++loop)
     {
-        rig.m_time.m_sample.m_loops[loop].m_input.m_parentMult = TheoryOfTimeBase::x_maxTopologyMultiplier;
+        edges[loop] = {static_cast<int>(loop + 1), TheoryOfTimeBase::x_maxTopologyMultiplier};
     }
 
+    DOCTEST_REQUIRE(TheoryOfTimeBase::InstallTopology(rig.m_time.m_sample, edges));
     rig.m_input.m_lfoMult.m_expParam = 16.0f;
     DOCTEST_CHECK(rig.Evaluate(1.0f / 64.0f) == doctest::Approx(0.5f));
     rig.m_input.m_phaseModLFOInput.m_center = 0;
@@ -190,7 +190,6 @@ DOCTEST_TEST_CASE("PolyXFader: square-like Shape responds continuously without q
     TheoryOfTimeBase time;
     time.m_globalPeriodSamples = 48000.0;
     time.m_unmodulatedPhaseClock.m_phase = 0.22;
-    TheoryOfTimeBase::SetLoopPeriods(time.m_sample);
 
     PolyXFaderInternal fader;
     auto input = PolyXFaderInternal::MakeInput();

@@ -661,7 +661,7 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         if (m_theoryOfTime)
         {
             m_delay.SetupScopeWriter(&uiState->m_delayUIState);
-            const auto* inverse = m_theoryOfTime->m_timeWarpInverter.get();
+            const auto* inverse = &m_theoryOfTime->ModulatedInverse();
             for (auto scope : {SmartGridOne::VoiceScopes::LFO1, SmartGridOne::VoiceScopes::LFO2,
                 SmartGridOne::VoiceScopes::ModulationEnvelope, SmartGridOne::VoiceScopes::AmpEnvelope})
             {
@@ -897,7 +897,7 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
 
         m_recordingManager.m_ioTaskThread = m_ioTaskThread;
 
-        m_delay.m_delayLine.m_inverter = m_theoryOfTime->m_timeWarpInverter.get();
+        m_delay.m_delayLine.m_inverter = &m_theoryOfTime->ModulatedInverse();
     }
 
     SquiggleBoyWithEncoderBank(SmartGridOneContext* context, StateSaver* stateSaver)

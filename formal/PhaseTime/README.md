@@ -21,17 +21,24 @@ coordinates are in master cycles, independent of the current tempo.
 
 | Transition | Model | C++ correspondence |
 | --- | --- | --- |
-| Running sample | `q := p + b`, retaining `b` | `PhaseClock::Advance` |
+| Running sample | `q := p + b`, retaining `b` | Generated `PhaseClockStep` |
 | Restart | `b := q - p`, retaining `q` | `PhaseClock::Resume` |
-| Stopped sample | `q := q + nominalIncrement` | `PhaseClock::FreeRun` |
+| Stopped sample | `q := q + nominalIncrement` | Generated `PhaseClockStep` |
 | Forward observation | `F(t) := q`, `G(q) := t` | `TimeWarpInverter::Write` calls the generated forward scatter |
 | Reverse/stationary observation | observe `F`, retain `G` | The generated writer records the phase and time endpoint |
 | Island reassignment | select a causal historical preimage, retaining F and the clock | Generated cell replacement selects the retained traversal |
 | Publication | capture real cutoff and cursor | `ScopeWriter::Publish` and `AcceptSamples` |
 
-`TheoryOfTimeBase::Process` chooses one clock transition each engine sample;
-`TheoryOfTime::ObservePhase` then records it. The Veil actions are these abstract
-operations. `Reachability.lean` explicitly inducts over the generated relational
+`TheoryOfTimeBase::Process` applies the generated sample, topology, lattice, and
+crossing kernels before advancing each continuous clock. The modulator reads
+the previous unmodulated continuous phase. The generated `TheoryOfTimeHistory`
+owns and records both inverse histories before Quad Delay processes the same
+engine sample. Delay and scopes borrow the corresponding `TimeWarpSource`
+members. An edit whose ratio or LCM exceeds the signed tick representation
+leaves the last accepted topology in place.
+
+The Veil actions are the abstract clock and observation operations.
+`Reachability.lean` explicitly inducts over the generated relational
 transition system, including its initializer and every action. It proves clock
 coherence and inverse soundness for all reachable states, not only isolated
 preservation lemmas. Ghost `F` is proof evidence, not extra runtime storage.

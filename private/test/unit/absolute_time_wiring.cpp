@@ -138,7 +138,7 @@ DOCTEST_TEST_CASE("AbsoluteTime: Nonagon publishes the turnaround on the AHD con
     DOCTEST_CHECK_FALSE(control.m_turnaroundPhase.m_present);
 }
 
-DOCTEST_TEST_CASE("AbsoluteTime: delay setter follows phase without rescaling history")
+DOCTEST_TEST_CASE("AbsoluteTime: delay setter follows continuous phase across tempo changes and stop")
 {
     GlobalEnv::ResetPerTest();
     TheoryOfTime time;
@@ -153,7 +153,6 @@ DOCTEST_TEST_CASE("AbsoluteTime: delay setter follows phase without rescaling hi
     for (size_t sample = 0; sample < 16; ++sample)
     {
         SampleTimer::s_instance->m_sample = sample;
-        time.ObservePhase();
         setter.Process(input, output);
         DOCTEST_CHECK(output.m_writeHeadPhase == doctest::Approx(static_cast<double>(sample) / 64.0));
         DOCTEST_CHECK(output.m_relativeWriteHeadPosition >= 0.0f);
@@ -173,25 +172,21 @@ DOCTEST_TEST_CASE("AbsoluteTime: delay setter follows phase without rescaling hi
 
     time.m_globalPeriodSamples = 128.0;
     SampleTimer::s_instance->m_sample = 16;
-    time.ObservePhase();
     setter.Process(input, output);
     DOCTEST_CHECK(output.m_writeHeadPhase == doctest::Approx(16.0 / 64.0));
     clock.m_unmodulatedPhase += 1.0 / 128.0;
     Step(time, clock);
     SampleTimer::s_instance->m_sample = 17;
-    time.ObservePhase();
     setter.Process(input, output);
     DOCTEST_CHECK(output.m_writeHeadPhase == doctest::Approx(16.0 / 64.0 + 1.0 / 128.0));
 
     clock.m_running = false;
     Step(time, clock);
     SampleTimer::s_instance->m_sample = 18;
-    time.ObservePhase();
     setter.Process(input, output);
     DOCTEST_CHECK(output.m_writeHeadPhase == doctest::Approx(16.0 / 64.0 + 2.0 / 128.0));
     Step(time, clock);
     SampleTimer::s_instance->m_sample = 19;
-    time.ObservePhase();
     setter.Process(input, output);
     DOCTEST_CHECK(output.m_writeHeadPhase == doctest::Approx(16.0 / 64.0 + 3.0 / 128.0));
 }
@@ -233,7 +228,7 @@ DOCTEST_TEST_CASE("AbsoluteTime: time warp scope keeps an unwarped period throug
     DOCTEST_REQUIRE_FALSE(reader.m_empty);
     DOCTEST_CHECK(reader.m_periodic.m_period == 0.5);
     DOCTEST_CHECK(writer.GetAcceptedMarkers(scope, 0).m_startIndexIndex == 0);
-    DOCTEST_CHECK(reader.m_timeWarp.m_source == time.m_unmodulatedPhaseInverter.get());
+    DOCTEST_CHECK(reader.m_timeWarp.m_source == &time.UnmodulatedInverse());
     for (size_t point = 0; point < 256; ++point)
     {
         double coordinate = reader.Coordinate(point);

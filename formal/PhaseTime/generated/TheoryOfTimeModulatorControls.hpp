@@ -1,0 +1,45 @@
+#pragma once
+
+// Generated from PhaseTime.ClockRuntime.modulatorControls. Do not edit.
+// This backend is validated by tests; it is not a verified compiler.
+//
+// Compile with strict floating-point arithmetic and implicit contraction disabled.
+//
+
+#include <limits>
+#include <array>
+#include <cmath>
+
+#include "CodegenInteger.hpp"
+struct TheoryOfTimeModulatorControls
+{
+    static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
+    static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
+
+    struct Output
+    {
+        float m_attack;
+        std::array<float, 6> m_weights;
+    };
+
+    template<typename Input>
+    static Output Evaluate([[maybe_unused]] const Input& input)
+    {
+        std::array<float, 6> v0;
+        for (std::size_t v1 = 0; v1 < 6; ++v1)
+        {
+            const double v2 = static_cast<double>(input.m_loops[v1].m_cycleRatio);
+            const double v3 = (1.0 / v2);
+            const float v4 = static_cast<float>(v3);
+            v0[v1] = v4;
+        }
+
+        const float v5 = (0xcccccdp-24f * input.m_attack);
+        const float v6 = (0xcccccdp-27f + v5);
+        Output output;
+        output.m_attack = v6;
+        output.m_weights = v0;
+        return output;
+    }
+
+};

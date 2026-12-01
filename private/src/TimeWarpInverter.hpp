@@ -24,6 +24,7 @@ struct TimeWarpInverter : TimeWarpSource
     static_assert(MaxSamples > 0 && MaxSamples <= x_gridLimit);
     static_assert(FixedResolution == 0 || (FixedResolution & (FixedResolution - 1)) == 0);
     static constexpr size_t x_maxSamples = MaxSamples;
+    static constexpr size_t x_fixedResolution = FixedResolution;
     static constexpr size_t x_maxCellPieces = 2;
     static constexpr double x_observationTimeLimit = 0x1p64;
     static constexpr double x_storedTimeLimit = 0x1p66;

@@ -18,32 +18,31 @@
 #include "MessageOut.hpp"
 #include "SampleTimer.hpp"
 #include "TheoryOfTimeBaseUIState.hpp"
-#include "TimeWarpInverter.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimeHistory.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimeModulationOffset.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimeModulatorControls.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimePrepare.hpp"
 
 struct TheoryOfTime : public TheoryOfTimeBase
 {
-    // The audio ring retains 2^24 host samples independently of the phase grid.
     // Four master cycles at 2^18 cells/cycle use 32 MiB including the shared
-    // fixed fallback/replacement traversals. This does not band-limit the LFO.
+    // fixed fallback/replacement traversals.
     //
-    static constexpr size_t x_timeWarpInverterSamples = SampleTimer::x_oversample << 24;
-    static constexpr double x_phaseResolution = 1 << 18;
-    static constexpr size_t x_phaseHistoryCells = 1 << 20;
-    using Inverter = TimeWarpInverter<x_phaseHistoryCells, static_cast<size_t>(x_phaseResolution)>;
+    using Inverter = decltype(TheoryOfTimeHistory::State::m_modulated);
+    static constexpr double x_phaseResolution = static_cast<double>(Inverter::x_fixedResolution);
     static_assert(Inverter::x_payloadBytes == (32 << 20));
 
     // The unwarped scope needs one period, at most one master cycle. MIDI
     // clock corrections can move backwards, so it also retains branch data.
     // Two cycles with fixed cell storage occupy 16 MiB.
     //
-    using UnmodulatedInverter = TimeWarpInverter<1 << 19, static_cast<size_t>(x_phaseResolution)>;
+    using UnmodulatedInverter = decltype(TheoryOfTimeHistory::State::m_unmodulated);
 
     Phasor2Tick m_phasor2Tick;
     SmartGrid::MessageOutBuffer* m_messageOutBuffer;
     PolyXFaderInternal m_phaseModLFO;
     ScopeWriterHolder m_scopeWriter;
-    std::unique_ptr<Inverter> m_timeWarpInverter;
-    std::unique_ptr<UnmodulatedInverter> m_unmodulatedPhaseInverter;
+    std::unique_ptr<TheoryOfTimeHistory::State> m_history;
 
     struct Input : public TheoryOfTimeBase::Input
     {
@@ -96,22 +95,38 @@ struct TheoryOfTime : public TheoryOfTimeBase
     //
     void ProcessPhaseModLFO(Input& input)
     {
+        struct ModulatorInput
+        {
+            const std::array<TimeLoop, x_numLoops>& m_loops;
+            float m_attack;
+        };
+
+        const auto controls = TheoryOfTimeModulatorControls::Evaluate(ModulatorInput{
+            m_sample.m_loops, input.m_phaseModLFOInput.m_attackFrac[0]});
         for (size_t i = 0; i < x_numLoops; ++i)
         {
-            input.m_phaseModLFOInput.m_externalWeights[i] = 1.0 / static_cast<double>(GetCycleRatio(i));
+            input.m_phaseModLFOInput.m_externalWeights[i] = controls.m_weights[i];
         }
 
         PolyXFaderInternal::Input lfoInput = input.m_phaseModLFOInput;
-        lfoInput.m_attackFrac = 0.1f + 0.8f * lfoInput.m_attackFrac;
+        lfoInput.m_attackFrac = controls.m_attack;
         lfoInput.m_mult = input.m_lfoMult.m_expParam;
         m_phaseModLFO.Process(lfoInput, *this, PhaseDomain::Unmodulated);
-        input.m_phaseOffset = -2 * input.m_modIndex.m_expParam * m_phaseModLFO.m_rawOutput;
+
+        struct Modulation
+        {
+            float m_depth;
+            float m_value;
+        };
+
+        input.m_phaseOffset = TheoryOfTimeModulationOffset::Evaluate(Modulation{
+            input.m_modIndex.m_expParam[0], m_phaseModLFO.m_rawOutput[0]});
     }
 
     void SetupMonoScopeWriter(ScopeWriterInput<1>* scopeWriter)
     {
         m_scopeWriter = ScopeWriterHolder(scopeWriter, static_cast<size_t>(SmartGridOne::MonoScopes::TheoryOfTime));
-        scopeWriter->SetTimeWarp(m_scopeWriter.m_scopeIx, m_unmodulatedPhaseInverter.get());
+        scopeWriter->SetTimeWarp(m_scopeWriter.m_scopeIx, &UnmodulatedInverse());
     }
 
     void SetupMessageOutBuffer(SmartGrid::MessageOutBuffer* messageOutBuffer)
@@ -119,39 +134,44 @@ struct TheoryOfTime : public TheoryOfTimeBase
         m_messageOutBuffer = messageOutBuffer;
     }
 
+    // Default-initialize the aggregate so the inverter constructors initialize its cells once.
+    //
     TheoryOfTime()
         : m_messageOutBuffer(nullptr)
-        , m_timeWarpInverter(std::make_unique<Inverter>())
-        , m_unmodulatedPhaseInverter(std::make_unique<UnmodulatedInverter>())
+        , m_history(new TheoryOfTimeHistory::State)
     {
     }
 
-    // Record the phase clock already advanced by TheoryOfTimeBase::Process.
-    //
-    void ObservePhase()
+    const Inverter& ModulatedInverse() const
     {
-        m_timeWarpInverter->Write(m_phaseClock.m_phase, static_cast<double>(SampleTimer::GetSample()));
+        return m_history->m_modulated;
+    }
+
+    const UnmodulatedInverter& UnmodulatedInverse() const
+    {
+        return m_history->m_unmodulated;
     }
 
     void Process(Input& input)
     {
+        struct PrepareInput
+        {
+            double m_phase;
+            double m_frequency;
+            bool m_running;
+            bool m_restart;
+        };
+
+        const auto prepared = TheoryOfTimePrepare::Evaluate(PrepareInput{
+            input.m_unmodulatedPhase, input.m_freq, input.m_running, input.m_restart});
         if (input.m_restart)
         {
-            input.m_unmodulatedPhase = 0.0;
             input.m_phaseOffset = 0.0;
             m_phaseModLFO = PolyXFaderInternal{};
         }
 
-        if (input.m_running)
-        {
-            input.m_unmodulatedPhase += input.m_freq;
-        }
-        else
-        {
-            input.m_unmodulatedPhase = 0;
-        }
-
-        m_globalPeriodSamples = 1.0 / input.m_freq;
+        input.m_unmodulatedPhase = prepared.m_phase;
+        m_globalPeriodSamples = prepared.m_periodSamples;
         bool wasRunning = m_sample.m_running;
 
         if (!input.m_restart)
@@ -161,9 +181,8 @@ struct TheoryOfTime : public TheoryOfTimeBase
 
         TheoryOfTimeBase::Process(input);
         input.m_restart = false;
-        ObservePhase();
-        m_unmodulatedPhaseInverter->Write(m_unmodulatedPhaseClock.m_phase,
-            static_cast<double>(SampleTimer::GetSample()));
+        TheoryOfTimeHistory::Process(*m_history, {m_phaseClock.m_phase, m_unmodulatedPhaseClock.m_phase,
+            static_cast<double>(SampleTimer::GetSample())});
 
         if (m_sample.m_started)
         {
@@ -194,20 +213,6 @@ struct TheoryOfTime : public TheoryOfTimeBase
             //
             m_scopeWriter.Write(MultiChannelNumber<float, 1>(
                 m_sample.m_modulatedPhase - m_sample.m_unmodulatedPhase));
-        }
-    }
-
-    void PrintState()
-    {
-        for (size_t i = 0; i < x_numLoops; ++i)
-        {
-            const TimeLoop& loop = GetLoop(i);
-            INFO("time loop %zu unmodulated %f modulated %f ratio %lld period %lld gate %d",
-                i,
-                GetPhase(i, PhaseDomain::Unmodulated),
-                GetPhase(i, PhaseDomain::Modulated),
-                static_cast<long long>(loop.m_cycleRatio),
-                static_cast<long long>(loop.m_periodTicks), loop.m_gate);
         }
     }
 };

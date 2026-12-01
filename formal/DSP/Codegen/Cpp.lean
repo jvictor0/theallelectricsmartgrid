@@ -488,13 +488,16 @@ partial def cppElementType (shape : Shape) (packed : Bool := false) : MetaM Stri
     let types ← fields.toList.mapM fun (_, field) => cppElementType field true
     return s!"std::tuple<{String.intercalate ", " types}>"
 
-private def packedStorageShape (type : Expr) (numberType : Option Expr) : MetaM (Option Shape) := do
+private def nativeStorageShape (type : Expr) (numberType : Option Expr) : MetaM (Option Shape) := do
   let some binding := storageBindings.find? (type.getAppFn.isConstOf ·.source) | return none
   let args := type.getAppArgs
-  unless numberType.isSome && args[binding.sampleArgument]? == numberType do return none
+  unless binding.parameters.all (fun
+    | .number i => numberType.isSome && args[i]? == numberType
+    | .channels => numberType.isSome
+    | _ => true) do return none
   let parameters ← binding.parameters.toList.mapM fun param =>
     match param with
-    | .number => pure "Number"
+    | .number _ => pure "Number"
     | .channels => pure "Size"
     | .boolean value => pure (toString value)
     | .natural i => do
@@ -502,14 +505,19 @@ private def packedStorageShape (type : Expr) (numberType : Option Expr) : MetaM 
       let .lit (.natVal n) ← whnf arg
         | throwError "C++ codegen: native storage capacity must be static: {arg}"
       pure (toString n)
-  return some (.storage (binding.cppName ++ "<" ++ String.intercalate ", " parameters ++ ">") binding.header)
+  let cppType := if parameters.isEmpty then binding.cppName
+    else binding.cppName ++ "<" ++ String.intercalate ", " parameters ++ ">"
+  return some (.storage cppType binding.header)
 
 partial def fieldShape (type : Expr) (numberType : Option Expr)
     (numberName : String := "Vector") (nativeStorage : Bool := false)
     (laneCount : Option Expr := none) : MetaM Shape := do
-  let type ← whnf type
+  let reduced ← whnf type
   if nativeStorage then
-    if let some shape ← packedStorageShape type numberType then return shape
+    if let some shape ← nativeStorageShape type numberType then return shape
+    if reduced != type then
+      if let some shape ← nativeStorageShape reduced numberType then return shape
+  let type := reduced
   if let some type ← genericCppType type numberType then
     return .scalar (if type == "Vector" then numberName else type)
   if type.isConstOf ``PUnit then return .record #[]
@@ -518,7 +526,7 @@ partial def fieldShape (type : Expr) (numberType : Option Expr)
   if type.isAppOfArity ``BitVec 1 then
     return .scalar (bitTableWordType (← bitVecWidth type.getAppArgs[0]!))
   if type.isAppOfArity ``Subtype 2 then
-    return ← fieldShape type.getAppArgs[0]! numberType numberName (laneCount := laneCount)
+    return ← fieldShape type.getAppArgs[0]! numberType numberName nativeStorage laneCount
   if type.isAppOfArity ``PackedIndex 2 then
     let .lit (.natVal bound) ← whnf type.getAppArgs[1]!
       | throwError "C++ codegen: expected a literal packed index bound"
@@ -1421,7 +1429,8 @@ partial def evaluate (expression : Expr) (locals : Locals)
   let viewCalls := (← get).viewCalls
   let opaqueCalls := effects.map (·.source) ++ stateCalls.map (·.1) ++ viewCalls.map (·.1) ++
     (if (← get).stateDialect then #[``StateT.get] else #[]) ++
-    (if (← get).recordState.isSome then #[``StateT.bind, ``StateT.set, ``StateT.modifyGet, ``DSP.focus] else #[]) ++
+    (if (← get).recordState.isSome then
+      #[``StateT.bind, ``StateT.set, ``StateT.modifyGet, ``DSP.focus, ``DSP.focusWith] else #[]) ++
     (if (← get).boundedIndices then #[``Nat.decEq, ``Nat.beq, ``Decidable.decide] else #[])
   let e ← expose expression opaqueCalls
   -- Tail branches of an update write into the record directly. This keeps
@@ -1817,20 +1826,30 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let value ← evaluate args[4]! locals
       return .indexedWrite type element array index value
     if let some shape := (← get).recordState then
-      if name == ``DSP.focus then
+      if name == ``DSP.focus || name == ``DSP.focusWith then
         let .record fields := shape | throwError "C++ codegen: focus expects record storage"
-        let .borrowed receiver version ← evaluate args.back! locals
+        let withProof := name == ``DSP.focusWith
+        let getter := if withProof then 4 else 3
+        let .borrowed receiver version ← evaluate args[getter + 3]! locals
           | throwError "C++ codegen: focus needs the current parent storage"
         checkFocusedReceiver receiver
         checkBorrowedVersion (← get).stateVersion (.borrowed receiver version)
-        let index ← focusedField args[0]! args[1]! args[3]! args[4]!
+        let index ← focusedField args[0]! args[1]! args[getter]! args[getter + 1]!
         let (field, childShape) := fields[index]!
         let child := s!"{receiver}.{field}"
         let outer := (← get).focusedReceiver
         modify fun s => {s with recordState := some childShape, focusedReceiver := some child}
-        let result ← withLocal `child args[1]! fun childVar =>
-          evaluate (mkApp args[5]! childVar)
-            ((childVar.fvarId!, .borrowed child version) :: locals) (.action childShape child)
+        let result ← withLocal `child args[1]! fun childVar => do
+          let action := mkApp args[getter + 2]! childVar
+          let locals := (childVar.fvarId!, Value.borrowed child version) :: locals
+          let destination := Destination.action childShape child
+          if withProof then
+            -- The original application was checked against the selected child.
+            -- Rebind its erased proof to the local standing for that same child.
+            withLocal `proof (mkApp args[3]! childVar) fun proof =>
+              evaluate (mkApp action proof) locals destination
+          else
+            evaluate action locals destination
         modify fun s => {s with recordState := some shape, focusedReceiver := outer}
         let value ← selectField result 0
         return .record #[value, .borrowed receiver (← get).stateVersion]
@@ -1936,20 +1955,20 @@ partial def evaluate (expression : Expr) (locals : Locals)
         if s.stateHeaders.contains call.header then s.stateHeaders else s.stateHeaders.push call.header}
       return .record #[result, .borrowed receiver (version + 1)]
     if let some effect := effects.find? (·.source == name) then
-      if let some (single, double) := effect.generated then
+      unless effect.generated.isEmpty do
         let exported := compiledActions.getState (← getEnv)
         let state := stateExports.getState (← getEnv)
-        unless (exported.contains single || state.contains single) &&
-            (exported.contains double || state.contains double) do
+        unless effect.generated.all (fun source => exported.contains source || state.contains source) do
           throwError "C++ codegen: generated procedures for {name} must be exported first"
-      unless effect.arguments + 1 ≤ args.size do
+      let values ← args.filterM fun arg => return !(← isProp (← inferType arg))
+      unless effect.arguments + 1 ≤ values.size do
         throwError "C++ codegen: a state operation must be applied to its current state"
-      let state ← evaluate args.back! locals
+      let state ← evaluate values.back! locals
       let .borrowed receiver version := state
         | throwError "C++ codegen: a state binding needs borrowed storage"
       checkFocusedReceiver receiver
       unless version == (← get).stateVersion do throwError "C++ codegen: effect used an old state snapshot"
-      let arguments ← (args.extract (args.size - effect.arguments - 1) (args.size - 1)).mapM fun arg => do
+      let arguments ← (values.extract (values.size - effect.arguments - 1) (values.size - 1)).mapM fun arg => do
         let value ← evaluate arg locals
         if let .vector elements _ := value then
           let shape ← fieldShape (← inferType arg) (← get).numberType (laneCount := (← get).laneCount)
@@ -2709,7 +2728,8 @@ def generateWithTarget (function : Name) (cppName : String) (generic : Bool)
 
 /-- Export a read-only computation over any compatible storage view. A view
 provides the record members and indexing interface derived from the Lean type. -/
-def generateView (function : Name) (cppName : String) (into : Bool := false) (callable : Bool := false) : MetaM String := do
+def generateView (function : Name) (cppName : String) (into : Bool := false) (callable : Bool := false)
+    (alwaysInline : Bool := false) : MetaM String := do
   unless validIdentifier cppName do throwError "C++ codegen: invalid view export name"
   let info ← getConstInfo function
   unless info.levelParams.isEmpty do throwError "C++ codegen: view export needs a specialized function"
@@ -2744,11 +2764,12 @@ def generateView (function : Name) (cppName : String) (into : Bool := false) (ca
         unless into do emit "return output;").run {boundedIndices := true, viewCalls}
     let body := (pruneTemporaries (placeGatherLanes emission) true).map fun line =>
       if line.isEmpty then "" else "        " ++ line
+    let inlineAttribute := if alwaysInline then "[[gnu::always_inline]] " else ""
     let signature := if into then
       #["    template<typename Input, typename Output>",
-        "    static void Evaluate([[maybe_unused]] const Input& input, Output& output)"]
+        s!"    {inlineAttribute}static void Evaluate([[maybe_unused]] const Input& input, Output& output)"]
       else #["    template<typename Input>",
-        s!"    static {result} Evaluate([[maybe_unused]] const Input& input)"]
+        s!"    {inlineAttribute}static {result} Evaluate([[maybe_unused]] const Input& input)"]
     let inputDeclaration ← if callable then renderRecord "Input" shape else pure #[]
     let adapter := if callable then renderViewAdapter shape result else #[]
     let shapes := #[shape, outputShape]
@@ -2812,7 +2833,7 @@ def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := fal
       let inputParameterType := if viewInput then "InputView" else "Input"
       pure (readValue shape "input", if noInput then "" else s!", [[maybe_unused]] const {inputParameterType}& input")
     let recordState ← if ownRecord then do
-      let storage ← fieldShape (← inferType state) numberType (nativeStorage := generic) (laneCount := laneCount)
+      let storage ← fieldShape (← inferType state) numberType (nativeStorage := true) (laneCount := laneCount)
       let .record _ := storage | throwError "C++ codegen: state export expects record storage"
       pure (some storage)
     else do
@@ -3169,8 +3190,10 @@ elab "#generate_cpp_bounded " function:ident " as " cppName:ident " to " path:st
   IO.FS.writeFile output code
   logInfo m!"Generated {output} from {source} with bounded indices"
 
-elab "#generate_cpp_view " function:ident " as " cppName:ident " to " path:str : command => do
+elab "#generate_cpp_view " function:ident alwaysInline:(&"always_inline")?
+    " as " cppName:ident " to " path:str : command => do
   let code ← liftTermElabM <| generateView function.getId cppName.getId.toString
+    (alwaysInline := alwaysInline.isSome)
   let output : System.FilePath := path.getString
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
@@ -3256,11 +3279,13 @@ elab "#generate_cpp_effect_generic " function:ident " as " cppName:ident " to " 
   logInfo m!"Generated {output} from {function.getId} as a packed state action"
 
 private def exportStateAction (source : Name) (cppName path : String)
-    (outlined : Bool) (declareState : Bool := false) (borrowInput : Bool := false) : CommandElabM Unit := do
+    (outlined : Bool) (declareState : Bool := false) (borrowInput : Bool := false)
+    (entryContract : Bool := false) : CommandElabM Unit := do
   let output : System.FilePath := path
   let header ← checkStateExport source cppName output
   let code ← liftTermElabM <| generateEffect source cppName
     (ownRecord := true) (outlined := outlined) (declareState := declareState) (borrowInput := borrowInput)
+    (entryContract := entryContract)
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
   modifyEnv fun env => stateExports.addEntry env (source, { cppName, header })
@@ -3272,8 +3297,10 @@ elab "#generate_cpp_state " function:ident " as " cppName:ident " to " path:str 
 elab "#generate_cpp_state " function:ident " outlined " "as " cppName:ident " to " path:str : command =>
   exportStateAction function.getId cppName.getId.toString path.getString true
 
-elab "#generate_cpp_state " function:ident " owning " "as " cppName:ident " to " path:str : command =>
+elab "#generate_cpp_state " function:ident " owning " contract:(&"with_contract")?
+    " as " cppName:ident " to " path:str : command =>
   exportStateAction function.getId cppName.getId.toString path.getString false true
+    (entryContract := contract.isSome)
 
 elab "#generate_cpp_state " function:ident " borrow_input " "as " cppName:ident " to " path:str : command =>
   exportStateAction function.getId cppName.getId.toString path.getString false true true

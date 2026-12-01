@@ -1,5 +1,6 @@
 #include "doctest.h"
 #include "TheoryOfTime.hpp"
+#include <limits>
 
 namespace
 {
@@ -32,6 +33,26 @@ DOCTEST_TEST_CASE("AbsoluteTime: loop phase retains whole cycles")
     rig.m_input.m_input[4].m_parentMult = 3;
     rig.Step(2.25);
     DOCTEST_CHECK(rig.m_time.GetPhase(4, PhaseDomain::Modulated) == doctest::Approx(6.75));
+}
+
+DOCTEST_TEST_CASE("AbsoluteTime: an unrepresentable topology preserves the last lattice")
+{
+    AbsoluteClockRig rig;
+    rig.m_input.m_running = false;
+    rig.m_input.m_input[4].m_parentMult = 3;
+    rig.Step(0.0);
+
+    for (int i = 0; i < 5; ++i)
+    {
+        rig.m_input.m_input[i].m_parentIndex = i + 1;
+        rig.m_input.m_input[i].m_parentMult = std::numeric_limits<int>::max();
+    }
+
+    rig.Step(0.0);
+    DOCTEST_CHECK(rig.m_time.GetPeriodTicks(5) == 3);
+    DOCTEST_CHECK(rig.m_time.GetCycleRatio(4) == 3);
+    DOCTEST_CHECK(rig.m_time.GetLoop(0).m_input.m_parentIndex == 5);
+    DOCTEST_CHECK_FALSE(rig.m_time.AnyChange());
 }
 
 DOCTEST_TEST_CASE("AbsoluteTime: reset indices use signed absolute time")
@@ -450,8 +471,7 @@ DOCTEST_TEST_CASE("WholeTick: nonbinary rhythms retain signed 64 bit indices thr
         rhythm.m_size = example.m_size;
         rhythm.m_gate[0] = false;
         rhythm.m_gate[example.m_expected] = true;
-        DOCTEST_CHECK(rhythm.GetRhythmSlotIndex(example.m_step) == example.m_expected);
-        DOCTEST_CHECK(rhythm.GateAt(example.m_step));
+        DOCTEST_CHECK(TheoryOfTimeRhythm::GetSlot(example.m_step, example.m_size) == example.m_expected);
         rig.Step(static_cast<double>(example.m_step) + 0.25);
         DOCTEST_CHECK(rig.m_time.GetLoopCyclePosition(5, -1) == example.m_step);
         DOCTEST_CHECK(rig.m_time.GetLoop(5).m_gate);

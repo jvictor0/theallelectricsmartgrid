@@ -33,7 +33,7 @@ struct QuadDelay
     // engine rate. TheoryOfTime owns the inverse wired into the line at startup.
     //
     static constexpr size_t x_oversample = SampleTimer::x_oversample;
-    static constexpr size_t x_delayLineSize = TheoryOfTime::x_timeWarpInverterSamples / x_oversample;
+    static constexpr size_t x_delayLineSize = size_t{1} << 24;
     using Writer = QuadDelayLineMovableWriter<x_delayLineSize>;
     using WriteDecimator = DownsamplerGeneric<float, 4, 8, x_oversample>;
     Writer m_delayLine;

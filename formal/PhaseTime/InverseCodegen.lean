@@ -90,4 +90,21 @@ def writeFloat (input : WriteInput) (s : State Float Float32 0) (range : input.I
     PUnit × State Float Float32 0 :=
   writeBoundedM input s range
 
+/-- Model of a `TimeWarpInverter<capacity, resolution>` constructed with its
+    default constructor. Both static parameters are retained for layout. -/
+structure OwnedInverter (capacity resolution : Nat) where
+  state : State Float Float32 (capacity - 1)
+
+def OwnedInverter.model {capacity resolution : Nat} (s : OwnedInverter capacity resolution) :
+    State Float Float32 (capacity - 1) :=
+  { s.state with resolution := some (Float.ofNat (max 1 resolution)) }
+
+/-- The member adapter checks the native write boundary and delegates to the
+    generated writer, whose native capacity and resolution come from storage. -/
+def OwnedInverter.write {capacity resolution : Nat} (phase time : Float) (s : OwnedInverter capacity resolution)
+    (range : (WriteInput.mk phase time).InRange s.model) :
+    PUnit × OwnedInverter capacity resolution :=
+  let result := writeBoundedM ⟨phase, time⟩ s.model range
+  (result.1, ⟨result.2⟩)
+
 end PhaseTime.InverseRuntime

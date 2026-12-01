@@ -6,13 +6,21 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
-#include <numeric>
 #include <optional>
+#include <tuple>
 
 #include "PhaseUtils.hpp"
 #include "SampleTimer.hpp"
 #include "TheoryOfTimeRhythm.hpp"
 #include "PhaseClock.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimeBoundaries.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimeGates.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimeLattice.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimeResetCount.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimeRhythmPosition.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimeSamplePhases.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimeTickPosition.hpp"
+#include "../../formal/PhaseTime/generated/TheoryOfTimeTopologyEdits.hpp"
 
 enum class PhaseDomain
 {
@@ -106,14 +114,15 @@ struct TheoryOfTimeBase
 
     static int64_t ComputeGlobalTickPosition(double phase, int64_t globalPeriodTicks)
     {
-        double globalTickPosition = std::floor(phase * static_cast<double>(globalPeriodTicks));
-        constexpr double x_minPosition = static_cast<double>(std::numeric_limits<int64_t>::min());
+        [[maybe_unused]] const double globalTickPosition = std::floor(phase * static_cast<double>(globalPeriodTicks));
+        [[maybe_unused]] constexpr double x_minPosition = static_cast<double>(std::numeric_limits<int64_t>::min());
         assert(
             std::isfinite(globalTickPosition)
             && globalTickPosition >= x_minPosition
             && globalTickPosition < -x_minPosition);
-        std::ignore = x_minPosition;
-        return static_cast<int64_t>(globalTickPosition);
+        TheoryOfTimeTickPosition::State position;
+        TheoryOfTimeTickPosition::Process(position, {phase, globalPeriodTicks});
+        return position.m_position;
     }
 
     const TimeLoop& GetLoop(size_t loopIndex) const
@@ -170,6 +179,18 @@ struct TheoryOfTimeBase
         return domain == PhaseDomain::Unmodulated ? loop.m_unmodulatedCycleCrossed : loop.m_modulatedCycleCrossed;
     }
 
+    struct ResetPeriod
+    {
+        explicit ResetPeriod(int64_t period)
+            : m_present(period > 0)
+            , m_value(period > 0 ? static_cast<size_t>(period) : 1)
+        {
+        }
+
+        bool m_present;
+        size_t m_value;
+    };
+
     static int64_t GetLoopCyclePosition(const Sample& sample, size_t loopIndex, int resetLoopIndex)
     {
         assert(loopIndex < x_numLoops);
@@ -185,16 +206,16 @@ struct TheoryOfTimeBase
         int64_t resetPeriodTicks,
         int64_t globalTickPosition)
     {
-        int64_t loopCyclePosition = PhaseUtils::FloorDiv(globalTickPosition, loopPeriodTicks);
-        int64_t resetCycleCount = GetResetCycleCount(loopPeriodTicks, resetPeriodTicks);
-        if (resetCycleCount > 0)
+        struct RhythmPositionInput
         {
-            return PhaseUtils::FloorMod(loopCyclePosition, resetCycleCount);
-        }
-        else
-        {
-            return loopCyclePosition;
-        }
+            int64_t m_tick;
+            size_t m_period;
+            ResetPeriod m_reset;
+        };
+
+        assert(loopPeriodTicks > 0);
+        return TheoryOfTimeRhythmPosition::Evaluate(
+            RhythmPositionInput{globalTickPosition, static_cast<size_t>(loopPeriodTicks), ResetPeriod(resetPeriodTicks)});
     }
 
     int64_t GetLoopCyclePosition(size_t loopIndex, int resetLoopIndex) const
@@ -209,13 +230,15 @@ struct TheoryOfTimeBase
 
     static int64_t GetResetCycleCount(int64_t loopPeriodTicks, int64_t resetPeriodTicks)
     {
-        assert(loopPeriodTicks > 0);
-        if (resetPeriodTicks > 0 && resetPeriodTicks % loopPeriodTicks == 0)
+        struct ResetCountInput
         {
-            return resetPeriodTicks / loopPeriodTicks;
-        }
+            size_t m_period;
+            ResetPeriod m_reset;
+        };
 
-        return 0;
+        assert(loopPeriodTicks > 0);
+        return static_cast<int64_t>(TheoryOfTimeResetCount::Evaluate(
+            ResetCountInput{static_cast<size_t>(loopPeriodTicks), ResetPeriod(resetPeriodTicks)}));
     }
 
     int64_t GetResetCycleCount(size_t loopIndex, int resetLoopIndex) const
@@ -236,61 +259,78 @@ struct TheoryOfTimeBase
         return GetLoop(loopIndex).m_modulatedCycleCrossed;
     }
 
-    static void SetLoopPeriods(Sample& sample)
+    static bool InstallTopology(Sample& sample, const std::array<TimeLoop::Input, x_globalLoop>& edges)
     {
-        int64_t commonRatio = 1;
-        sample.m_loops[x_globalLoop].m_cycleRatio = 1;
-        for (int i = static_cast<int>(x_globalLoop) - 1; i >= 0; --i)
+        struct LatticeInput
         {
-            TimeLoop& loop = sample.m_loops[i];
-            int parent = loop.m_input.m_parentIndex;
-            assert(parent > i && parent < static_cast<int>(x_numLoops));
-            loop.m_cycleRatio = sample.m_loops[parent].m_cycleRatio * loop.m_input.m_parentMult;
-            commonRatio = std::lcm(commonRatio, loop.m_cycleRatio);
+            std::array<std::tuple<size_t, size_t>, x_globalLoop> m_edges;
+        } input;
+
+        for (size_t i = 0; i < x_globalLoop; ++i)
+        {
+            const auto& edge = edges[i];
+            assert(edge.m_parentIndex > static_cast<int>(i));
+            assert(edge.m_parentIndex < static_cast<int>(x_numLoops));
+            assert(edge.m_parentMult > 0);
+            input.m_edges[i] = {static_cast<size_t>(edge.m_parentIndex), static_cast<size_t>(edge.m_parentMult)};
         }
 
-        int64_t globalPeriod = commonRatio;
-        for (TimeLoop& loop : sample.m_loops)
+        const auto lattice = TheoryOfTimeLattice::Evaluate(input);
+        if (!lattice.m_present)
         {
-            loop.m_periodTicks = globalPeriod / loop.m_cycleRatio;
+            return false;
         }
+
+        for (size_t i = 0; i < x_numLoops; ++i)
+        {
+            assert(lattice.m_value.m_periods[i] > 0);
+            sample.m_loops[i].m_cycleRatio = static_cast<int64_t>(lattice.m_value.m_ratios[i]);
+            sample.m_loops[i].m_periodTicks = static_cast<int64_t>(lattice.m_value.m_periods[i]);
+        }
+
+        for (size_t i = 0; i < x_globalLoop; ++i)
+        {
+            sample.m_loops[i].m_input = edges[i];
+        }
+
+        return true;
     }
 
     static bool AcceptTopology(Sample& sample, const Input& input, bool requireBoundaries)
     {
-        std::array<bool, x_globalLoop> accept{};
-        bool changed = false;
         for (size_t i = 0; i < x_globalLoop; ++i)
         {
-            const TimeLoop::Input& current = sample.m_loops[i].m_input;
-            const TimeLoop::Input& requested = input.m_input[i];
+            [[maybe_unused]] const TimeLoop::Input& current = sample.m_loops[i].m_input;
+            [[maybe_unused]] const TimeLoop::Input& requested = input.m_input[i];
+            assert(current.m_parentIndex > static_cast<int>(i) && current.m_parentIndex < static_cast<int>(x_numLoops));
+            assert(current.m_parentMult > 0);
             assert(requested.m_parentIndex > static_cast<int>(i));
             assert(requested.m_parentIndex < static_cast<int>(x_numLoops));
             assert(requested.m_parentMult > 0);
-            bool different = current.m_parentIndex != requested.m_parentIndex || current.m_parentMult != requested.m_parentMult;
-            accept[i] = different && (!requireBoundaries ||
-                (sample.m_loops[current.m_parentIndex].m_modulatedCycleCrossed &&
-                 sample.m_loops[requested.m_parentIndex].m_modulatedCycleCrossed));
-            changed = changed || accept[i];
         }
 
-        // All eligibility checks use the old topology's boundary events.
-        // Accept the requested parent and multiplier together.
-        //
+        struct TopologyInput
+        {
+            const std::array<TimeLoop, x_numLoops>& m_previous;
+            const std::array<TimeLoop::Input, x_numLoops>& m_requested;
+            const std::array<TimeLoop, x_numLoops>& m_crossing;
+            bool m_requireBoundaries;
+        };
+
+        const auto accepted = TheoryOfTimeTopologyEdits::Evaluate(TopologyInput{
+            sample.m_loops, input.m_input, sample.m_loops, requireBoundaries});
+        if (accepted == 0)
+        {
+            return false;
+        }
+
+        std::array<TimeLoop::Input, x_globalLoop> edges;
         for (size_t i = 0; i < x_globalLoop; ++i)
         {
-            if (accept[i])
-            {
-                sample.m_loops[i].m_input = input.m_input[i];
-            }
+            edges[i] = (accepted & (1u << i)) != 0 ? input.m_input[i] : sample.m_loops[i].m_input;
         }
 
-        if (changed)
-        {
-            SetLoopPeriods(sample);
-        }
-
-        return changed;
+        return InstallTopology(sample, edges);
     }
 
     static void SetPositions(Sample& sample)
@@ -307,17 +347,35 @@ struct TheoryOfTimeBase
     //
     static void SetGates(Sample& sample, const Input& input)
     {
+        struct GateInput
+        {
+            const std::array<TimeLoop, x_numLoops>& m_loops;
+            const std::array<TheoryOfTimeRhythm, x_numLoops>& m_rhythm;
+            int64_t m_tick;
+            bool m_running;
+        };
+
+#ifndef NDEBUG
         for (size_t i = 0; i < x_numLoops; ++i)
         {
-            TimeLoop& loop = sample.m_loops[i];
-            if (sample.m_running && !loop.m_modulatedCycleCrossed)
+            if (sample.m_running && sample.m_loops[i].m_modulatedCycleCrossed)
             {
-                continue;
+                const auto& rhythm = input.m_rhythm[i];
+                assert(rhythm.m_size > 0 && rhythm.m_size <= static_cast<int>(TheoryOfTimeRhythm::x_maxSize));
+                assert(rhythm.m_resetLoopIndex >= -1 && rhythm.m_resetLoopIndex < static_cast<int>(x_numLoops));
             }
+        }
+#endif
 
-            loop.m_rhythm = input.m_rhythm[i];
-            loop.m_gate = sample.m_running
-                && loop.m_rhythm.GateAt(GetLoopCyclePosition(sample, i, loop.m_rhythm.m_resetLoopIndex));
+        const auto gates = TheoryOfTimeGates::Evaluate(GateInput{
+            sample.m_loops, input.m_rhythm, sample.m_modulatedGlobalTickPosition, sample.m_running});
+        for (size_t i = 0; i < x_numLoops; ++i)
+        {
+            if ((gates.m_accepted & (1u << i)) != 0)
+            {
+                sample.m_loops[i].m_rhythm = input.m_rhythm[i];
+                sample.m_loops[i].m_gate = (gates.m_active & (1u << i)) != 0;
+            }
         }
     }
 
@@ -328,16 +386,24 @@ struct TheoryOfTimeBase
             ComputeGlobalTickPosition(previousUnmodulatedPhase, globalPeriodTicks);
         int64_t previousModulatedGlobalTickPosition =
             ComputeGlobalTickPosition(previousModulatedPhase, globalPeriodTicks);
-        sample.m_anyChange =
-            started || sample.m_modulatedGlobalTickPosition != previousModulatedGlobalTickPosition;
-        for (TimeLoop& loop : sample.m_loops)
+        struct BoundaryInput
         {
-            loop.m_modulatedCycleCrossed = started ||
-                PhaseUtils::FloorDiv(sample.m_modulatedGlobalTickPosition, loop.m_periodTicks)
-                    != PhaseUtils::FloorDiv(previousModulatedGlobalTickPosition, loop.m_periodTicks);
-            loop.m_unmodulatedCycleCrossed = started ||
-                PhaseUtils::FloorDiv(sample.m_unmodulatedGlobalTickPosition, loop.m_periodTicks)
-                    != PhaseUtils::FloorDiv(previousUnmodulatedGlobalTickPosition, loop.m_periodTicks);
+            const std::array<TimeLoop, x_numLoops>& m_loops;
+            int64_t m_unmodulated;
+            int64_t m_previousUnmodulated;
+            int64_t m_modulated;
+            int64_t m_previousModulated;
+            bool m_started;
+        };
+
+        const auto boundaries = TheoryOfTimeBoundaries::Evaluate(BoundaryInput{
+            sample.m_loops, sample.m_unmodulatedGlobalTickPosition, previousUnmodulatedGlobalTickPosition,
+            sample.m_modulatedGlobalTickPosition, previousModulatedGlobalTickPosition, started});
+        sample.m_anyChange = boundaries.m_anyChange;
+        for (size_t i = 0; i < x_numLoops; ++i)
+        {
+            sample.m_loops[i].m_modulatedCycleCrossed = (boundaries.m_modulated & (1u << i)) != 0;
+            sample.m_loops[i].m_unmodulatedCycleCrossed = (boundaries.m_unmodulated & (1u << i)) != 0;
         }
     }
 
@@ -350,18 +416,34 @@ struct TheoryOfTimeBase
         bool wasRunning = sample.m_running;
         double previousUnmodulatedPhase = sample.m_unmodulatedPhase;
         double previousModulatedPhase = sample.m_modulatedPhase;
-        const double previousModulatedIncrement = sample.m_modulatedPhaseIncrement;
+        struct SampleInput
+        {
+            double m_phase;
+            double m_offset;
+            double m_nominalIncrement;
+            double m_previousPhase;
+            double m_previousIncrement;
+            bool m_wasRunning;
+            bool m_running;
+            bool m_restart;
+        };
+
+        const double nominalIncrement = GetUnmodulatedGlobalPhaseIncrement();
+        const auto phases = TheoryOfTimeSamplePhases::Evaluate(SampleInput{input.m_unmodulatedPhase, input.m_phaseOffset,
+            nominalIncrement, previousModulatedPhase, sample.m_modulatedPhaseIncrement, wasRunning,
+            input.m_running, input.m_restart});
         sample.m_running = input.m_running;
-        sample.m_started = input.m_running && (input.m_restart || !wasRunning);
+        sample.m_started = phases.m_started;
         sample.m_rebased = false;
-        sample.m_turnaroundPhase.reset();
+        sample.m_unmodulatedPhase = phases.m_unmodulated;
+        sample.m_modulatedPhase = phases.m_modulated;
+        sample.m_modulatedPhaseIncrement = phases.m_increment;
+        sample.m_turnaroundPhase = phases.m_turnaround.m_present
+            ? std::optional<double>{phases.m_turnaround.m_value} : std::nullopt;
 
         if (!input.m_running)
         {
             bool changed = AcceptTopology(sample, input, false);
-            sample.m_unmodulatedPhase = 0.0;
-            sample.m_modulatedPhase = 0.0;
-            sample.m_modulatedPhaseIncrement = 0.0;
             sample.m_previousModulatedGlobalTickPosition = 0;
             SetPositions(sample);
             SetGates(sample, input);
@@ -372,8 +454,8 @@ struct TheoryOfTimeBase
             }
 
             sample.m_anyChange = wasRunning || changed;
-            m_phaseClock.Update(0.0, false, GetUnmodulatedGlobalPhaseIncrement());
-            m_unmodulatedPhaseClock.Update(0.0, false, GetUnmodulatedGlobalPhaseIncrement());
+            m_phaseClock.Update(0.0, false, nominalIncrement);
+            m_unmodulatedPhaseClock.Update(0.0, false, nominalIncrement);
             return;
         }
 
@@ -381,16 +463,6 @@ struct TheoryOfTimeBase
         if (started)
         {
             AcceptTopology(sample, input, false);
-        }
-
-        sample.m_unmodulatedPhase = input.m_unmodulatedPhase;
-        sample.m_modulatedPhase = input.m_unmodulatedPhase + input.m_phaseOffset;
-        sample.m_modulatedPhaseIncrement = started
-            ? GetUnmodulatedGlobalPhaseIncrement()
-            : sample.m_modulatedPhase - previousModulatedPhase;
-        if (!started && previousModulatedIncrement < 0.0 && sample.m_modulatedPhaseIncrement >= 0.0)
-        {
-            sample.m_turnaroundPhase = previousModulatedPhase;
         }
 
         SetPositions(sample);
@@ -416,8 +488,8 @@ struct TheoryOfTimeBase
         }
         else
         {
-            m_phaseClock.Update(sample.m_modulatedPhase, true, GetUnmodulatedGlobalPhaseIncrement());
-            m_unmodulatedPhaseClock.Update(sample.m_unmodulatedPhase, true, GetUnmodulatedGlobalPhaseIncrement());
+            m_phaseClock.Update(sample.m_modulatedPhase, true, nominalIncrement);
+            m_unmodulatedPhaseClock.Update(sample.m_unmodulatedPhase, true, nominalIncrement);
         }
     }
 

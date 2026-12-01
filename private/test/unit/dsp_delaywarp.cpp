@@ -2,6 +2,7 @@
 #include "../support/GlobalEnv.hpp"
 #include "DelayLine.hpp"
 #include "QuadDelay.hpp"
+#include "TimeWarpInverter.hpp"
 #include "../support/TimeRig.hpp"
 #include <array>
 #include <cmath>
@@ -158,7 +159,7 @@ DOCTEST_TEST_CASE("DelayWarp: fast quad grains retain a steady tone with real-ti
 {
     GlobalEnv::ResetPerTest();
     auto storage = std::make_unique<HostStorage>();
-    auto inverter = std::make_unique<HostStorage::Inverter>();
+    auto inverter = std::make_unique<Inverter>();
     storage->m_inverter = inverter.get();
     auto grains = std::make_unique<QuadGrainManager<HostStorage>>(storage.get());
     QuadGrainManager<HostStorage>::Input input;
@@ -244,7 +245,7 @@ DOCTEST_TEST_CASE("DelayWarp: the requested frame end is bounded by the recorded
 {
     auto storage = std::make_unique<HostLine>();
     auto& line = *storage;
-    auto inverter = std::make_unique<HostLine::Inverter>();
+    auto inverter = std::make_unique<Inverter>();
     line.m_inverter = inverter.get();
     constexpr double x_frontier = 100000.0;
     double frameEnd = x_frontier;
@@ -271,7 +272,7 @@ DOCTEST_TEST_CASE("DelayWarp: the requested frame end is bounded by the recorded
 DOCTEST_TEST_CASE("DelayWarp: frame ends advance at the requested speed near the writer")
 {
     auto line = std::make_unique<HostLine>();
-    auto inverter = std::make_unique<HostLine::Inverter>();
+    auto inverter = std::make_unique<Inverter>();
     line->m_inverter = inverter.get();
     ObservedAudioBuffer observed{line.get()};
     using Grains = GrainManager<ObservedAudioBuffer>;
@@ -343,7 +344,7 @@ DOCTEST_TEST_CASE("DelayWarp: real high-Mult clock retains reversals without los
         // The theory of time records its write head into this inverter.
         //
         auto storage = std::make_unique<QuadDelay::Writer>();
-        storage->m_inverter = rig.Get()->m_timeWarpInverter.get();
+        storage->m_inverter = &rig.Get()->ModulatedInverse();
         auto grains = std::make_unique<QuadGrainManager<QuadDelay::Writer>>(storage.get());
         QuadGrainManager<QuadDelay::Writer>::Input grainInput;
         bool finite = true;
@@ -434,7 +435,7 @@ DOCTEST_TEST_CASE("DelayWarp: the clock inverse and host audio share absolute en
     SampleTimer::s_instance->m_sample = x_origin;
     TimeRig clock;
     auto line = std::make_unique<QuadDelay::Writer>();
-    line->m_inverter = clock.Get()->m_timeWarpInverter.get();
+    line->m_inverter = &clock.Get()->ModulatedInverse();
     for (size_t n = 1; n <= 64; ++n)
     {
         double previousFrontier = line->GetLatestSampleTime();
@@ -446,7 +447,7 @@ DOCTEST_TEST_CASE("DelayWarp: the clock inverse and host audio share absolute en
         }
     }
 
-    double realEngine = clock.Get()->m_timeWarpInverter->GetRealTime(10.5 / 256.0);
+    double realEngine = clock.Get()->ModulatedInverse().GetRealTime(10.5 / 256.0);
     DOCTEST_CHECK(realEngine == static_cast<double>(x_origin) + 10.5);
     double hostTime = line->GetRealTime(10.5 / 256.0);
     DOCTEST_CHECK(hostTime == realEngine / SampleTimer::x_oversample);
@@ -462,7 +463,7 @@ void CheckColdStartDelay()
 {
     using Storage = DelayLineMovableWriterGeneric<float, 1, 1 << 16, InverseRate>;
     auto line = std::make_unique<Storage>();
-    auto inverse = std::make_unique<typename Storage::Inverter>();
+    auto inverse = std::make_unique<TimeWarpInverter<Storage::x_maxDelaySamples * InverseRate>>();
     line->m_inverter = inverse.get();
     auto grains = std::make_unique<GrainManager<Storage>>(line.get());
     typename GrainManager<Storage>::Input input;

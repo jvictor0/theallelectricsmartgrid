@@ -82,11 +82,21 @@ def main():
 
     output = BUILD / "codegen-test"
     output.mkdir(parents=True, exist_ok=True)
+    fixtures = output / "fixtures"
+    owned = (fixtures / "OwnedInverseWrites.hpp").read_text()
+    first = "state.m_first.Write("
+    second = "state.m_second.Write("
+    if ("TimeWarpInverter<8, 4> m_first;" not in owned
+            or "TimeWarpInverter<16, 8> m_second;" not in owned
+            or owned.count(first) != 1 or owned.count(second) != 1
+            or not owned.index(first) < owned.index("if (") < owned.index(second)):
+        raise AssertionError("Focused inverter writes must use the owned members in Lean's order")
     native = output / "time_warp_inverse_reference"
     compiler = shlex.split(os.environ.get("CXX", "clang++"))
     subprocess.run([*compiler, "-std=c++17", "-O2", "-fno-fast-math", "-ffp-contract=off",
                     "-I", str(ROOT / "private/src"),
                     "-I", str(ROOT / "formal/DSP/generated"),
+                    "-I", str(fixtures),
                     str(ROOT / "private/test/perf/time_warp_codegen_reference.cpp"),
                     "-o", str(native)], check=True)
     lean = BUILD / "artifacts/bin/time_warp_inverse_reference"

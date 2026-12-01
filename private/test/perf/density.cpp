@@ -16,10 +16,11 @@
 namespace
 {
 constexpr size_t x_hop = 1024 * SampleTimer::x_oversample;
+constexpr size_t x_legacyInverseSamples = SampleTimer::x_oversample * (size_t{1} << 24);
 constexpr double x_nan = std::numeric_limits<double>::quiet_NaN();
 using Current = TheoryOfTime::Inverter;
-using Legacy = LegacyTimeWarpInverter<TheoryOfTime::x_timeWarpInverterSamples>;
-using Prior = PhaseGridTimeWarpInverter<TheoryOfTime::x_timeWarpInverterSamples>;
+using Legacy = LegacyTimeWarpInverter<x_legacyInverseSamples>;
+using Prior = PhaseGridTimeWarpInverter<x_legacyInverseSamples>;
 using Landed = LandedTimeWarpInverter<Current::x_maxSamples>;
 using Original = OriginalTimeWarpInverter<1 << 24>;
 using Tape192 = OriginalTimeWarpInverter<1 << 26>;

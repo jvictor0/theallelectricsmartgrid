@@ -1,10 +1,10 @@
 #pragma once
 
+#include "../../formal/PhaseTime/generated/TheoryOfTimeRhythmSlot.hpp"
 #include <atomic>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
-
-#include "PhaseUtils.hpp"
 
 struct TheoryOfTimeRhythm
 {
@@ -26,20 +26,16 @@ struct TheoryOfTimeRhythm
         }
     }
 
-    int GetRhythmSlotIndex(int64_t loopCyclePosition) const
+    static int GetSlot(int64_t loopCyclePosition, int size)
     {
-        return static_cast<int>(PhaseUtils::FloorMod(loopCyclePosition, m_size));
-    }
+        struct SlotInput
+        {
+            int64_t m_position;
+            int m_size;
+        };
 
-    bool GateAt(int64_t loopCyclePosition) const
-    {
-        int rhythmSlotIndex = GetRhythmSlotIndex(loopCyclePosition);
-        return m_gate[rhythmSlotIndex];
-    }
-
-    void ToggleGate(int index)
-    {
-        m_gate[index] = !m_gate[index];
+        assert(size > 0 && size <= static_cast<int>(x_maxSize));
+        return static_cast<int>(TheoryOfTimeRhythmSlot::Evaluate(SlotInput{loopCyclePosition, size}));
     }
 
     void PopulateUIState(UIState& uiState) const;
@@ -90,11 +86,6 @@ struct TheoryOfTimeRhythm::UIState
         }
 
         return false;
-    }
-
-    bool GateAt(int64_t loopCyclePosition) const
-    {
-        return m_snapshot.GateAt(loopCyclePosition);
     }
 };
 

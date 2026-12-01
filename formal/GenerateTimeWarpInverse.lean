@@ -1,6 +1,43 @@
-import PhaseTime.InverseCodegen
+import PhaseTime.InverseCodegenTests
+import PhaseTime.ClockRuntime
+import PhaseTime.TopologyRuntime
 
 set_option dsp.codegen.requireDirectTabulation true
 
 #generate_cpp_effect PhaseTime.InverseRuntime.readPayloadFloat with_contract as TimeWarpInverseRead to "build/lean/generated/TimeWarpInverseRead.hpp"
 #generate_cpp_effect PhaseTime.InverseRuntime.writeFloat with_contract scalar_inputs as TimeWarpInverseWrite to "build/lean/generated/TimeWarpInverseWrite.hpp"
+
+#generate_cpp_state PhaseTime.ClockRuntime.advance as PhaseClockStep to "build/lean/generated/PhaseClockStep.hpp"
+#generate_cpp_view PhaseTime.ClockRuntime.prepare as TheoryOfTimePrepare to "build/lean/generated/TheoryOfTimePrepare.hpp"
+#generate_cpp_view PhaseTime.ClockRuntime.modulatorControls as TheoryOfTimeModulatorControls to "build/lean/generated/TheoryOfTimeModulatorControls.hpp"
+#generate_cpp_view PhaseTime.ClockRuntime.modulationOffset as TheoryOfTimeModulationOffset to "build/lean/generated/TheoryOfTimeModulationOffset.hpp"
+#generate_cpp_view PhaseTime.ClockRuntime.samplePhases as TheoryOfTimeSamplePhases to "build/lean/generated/TheoryOfTimeSamplePhases.hpp"
+#generate_cpp_state PhaseTime.ClockRuntime.setTick owning with_contract
+  as TheoryOfTimeTickPosition to "build/lean/generated/TheoryOfTimeTickPosition.hpp"
+#generate_cpp_state PhaseTime.ClockRuntime.record owning with_contract
+  as TheoryOfTimeHistory to "build/lean/generated/TheoryOfTimeHistory.hpp"
+#generate_cpp_view PhaseTime.TopologyRuntime.select as TheoryOfTimeTopologyEdits to "build/lean/generated/TheoryOfTimeTopologyEdits.hpp"
+#generate_cpp_view PhaseTime.TopologyRuntime.lattice as TheoryOfTimeLattice to "build/lean/generated/TheoryOfTimeLattice.hpp"
+#generate_cpp_view PhaseTime.TopologyRuntime.boundaries always_inline
+  as TheoryOfTimeBoundaries to "build/lean/generated/TheoryOfTimeBoundaries.hpp"
+#generate_cpp_view PhaseTime.TopologyRuntime.gates as TheoryOfTimeGates to "build/lean/generated/TheoryOfTimeGates.hpp"
+#generate_cpp_view PhaseTime.TopologyRuntime.rhythmPosition as TheoryOfTimeRhythmPosition to "build/lean/generated/TheoryOfTimeRhythmPosition.hpp"
+#generate_cpp_view PhaseTime.TopologyRuntime.resetCount as TheoryOfTimeResetCount to "build/lean/generated/TheoryOfTimeResetCount.hpp"
+#generate_cpp_view PhaseTime.TopologyRuntime.rhythmSlotIndex as TheoryOfTimeRhythmSlot to "build/lean/generated/TheoryOfTimeRhythmSlot.hpp"
+
+#generate_cpp_state PhaseTime.InverseRuntime.Tests.writeOwned owning with_contract
+  as OwnedInverseWrites to "build/lean/codegen-test/fixtures/OwnedInverseWrites.hpp"
+
+open Lean Elab Command in
+run_cmd liftTermElabM do
+  for (source, expected) in #[(
+      ``PhaseTime.InverseRuntime.Tests.wrongSetter, "focus setter must replace only the selected field"),
+      (``PhaseTime.InverseRuntime.Tests.staleParent, "old storage snapshot")] do
+    let mut rejected := false
+    try
+      let _ ← DSP.Codegen.generateEffect source "InvalidOwnedInverseWrites"
+        (ownRecord := true) (entryContract := true)
+    catch error =>
+      unless (← error.toMessageData.toString).contains expected do throw error
+      rejected := true
+    unless rejected do throwError "C++ codegen accepted an invalid focusWith in {source}"

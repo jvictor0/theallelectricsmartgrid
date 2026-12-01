@@ -241,7 +241,7 @@ DOCTEST_TEST_CASE("Delay heads: stopped waveform fills the display and survives 
     constexpr size_t x_period = 32768;
     clock.SetGlobalPeriodSamples(x_period * SampleTimer::x_oversample);
     auto delay = std::make_unique<QuadDelay>();
-    delay->m_delayLine.m_inverter = clock.Get()->m_timeWarpInverter.get();
+    delay->m_delayLine.m_inverter = &clock.Get()->ModulatedInverse();
     QuadDelay::UIState ui;
     delay->SetupScopeWriter(&ui);
     QuadDelayInputSetter setter;
@@ -378,7 +378,7 @@ DOCTEST_TEST_CASE("Delay heads: sparse audio under the visualized heads reaches 
     TimeRig clock;
     constexpr size_t x_period = 65536;
     auto delay = std::make_unique<QuadDelay>();
-    auto& inverter = *clock.Get()->m_timeWarpInverter;
+    auto& inverter = clock.Get()->m_history->m_modulated;
     delay->m_delayLine.m_inverter = &inverter;
     QuadDelay::UIState ui;
     delay->SetupScopeWriter(&ui);

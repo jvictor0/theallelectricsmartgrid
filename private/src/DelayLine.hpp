@@ -8,7 +8,7 @@
 #include "OLA.hpp"
 #include "Resynthesis.hpp"
 #include "SampleTimer.hpp"
-#include "TimeWarpInverter.hpp"
+#include "TimeWarpView.hpp"
 #include <algorithm>
 #include <limits>
 #include <type_traits>
@@ -142,12 +142,10 @@ template <typename Number, size_t Size, size_t MaxDelaySamples, size_t Oversampl
 struct DelayLineMovableWriterGeneric
 {
     using Vector = MultiChannelNumber<Number, Size>;
-    using Inverter = TimeWarpInverter<MaxDelaySamples * Oversample>;
     static constexpr size_t x_maxDelaySamples = MaxDelaySamples;
-    static constexpr size_t x_oversample = Oversample;
 
     Vector m_delayLine[x_maxDelaySamples];
-    TimeWarpSource* m_inverter;
+    const TimeWarpSource* m_inverter;
     double m_firstSampleTime;
     double m_latestSampleTime;
 

@@ -33,16 +33,16 @@ struct TheoryOfTimeRhythmCell : public SmartGrid::Cell
 
     virtual SmartGrid::Color GetColor() override
     {
-        if (m_sizeState->Get<int>() <= m_rhythmSlotIndex)
+        const int size = m_sizeState->Get<int>();
+        if (size <= m_rhythmSlotIndex)
         {
             return SmartGrid::Color::Off;
         }
         else
         {
             int resetLoopIndex = m_resetState->Get<int>();
-            int64_t currentRhythmSlotIndex = PhaseUtils::FloorMod(
-                m_theoryOfTime->GetLoopCyclePosition(m_loopIndex, resetLoopIndex),
-                m_sizeState->Get<int>());
+            const int currentRhythmSlotIndex = TheoryOfTimeRhythm::GetSlot(
+                m_theoryOfTime->GetLoopCyclePosition(m_loopIndex, resetLoopIndex), size);
             bool currentGate = m_gateState->Get<bool>();
             if (currentRhythmSlotIndex == m_rhythmSlotIndex)
             {

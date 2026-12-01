@@ -93,7 +93,7 @@ struct ClockViews
 
     void RecordWritePosition(double phase)
     {
-        m_view.m_timeWarpInverter->Write(phase, static_cast<double>(SampleTimer::GetSample()));
+        m_view.m_history->m_modulated.Write(phase, static_cast<double>(SampleTimer::GetSample()));
     }
 };
 
@@ -108,7 +108,7 @@ struct Delay
     ClockViews m_clock;
     Delay()
     {
-        m_core.m_delayLine.m_inverter = m_clock.m_view.m_timeWarpInverter.get();
+        m_core.m_delayLine.m_inverter = &m_clock.m_view.ModulatedInverse();
         for (size_t c = 0; c < 4; ++c)
         {
             m_input.m_feedback[c] = 0.35f;

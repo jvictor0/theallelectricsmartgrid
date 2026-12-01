@@ -19,6 +19,7 @@
 #include "PartialMachine.hpp"
 #include "QuadDelay.hpp"
 #include "QuadReverb.hpp"
+#include "TimeWarpInverter.hpp"
 
 #ifdef SMARTGRID_TEST_OVERSAMPLE
 static_assert(SampleTimer::x_oversample == SMARTGRID_TEST_OVERSAMPLE);
@@ -239,7 +240,7 @@ DOCTEST_TEST_CASE("Rate boundaries: grains keep a host-rate tone's pitch, gain a
     //
     using Line = DelayLineMovableWriterGeneric<float, 1, 1 << 16, 1>;
     auto line = std::make_unique<Line>();
-    auto inverter = std::make_unique<Line::Inverter>();
+    auto inverter = std::make_unique<TimeWarpInverter<1 << 16>>();
     line->m_inverter = inverter.get();
     auto grains = std::make_unique<GrainManager<Line>>(line.get());
     GrainManager<Line>::Input input;

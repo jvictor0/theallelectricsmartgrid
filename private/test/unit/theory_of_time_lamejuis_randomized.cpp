@@ -240,7 +240,7 @@ struct FrontendRig
                 }
             }
 
-            if (loop.m_rhythm.GateAt(index))
+            if (loop.m_rhythm.m_gate[Wrap(index, loop.m_rhythm.m_size)])
             {
                 bits |= static_cast<uint8_t>(1u << bit);
             }
