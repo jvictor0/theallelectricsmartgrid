@@ -26,6 +26,7 @@
 //                                   - RandomLFO::s_rng        (RandomLFO.hpp)
 //                                   - RGen::s_gen             (NormGen.hpp)
 //                                   - RandomWaveTable::s_gen  (RandomWaveTable.hpp)
+//                                   - RandomLFOSeedCounter()  (RandomLFOSeed.hpp)
 //                                 (Uuid.hpp and StateSaver.hpp use function-local
 //                                  RNGs that cannot be reseeded from here, and
 //                                  Noise::WhiteNoise is per-instance seeded.)
@@ -36,6 +37,7 @@
 #include "SampleTimer.hpp"
 #include "AsyncLogger.hpp"
 #include "RandomLFO.hpp"
+#include "RandomLFOSeed.hpp"
 #include "NormGen.hpp"
 #include "RandomWaveTable.hpp"
 
@@ -57,6 +59,7 @@ inline void SeedRandomness(std::uint64_t seed)
     RandomLFO::s_rng.seed(static_cast<std::mt19937::result_type>(seed));
     RGen::s_gen.seed(static_cast<std::mt19937::result_type>(seed + 1));
     RandomWaveTable::s_gen.seed(static_cast<std::mt19937::result_type>(seed + 2));
+    RandomLFOSeedCounter().store(seed, std::memory_order_relaxed);
 }
 
 // Idempotent process-level init. Safe to call multiple times.
