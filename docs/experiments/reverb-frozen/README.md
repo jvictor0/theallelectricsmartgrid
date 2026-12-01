@@ -4,9 +4,19 @@ The model freezes the forty per-lane clocks and linearizes the wet core at silen
 
 Lean checks the stationary LFO law, the frozen-runtime refinement and small-signal response under its stability hypotheses, and the whole-loop expected transfer with a geometric truncation bound. The per-output RMS curves below use deterministic quadrature in the same frozen model. Refining the quadrature gives an empirical error check. The accuracy of the freeze approximation for continuously moving taps remains an open question.
 
+The installed-control response uses the same Lean tuner and sample update as the C++ generator, interpreted over exact reals. The native `QuadReverbInputSetter::Process` handoff contract requires finite per-lane delays in $(2,262143]$ samples and positive damping base and width. At the 192 kHz engine rate the nominal delay envelope is about 35–245960 samples after widening and offset, with a default of 256 samples. The range contract applies after native smoothing and rounding. The exact tuner caps the two damping cutoffs at 0.499 cycles per sample and installs gains strictly between zero and one. The frozen proof treats packed ages and gathers as the logical circular-buffer operations and uses the exact floor, tangent, and tanh interpretations.
+
+The main tap's oldest age is the ceiling of the installed delay, an integer from 3 through 262143 that fits both the native float representation and the unsigned 32-bit conversion. After writing the current input, the generated kernel gathers that age and the three successively newer ages. The damping tuner lowers tangent to `Math4096::TanPi`; the exact cutoff argument applies to the Lean real interpretation.
+
+With $max_i|mathrm{satGain}_i|,max_i|mathrm{feedback}_i|<1$, the full frozen tangent is Schur stable and the coherent response from rest holds away from DC and Nyquist. The gain condition is sufficient across frequencies and fixed clock values. The frequency-local response also applies when the damping-weighted return bound is below one at the probe frequency and a state-space gauge is supplied separately.
+
 - [Stationary LFO law](../../../formal/DSP/WanderingRandomLFO/Distribution.lean)
 - [Frozen runtime and expectation](../../../formal/DSP/Filters/SquiggleBoyQuadReverb/Frozen/WanderExpectation.lean)
 - [Reverb-specific loop and truncation bounds](../../../formal/DSP/Filters/SquiggleBoyQuadReverb/Frozen/WanderBounds.lean)
+- [Installed controls and frequency-local response](../../../formal/DSP/Filters/SquiggleBoyQuadReverb/Frozen/Installed.lean)
+- [State-space stability and response after tuning](../../../formal/DSP/Filters/SquiggleBoyQuadReverb/Frozen/Stability.lean)
+- [Native control producer](../../../private/src/QuadReverb.hpp)
+- [Native packed age reads](../../../private/src/CircularBuffer.hpp)
 
 ## Magnitude
 

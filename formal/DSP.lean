@@ -61,6 +61,7 @@ import DSP.Filters.SquiggleBoyQuadReverb.SmallSignal
 import DSP.Filters.SquiggleBoyQuadReverb.WanderingProofs
 import DSP.Filters.SquiggleBoyQuadReverb.Frozen.SmallSignal
 import DSP.Filters.SquiggleBoyQuadReverb.Frozen.WanderBounds
+import DSP.Filters.SquiggleBoyQuadReverb.Frozen.Stability
 import DSP.Filters.SquiggleBoyQuadReverb.Frozen.WanderFactorization
 import DSP.Filters.TunedDecayComb.Proofs
 import DSP.Filters.TunedDecayComb.Realization
