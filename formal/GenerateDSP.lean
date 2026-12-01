@@ -128,6 +128,8 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_state_generic DSP.GangedRandomLFO.tick owning as GangedRandomLFOPlayback to "build/lean/generated/GangedRandomLFOPlayback.hpp"
 #generate_cpp_state_generic DSP.GangedRandomLFO.renewFrame as GangedRandomLFOFrame to "build/lean/generated/GangedRandomLFOFrame.hpp"
 #generate_cpp_state_generic DSP.GangedRandomLFO.install as GangedRandomLFOInstall to "build/lean/generated/GangedRandomLFOInstall.hpp"
+#generate_cpp_view_callable DSP.GangedRandomLFO.forecastFloat as GangedRandomLFOForecast to "build/lean/generated/GangedRandomLFOForecast.hpp"
+#generate_cpp_view_callable DSP.GangedRandomLFO.evaluateHistoryFloat as GangedRandomLFOHistorySample to "build/lean/generated/GangedRandomLFOHistorySample.hpp"
 
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.processFramed owning as SquiggleBoyQuadReverbFramed to "build/lean/generated/SquiggleBoyQuadReverbFramed.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.processSample owning as SquiggleBoyQuadReverbEverySample to "build/lean/generated/SquiggleBoyQuadReverbEverySample.hpp"

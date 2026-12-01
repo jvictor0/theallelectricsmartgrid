@@ -1,9 +1,11 @@
 import DSP.Filters.DelayKernels
 import DSP.DelayBuffer.Basic
-import DSP.Filters.SquiggleBoyQuadReverb.Loop
+import DSP.Tests.QuadReverb
 
 namespace DSP.Tests.DelayCodegen
 open DelayKernels
+open SquiggleBoyQuadReverb.Runtime
+open QuadReverb (Packed)
 
 def fields {R : Type} (c : Coefficients R) : List R :=
   [c.delay,c.a,c.b,c.r,c.delayGain,c.g,c.k,c.h,c.gain,c.sign,c.bypass]
@@ -48,7 +50,7 @@ def addresses (out : IO.FS.Stream) (capacity : Nat) : IO Unit := do
       let next := s.push 0.0
       out.putStrLn s!"address 64 {capacity} {head.val} {age.val} {read.toBits} {next.head.val}"
 
-private def reverbSpec (n : Nat) : SquiggleBoyQuadReverb.LogicalSpec Float where
+private def reverbSpec (n : Nat) : Spec (Fin 4 → Float) where
   delaySamples ch :=
     let offset := ((n / 13 + ch.val * 3) % 263).toFloat / 4
     let capacity := squiggleBoyReverbDelayCapacity.toFloat
@@ -78,18 +80,22 @@ private def reverbRows {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3
     (bits : R → String) : IO Unit := do
   let specAt := fun n =>
     let spec := reverbSpec n
-    ({ delaySamples := cast ∘ spec.delaySamples, feedback := cast ∘ spec.feedback
-       dampingBase := cast ∘ spec.dampingBase, dampingWidth := cast ∘ spec.dampingWidth
-       saturatorGain := cast ∘ spec.saturatorGain } :
-      SquiggleBoyQuadReverb.LogicalSpec R)
-  let mut state := SquiggleBoyQuadReverb.init (specAt 0)
+    ({ delaySamples := Packed.ofFn (cast ∘ spec.delaySamples), feedback := Packed.ofFn (cast ∘ spec.feedback)
+       dampingBase := Packed.ofFn (cast ∘ spec.dampingBase), dampingWidth := Packed.ofFn (cast ∘ spec.dampingWidth)
+       saturatorGain := Packed.ofFn (cast ∘ spec.saturatorGain) } :
+      Spec (Packed R))
+  let empty := QuadReverb.emptyState (WanderingRandomLFO.FramedStream.init 1 0)
+  let mut state := ((initializeFramed ⟨specAt 0, 0⟩).run empty).2
   for n in [:24064] do
     let spec := specAt n
-    let audio := cast ∘ reverbAudio n
-    state := (state.computeCoefficients spec).step ⟨audio⟩
+    let audio := Packed.ofFn (cast ∘ reverbAudio n)
+    if n != 0 then
+      state := ((tuneFramed spec).run state).2
+    let (wet, next) := (processFramed ⟨audio⟩).run state
+    state := next
     let fields := [spec.delaySamples, spec.feedback, spec.dampingBase, spec.dampingWidth,
-      spec.saturatorGain, audio, state.y]
-    let values := fields.flatMap fun field => (List.finRange 4).map (bits ∘ field)
+      spec.saturatorGain, audio, wet]
+    let values := fields.flatMap fun field => (List.finRange 4).map (bits ∘ field.get)
     out.putStrLn s!"reverb {precision} {String.intercalate " " values}"
 
 private def splineRows {R : Type} [WanderingRandomLFO.SampleValue R] [FMA R]

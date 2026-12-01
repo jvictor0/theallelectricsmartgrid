@@ -1,4 +1,4 @@
-import DSP.Filters.SquiggleBoyQuadReverb.Loop
+import DSP.Filters.SquiggleBoyQuadReverb.Tank
 import DSP.StateFocus
 
 namespace DSP.WanderingRandomLFO

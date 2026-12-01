@@ -1,6 +1,7 @@
 import DSP.Filters.NormalizedTanh
 import DSP.Filters.BandPassedEnvelopeFollower
 import DSP.Filters.OnePoleZOHLowPass
+import DSP.Filters.ReuppingLadder.Tuning
 
 namespace DSP
 
@@ -79,25 +80,18 @@ def computeCoefficients [Trig R] [SquareRoot R]
     (spec : LogicalSpec R) (state : NaiveReuppingLadder R) : NaiveReuppingLadder R :=
   let cutoff := minValue 0.5 spec.cutoff
   let sine := Trig.sin2pi (cutoff * 0.5)
-  let root := SquareRoot.sqrt (1 + sine * sine)
-  let alpha := sine * 2 * (root - sine)
-  let poleRatio := sine * 2 * (root + sine)
-  let detectorSine := minValue (poleRatio * 0.5) 1
+  let tuning := ReuppingLadder.prepareFromSine cutoff sine
+  let detectorSine := minValue (tuning.poleRatio * 0.5) 1
   let detectorCosineSquared := (1 - detectorSine) * (1 + detectorSine)
   let maxDetectorGain : R := 318.30883898555044
   let inverseMaxGainSquared := 1 / (maxDetectorGain * maxDetectorGain)
   let minimumCosineSquared := detectorSine * detectorSine * inverseMaxGainSquared
   let detectorGain := detectorSine / SquareRoot.sqrt (maxValue detectorCosineSquared minimumCosineSquared)
-  let crossingGain := poleRatio + 2
-  let nyquistGain := 1 + 2 / maxValue poleRatio 2
-  let nyquistSquared := nyquistGain * nyquistGain
-  let criticalFeedback := IfLess.ifLess poleRatio 2
-    (crossingGain * crossingGain) (nyquistSquared * nyquistSquared)
   let envelopeAlphaScale : R := 0.43497944204608224 / 6.283185307179586476925286766559
   let detector : BandPassedEnvelopeFollower.LogicalSpec R := ⟨detectorGain, sine * envelopeAlphaScale⟩
   updateFeedbackCoefficients {state with
-    alpha, cutoff, feedback := spec.resonance * 3.9
-    saturation := NormalizedTanh.prepare ⟨spec.gain⟩, criticalFeedback
+    alpha := tuning.alpha, cutoff := tuning.cutoff, feedback := spec.resonance * 3.9
+    saturation := NormalizedTanh.prepare ⟨spec.gain⟩, criticalFeedback := tuning.criticalFeedback
     inputEnvelope := BandPassedEnvelopeFollower.computeCoefficients detector state.inputEnvelope
     feedbackEnvelope := BandPassedEnvelopeFollower.computeCoefficients detector state.feedbackEnvelope}
 

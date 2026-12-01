@@ -6,7 +6,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include "GangedRandomLFOForecast.hpp"
 #include "GangedRandomLFOFrame.hpp"
+#include "GangedRandomLFOHistorySample.hpp"
 #include "GangedRandomLFOInstall.hpp"
 #include "GangedRandomLFOPlayback.hpp"
 #include "GangedRandomLFORound.hpp"
@@ -45,32 +47,14 @@ struct GangedRandomLFOInput
     }
 };
 
-template<size_t Size>
-[[gnu::always_inline]]
-inline MultiChannelNumber<float, Size> GangedRandomLFOShapedInterpolate(
-    const MultiChannelNumber<float, Size>& source,
-    const MultiChannelNumber<float, Size>& target,
-    const MultiChannelNumber<float, Size>& shape,
-    const MultiChannelNumber<double, Size>& progress)
-{
-    using Vector = MultiChannelNumber<float, Size>;
-    using DoubleVector = MultiChannelNumber<double, Size>;
-    Vector p = DoubleVector::Min(DoubleVector::Splat(1), DoubleVector::Max(DoubleVector(), progress)).template Convert<float>();
-    Vector s = Vector::Min(Vector::Splat(1), Vector::Max(Vector(), shape));
-    Vector smooth = Vector::Splat(0.5f) - Math4096::CosPiUnit(p) * 0.5f;
-    Vector shaped = s * smooth + (Vector::Splat(1) - s) * p;
-    return target * shaped + source * (Vector::Splat(1) - shaped);
-}
-
 inline float GangedRandomLFOShapedInterpolate(
     float source,
     float target,
     float shape,
     double progress)
 {
-    using Vector = MultiChannelNumber<float, 1>;
-    return GangedRandomLFOShapedInterpolate<1>(Vector(source), Vector(target), Vector(shape),
-        MultiChannelNumber<double, 1>(progress))[0];
+    return GangedRandomLFOForecast::Evaluate(
+        GangedRandomLFOForecast::Input{source, target, shape, progress});
 }
 
 inline float GangedRandomLFOFrameInterpolate(
@@ -81,13 +65,8 @@ inline float GangedRandomLFOFrameInterpolate(
     double movingIncrement,
     double elapsed)
 {
-    double frameStart = std::floor(elapsed / x_gangedRandomFrameSamples) * x_gangedRandomFrameSamples;
-    float startValue = GangedRandomLFOShapedInterpolate(
-        source, target, shape, (frameStart - waitingSamples) * movingIncrement);
-    float endValue = GangedRandomLFOShapedInterpolate(
-        source, target, shape, (frameStart + x_gangedRandomFrameSamples - waitingSamples) * movingIncrement);
-    float fraction = static_cast<float>((elapsed - frameStart) / x_gangedRandomFrameSamples);
-    return startValue + fraction * (endValue - startValue);
+    return GangedRandomLFOHistorySample::Evaluate(
+        GangedRandomLFOHistorySample::Input{source, target, shape, waitingSamples, movingIncrement, elapsed});
 }
 
 struct GangedRandomLFOVoiceInput

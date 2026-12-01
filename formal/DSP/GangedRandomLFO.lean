@@ -222,14 +222,17 @@ structure Install (R : Type) [Widening R] where
 structure Sample where
   period : Float
 
+private def curve (source target shape phase : R) : R :=
+  let smooth := 0.5 - Trig.cos2pi (phase * 0.5) * 0.5
+  let weight := shape * smooth + (1 - shape) * phase
+  target * weight + source * (1 - weight)
+
 def evaluate (segment : Segment R) (elapsed : WideType R) : R :=
   let t := elapsed - segment.waitingSamples
   let moving := IfLess.ifLess t 0 0 t
   let progress := moving * segment.movingIncrement
   let phase := Widening.narrow (IfLess.ifLess 1 progress 1 progress)
-  let smooth := 0.5 - Trig.cos2pi (phase * 0.5) * 0.5
-  let weight := segment.shape * smooth + (1 - segment.shape) * phase
-  segment.target * weight + segment.source * (1 - weight)
+  curve segment.source segment.target segment.shape phase
 
 def interpolateFrame {N : Type} [Add N] [Mul N] (left delta fraction : N) : N :=
   left + delta * fraction
@@ -305,4 +308,44 @@ def tick (_ : PUnit.{1}) : StateM (PlaybackState R) Bool := do
     pure false
 
 end Playback
+
+structure ForecastSample where
+  source : Float32
+  target : Float32
+  shape : Float32
+  progress : Float
+
+/-- History and the UI forecast clamp the recorded shape and the computed
+progress. With zero as the first max operand, unordered values map to zero. -/
+def forecast (input : ForecastSample) : Float32 :=
+  let phase := (minValue 1 (maxValue 0 input.progress)).toFloat32
+  let shape := minValue 1 (maxValue 0 input.shape)
+  curve input.source input.target shape phase
+
+structure HistorySample where
+  source : Float32
+  target : Float32
+  shape : Float32
+  waitingSamples : Float
+  movingIncrement : Float
+  elapsed : Float
+
+/-- Reconstruct a frame at a fractional sample position from recorded timing.
+Keep the frame coordinates in double precision, including negative positions
+used when a UI query looks back before the selected round. -/
+def evaluateHistory (input : HistorySample) : Float32 :=
+  let start := Float.floor (input.elapsed / frameSamples) * frameSamples
+  let atEndpoint := fun elapsed =>
+    forecast ⟨input.source, input.target, input.shape,
+      (elapsed - input.waitingSamples) * input.movingIncrement⟩
+  let left := atEndpoint start
+  let right := atEndpoint (start + frameSamples)
+  let fraction := ((input.elapsed - start) / frameSamples).toFloat32
+  interpolateFrame left (right - left) fraction
+
+def forecastFloat (input : ForecastSample) : Float32 :=
+  forecast input
+
+def evaluateHistoryFloat (input : HistorySample) : Float32 :=
+  evaluateHistory input
 end DSP.GangedRandomLFO

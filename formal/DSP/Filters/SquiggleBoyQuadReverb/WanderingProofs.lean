@@ -1,5 +1,5 @@
 import DSP.Filters.SchroederAllPass.WanderingProofs
-import DSP.Filters.SquiggleBoyQuadReverb.Loop
+import DSP.Filters.SquiggleBoyQuadReverb.Tank
 
 namespace DSP.SquiggleBoyQuadReverb
 
