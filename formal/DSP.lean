@@ -77,7 +77,7 @@ import DSP.Filters.TunedDecayComb.Runtime
 import DSP.PhysicalModeling
 import DSP.LissajousLFO.Proofs
 import DSP.SmoothRandomLFO.FramedProofs
-import DSP.GangedRandomLFO.Proofs
+import DSP.GangedRandomLFO.PlaybackProofs
 import DSP.WanderingRandomLFO.Distribution
 import DSP.WanderingRandomLFO.FramedProofs
 import DSP.WanderingRandomLFO.SamplingProofs

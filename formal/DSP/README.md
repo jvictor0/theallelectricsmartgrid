@@ -738,6 +738,49 @@ stage's channels. Both variants use the same clock and spline in Lean. The
 framed variant evaluates at 32-sample boundaries and interpolates between
 them. [Wandering random LFO](WanderingRandomLFO.lean)
 
+## Ganged random LFO
+
+`prepareRound_playback` establishes finite lane data, normalized source,
+target and shape, and a nonnegative moving increment from the generated
+sampler. A later round copies the previous target into its source and starts
+at frame zero. `measureRound_playback` connects the measured wait to the
+waiting increment. The first round uses the checked startup cursor.
+[Round preparation proofs](GangedRandomLFO/RoundProofs.lean)
+
+`playback_from_start` covers every finite prefix of `Process` calls since
+construction or `SetSeed`, for each active lane at a fixed width from one to
+four. `playback_process` follows the wrapper's tick, frame renewal, conditional
+round preparation and installation, and retry. An accepted call establishes
+the frame invariant and leaves the exact output in `[0, 1]`. The scalar
+round clock and comparisons use the original native operations. The packed
+source, target, shape, and timing samples are read lane by lane, and the same
+Lean expressions for evaluation and interpolation are interpreted over the
+reals. In this interpretation, `Trig.cos2pi` uses `Real.cos`. The generated
+kernel uses `Math4096::Cos2pi` and rounded playback arithmetic.
+[Playback proofs](GangedRandomLFO/PlaybackProofs.lean),
+[C++ wrapper](../../private/src/GangedRandomLFO.hpp)
+
+`RoundNative` states the native value, comparison, narrowing, reciprocal,
+ceiling, and uniform-draw contracts. The uniform source uses the upper 52 bits
+of a mixed 64-bit word. The conversion, half-unit addition, and power-of-two
+division give the exactly representable binary64 grid from `2^-53` to
+`1 - 2^-53`. Rounding to binary32 preserves the closed unit interval, including
+when a shape rounds to one. The theorem holds for every seed.
+
+`RoundHeadroom` requires finite target draws and per-lane rate draws at the
+sampler's call sites, finite timing quotients, a positive finite `sampleRate * 3600`, and
+finite reciprocals at and above the rounded increment floor. The wrapper
+only checks the period for finiteness and positivity. The engine supplies a
+period of `1 / 192000` and uses `Standard` settings with waiting means from
+6 to 24 seconds and target spreads up to 0.3. On the open draw grid the
+Box–Muller radius is below 9. The center rate is limited by the sample rate
+through the reciprocal-sample-rate floor, the timing spreads are small, and
+the reciprocal of the increment floor is approximately 691 million samples.
+These ranges give native headroom with the expected finite `log`, `sqrt`, and
+`cos` on their input domains. Each custom caller supplies the corresponding
+headroom. The output theorem uses the cursor returned by `boundedStartup`
+and the rounded round length read by `renewFrame`.
+
 ## Smooth random LFO
 
 `SmoothRandomLFOGeneric<float, 4> lfo(48000.0, 20.0, seed)` creates four

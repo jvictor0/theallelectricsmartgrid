@@ -54,13 +54,13 @@ structure RoundState where
   initialFrameStart : FrameClock
   initialPosition : Fin frameSize
 
-private def nonnegative (x : Float) : Float := if 0 < x then x else 0
+def nonnegative (x : Float) : Float := if 0 < x then x else 0
 
-private def absolute (x : Float) : Float := if x < 0 then -x else x
+def absolute (x : Float) : Float := if x < 0 then -x else x
 
-private def maximum (x y : Float) : Float := if x < y then y else x
+def maximum (x y : Float) : Float := if x < y then y else x
 
-private def unit (x : Float) : Float := if x < 0 then 0 else if 1 < x then 1 else x
+def unit (x : Float) : Float := if x < 0 then 0 else if 1 < x then 1 else x
 
 /-- Box–Muller on Wandering's open-interval uniform source. A zero spread
 requires no draws. -/
@@ -71,22 +71,22 @@ def drawNormal (mean deviation : Float) (seed : UInt64) : Float × UInt64 :=
     let (v, seed) := WanderingRandomLFO.drawUnit seed
     (mean + deviation * Float.sqrt (-2 * Float.log u) * Float.cos (6.283185307179586 * v), seed)
 
-private def normal (mean deviation : Float) : StateM RoundState Float :=
+def normal (mean deviation : Float) : StateM RoundState Float :=
   modifyGet fun state =>
     let (sample, seed) := drawNormal mean deviation state.seed
     (sample, { state with seed })
 
-private def uniform : StateM RoundState Float :=
+def uniform : StateM RoundState Float :=
   modifyGet fun state =>
-    let (sample, seed) := WanderingRandomLFO.drawUnit state.seed
-    (sample, { state with seed })
+    let draw := WanderingRandomLFO.drawUnit state.seed
+    (draw.1, { state with seed := draw.2 })
 
-private def forLanes (count : Fin 5) (step : Lane → StateM RoundState PUnit) :
+def forLanes (count : Fin 5) (step : Lane → StateM RoundState PUnit) :
     StateM RoundState PUnit :=
   Fin.foldlM count.val (fun _ i =>
     step ⟨i.val, by have := i.isLt; have := count.isLt; omega⟩) ⟨⟩
 
-private def sampleTiming (count : Fin 5) (sampleRate : Float) (timing : Timing)
+def sampleTiming (count : Fin 5) (sampleRate : Float) (timing : Timing)
     (waiting : Bool) : StateM RoundState PUnit := do
   let center ← normal timing.muSeconds (nonnegative timing.sigmaSeconds)
   let centerRate := 1 / maximum (1 / sampleRate) (absolute center)
@@ -98,7 +98,7 @@ private def sampleTiming (count : Fin 5) (sampleRate : Float) (timing : Timing)
       if waiting then { state with waitingIncrement := state.waitingIncrement.set lane.val increment lane.isLt }
       else { state with movingIncrement := state.movingIncrement.set lane.val increment lane.isLt }
 
-private def sampleTargets (count : Fin 5) (deviation : Float32) (source : Bool) :
+def sampleTargets (count : Fin 5) (deviation : Float32) (source : Bool) :
     StateM RoundState PUnit := do
   let center ← uniform
   forLanes count fun lane => do
@@ -162,22 +162,34 @@ def setInitialPosition (phase : Float) : StateM RoundState PUnit :=
     let (start, position) := boundedStartup start position
     { state with initialFrameStart := start, initialPosition := position }
 
-/-- Generate all lane parameters and measure the new gang before playback. -/
-def prepareRound (input : RoundInput) : StateM RoundState PUnit := do
-  if input.initial then
-    sampleTargets input.count input.parameters.targetInternalSigma true
-  else
-    modify fun state => { state with source := state.target }
-  sampleTiming input.count input.sampleRate input.parameters.waiting true
-  sampleTiming input.count input.sampleRate input.parameters.moving false
-  sampleTargets input.count input.parameters.targetInternalSigma false
-  forLanes input.count fun lane => do
+def sampleShapes (count : Fin 5) : StateM RoundState PUnit :=
+  forLanes count fun lane => do
     let shape ← uniform
     modify fun state => { state with shape := state.shape.set lane.val shape.toFloat32 lane.isLt }
-  measureRound ⟨input.count⟩
-  if input.initial then
-    let phase ← uniform
-    setInitialPosition phase
+
+def prepareRoundWith (initial : Bool)
+    (sampleSource copySource wait move target shapes measure startup : StateM RoundState PUnit) :
+    StateM RoundState PUnit := do
+  if initial then sampleSource else copySource
+  wait
+  move
+  target
+  shapes
+  measure
+  if initial then startup
+
+/-- Generate all lane parameters and measure the new gang before playback. -/
+def prepareRound (input : RoundInput) : StateM RoundState PUnit :=
+  prepareRoundWith input.initial
+    (sampleTargets input.count input.parameters.targetInternalSigma true)
+    (modify fun state => { state with source := state.target })
+    (sampleTiming input.count input.sampleRate input.parameters.waiting true)
+    (sampleTiming input.count input.sampleRate input.parameters.moving false)
+    (sampleTargets input.count input.parameters.targetInternalSigma false)
+    (sampleShapes input.count) (measureRound ⟨input.count⟩)
+    (do
+      let phase ← uniform
+      setInitialPosition phase)
 
 section Playback
 
