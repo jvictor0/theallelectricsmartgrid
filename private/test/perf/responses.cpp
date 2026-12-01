@@ -6,6 +6,7 @@
 #include "SquiggleBoyShape.hpp"
 #include "SourceMixer.hpp"
 #include "TPTBaseWidthFilter.hpp"
+#include "TPTSVFFilter.hpp"
 #include "MultibandSaturator.hpp"
 #include <functional>
 #include <fstream>

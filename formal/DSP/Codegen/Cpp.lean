@@ -350,6 +350,8 @@ def enumConstructors (name : Name) : MetaM (Option (Array Name)) := do
     return none
   return some info.ctors.toArray
 
+private def word32VectorType := "MultiChannelNumber<std::uint32_t, Size>"
+
 private def associatedNumber (type : Expr) (className fieldName : Name) : MetaM (Option Expr) := do
   let dictionary ← match type with
     | .proj name 0 dictionary => if name == className then pure (some dictionary) else pure none
@@ -364,6 +366,8 @@ private def genericCppType (type : Expr) (numberType : Option Expr) : MetaM (Opt
   if type == number then return some "Vector"
   if (← associatedNumber type ``DSP.Widening ``DSP.Widening.Wide) == some number then
     return some "WideVector"
+  if (← associatedNumber type ``DSP.Word32Lanes ``DSP.Word32Lanes.Word) == some number then
+    return some word32VectorType
   if let some lane ← associatedNumber type ``DSP.LaneOps ``DSP.LaneOps.Scalar then
     let lane ← whnf lane
     if lane == number then return some "Number"
@@ -374,6 +378,7 @@ private def genericCppType (type : Expr) (numberType : Option Expr) : MetaM (Opt
 private def packedElementType (type : String) : Option String :=
   if type == "Vector" then some "Number"
   else if type == "WideVector" then some "double"
+  else if type == word32VectorType then some "std::uint32_t"
   else none
 
 def scalarType (type : Expr) (numberType : Option Expr) : MetaM String := do
@@ -1041,6 +1046,49 @@ def emitTranscendental (operation type value : String) : GenM Value := do
   return ← temporary type (if packed.isSome then s!"Math4096::{operation}({value})"
     else s!"Math4096::{operation}(MultiChannelNumber<{type}, 1>::Splat({value}))[0]")
 
+private def emitBitVec (operation : BitVecLowering) (width : Nat) (values : Array String)
+    (packed : Bool := false) : GenM Value := do
+  let type := if packed then word32VectorType else bitTableWordType width
+  let mask := s!"{2 ^ width - 1}ULL"
+  let pack := fun value => if packed then temporary type s!"{type}::FromVector({value})"
+    else temporary type s!"static_cast<{type}>(({value}) & {mask})"
+  let wide := fun value => s!"static_cast<unsigned long long>({value})"
+  match operation, values with
+  | .fromNat, #[value] =>
+    if packed then temporary type s!"{type}::Splat(static_cast<std::uint32_t>({value}))"
+    else pack (wide value)
+  | .laneIndices, #[] =>
+    unless packed do throwError "C++ codegen: lane indices require packed words"
+    temporary type s!"{type}::LaneIndices()"
+  | .bitwise op, #[left, right] =>
+    if packed then pack s!"{left}.Load() {op} {right}.Load()"
+    else temporary type s!"({left} {op} {right})"
+  | .wrapping op, #[left, right] =>
+    if packed then binaryTemporary type op left right
+    else pack s!"{wide left} {op} {wide right}"
+  | .complement, #[value] => pack (if packed then s!"~{value}.Load()" else s!"~{wide value}")
+  | .shift right, #[value, index] =>
+    if width == 0 then return zeroValue (.scalar type)
+    let op := if right then ">>" else "<<"
+    if packed then
+      temporary type s!"({index} < {width} ? {type}::FromVector({value}.Load() {op} {index}) : {type}())"
+    else pack (s!"{index} < {width} ? {wide value} {op} {index} : 0ULL")
+  | .testBit bounded, #[value, index] =>
+    unless !packed do throwError "C++ codegen: bit tests require scalar words"
+    if width == 0 then return .scalar "bool" "false"
+    let bit := s!"(({wide value} >> {index}) & 1u) != 0"
+    let test := if bounded then bit else s!"{index} < {width} && ({bit})"
+    temporary "bool" (s!"({test})")
+  | _, _ => throwError "C++ codegen: invalid bit vector application"
+
+private def word32Operands (operation : BitVecLowering) : Array String :=
+  match operation with
+  | .fromNat => #["size_t"]
+  | .laneIndices => #[]
+  | .bitwise _ | .wrapping _ => #[word32VectorType, word32VectorType]
+  | .complement => #[word32VectorType]
+  | .shift _ | .testBit _ => #[word32VectorType, "size_t"]
+
 private def emitNumeric (operation : NumericLowering) (type : String) (values : Array String)
     (resultType : String := type) : GenM Value := do
   let packed := packedElementType type
@@ -1096,26 +1144,9 @@ private def emitNumeric (operation : NumericLowering) (type : String) (values : 
     unless vector do throwError "C++ codegen: lane comparison expects packed operands"
     binaryTemporary "bool" "!=" x y
   | .abs, #[x] => temporary type (if vector then s!"{x}.Abs()" else s!"std::abs({x})")
+  | .word32 operation, _ => emitBitVec operation 32 values (packed := true)
   | .libm method result, #[x] => temporary result s!"std::{method}({x})"
   | _, _ => throwError "C++ codegen: invalid native numeric application"
-
-private def emitBitVec (operation : BitVecLowering) (width : Nat) (values : Array String) : GenM Value := do
-  let type := bitTableWordType width
-  let mask := s!"{2 ^ width - 1}ULL"
-  let pack := fun value => temporary type s!"static_cast<{type}>(({value}) & {mask})"
-  match operation, values with
-  | .fromNat, #[value] => pack (s!"static_cast<unsigned long long>({value})")
-  | .bitwise op, #[left, right] => temporary type s!"({left} {op} {right})"
-  | .complement, #[value] => pack (s!"~static_cast<unsigned long long>({value})")
-  | .shiftLeft, #[value, index] =>
-    if width == 0 then return zeroValue (.scalar type)
-    pack (s!"{index} < {width} ? static_cast<unsigned long long>({value}) << {index} : 0ULL")
-  | .testBit bounded, #[value, index] =>
-    if width == 0 then return .scalar "bool" "false"
-    let bit := s!"((static_cast<unsigned long long>({value}) >> {index}) & 1u) != 0"
-    let test := if bounded then bit else s!"{index} < {width} && ({bit})"
-    temporary "bool" (s!"({test})")
-  | _, _ => throwError "C++ codegen: invalid bit vector application"
 
 private partial def callArgument : Value → GenM String
   | .scalar _ text => pure text
@@ -1491,16 +1522,25 @@ partial def evaluate (expression : Expr) (locals : Locals)
       let values := operands.map Prod.snd
       if let some operation := (arithmeticLowerings.find? name).bind (·[index]?) then
         let resultType ← scalarType (← inferType e) (← get).numberType
+        if let .word32 operation := operation then
+          unless resultType == word32VectorType && operands.map Prod.fst == word32Operands operation do
+            throwError "C++ codegen: packed word operation has incompatible types"
+          return ← emitNumeric (.word32 operation) resultType values resultType
         let expected := match operation with
           | .splat => packedElementType type
           | .splatNat => some "size_t"
+          | .ifLess => some resultType
           | .convert => if type != "Vector" then none
               else if resultType == "WideVector" then some "Vector"
+              else if name == ``DSP.Word32Lanes && resultType == "Vector" then some word32VectorType
               else if resultType == "Vector" then some "WideVector" else none
           | _ => some type
         unless expected.isSome && operands.all (fun operand => some operand.1 == expected) do
           throwError "C++ codegen: generic operation {name} has incompatible operand types"
-        let operandType := match operation with | .convert => operands[0]!.1 | _ => type
+        let operandType := match operation with
+          | .convert => operands[0]!.1
+          | .ifLess => resultType
+          | _ => type
         return ← emitNumeric operation operandType values resultType
       unless operands.all (fun operand => operand.1 == type) do
         throwError "C++ codegen: generic arithmetic operand type mismatch"

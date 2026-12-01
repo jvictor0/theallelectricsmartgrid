@@ -2,14 +2,19 @@
 
 #include "MultiChannelNumber.hpp"
 #include "SampledTransferFunction.hpp"
-#include "CircularBuffer.hpp"
-#include "TunedDecayCombCoreGeneric.hpp"
-#include "TunedDecayCombTuningGeneric.hpp"
+#include "TunedDecayCombAcceptFirst.hpp"
+#include "TunedDecayCombInitialize.hpp"
+#include "TunedDecayCombNeedsRetune.hpp"
+#include "TunedDecayCombProcess.hpp"
+#include "TunedDecayCombReset.hpp"
+#include "TunedDecayCombResonance.hpp"
 #include "TunedDecayCombResponseGeneric.hpp"
-#include <algorithm>
-#include <atomic>
-#include <cstddef>
+#include "TunedDecayCombSetParams.hpp"
+#include "TunedDecayCombSnapshot.hpp"
+#include "TunedDecayCombStartRetune.hpp"
+#include "TunedDecayCombTuningGeneric.hpp"
 #include <cassert>
+#include <cstddef>
 
 // H0(z) = L(z) / (1 - s z^-N A(z) L(z)).
 // L is a two-pole low-pass with a unity peak at the played fundamental.
@@ -19,9 +24,7 @@
 //
 struct TunedDecayCombBase
 {
-    static_assert(std::atomic<double>::is_always_lock_free, "Audio/UI snapshots require lock-free doubles");
-
-    static constexpr size_t x_maxDelaySamples = 1 << 14;
+    static constexpr size_t x_maxDelaySamples = decltype(TunedDecayCombProcess<float, 1>::State::m_ring)::x_capacity;
     static constexpr double x_sqrt2 = 1.41421356237309504880;
 
     struct Coefficients
@@ -38,15 +41,6 @@ struct TunedDecayCombBase
         bool m_bypass = true;
         double m_sign = 0.0;
     };
-
-    // DECAY maps u = |2 * knob - 1| to T60 = 0.001 * 5000^u seconds, kept as
-    // log2(T60), negative feedback below the center and dry at it. DAMP sets the
-    // low-pass cutoff 1 to 7 octaves above the fundamental.
-    //
-    static constexpr double x_log2MinDecaySeconds = -9.965784284662087;
-    static constexpr double x_log2DecayRange = 12.287712379549449;
-    static constexpr double x_minDampOctaves = 1.0;
-    static constexpr double x_dampOctaveRange = 6.0;
 
     // Inputs are already clamped. Reserve one sample in the allpass after
     // compensating low-pass phase. At the highest negative pitches delta may
@@ -144,6 +138,22 @@ struct TunedDecayCombGeneric : TunedDecayCombBase
         }
 
         template<typename Generated>
+        void CopyFrom(const Generated& source)
+        {
+            m_delay = source.m_delay.template Convert<size_t>();
+            m_a = source.m_a;
+            m_b = source.m_b;
+            m_r = source.m_r;
+            m_delayGain = source.m_delayGain;
+            m_g = source.m_g;
+            m_k = source.m_k;
+            m_h = source.m_h;
+            m_gain = source.m_gain;
+            m_sign = source.m_sign;
+            m_bypass = source.m_bypass;
+        }
+
+        template<typename Generated>
         void CopyTo(Generated& destination) const
         {
             destination.m_delay = m_delay.template Convert<double>();
@@ -205,230 +215,75 @@ struct TunedDecayCombGeneric : TunedDecayCombBase
 
     using UIState = TransferFunctionGeneric<Snapshot>;
 
-    struct Branch
+    using Kernel = TunedDecayCombProcess<float, Size>;
+    typename Kernel::State m_state{};
+
+    TunedDecayCombGeneric()
     {
-        using Core = TunedDecayCombCoreGeneric<double, Size>;
+        TunedDecayCombInitialize<float, Size>::Process(m_state);
+    }
 
-        Core m_core{};
-        MultiChannelNumber<size_t, Size> m_delay;
-
-        Branch()
-        {
-            SetCoefficients(ChannelCoefficients{});
-        }
-
-        // Install arithmetic coefficients and native delay taps together,
-        // preserving the core's live filter memories during a retune.
-        //
-        void SetCoefficients(const ChannelCoefficients& coefficients)
-        {
-            coefficients.CopyTo(m_core.m_state.m_coefficients);
-            m_delay = coefficients.m_delay;
-        }
-
-        ChannelCoefficients GetCoefficients() const
-        {
-            const auto& source = m_core.m_state.m_coefficients;
-            ChannelCoefficients c;
-            c.m_delay = m_delay;
-            c.m_a = source.m_a;
-            c.m_b = source.m_b;
-            c.m_r = source.m_r;
-            c.m_delayGain = source.m_delayGain;
-            c.m_g = source.m_g;
-            c.m_k = source.m_k;
-            c.m_h = source.m_h;
-            c.m_gain = source.m_gain;
-            c.m_sign = source.m_sign;
-            c.m_bypass = source.m_bypass;
-            return c;
-        }
-
-        DoubleVector Process(const DoubleVector& input, const DoubleVector& delayed)
-        {
-            typename Core::Input sample{input, delayed};
-            m_core.Process(sample);
-            return m_core.m_output.m_y;
-        }
-    };
-
-    // Clamped physical parameters: pitch in cycles per sample, feedback sign
-    // (-1, 0 for dry, +1), log2 of T60 in seconds, and cutoff octaves above
-    // the fundamental.
-    //
-    struct Params
+    template<typename State>
+    static DoubleVector GetTargetResonanceFrequency(const State& state)
     {
-        DoubleVector m_frequency = DoubleVector::Splat(-1.0);
-        DoubleVector m_feedbackSign;
-        DoubleVector m_log2DecaySeconds;
-        DoubleVector m_dampOctaves;
-        double m_sampleRate = -1.0;
-
-        bool ChannelDiffers(const Params& other, size_t channel) const
-        {
-            return m_sampleRate != other.m_sampleRate ||
-                m_frequency[channel] != other.m_frequency[channel] ||
-                m_feedbackSign[channel] != other.m_feedbackSign[channel] ||
-                m_log2DecaySeconds[channel] != other.m_log2DecaySeconds[channel] ||
-                m_dampOctaves[channel] != other.m_dampOctaves[channel];
-        }
-
-        bool operator!=(const Params& other) const
-        {
-            return m_sampleRate != other.m_sampleRate ||
-                m_frequency != other.m_frequency ||
-                m_feedbackSign != other.m_feedbackSign ||
-                m_log2DecaySeconds != other.m_log2DecaySeconds ||
-                m_dampOctaves != other.m_dampOctaves;
-        }
-    };
-
-    CircularBufferGeneric<double, Size, x_maxDelaySamples> m_buffer;
-    Branch m_branch[2];
-    ChannelCoefficients m_target;
-    Params m_params;
-    Params m_targetParams;
-    double m_mix = 0.0;
-    double m_step = 1.0;
-    bool m_transition = false;
-    bool m_pending = false;
-    bool m_initialized = false;
+        return TunedDecayCombResonance<float, Size>::Process(state);
+    }
 
     DoubleVector GetTargetResonanceFrequency() const
     {
-        const auto active = m_targetParams.m_feedbackSign.Load() != 0.0;
-        return DoubleVector::FromVector(active ? m_targetParams.m_frequency.Load() : typename DoubleVector::Vector{});
+        return GetTargetResonanceFrequency(m_state);
     }
 
-    // Cheap enough to call every sample: only stores the mapped parameters.
-    // Coefficients follow when the next crossfade starts. Frequencies are
-    // normalized to the processing rate.
-    //
-    void SetParams(const DoubleVector& normalizedFrequency, const DoubleVector& decayKnob, const DoubleVector& dampKnob, double sampleRate)
+    template<typename State>
+    static void SetParams(State& state, const DoubleVector& normalizedFrequency,
+        const DoubleVector& decay, const DoubleVector& damp, double sampleRate)
     {
-        DoubleVector zero = DoubleVector::Splat(0);
-        DoubleVector half = DoubleVector::Splat(0.5);
-        DoubleVector one = DoubleVector::Splat(1);
-        DoubleVector decay = DoubleVector::Min(DoubleVector::Max(decayKnob, zero), one);
-        DoubleVector damp = DoubleVector::Min(DoubleVector::Max(dampKnob, zero), one);
-        DoubleVector sign = DoubleVector::IfLess(decay, half, -one, DoubleVector::IfLess(half, decay, one, zero));
-
-        // Negative feedback resonates at half a cycle per period.
-        //
-        DoubleVector cycles = DoubleVector::IfLess(sign, zero, half, one);
-        DoubleVector minFrequency = cycles / static_cast<double>(x_maxDelaySamples - 1);
-
-        m_params.m_frequency = DoubleVector::Min(DoubleVector::Max(normalizedFrequency, minFrequency), DoubleVector::Splat(0.25));
-        m_params.m_feedbackSign = sign;
-        m_params.m_log2DecaySeconds = (decay * 2 - 1).Abs() * x_log2DecayRange + x_log2MinDecaySeconds;
-        m_params.m_dampOctaves = damp * x_dampOctaveRange + x_minDampOctaves;
-        m_params.m_sampleRate = std::max(1.0, sampleRate);
-
-        if (!m_initialized)
+        if (TunedDecayCombSetParams<float, Size>::Process(state, normalizedFrequency, decay, damp, sampleRate))
         {
-            UpdateTarget();
-            m_branch[0].SetCoefficients(m_target);
-            m_branch[1].SetCoefficients(m_target);
-            m_initialized = true;
-        }
-        else
-        {
-            m_pending = m_params != m_targetParams;
+            TunedDecayCombAcceptFirst<float, Size>::Process(state);
         }
     }
 
-    // Recomputes coefficients for the channels whose parameters changed.
-    //
-    bool UpdateTarget()
+    void SetParams(const DoubleVector& normalizedFrequency, const DoubleVector& decay,
+        const DoubleVector& damp, double sampleRate)
     {
-        bool changed = false;
-        for (size_t i = 0; i < Size; ++i)
-        {
-            if (m_params.ChannelDiffers(m_targetParams, i))
-            {
-                m_target.Set(i, ComputeCoefficients(
-                    m_params.m_frequency[i],
-                    m_params.m_feedbackSign[i],
-                    m_params.m_log2DecaySeconds[i],
-                    m_params.m_dampOctaves[i],
-                    m_params.m_sampleRate));
-                changed = true;
-            }
-        }
-
-        m_targetParams = m_params;
-        m_step = 1.0 / std::max(1.0, 0.005 * m_params.m_sampleRate);
-        return changed;
-    }
-
-    DoubleVector ReadDelay(const Branch& branch) const
-    {
-        return m_buffer.ReadDelays(branch.m_delay);
+        SetParams(m_state, normalizedFrequency, decay, damp, sampleRate);
     }
 
     Vector Process(const Vector& input)
     {
-        if (!m_transition && m_pending)
-        {
-            m_pending = false;
-            if (UpdateTarget())
-            {
-                m_branch[1] = m_branch[0];
-                m_branch[1].SetCoefficients(m_target);
-                m_mix = 0.0;
-                m_transition = true;
-            }
-        }
+        PrepareFrame(m_state);
+        return Kernel::Process(m_state, input);
+    }
 
-        DoubleVector in = input.template Convert<double>();
-        DoubleVector output = m_branch[0].Process(in, ReadDelay(m_branch[0]));
-        if (m_transition)
+    template<typename State>
+    static void PrepareFrame(State& state)
+    {
+        if (TunedDecayCombNeedsRetune<float, Size>::Process(state))
         {
-            DoubleVector next = m_branch[1].Process(in, ReadDelay(m_branch[1]));
-            output += (next - output) * m_mix;
-            m_mix = std::min(1.0, m_mix + m_step);
-            if (m_mix >= 1.0)
-            {
-                m_branch[0] = m_branch[1];
-                m_mix = 0.0;
-                m_transition = false;
-            }
+            TunedDecayCombStartRetune<float, Size>::Process(state);
         }
-
-        m_buffer.Push(output);
-        return output.template Convert<float>();
     }
 
     void Reset()
     {
-        m_buffer.Clear();
-        UpdateTarget();
-        for (auto& branch : m_branch)
-        {
-            branch = Branch{};
-            branch.SetCoefficients(m_target);
-        }
+        TunedDecayCombReset<float, Size>::Process(m_state);
+    }
 
-        m_mix = 0.0;
-        m_transition = false;
-        m_pending = false;
+    template<typename State>
+    static Snapshot MakeSnapshot(const State& state)
+    {
+        const auto coefficients = TunedDecayCombSnapshot<float, Size>::Process(state);
+        Snapshot snapshot;
+        snapshot.m_branch[0].CopyFrom(coefficients.m_first);
+        snapshot.m_branch[1].CopyFrom(coefficients.m_second);
+        snapshot.m_mix = coefficients.m_mix[0];
+        return snapshot;
     }
 
     Snapshot MakeSnapshot() const
     {
-        Snapshot snapshot;
-        snapshot.m_branch[0] = m_branch[0].GetCoefficients();
-        snapshot.m_branch[1] = m_branch[1].GetCoefficients();
-        snapshot.m_mix = m_mix;
-        return snapshot;
-    }
-
-    void PopulateUIStateSample(SampledSnapshotWriter<UIState>& writer) const
-    {
-        writer.PopulateUIStateSample([&]
-        {
-            return MakeSnapshot();
-        });
+        return MakeSnapshot(m_state);
     }
 
     void PopulateUIState(UIState* state, size_t channel) const

@@ -6,6 +6,7 @@ import DSP.FourierStorage
 import DSP.Nonlinear
 import DSP.UnitPhase
 import DSP.Widening
+import DSP.Word32Lanes
 import DSP.Codegen.Index
 import DSP.Codegen.Rational
 
@@ -38,6 +39,15 @@ structure RecordExport where
   cppName : String
   header : String
 
+inductive BitVecLowering where
+  | fromNat
+  | laneIndices
+  | bitwise (operator : String)
+  | wrapping (operator : String)
+  | complement
+  | shift (right : Bool)
+  | testBit (bounded : Bool)
+
 inductive NumericLowering where
   | typeField
   | trig (method : String)
@@ -56,6 +66,7 @@ inductive NumericLowering where
   | convert
   | anyDifferent
   | abs
+  | word32 (operation : BitVecLowering)
   | libm (method result : String)
 
 inductive PackedStorageLowering where
@@ -66,13 +77,6 @@ inductive PackedStorageLowering where
   | gatherScalars
   | readLane
   | indexValues
-
-inductive BitVecLowering where
-  | fromNat
-  | bitwise (operator : String)
-  | complement
-  | shiftLeft
-  | testBit (bounded : Bool)
 
 inductive ValueLowering where
   | numeric (operation : NumericLowering)
@@ -109,6 +113,9 @@ def nativeBindings : Array NativeBinding := #[
   .arithmetic ``UnitTrig #[.trig "Sin2piUnit", .trig "Cos2piUnit", .trig "CosPiUnit", .trig "SatNegCosPiUnit"],
   .arithmetic ``Widening #[.typeField, .convert, .convert],
   .arithmetic ``LaneOps #[.typeField, .splat, .splatNat, .anyDifferent, .abs, .floor],
+  .arithmetic ``Word32Lanes #[.typeField, .word32 .fromNat, .word32 .laneIndices,
+    .word32 (.wrapping "+"), .word32 (.wrapping "*"), .word32 (.bitwise "&"),
+    .word32 (.bitwise "^"), .word32 (.shift false), .word32 (.shift true), .ifLess, .convert],
   .arithmetic ``ExpDecay #[.expDecay],
   .arithmetic ``DelayMath #[.exp2, .floor, .phaseTurns, .decay],
   .arithmetic ``Tanh #[.tanh],
@@ -172,7 +179,10 @@ def nativeBindings : Array NativeBinding := #[
   .value ``BitVec.or (.bitVec (.bitwise "|")),
   .value ``BitVec.xor (.bitVec (.bitwise "^")),
   .value ``BitVec.not (.bitVec .complement),
-  .value ``BitVec.shiftLeft (.bitVec .shiftLeft),
+  .value ``BitVec.shiftLeft (.bitVec (.shift false)),
+  .value ``BitVec.ushiftRight (.bitVec (.shift true)),
+  .value ``BitVec.add (.bitVec (.wrapping "+")),
+  .value ``BitVec.mul (.bitVec (.wrapping "*")),
   .value ``BitVec.getLsb (.bitVec (.testBit true)),
   .value ``BitVec.getLsbD (.bitVec (.testBit false)),
   .value ``DelayBuffer.SampleIndex.ofWord (.packedStorage (.sampleWord true)),

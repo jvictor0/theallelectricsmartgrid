@@ -13,6 +13,8 @@
 #include "TPTSVFFilter.hpp"
 #include "TrioUtils.hpp"
 #include <cmath>
+#include <cstdint>
+#include <cstring>
 #include <memory>
 #include <vector>
 
@@ -120,6 +122,70 @@ DOCTEST_TEST_CASE("MultiChannelNumber: fast Log2 tracks std::log2")
     DOCTEST_CHECK(maxError < 4e-6);
     DOCTEST_CHECK(MultiChannelNumber<float, 1>(1.0f).Log2() == 0.0f);
     DOCTEST_CHECK(MultiChannelNumber<float, 1>(8.0f).Log2() == 3.0f);
+}
+
+namespace
+{
+
+uint32_t ReferenceNoiseNext(uint32_t& state)
+{
+    state ^= state << 13;
+    state ^= state >> 17;
+    state ^= state << 5;
+    return state;
+}
+
+template<size_t Size>
+void CheckSeededNoise()
+{
+    using Noise = WhiteNoiseGeneric<Size>;
+    static constexpr size_t x_lanes = Noise::Vector::x_numLanes;
+    static constexpr float x_uniformScale = 1.0f / 16777216.0f;
+    static constexpr float x_whiteScale = (1.0f / 65536.0f) / 3.0f * 1.7320508075688772f;
+    Noise noise(0);
+    for (uint32_t seed : {0u, 7u, 0x80000000u, 0xfffffffcu, 0xfffffffdu, 0xfffffffeu, 0xffffffffu})
+    {
+        noise.SetSeed(seed);
+        uint32_t state[x_lanes];
+        for (size_t lane = 0; lane < x_lanes; ++lane)
+        {
+            const uint32_t word = (seed + static_cast<uint32_t>(lane) + 1) * 2654435761u;
+            state[lane] = word == 0 ? 1 : word;
+        }
+
+        for (size_t sample = 0; sample < 128; ++sample)
+        {
+            const auto raw = noise.Next();
+            const auto uniform = noise.Uniform().Load();
+            const auto white = noise.Generate().Load();
+            for (size_t lane = 0; lane < x_lanes; ++lane)
+            {
+                DOCTEST_REQUIRE(raw[lane] == ReferenceNoiseNext(state[lane]));
+                const float expectedUniform = static_cast<float>(ReferenceNoiseNext(state[lane]) >> 8) * x_uniformScale;
+                const uint32_t first = ReferenceNoiseNext(state[lane]);
+                const uint32_t second = ReferenceNoiseNext(state[lane]);
+                float sum = static_cast<float>(first & 0xffffu);
+                sum += static_cast<float>(first >> 16);
+                sum += static_cast<float>(second & 0xffffu);
+                sum += static_cast<float>(second >> 16);
+                const float expectedWhite = (sum - 131070.0f) * x_whiteScale;
+                const float actualUniform = uniform[lane];
+                const float actualWhite = white[lane];
+                DOCTEST_REQUIRE(std::memcmp(&actualUniform, &expectedUniform, sizeof(float)) == 0);
+                DOCTEST_REQUIRE(std::memcmp(&actualWhite, &expectedWhite, sizeof(float)) == 0);
+            }
+        }
+    }
+}
+
+}
+
+DOCTEST_TEST_CASE("WhiteNoiseGeneric: generated draws match the legacy sequence on every lane")
+{
+    CheckSeededNoise<1>();
+    CheckSeededNoise<2>();
+    CheckSeededNoise<3>();
+    CheckSeededNoise<4>();
 }
 
 DOCTEST_TEST_CASE("WhiteNoiseGeneric: zero mean, one third deviation, bounded, distinct channels")
@@ -487,12 +553,13 @@ DOCTEST_TEST_CASE("Trio: staggered comb edits preserve channel isolation and rea
 
     DOCTEST_CHECK(energy[0] > 0.01);
     DOCTEST_CHECK(energy[1] > 0.01);
-    DOCTEST_CHECK_FALSE(comb->m_transition);
-    DOCTEST_CHECK_FALSE(comb->m_pending);
+    const auto& controller = comb->m_state.m_controller;
+    DOCTEST_CHECK_FALSE(controller.m_active);
+    DOCTEST_CHECK_FALSE(controller.m_pending);
     for (size_t lane = 0; lane < 3; ++lane)
     {
-        DOCTEST_CHECK(comb->m_targetParams.m_frequency[lane] == frequency[lane]);
-        DOCTEST_CHECK(comb->m_targetParams.m_dampOctaves[lane] == doctest::Approx(1 + 6 * damp[lane]));
+        DOCTEST_CHECK(controller.m_accepted.m_frequency[lane] == frequency[lane]);
+        DOCTEST_CHECK(controller.m_accepted.m_dampOctaves[lane] == doctest::Approx(1 + 6 * damp[lane]));
     }
 }
 

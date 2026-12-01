@@ -100,7 +100,8 @@ DSP_RUNTIME_MODULES := DSP.Filters.Capture DSP.Filters.OnePoleZOHLowPass.Respons
 	DSP.Filters.LinkwitzRileySplitter DSP.Filters.Coupled \
 	DSP.Filters.NaiveReuppingLadder.Runtime DSP.Filters.MultibandSaturator.Runtime DSP.Filters.Runtime \
 	DSP.Filters.DelayKernels.Runtime DSP.LissajousLFO DSP.SmoothRandomLFO DSP.WanderingRandomLFO DSP.GangedRandomLFO DSP.AHD DSP.AHD.Playback DSP.TapeHead \
-	DSP.SampleRateReducer DSP.AdaptiveWaveTable.Build DSP.VectorPhaseShaper.Processor \
+	DSP.SampleRateReducer DSP.WhiteNoise DSP.AdaptiveWaveTable.Build DSP.VectorPhaseShaper.Processor \
+	DSP.Filters.TunedDecayComb.Runtime DSP.PhysicalModeling \
 	DSP.Filters.SquiggleBoyQuadReverb.Runtime \
 	DSP.Resynthesis.Runtime DSP.Resynthesis.PVDRStorage DSP.Resynthesis.SpectrumStorage DSP.Resynthesis.FrameStorage Nonagon.Runtime
 DSP_GENERATED_DIR := $(REPO_ROOT)/build/lean/generated

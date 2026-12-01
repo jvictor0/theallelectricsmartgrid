@@ -3,6 +3,7 @@
 #include "ScopeComponent.hpp"
 #include "QuadDelayEnvelopeVisualizerComponent.hpp"
 #include "PartialMachineComponents.hpp"
+#include "TPTSVFFilter.hpp"
 #include <memory>
 
 namespace

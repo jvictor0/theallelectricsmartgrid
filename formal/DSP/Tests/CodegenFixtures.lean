@@ -222,12 +222,15 @@ structure BitOutput where
   selected : Bool
   shifted : BitVec 64
   tested : Bool
+  shiftedRight : BitVec 64
+  wrapped : BitVec 6
 
 def bitArithmetic (input : BitInput) : BitOutput :=
   let mask := ((input.slice &&& input.lens) ^^^ (~~~input.lens)) ||| ((1 : BitVec 6) <<< input.shift)
   let available := if input.shift < 6 then some mask else none
   ⟨mask, BitVec.ofNat 6 input.shift, available, mask.toFin, mask.getLsb input.slot,
-    input.wide <<< input.shift, input.wide.getLsbD input.shift⟩
+    input.wide <<< input.shift, input.wide.getLsbD input.shift, input.wide >>> input.shift,
+    (input.slice + input.lens) * input.lens⟩
 
 structure ArithmeticState (R : Type) where
   left : R

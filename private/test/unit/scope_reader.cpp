@@ -274,7 +274,7 @@ DOCTEST_TEST_CASE("ScopeReader: physical modeling marks full fractional periods 
 
     // Wrap the comb's delay buffer between the first and second cycle on each lane.
     //
-    model.m_combFilter.m_buffer.m_head = TunedDecayComb::x_maxDelaySamples - 15;
+    model.m_state.m_comb.m_ring.m_head = TunedDecayComb::x_maxDelaySamples - 15;
     constexpr size_t x_startIndex = 100;
     writer->m_index = x_startIndex;
     TrioSquiggleBoyShape filter;

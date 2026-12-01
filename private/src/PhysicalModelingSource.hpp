@@ -3,22 +3,19 @@
 #include "MachinePadConfig.hpp"
 #include "SampleTop.hpp"
 
+#include "GeneratedFilterUI.hpp"
+#include "MorphingTPTSVFGeneric.hpp"
 #include "NonagonAHD.hpp"
-#include "BitCrush.hpp"
-#include "TunedDecayComb.hpp"
-#include "Math.hpp"
+#include "PhysicalModelingInitialize.hpp"
+#include "PhysicalModelingProcess.hpp"
 #include "MultiChannelNumber.hpp"
-#include "Noise.hpp"
 #include "PhaseUtils.hpp"
 #include "SampleTimer.hpp"
 #include "ScopeWriter.hpp"
 #include "SmartGridOneEncoders.hpp"
 #include "SmartGridOneScopeEnums.hpp"
-#include "TPTSVFFilter.hpp"
-#include <algorithm>
-#include <atomic>
-#include <cmath>
-#include <complex>
+#include "TPTSVFLowPassGeneric.hpp"
+#include "TunedDecayComb.hpp"
 
 // Physical modeling source machine.
 //
@@ -35,7 +32,10 @@ template <size_t Size>
 struct PhysicalModelingSourceGeneric : MachinePadConfig
 {
     using Vector = MultiChannelNumber<float, Size>;
-    using ExcitationLowPass = TPTSVFLowPassFilterGeneric<float, Size>;
+    using Core = PhysicalModelingProcess<float, Size>;
+    using Comb = TunedDecayCombGeneric<Size>;
+    using SVF = MorphingTPTSVFGeneric<float, Size>;
+    using LowPass = TPTSVFLowPassGeneric<float, Size>;
 
     // Calibrated to -6 dBFS RMS at the comb input with CUT and RATE fully
     // open, RES and MRPH at zero, and unity envelope gain.
@@ -47,9 +47,9 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
         using Base = PowerResponseSnapshot<Size>;
         using typename Base::Frequency;
         using typename Base::ResponseVector;
-        typename MorphingTPTSVFFilterGeneric<float, Size>::Snapshot m_mainSVF;
-        typename ExcitationLowPass::Snapshot m_excitationLowPass;
-        typename TunedDecayCombGeneric<Size>::Snapshot m_combFilter;
+        GeneratedResponseSnapshot<SVF, &SVF::MagnitudeSquared> m_mainSVF;
+        GeneratedResponseSnapshot<LowPass, &LowPass::MagnitudeSquared> m_excitationLowPass;
+        typename Comb::Snapshot m_combFilter;
         Vector m_srrRate = Vector::Splat(1);
 
         ResponseVector PreSrrPower(const Frequency& frequency) const
@@ -75,10 +75,12 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
     Snapshot MakeSnapshot() const
     {
         Snapshot snapshot;
-        snapshot.m_mainSVF = m_mainSVF.MakeSnapshot();
-        snapshot.m_excitationLowPass = m_excitationLowPass.MakeSnapshot();
-        snapshot.m_combFilter = m_combFilter.MakeSnapshot();
-        snapshot.m_srrRate = m_sampleRateReducer.m_freq;
+        const auto& svf = m_state.m_exciter.m_svfSnapshot;
+        snapshot.m_mainSVF = typename SVF::Snapshot{{svf.m_svf.m_g, svf.m_svf.m_k}, svf.m_low, svf.m_band, svf.m_high};
+        const auto& lowPass = m_state.m_outputFilter.m_coefficients;
+        snapshot.m_excitationLowPass = typename LowPass::Snapshot{lowPass.m_g, lowPass.m_k};
+        snapshot.m_combFilter = Comb::MakeSnapshot(m_state.m_comb);
+        snapshot.m_srrRate = m_state.m_exciter.m_rate;
         return snapshot;
     }
 
@@ -92,12 +94,7 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
 
     using Envelope = NonagonAHDGeneric<Size>;
 
-    WhiteNoiseGeneric<Size> m_noise;
-    SampleRateReducerGeneric<Size> m_sampleRateReducer;
-    MorphingTPTSVFFilterGeneric<float, Size> m_mainSVF;
-    ExcitationLowPass m_excitationLowPass;
-    TunedDecayCombGeneric<Size> m_combFilter;
-    Vector m_output;
+    typename Core::State m_state{};
     MultiChannelNumber<double, Size> m_resonancePhase;
 
     // Amplitude envelope for ProcessWithAHD
@@ -144,18 +141,17 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
     };
 
     explicit PhysicalModelingSourceGeneric(uint32_t seed)
-        : m_noise(seed)
-        , m_output(Vector::Splat(0))
-        , m_mainSVFCutoffParam(0.001f, 0.499f)
+        : m_mainSVFCutoffParam(0.001f, 0.499f)
         // Headroom lets the reducer reach the full-rate bypass.
         //
         , m_sampleRateReducerFreqParam(0.001f, 4.0001f)
         , m_ahdInputSetter(0.0001f, 2.5f, 0.0005f, 2.5f)
     {
         m_mainSVFResonanceParam.SetBaseByCenter(0.125);
-        static constexpr float x_butterworthQ = 0.7071067811865475f;
-        m_excitationLowPass.SetCutoffAndQ(
-            Vector::Splat(0.5f / SampleTimer::x_oversample), Vector::Splat(x_butterworthQ));
+        using Initialize = PhysicalModelingInitialize<float, Size>;
+        const typename Initialize::Input input{static_cast<size_t>(seed),
+            Vector::Splat(0.5f / SampleTimer::x_oversample), Vector::Splat(x_excitationGain)};
+        Initialize::Process(m_state, input);
     }
 
     void SetScopeWriters(ScopeWriterInput<Size>* scopeWriter, size_t track)
@@ -166,7 +162,7 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
 
     void SetCombParams(const Vector& normalizedFrequency, const Vector& decayKnob, const Vector& dampKnob, double sampleRate)
     {
-        m_combFilter.SetParams(
+        Comb::SetParams(m_state.m_comb,
             normalizedFrequency.template Convert<double>(),
             decayKnob.template Convert<double>(),
             dampKnob.template Convert<double>(),
@@ -181,38 +177,18 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
 
     Vector Process(const Input& input, Vector (&modOut)[2])
     {
-        static constexpr float x_envelopeBase = 10.0f;
-
-        Vector noise = m_noise.Generate();
-
-        // Morph inside the SVF: blend 0 = LP, 1 = HP, equal power.
-        //
-        m_mainSVF.SetCutoffResonanceAndMorph(input.m_mainSVFCutoff, input.m_mainSVFResonance, input.m_mainSVFMorph);
-        m_mainSVF.Process(noise);
-        Vector svfOut = m_mainSVF.GetOutput();
-
-        modOut[0] = svfOut * 0.5f + 0.5f;
-        modOut[1] = input.m_envelope;
-
-        // The envelope is inverted (like the amp section): at 0 amplitude the
-        // output is at full. An exponential curve gives natural modulation.
-        //
-        Vector envValue = PhaseUtils::ZeroedExpParamGeneric<float, Size>::Evaluate(
-            x_envelopeBase,
-            std::log2(x_envelopeBase),
-            input.m_envelope);
-
-        m_sampleRateReducer.SetFreq(input.m_sampleRateReducerFreq);
-        Vector reduced = m_sampleRateReducer.Process(svfOut * envValue);
-        m_excitationLowPass.Process(reduced);
-
-        m_output = m_combFilter.Process(m_excitationLowPass.GetLowPass() * x_excitationGain);
-        return m_output;
+        const typename Core::Input controls{input.m_mainSVFCutoff, input.m_mainSVFResonance,
+            input.m_mainSVFMorph, input.m_envelope, input.m_sampleRateReducerFreq};
+        Comb::PrepareFrame(m_state.m_comb);
+        const auto output = Core::Process(m_state, controls);
+        modOut[0] = output.m_noiseModulation;
+        modOut[1] = output.m_envelopeModulation;
+        return output.m_sample;
     }
 
     SampleTopGeneric<Size> AdvanceTop()
     {
-        return SampleTopGeneric<Size>::Advance(m_resonancePhase, m_combFilter.GetTargetResonanceFrequency());
+        return SampleTopGeneric<Size>::Advance(m_resonancePhase, Comb::GetTargetResonanceFrequency(m_state.m_comb));
     }
 
     // Runs the AHD into the envelope, then the source.

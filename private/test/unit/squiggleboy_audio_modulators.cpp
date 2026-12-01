@@ -1,4 +1,5 @@
 #include "doctest.h"
+#include "Noise.hpp"
 #include "../support/SynthRig.hpp"
 #include "../support/WaveTableFixture.hpp"
 
@@ -112,13 +113,18 @@ void CheckSourceTaps()
         ahd.m_trig = true;
     }
 
+    const auto& physical = input.m_physicalModelingInput;
+    WhiteNoiseGeneric<Size> noise(42);
+    MorphingTPTSVFFilterGeneric<float, Size> svf;
+    svf.SetCutoffResonanceAndMorph(physical.m_mainSVFCutoff, physical.m_mainSVFResonance, physical.m_mainSVFMorph);
     for (size_t sample = 0; sample < 64; ++sample)
     {
         auto envelope = static_cast<const AHDGeneric<Size>&>(source->m_physicalModeling.m_ahd);
         auto envelopeInput = input.m_physicalModelingInput.m_ahdInput;
         Vector expectedEnvelope = envelope.Process(envelopeInput);
         process();
-        Vector filteredNoise = source->m_physicalModeling.m_mainSVF.GetOutput();
+        svf.Process(noise.Generate());
+        const Vector filteredNoise = svf.GetOutput();
         for (size_t lane = 0; lane < Size; ++lane)
         {
             DOCTEST_CHECK(source->m_modOut[0][lane] == doctest::Approx(0.5f + 0.5f * filteredNoise[lane]));

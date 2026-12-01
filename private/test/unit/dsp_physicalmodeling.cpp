@@ -1,5 +1,6 @@
 #include "doctest.h"
 #include "PhysicalModelingSource.hpp"
+#include "TPTSVFFilter.hpp"
 #include "../support/SVFReference.hpp"
 #include <cmath>
 #include <memory>

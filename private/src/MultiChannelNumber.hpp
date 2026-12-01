@@ -108,6 +108,19 @@ struct MultiChannelNumber
         return result;
     }
 
+    // The optional padding lane receives its physical index too.
+    //
+    static MultiChannelNumber LaneIndices()
+    {
+        MultiChannelNumber result;
+        for (size_t i = 0; i < x_numLanes; ++i)
+        {
+            result.m_values[i] = static_cast<Number>(i);
+        }
+
+        return result;
+    }
+
     Vector Load() const
     {
         Vector result;

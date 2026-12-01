@@ -1028,14 +1028,17 @@ void VerifyBitArithmetic()
     assert(narrow.m_mask == 0x3e && narrow.m_sliceIndex == 0x3e && narrow.m_selected);
     assert(narrow.m_available.m_present && narrow.m_available.m_value == 0x3e);
     assert(narrow.m_shifted == 20 && narrow.m_tested);
+    assert(narrow.m_shiftedRight == 1 && narrow.m_wrapped == 23);
     const auto bit63 = BitArithmetic::Evaluate(Input{0x2a, 0x0f, 0, 63, (1ULL << 63) | 1});
     assert(bit63.m_mask == 0x3a && !bit63.m_selected);
     assert(bit63.m_converted == 63);
     assert(bit63.m_shifted == (1ULL << 63) && bit63.m_tested);
+    assert(bit63.m_shiftedRight == 1);
     const auto bit64 = BitArithmetic::Evaluate(Input{0x2a, 0x0f, 0, 64, ~0ULL});
     assert(bit64.m_mask == 0x3a && bit64.m_shifted == 0 && !bit64.m_tested);
     assert(!bit64.m_available.m_present);
     assert(bit64.m_converted == 0);
+    assert(bit64.m_shiftedRight == 0);
 }
 
 template<typename Value, typename Bits>

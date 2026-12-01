@@ -1,9 +1,10 @@
 # Lean processors to C++ structs
 
-The delay filters also use generated cores: `SchroederAllPassCoreGeneric`,
-`TunedDecayCombCoreGeneric`, `TunedDecayCombTuningGeneric` and
-`TunedDecayCombResponseGeneric`. Their existing app wrappers retain control
-scheduling and UI interfaces and share `CircularBufferGeneric` storage.
+The [tuned comb runtime](../Filters/TunedDecayComb/Runtime.lean) owns the delay
+ring and crossfade schedule. Its app wrapper dispatches the generated tuning
+actions and adapts snapshots to the UI. Standalone comb branch, tuning, and
+response exports also serve the native comparison tests. The comb and
+Schroeder delay filters use `CircularBufferGeneric` storage.
 Its `MultiChannelArray` indexes a frame normally with a scalar. With packed
 indices it takes lane `ch` from frame `indices[ch]`. Several reads with shared
 circular offsets can be gathered together, computing the starting address once
@@ -224,6 +225,10 @@ at the signed 64-bit limits, and returns zero for NaN. `Int64.ofInt` and
 A closed `BitVec n` up to 64 bits uses one unsigned native word. Bitwise
 operations preserve the logical width, and out-of-range shifts and bit
 tests produce zero and false respectively.
+`Word32Lanes` uses the same bit-vector lowerings with
+`MultiChannelNumber<std::uint32_t, Size>` in packed exports. Each lane wraps
+independently and converts to the sample precision through `Convert`. The
+lane index primitive returns the corresponding index in each lane.
 
 The [native allowlist](NativeBindings.lean) binds Lean names to storage types
 and methods, existing C++ records, and numerical and packed operations. Both
@@ -719,7 +724,8 @@ native differential checks still execute that original model as the oracle.
 The standalone preparation command reuses the filter-bank preparation emitter:
 it takes one scalar or record input, returns a record, and exports a stateless
 `static Prepared Prepare(const Input&)` (a vector argument for arithmetic scalar inputs).
-The comb wrapper calls this API when it accepts new parameters.
+The generated comb state actions use the same Lean preparation definition
+when they accept a new target.
 
 The allowlisted [circular buffer](../../../private/src/CircularBuffer.hpp)
 implements fixed-capacity storage for `DelayBuffer`. Lean callers supply the

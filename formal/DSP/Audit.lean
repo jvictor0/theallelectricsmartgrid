@@ -15,6 +15,8 @@ open Lean in
 run_cmd do
   let env ← getEnv
   let required := #[
+    ``DSP.WhiteNoise.uniformValue_bounds,
+    ``DSP.WhiteNoise.generate_bounds,
     ``DSP.TapeHead.project_phase_bounds,
     ``DSP.PolyXFader.fractional_bounds,
     ``DSP.PolyXFader.preparedRamp_bounds,

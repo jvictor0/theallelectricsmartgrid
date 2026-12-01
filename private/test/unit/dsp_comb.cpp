@@ -1,5 +1,6 @@
 #include "doctest.h"
 #include "TunedDecayComb.hpp"
+#include "TunedDecayCombCoreGeneric.hpp"
 #include <cmath>
 #include <complex>
 #include <iostream>
@@ -9,6 +10,15 @@
 namespace
 {
 constexpr double x_pi = 3.14159265358979323846;
+
+using CombBranch = TunedDecayCombCoreGeneric<double, 1>;
+
+double ProcessPrototype(CombBranch& branch, double excitation)
+{
+    CombBranch::Input input{excitation, 0.0};
+    branch.Process(input);
+    return branch.m_output.m_y;
+}
 
 std::complex<double> Project(const std::vector<float>& signal, double frequency, double rate, double start, double duration)
 {
@@ -64,6 +74,9 @@ DOCTEST_TEST_CASE("TunedDecayComb: prototype has requested cutoff and unity fund
     {
         TunedDecayComb comb;
         comb.SetParams(100.0 / x_rate, 1.0, fixture[0], x_rate);
+        CombBranch prototype{};
+        comb.MakeSnapshot().m_branch[0].CopyTo(prototype.m_state.m_coefficients);
+        prototype.m_state.m_coefficients.m_r = 1.0;
         std::vector<double> probes{100.0, fixture[1]};
         if (fixture[0] == 0.0)
         {
@@ -72,15 +85,11 @@ DOCTEST_TEST_CASE("TunedDecayComb: prototype has requested cutoff and unity fund
 
         for (double hz : probes)
         {
-            auto branch = comb.m_branch[0];
-            auto coefficients = branch.GetCoefficients();
-            coefficients.m_r = 1.0;
-            branch.SetCoefficients(coefficients);
+            auto branch = prototype;
             std::vector<float> out(static_cast<size_t>(0.15 * x_rate));
             for (int i = 0; i < static_cast<int>(out.size()); ++i)
             {
-                out[i] = static_cast<float>(branch.Process(
-                    std::sin(2.0 * x_pi * hz * i / x_rate), 0.0));
+                out[i] = static_cast<float>(ProcessPrototype(branch, std::sin(2.0 * x_pi * hz * i / x_rate)));
             }
 
             double gain = 4.0 * std::abs(Project(out, hz, x_rate, 0.05, 0.1));
@@ -99,14 +108,11 @@ DOCTEST_TEST_CASE("TunedDecayComb: prototype has requested cutoff and unity fund
                       << " gain=" << gain << '\n';
         }
 
-        auto dc = comb.m_branch[0];
-        auto coefficients = dc.GetCoefficients();
-        coefficients.m_r = 1.0;
-        dc.SetCoefficients(coefficients);
+        auto dc = prototype;
         double dcGain = 0.0;
         for (int i = 0; i < 28800; ++i)
         {
-            dcGain = dc.Process(1.0, 0.0);
+            dcGain = ProcessPrototype(dc, 1.0);
         }
 
         if (fixture[0] == 0.0)
@@ -124,15 +130,13 @@ DOCTEST_TEST_CASE("TunedDecayComb: prototype has requested cutoff and unity fund
 
         for (double hz : frequencies)
         {
-            auto real = comb.m_branch[0];
-            auto imag = real;
-            real.SetCoefficients(coefficients);
-            imag.SetCoefficients(coefficients);
+            auto real = prototype;
+            auto imag = prototype;
             std::complex<double> measured{};
             for (int i = 0; i < 28800; ++i)
             {
                 auto input = std::polar(1.0, 2.0 * x_pi * hz * i / x_rate);
-                std::complex<double> output{real.Process(input.real(), 0.0), imag.Process(input.imag(), 0.0)};
+                std::complex<double> output{ProcessPrototype(real, input.real()), ProcessPrototype(imag, input.imag())};
                 if (i >= 9600)
                 {
                     measured += output / input / 19200.0;
@@ -415,15 +419,15 @@ DOCTEST_TEST_CASE("TunedDecayComb: UI agrees with frozen transition audio")
                         comb->Process(0.0f);
                     }
 
-                    comb->m_step = 0.0;
+                    comb->m_state.m_controller.m_increment = 0.0;
                 }
 
                 TunedDecayComb::UIState ui;
                 real.PopulateUIState(&ui);
                 auto samples = ui.Sample();
-                DOCTEST_REQUIRE(real.m_transition);
-                DOCTEST_REQUIRE(real.m_mix > 0.3);
-                DOCTEST_REQUIRE(real.m_mix < 0.5);
+                DOCTEST_REQUIRE(real.m_state.m_controller.m_active);
+                DOCTEST_REQUIRE(real.MakeSnapshot().m_mix > 0.3);
+                DOCTEST_REQUIRE(real.MakeSnapshot().m_mix < 0.5);
                 std::complex<double> measured;
                 for (int i = 0; i < static_cast<int>(3.0 * rate); ++i)
                 {
@@ -493,7 +497,7 @@ DOCTEST_TEST_CASE("TunedDecayComb: per-sample parameters coalesce at crossfade s
     comb.SetParams(300.0 / x_rate, 0.9, 0.5, x_rate);
     comb.SetParams(200.0 / x_rate, 0.9, 0.5, x_rate);
     comb.Process(0.0f);
-    DOCTEST_CHECK_FALSE(comb.m_transition);
+    DOCTEST_CHECK_FALSE(comb.m_state.m_controller.m_active);
 
     size_t starts = 0;
     bool wasTransition = false;
@@ -502,17 +506,18 @@ DOCTEST_TEST_CASE("TunedDecayComb: per-sample parameters coalesce at crossfade s
     {
         comb.SetParams((300.0 + 0.05 * i) / x_rate, 0.9, 0.5, x_rate);
         comb.Process(i == 0 ? 1.0f : 0.0f);
-        if (comb.m_transition && !wasTransition)
+        const bool active = comb.m_state.m_controller.m_active;
+        if (active && !wasTransition)
         {
             ++starts;
-            incoming = comb.m_branch[1].GetCoefficients().Get(0);
+            incoming = comb.MakeSnapshot().m_branch[1].Get(0);
         }
-        else if (comb.m_transition)
+        else if (active)
         {
-            DOCTEST_REQUIRE(comb.m_branch[1].GetCoefficients().Get(0).m_a == incoming.m_a);
+            DOCTEST_REQUIRE(comb.MakeSnapshot().m_branch[1].Get(0).m_a == incoming.m_a);
         }
 
-        wasTransition = comb.m_transition;
+        wasTransition = active;
     }
 
     DOCTEST_CHECK(starts >= 4);
@@ -526,17 +531,20 @@ DOCTEST_TEST_CASE("TunedDecayComb: per-sample parameters coalesce at crossfade s
 
     TunedDecayComb reference;
     reference.SetParams(500.0 / x_rate, 0.9, 0.5, x_rate);
-    DOCTEST_CHECK_FALSE(comb.m_transition);
-    DOCTEST_CHECK_FALSE(comb.m_pending);
-    DOCTEST_CHECK(comb.m_branch[0].GetCoefficients().Get(0).m_delay == reference.m_branch[0].GetCoefficients().Get(0).m_delay);
-    DOCTEST_CHECK(comb.m_branch[0].GetCoefficients().Get(0).m_a == reference.m_branch[0].GetCoefficients().Get(0).m_a);
+    DOCTEST_CHECK_FALSE(comb.m_state.m_controller.m_active);
+    DOCTEST_CHECK_FALSE(comb.m_state.m_controller.m_pending);
+    const auto actual = comb.MakeSnapshot().m_branch[0].Get(0);
+    const auto expected = reference.MakeSnapshot().m_branch[0].Get(0);
+    DOCTEST_CHECK(actual.m_delay == expected.m_delay);
+    DOCTEST_CHECK(actual.m_a == expected.m_a);
 }
 
-// Every impulse sample must scale by the same radial time factor, even the
-// nonfundamental transient. This catches unscaled interpolation and SVF memory.
+// Check radial scaling on every impulse sample, including the nonfundamental
+// transient. Allow for roundoff from writing the feedback history as float.
 //
 DOCTEST_TEST_CASE("TunedDecayComb: exponential knob law scales every impulse mode")
 {
+    constexpr double x_ringTolerance = 1e-6;
     for (double rate : {48000.0, 192000.0})
     {
         for (double sign : {-1.0, 1.0})
@@ -556,7 +564,7 @@ DOCTEST_TEST_CASE("TunedDecayComb: exponential knob law scales every impulse mod
                         double reference = longComb.Process(input);
                         double actual = shortComb.Process(input);
                         double expected = reference * std::exp(-std::log(1000.0) * i / rate * (1.0 / t60 - 1.0 / 5.0));
-                        DOCTEST_CHECK(std::abs(actual - expected) < 1e-7);
+                        DOCTEST_CHECK(std::abs(actual - expected) < x_ringTolerance);
                     }
                 }
             }

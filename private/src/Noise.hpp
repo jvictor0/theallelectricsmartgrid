@@ -1,7 +1,10 @@
 #pragma once
 
 #include "MultiChannelNumber.hpp"
-#include <cmath>
+#include "WhiteNoiseGenerate.hpp"
+#include "WhiteNoiseInitialize.hpp"
+#include "WhiteNoiseNext.hpp"
+#include "WhiteNoiseUniform.hpp"
 #include <cstdint>
 
 // Approximately Gaussian white noise per channel, with standard deviation 1/3.
@@ -12,10 +15,11 @@
 template <size_t Size>
 struct WhiteNoiseGeneric
 {
-    using Vector = MultiChannelNumber<float, Size>;
-    using StateVector = uint32_t __attribute__((vector_size(sizeof(uint32_t) * Vector::x_numLanes)));
+    using Core = WhiteNoiseGenerate<float, Size>;
+    using Vector = typename Core::Vector;
+    using StateVector = typename MultiChannelNumber<uint32_t, Size>::Vector;
 
-    StateVector m_state;
+    typename Core::State m_state;
 
     explicit WhiteNoiseGeneric(uint32_t seed)
     {
@@ -24,49 +28,24 @@ struct WhiteNoiseGeneric
 
     void SetSeed(uint32_t seed)
     {
-        for (size_t i = 0; i < Vector::x_numLanes; ++i)
-        {
-            uint32_t channelSeed = (seed + static_cast<uint32_t>(i) + 1) * 2654435761u;
-            m_state[i] = channelSeed == 0 ? 1 : channelSeed;
-        }
+        WhiteNoiseInitialize<float, Size>::Process(m_state, static_cast<size_t>(seed));
     }
 
     StateVector Next()
     {
-        m_state ^= m_state << 13;
-        m_state ^= m_state >> 17;
-        m_state ^= m_state << 5;
-        return m_state;
+        return WhiteNoiseNext<float, Size>::Process(m_state).Load();
     }
 
     // Uniform on [0, 1) from the top 24 bits of one draw.
     //
     Vector Uniform()
     {
-        using FloatVector = typename Vector::Vector;
-        static constexpr float x_scale = 1.0f / 16777216.0f;
-
-        return Vector::FromVector(__builtin_convertvector(Next() >> 8, FloatVector) * x_scale);
+        return WhiteNoiseUniform<float, Size>::Process(m_state);
     }
 
     Vector Generate()
     {
-        using FloatVector = typename Vector::Vector;
-        static constexpr float x_uniformScale = 1.0f / 65536.0f;
-
-        StateVector first = Next();
-        StateVector second = Next();
-        FloatVector sum = __builtin_convertvector(first & 0xFFFF, FloatVector);
-        sum += __builtin_convertvector(first >> 16, FloatVector);
-        sum += __builtin_convertvector(second & 0xFFFF, FloatVector);
-        sum += __builtin_convertvector(second >> 16, FloatVector);
-
-        // Four 16-bit uniforms sum to mean 4 * 32767.5; scaled to [0, 1) they
-        // have variance 1/3.
-        //
-        static constexpr float x_mean = 4.0f * 32767.5f;
-        static constexpr float x_scale = x_uniformScale / 3.0f * 1.7320508075688772f;
-        return Vector::FromVector((sum - x_mean) * x_scale);
+        return Core::Process(m_state);
     }
 };
 

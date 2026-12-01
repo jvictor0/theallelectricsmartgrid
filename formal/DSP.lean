@@ -14,6 +14,7 @@ import DSP.Filters.OnePoleTPTLowPass.Proofs
 import DSP.Step
 import DSP.AHD.Proofs
 import DSP.SampleRateReducer.Proofs
+import DSP.WhiteNoise.Proofs
 import DSP.TapeHead
 import DSP.PolyXFader.Proofs
 import DSP.Transfer.Bilinear
@@ -72,6 +73,8 @@ import DSP.Filters.DelayChannelsProofs
 import DSP.Filters.TunedDecayComb.ResponseProofs
 import DSP.Filters.DelayKernelsProofs
 import DSP.Filters.DelayKernels.Runtime
+import DSP.Filters.TunedDecayComb.Runtime
+import DSP.PhysicalModeling
 import DSP.LissajousLFO.Proofs
 import DSP.SmoothRandomLFO.FramedProofs
 import DSP.GangedRandomLFO.Proofs

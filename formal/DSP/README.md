@@ -385,7 +385,7 @@ specializes a chosen executable arithmetic processor with fixed dimension.
 ## Normalized lattice allpass
 
 `NormalizedAllPass` models the allpass arithmetic in
-[`TunedDecayComb::Branch::Process`](../../private/src/TunedDecayComb.hpp).
+[`DelayKernels.combStep`](Filters/DelayKernels.lean).
 Its input is the integer-delay read after the comb's `r^N` attenuation. The
 single persistent memory is `s`; `y` stores the current output:
 
@@ -630,7 +630,7 @@ the generated Schroeder and comb branch cores, comb coefficient preparation
 and complex response. `DelayKernelsProofs.lean` connects those kernels to the
 buffer-backed model, including the numeric bypass selector, exact logical
 tuner and integer-delay phase identity. The numeric coefficient delay is an
-integer-valued sample count; the wrapper converts it to a bounded index.
+integer-valued sample count. The comb runtime converts it to a packed age.
 
 `DelayKernels/Runtime.lean` applies `Processor.compact` to these original
 models. The comb keeps its three recurrence memories and returns `y` in
@@ -650,19 +650,18 @@ use the equivalent modular expressions from `address_mod` and `advance_mod`;
 subtractions fit without overflow or saturation. The C++ compiler reduces the
 constant power-of-two remainder to a mask. Other capacities use the conditional
 arithmetic from the Lean definitions. Native comparisons check reads, pushes
-and gathers against Lean. The app's `AllPassFilterGeneric` and `TunedDecayCombGeneric` use it
-with their existing capacities, calling generated arithmetic cores through
-their existing APIs. The comb wrapper retains parameter comparison, request
-coalescing, crossfade scheduling and UI sampling. These adapter operations are
-tested against scalar lanes; the controller's exact model is proved separately.
-Stereo and quad aliases are provided alongside the existing mono/trio uses.
+and gathers against Lean. [`TunedDecayComb.Runtime`](Filters/TunedDecayComb/Runtime.lean)
+owns the float ring, two double-precision branches, and the retune schedule.
+It coalesces control changes, prepares the incoming branch at the start of a
+fade, reads both taps from the old history, and writes the mixed output once.
+The sample rate, fade position, and fade increment are shared double scalars.
+The app wrapper dispatches outlined tuning actions from Lean-generated flags and
+adapts the generated snapshots to the UI API. The separately proved controller
+uses exact arithmetic.
 
-Each comb branch owns a persistent generated core. `SetCoefficients` installs
-the arithmetic coefficients and native integer taps together while preserving
-the filter memories; `Process` updates those memories in place. Snapshot
-capture reads coefficients from that same core. Crossfade copy/promotion and
-reset operate on the owning branch, with no reference members or per-sample
-temporary core.
+[`PhysicalModeling`](PhysicalModeling.lean) composes the noise, morphing SVF,
+exponential envelope gain, and SRR with a fixed low-pass and the comb. The
+source adapter provides encoder controls and the amplitude-scaled AHD sample.
 
 Coefficient preparation follows the existing transcendental abstraction:
 proofs use exact real/complex functions, and generated trig lowers to

@@ -5,6 +5,8 @@ import DSP.Resynthesis.PVDRStorage
 import DSP.Resynthesis.SpectrumStorage
 import DSP.Resynthesis.FrameStorage
 import DSP.Filters.DelayKernels.Runtime
+import DSP.Filters.TunedDecayComb.Runtime
+import DSP.PhysicalModeling
 import DSP.Filters.SchroederAllPass.Storage
 import DSP.Filters.OnePoleZOHLowPass
 import DSP.Filters.OnePoleZOHLowPass.Response
@@ -29,6 +31,7 @@ import DSP.WanderingRandomLFO
 import DSP.GangedRandomLFO
 import DSP.AHD
 import DSP.SampleRateReducer
+import DSP.WhiteNoise
 import DSP.TapeHead
 import DSP.PolyXFader
 import DSP.AdaptiveWaveTable.Build
@@ -58,6 +61,15 @@ set_option dsp.codegen.requireDirectTabulation true
 
 #generate_cpp_state_generic DSP.SampleRateReducer.process owning
   as SampleRateReducerCoreGeneric to "build/lean/generated/SampleRateReducerCoreGeneric.hpp"
+
+#generate_cpp_state_generic DSP.WhiteNoise.generate owning
+  as WhiteNoiseGenerate to "build/lean/generated/WhiteNoiseGenerate.hpp"
+#generate_cpp_state_generic DSP.WhiteNoise.reseed
+  as WhiteNoiseInitialize to "build/lean/generated/WhiteNoiseInitialize.hpp"
+#generate_cpp_state_generic DSP.WhiteNoise.next
+  as WhiteNoiseNext to "build/lean/generated/WhiteNoiseNext.hpp"
+#generate_cpp_state_generic DSP.WhiteNoise.uniform
+  as WhiteNoiseUniform to "build/lean/generated/WhiteNoiseUniform.hpp"
 
 #generate_cpp_bounded DSP.TapeHead.run as ReadTapeHead to "build/lean/generated/ReadTapeHead.hpp"
 
@@ -131,6 +143,34 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_generic DSP.DelayKernels.Runtime.Comb.process as TunedDecayCombCoreGeneric to "build/lean/generated/TunedDecayCombCoreGeneric.hpp"
 #generate_cpp_preparation_generic DSP.DelayKernels.Runtime.prepareCoefficients as TunedDecayCombTuningGeneric to "build/lean/generated/TunedDecayCombTuningGeneric.hpp"
 #generate_cpp_generic DSP.DelayKernels.response as TunedDecayCombResponseGeneric to "build/lean/generated/TunedDecayCombResponseGeneric.hpp"
+
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.processFrame owning
+  as TunedDecayCombProcess to "build/lean/generated/TunedDecayCombProcess.hpp"
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.init
+  as TunedDecayCombInitialize to "build/lean/generated/TunedDecayCombInitialize.hpp"
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.needsRetune
+  as TunedDecayCombNeedsRetune to "build/lean/generated/TunedDecayCombNeedsRetune.hpp"
+
+-- Pass setter inputs directly and keep coefficient preparation out of both hot paths.
+open Lean Elab Command in
+run_cmd do
+  for (action, target, directInputs) in #[
+    (``DSP.TunedDecayComb.Runtime.requestParams, "TunedDecayCombSetParams", true),
+    (``DSP.TunedDecayComb.Runtime.acceptFirst, "TunedDecayCombAcceptFirst", false),
+    (``DSP.TunedDecayComb.Runtime.startRetune, "TunedDecayCombStartRetune", false)] do
+    let code ← liftTermElabM <| DSP.Codegen.generateEffect action target
+      (ownRecord := true) (generic := true) («outlined» := !directInputs) (scalarInputs := directInputs)
+    IO.FS.writeFile s!"build/lean/generated/{target}.hpp" code
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.reset
+  as TunedDecayCombReset to "build/lean/generated/TunedDecayCombReset.hpp"
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.snapshot
+  as TunedDecayCombSnapshot to "build/lean/generated/TunedDecayCombSnapshot.hpp"
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.resonance
+  as TunedDecayCombResonance to "build/lean/generated/TunedDecayCombResonance.hpp"
+#generate_cpp_state_generic DSP.PhysicalModeling.processFrame owning
+  as PhysicalModelingProcess to "build/lean/generated/PhysicalModelingProcess.hpp"
+#generate_cpp_state_generic DSP.PhysicalModeling.init
+  as PhysicalModelingInitialize to "build/lean/generated/PhysicalModelingInitialize.hpp"
 
 #generate_cpp_generic DSP.ButterworthDownsampler.process2 resetWith DSP.ButterworthDownsampler.reset2
   as ButterworthDownsampler2Generic to "build/lean/generated/ButterworthDownsampler2Generic.hpp"
