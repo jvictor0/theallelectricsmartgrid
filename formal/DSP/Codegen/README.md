@@ -767,6 +767,49 @@ comparisons, numeric casts, square root, floor and the unison exponential.
 The packed FFT, IFFT and numerical leaf implementations use the app's
 [storage adapters](../../../private/src/Resynthesis.hpp).
 
+`FrameStorage.processOne_fresh_refines` checks the exact real interpretation
+of the one-lane Schmitt `.process` entry with a 4096-point analysis grid and a
+16384-point render. It models the queue constructed by each native `RunFrame`
+call. It takes the previous and current forward spectra and the window from
+the frame ports, requires `exactMath` and the finite inverse DFT contract, and
+relates the retained channel state, random state, and every rendered sample.
+`FrameStorage.trackLane_heap_empty` and `FrameStorage.trackLanes_heap_empty`
+establish the empty-queue handoff across lane traversals in both gate modes.
+
+`FrameStorage.graphQueueMaximum` accounts for the exact heap's entries and
+proves maximum priority on the states reached from empty. The
+`steadyVocoder_graphQueue_sinusoid` theorem uses this heap in the exact Hann
+model. It requires interior input and shifted bins, positive amplitude, unity
+wet gain, no unison, immediate magnitude slew, an on-grid pitch shift, and
+four active overlap-add grains.
+
+`FrameStorage.trackLane_storage_safe` covers both gate modes and either
+native precision. It bounds the queue by 4094 entries in its 4096-entry
+buffer and the graph by 2047 records in its 2048-record buffer. Seeding
+spends one slot per active bin. In the drain each added entry also records a
+fresh bin, and each successful pop first releases a slot. The adapter
+initializes a queue slot before growing the heap prefix and tests for
+emptiness before popping. The `resultIndices_put` and `resultIndices_computed`
+lemmas model graph appends and the reverse-index check in `Computed`.
+They permit stale indices after a clear and justify `Link` reads from the
+initialized prefix. The native adapter checks these preconditions in debug
+builds.
+
+The same traversal theorem proves finite push priorities when the previous
+and current analysis magnitude tables are finite. The seed uses previous
+magnitudes. Root and neighbor visits use current magnitudes. None of those
+queue operations perform magnitude arithmetic. The native measurement
+`sqrt(real * real + imag * imag)` can overflow even for finite transform
+coefficients, so finiteness is a premise on measurement outputs. The native
+adapter asserts finiteness at push in debug builds.
+
+Both heaps select a largest magnitude. Equal priorities admit different
+orders, so matching individual pops would require a tie-order contract.
+The Hann proof uses strict priority for its two decisive pops. Applying the
+exact frame result to native execution also depends on the packed transform
+conventions, valid frame ports, phase draws, and the quality of the rounded
+arithmetic and native coefficient lookups.
+
 The general processor exporter supports fixed topology vectors up to 256
 elements. An allowlisted ring uses its declared capacity through the native
 storage binding.

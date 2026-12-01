@@ -1,5 +1,6 @@
 import DSP.Resynthesis.FrameStorage
 import DSP.Resynthesis.PVDRHeapProof
+import DSP.Resynthesis.PVDRConcreteHeap
 import DSP.Resynthesis.Real
 import Mathlib.Tactic.NormNum
 
@@ -36,7 +37,7 @@ private theorem trackLane_storage {R P : Type}
     (startTraversal state lane)
   exact congrArg Prod.snd simulation
 
-private def graphQueueSize (R : Type) [LT R] [DecidableLT R] :
+def graphQueueSize (R : Type) [LT R] [DecidableLT R] :
     PVDR.QueueSize (graphQueue (R := R)) where
   size := Array.size
   empty := rfl
@@ -59,6 +60,61 @@ private def graphQueueSize (R : Type) [LT R] [DecidableLT R] :
   popNone heap rest popped := by
     have top : heap[0]? = none := congrArg Prod.fst popped
     simpa [getElem?_def] using top
+
+private theorem graphQueue_pop {R : Type} [LT R] [DecidableLT R]
+    {heap rest : GraphHeap R} {entry : Option (PVDR.Entry R 4096)}
+    (popped : graphQueue.pop heap = (entry, rest)) :
+    (PVDR.binaryQueue (fun (a b : R) => decide (a < b))).pop ⟨heap⟩ = (entry, ⟨rest⟩) :=
+  congrArg (fun (result : Option (PVDR.Entry R 4096) × GraphHeap R) =>
+    (result.1, Batteries.BinaryHeap.mk result.2)) popped
+
+/-- The frame's raw array represents the active prefix of the same Batteries heap. -/
+def graphQueueAccounting (R : Type) [LT R] [DecidableLT R] :
+    PVDR.QueueAccounting (graphQueue (R := R)) where
+  contents := Array.toList
+  empty := rfl
+  push heap entry :=
+    (PVDR.binaryQueueAccounting (fun (a b : R) => decide (a < b))).push ⟨heap⟩ entry
+  popNone heap rest popped :=
+    (PVDR.binaryQueueAccounting (fun (a b : R) => decide (a < b))).popNone ⟨heap⟩ ⟨rest⟩
+      (graphQueue_pop popped)
+  popSome heap entry rest popped :=
+    (PVDR.binaryQueueAccounting (fun (a b : R) => decide (a < b))).popSome ⟨heap⟩ entry ⟨rest⟩
+      (graphQueue_pop popped)
+
+noncomputable def graphQueueMembership : PVDR.QueueMembership (graphQueue (R := ℝ)) :=
+  (graphQueueAccounting ℝ).toMembership
+
+/-- The frame array is ordered on every heap reached from the empty array by
+the frame's actual push and pop operations. -/
+noncomputable def graphQueueMaximum : PVDR.QueueMaximum (graphQueue (R := ℝ)) where
+  toQueueAccounting := graphQueueAccounting ℝ
+  Valid heap := (PVDR.binaryQueueMaximum (n := 4096)).Valid ⟨heap⟩
+  validEmpty := PVDR.binaryQueueMaximum.validEmpty
+  validPush heap entry valid := PVDR.binaryQueueMaximum.validPush ⟨heap⟩ entry valid
+  validPop heap entry rest valid popped :=
+    PVDR.binaryQueueMaximum.validPop ⟨heap⟩ entry ⟨rest⟩ valid (graphQueue_pop popped)
+  maximum heap entry rest valid popped other mem :=
+    PVDR.binaryQueueMaximum.maximum ⟨heap⟩ entry ⟨rest⟩ valid
+      (graphQueue_pop popped) other mem
+
+/-- Seed, record, link read, push, and pop preconditions in each lane of the
+generated frame traversal. For native precision, use `Float32.isFinite` or
+`Float.isFinite` as the priority predicate. -/
+theorem trackLane_storage_safe {R P : Type}
+    [OfNat R 0] [Max R] [Sub R] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
+    [OfNat P 0] [Add P] [Mul P] [OfScientific P]
+    (state : Scene R P) (lane : Lane) (widen : R → P) (narrow : P → R) (hop : P)
+    (schmitt : Bool) (fixedFloor : P) (good : R → Prop)
+    (current : ∀ bin, good ((state.spectrum.input lane).magnitude.get bin))
+    (previous : ∀ bin, good ((state.spectrum.input lane).prevMagnitude.get bin))
+    (empty : traversalHeap state = #[]) :
+    (startTraversal state lane).OperationsSafe (graphQueueSize R) good
+      (PVDR.Storage.classify schmitt) widen hop (graphThresholds widen narrow schmitt fixedFloor) :=
+  PVDR.analyzeWith_storage_safe (PVDR.Storage.classify schmitt) widen hop
+    (graphThresholds widen narrow schmitt fixedFloor) (startTraversal state lane) (graphQueueSize R)
+    (graphQueueAccounting R).toMembership good current previous empty rfl
+    (by intro bin; simp [startTraversal, BinTable.get, BinTable.ofFn])
 
 /-- The next lane can reuse the heap after every traversal, including the
 fixed-floor analysis mode. -/

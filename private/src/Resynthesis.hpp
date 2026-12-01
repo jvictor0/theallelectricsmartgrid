@@ -17,6 +17,8 @@
 #include "SampleTimer.hpp"
 #include "SpectralModel.hpp"
 #include <cassert>
+#include <cmath>
+#include <limits>
 
 // Controls for one channel. Every channel count shares this type, and a
 // multichannel resynthesizer takes one per channel.
@@ -95,6 +97,9 @@ struct ResynthesizerGeneric
     static constexpr size_t x_N = x_tableSize;
     static constexpr size_t x_H = x_N / x_hopDenom;
     static_assert(x_N == 4096 && x_H == 1024 && Size <= 4);
+    static_assert(x_maxComponents == 2048);
+    static_assert(x_maxComponents - 1 <= std::numeric_limits<int16_t>::max());
+    static_assert(x_maxComponents - 1 <= std::numeric_limits<uint16_t>::max());
 
     static Vector GetUnisonBase()
     {
@@ -260,6 +265,7 @@ struct ResynthesizerGeneric
 
         VisitValue VisitAt(size_t lane, size_t index) const
         {
+            assert(lane < Size && index < m_trackers[lane].m_size);
             const auto& result = m_trackers[lane].m_results[index];
             return {static_cast<size_t>(result.m_bin) - 1,
                 {static_cast<size_t>(result.m_parent) - 1, result.m_delta, result.m_small}};
@@ -478,6 +484,7 @@ struct ResynthesizerGeneric
 
         bool Computed(size_t lane, size_t bin) const
         {
+            assert(lane < Size && bin < x_maxComponents - 1);
             const auto& tracker = m_trackers[lane];
             const size_t slot = tracker.m_resultIndices[bin + 1];
             return slot < tracker.m_size && static_cast<size_t>(tracker.m_results[slot].m_bin) == bin + 1;
@@ -485,6 +492,7 @@ struct ResynthesizerGeneric
 
         LinkValue Link(size_t lane, size_t bin) const
         {
+            assert(Computed(lane, bin));
             const auto& tracker = m_trackers[lane];
             const auto& result = tracker.m_results[tracker.m_resultIndices[bin + 1]];
             return {static_cast<size_t>(result.m_parent) - 1, result.m_delta, result.m_small};
@@ -492,8 +500,11 @@ struct ResynthesizerGeneric
 
         void Put(size_t lane, size_t bin, LinkValue link)
         {
+            assert(lane < Size && bin < x_maxComponents - 1 && link.m_root < x_maxComponents - 1);
+            assert(!Computed(lane, bin));
             auto& tracker = m_trackers[lane];
             const auto slot = tracker.m_size;
+            assert(slot < x_maxComponents - 1);
             auto& result = tracker.m_results[slot];
             result.m_bin = static_cast<int16_t>(bin + 1);
             result.m_parent = static_cast<int16_t>(link.m_root + 1);
@@ -505,6 +516,8 @@ struct ResynthesizerGeneric
 
         void Push(EntryValue entry)
         {
+            assert(entry.m_bin < x_maxComponents - 1 && m_queue.Size() < 2 * (x_maxComponents - 1));
+            assert(std::isfinite(entry.m_magnitude));
             m_queue.Push({static_cast<int16_t>(entry.m_bin + 1), entry.m_previous, entry.m_magnitude});
         }
 

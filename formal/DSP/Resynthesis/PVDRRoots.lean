@@ -102,10 +102,11 @@ theorem attach_preserves_rooted (queue : Queue ℝ Q n) (input : PVDRInput ℝ �
       apply record_preserves_rooted _ h recorded flag
       exact Or.inr (attach_new_link h parent bin parentComputed)
 
-private theorem attach_preserves_computed (queue : Queue ℝ Q n) (input : PVDRInput ℝ ℝ n)
-    (parent : ActiveBin n) (neighbor : Option (ActiveBin n)) {work : Work ℝ Q n}
+theorem attach_preserves_computed {R P : Type} [Sub R] [Add P]
+    (widen : R → P) (queue : Queue R Q n) (input : PVDRInput R P n)
+    (parent : ActiveBin n) (neighbor : Option (ActiveBin n)) {work : Work P Q n}
     {other : ActiveBin n} (old : work.computed.get other = true) :
-    (attach id queue input parent neighbor work).computed.get other = true := by
+    (attach widen queue input parent neighbor work).computed.get other = true := by
   cases neighbor with
   | none => exact old
   | some bin =>
@@ -117,8 +118,8 @@ private theorem attach_preserves_computed (queue : Queue ℝ Q n) (input : PVDRI
 
 /-- The membership laws needed to prove root soundness. A successful pop
 can expose only an entry already present and cannot introduce another entry. -/
-structure QueueMembership (queue : Queue ℝ Q n) where
-  contains : Q → Entry ℝ n → Prop
+structure QueueMembership {R : Type} (queue : Queue R Q n) where
+  contains : Q → Entry R n → Prop
   empty : ∀ entry, ¬contains queue.empty entry
   push : ∀ q added entry, contains (queue.push q added) entry → entry = added ∨ contains q entry
   popped : ∀ q entry rest, queue.pop q = (some entry, rest) → contains q entry
@@ -126,14 +127,14 @@ structure QueueMembership (queue : Queue ℝ Q n) where
     ∀ other, contains rest other → contains q other
 
 /-- Every queued current entry names a computed bin. -/
-def Work.EntriesReady {queue : Queue ℝ Q n} (law : QueueMembership queue)
-    (work : Work ℝ Q n) : Prop :=
+def Work.EntriesReady {R P : Type} {queue : Queue R Q n} (law : QueueMembership queue)
+    (work : Work P Q n) : Prop :=
   ∀ entry, law.contains work.queue entry → entry.previous = false →
     work.computed.get entry.bin = true
 
-private theorem record_push_entries_ready {queue : Queue ℝ Q n} (law : QueueMembership queue)
-    (input : PVDRInput ℝ ℝ n) (bin : ActiveBin n) (link : PhaseLink ℝ n)
-    {work : Work ℝ Q n} (h : work.EntriesReady law) :
+theorem record_push_entries_ready {R P : Type} {queue : Queue R Q n}
+    (law : QueueMembership queue) (input : PVDRInput R P n) (bin : ActiveBin n) (link : PhaseLink P n)
+    {work : Work P Q n} (h : work.EntriesReady law) :
     (pushCurrent queue input (record work bin link) bin).EntriesReady law := by
   intro entry mem current
   rcases law.push _ _ _ mem with same | old
@@ -141,10 +142,10 @@ private theorem record_push_entries_ready {queue : Queue ℝ Q n} (law : QueueMe
     exact get_set_same _ _ _
   · exact set_preserves_true (h entry old current)
 
-private theorem attach_entries_ready {queue : Queue ℝ Q n} (law : QueueMembership queue)
-    (input : PVDRInput ℝ ℝ n) (parent : ActiveBin n) (neighbor : Option (ActiveBin n))
-    {work : Work ℝ Q n} (h : work.EntriesReady law) :
-    (attach id queue input parent neighbor work).EntriesReady law := by
+theorem attach_entries_ready {R P : Type} [Sub R] [Add P] {queue : Queue R Q n}
+    (law : QueueMembership queue) (widen : R → P) (input : PVDRInput R P n)
+    (parent : ActiveBin n) (neighbor : Option (ActiveBin n)) {work : Work P Q n} (h : work.EntriesReady law) :
+    (attach widen queue input parent neighbor work).EntriesReady law := by
   cases neighbor with
   | none => exact h
   | some bin =>
@@ -174,9 +175,9 @@ private theorem visit_rooted_ready {queue : Queue ℝ Q n} (law : QueueMembershi
     refine ⟨attach_preserves_rooted queue input entry.bin entry.bin.below ?_ ?_ ?_, ?_⟩
     · exact attach_preserves_rooted queue input entry.bin entry.bin.above rooted recorded computed
     · exact attach_preserves_recorded id queue input entry.bin entry.bin.above recorded
-    · exact attach_preserves_computed queue input entry.bin entry.bin.above computed
-    · exact attach_entries_ready law input entry.bin entry.bin.below
-        (attach_entries_ready law input entry.bin entry.bin.above ready)
+    · exact attach_preserves_computed id queue input entry.bin entry.bin.above computed
+    · exact attach_entries_ready law id input entry.bin entry.bin.below
+        (attach_entries_ready law id input entry.bin entry.bin.above ready)
 
 /-- Draining preserves root soundness and readiness of the remaining entries. -/
 theorem drain_rooted_ready {queue : Queue ℝ Q n} (law : QueueMembership queue)

@@ -332,17 +332,16 @@ private theorem frameRender (state analyzed : Scene ℝ ℝ)
   exact observe_eq state _ (modelSynthesis state graph)
     (finishOne_with_graph state analyzed scratch _ _ graph math fields hInput hMagnitude bound flatOnly inverse)
 
-private theorem frameGraphFacts (state : Scene ℝ ℝ) (heap : PVDR.QueueMembership exactQueue) :
+private theorem frameGraphFacts (state : Scene ℝ ℝ) :
     let graph := (modelGraph state).1.2
     graph.order.length ≤ 2047 ∧ ∀ bin ∈ graph.order,
       let root := (graph.link.get bin).root
       root ∈ graph.order ∧ (graph.link.get root).root = root := by
   unfold modelGraph
-  exact exactGraph_bounds_and_roots exactQueue heap state.draw (exactChannel state).gates
+  exact exactGraph_bounds_and_roots exactQueue graphQueueMembership state.draw (exactChannel state).gates
     (modelAnalysis state) state.rng
 
 private theorem frame_observations (state : Scene ℝ ℝ) (math : state.spectrum.math = exactMath)
-    (heap : PVDR.QueueMembership exactQueue)
     (empty : traversalHeap state = #[])
     (inverse : ∀ spectra, state.inverse spectra 0 =
       fun sample => (DSP.Resynthesis.ifft (m := 16384) (spectra 0)).sample sample.val) :
@@ -350,7 +349,7 @@ private theorem frame_observations (state : Scene ℝ ℝ) (math : state.spectru
   let analyzed := (analyzeOne.run state).2
   let tracked := ((exactTrack 0).run analyzed).2
   have analyzedEq := frameAnalysis state math
-  have facts := frameGraphFacts state heap
+  have facts := frameGraphFacts state
   have graph := frameGraph state analyzed empty analyzedEq.1 analyzedEq.2.1
   have trackedMath : tracked.spectrum.math = exactMath := by
     change tracked = {installGraphResult analyzed 0 (modelGraph state) with
@@ -380,7 +379,6 @@ the mathematical spectral step followed by the finite inverse DFT and the
 supplied window. The result includes every frame sample and all retained
 channel and random-source state. -/
 theorem processOne_refines (state : Scene ℝ ℝ) (math : state.spectrum.math = exactMath)
-    (heap : PVDR.QueueMembership exactQueue)
     (empty : traversalHeap state = #[])
     (inverse : ∀ spectra, state.inverse spectra 0 =
       fun sample => (DSP.Resynthesis.ifft (m := 16384) (spectra 0)).sample sample.val) :
@@ -390,7 +388,28 @@ theorem processOne_refines (state : Scene ℝ ℝ) (math : state.spectrum.math =
     ∀ sample : FrameIndex, actual.frame 0 sample =
       (DSP.Resynthesis.ifft (m := 16384) result.1.2).sample sample.val * state.window sample :=
   observeComponents state ((processOne state).run state).2 (processOneSpectrum state)
-    (frame_observations state math heap empty inverse)
+    (frame_observations state math empty inverse)
+
+private theorem processOneSpectrum_fresh (state : Scene ℝ ℝ) :
+    processOneSpectrum { state with traversal := none } = processOneSpectrum state := rfl
+
+/-- Exact refinement at the fresh, one-lane Schmitt frame entry used by the
+native wrapper. Clearing traversal scratch models the queue constructed for
+this invocation of `RunFrame`. The forward spectra are the supplied previous
+and current captures. The inverse contract fixes their render to the finite
+16384-point inverse DFT, and each output sample uses the supplied window. -/
+theorem processOne_fresh_refines (state : Scene ℝ ℝ) (math : state.spectrum.math = exactMath)
+    (inverse : ∀ spectra, state.inverse spectra 0 =
+      fun sample => (DSP.Resynthesis.ifft (m := 16384) (spectra 0)).sample sample.val) :
+    let fresh : Scene ℝ ℝ := { state with traversal := none }
+    let result := processOneSpectrum state
+    let actual := ((processOne fresh).run fresh).2
+    exactChannel actual = result.1.1 ∧ actual.rng = result.2 ∧
+    ∀ sample : FrameIndex, actual.frame 0 sample =
+      (DSP.Resynthesis.ifft (m := 16384) result.1.2).sample sample.val * state.window sample := by
+  dsimp only
+  rw [← processOneSpectrum_fresh state]
+  exact processOne_refines { state with traversal := none } math rfl inverse
 
 end
 

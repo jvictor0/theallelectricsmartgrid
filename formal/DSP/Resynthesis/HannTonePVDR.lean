@@ -1,4 +1,4 @@
-import DSP.Resynthesis.Coverage
+import DSP.Resynthesis.PVDRConcreteHeap
 import DSP.Resynthesis.Real
 import Mathlib.Data.Real.Basic
 import Mathlib.Tactic.Linarith
@@ -6,11 +6,6 @@ import Mathlib.Tactic.Linarith
 namespace DSP.Resynthesis.PVDR
 
 variable {Q S : Type} {n : ℕ}
-
-/-- Queue accounting together with the maximum-priority rule. -/
-structure QueueMaximum (queue : Queue ℝ Q n) extends QueueAccounting queue where
-  maximum : ∀ q entry rest, queue.pop q = (some entry, rest) →
-    ∀ other ∈ contents q, other.magnitude ≤ entry.magnitude
 
 private theorem get_set_same {A : Type} (table : BinTable A n)
     (bin : ActiveBin n) (value : A) : (table.set bin value).get bin = value := by
@@ -149,8 +144,27 @@ private theorem prepare_queue_nodup (low trigger : ℝ) {queue : Queue ℝ Q n}
       · have same : other = bin := congrArg Entry.bin equal
         exact absent (same ▸ inTail)
 
+private theorem prepare_valid (low trigger : ℝ) {queue : Queue ℝ Q n}
+    (law : QueueMaximum queue) (nextPhase : StateM S ℝ) (input : PVDRInput ℝ ℝ n)
+    (bins : List (ActiveBin n)) (work : Work ℝ Q n) (state : S) (valid : law.Valid work.queue) :
+    law.Valid (((bins.foldlM (prepare low trigger queue nextPhase input) work).run state).1.queue) := by
+  induction bins generalizing work state with
+  | nil => simpa [List.foldlM, StateT.run_pure, id_pure] using valid
+  | cons head tail ih =>
+    rw [List.foldlM_cons, StateT.run_bind]
+    simp only [id_bind]
+    apply ih
+    unfold prepare
+    generalize updateGate low trigger (input.magnitude.get head) (work.gates.get head) = gate
+    cases gate <;>
+      simp [record, show (GateState.low == GateState.low) = true from rfl,
+        show (GateState.triggered == GateState.low) = false from rfl,
+        show (GateState.high == GateState.low) = false from rfl,
+        StateT.run_pure, StateT.run_map, id_map, id_pure] <;>
+      first | exact valid | exact law.validPush _ _ valid
+
 private theorem pop_strict_max {queue : Queue ℝ Q n} (law : QueueMaximum queue)
-    (q : Q) (wanted : Entry ℝ n) (present : wanted ∈ law.contents q)
+    (q : Q) (valid : law.Valid q) (wanted : Entry ℝ n) (present : wanted ∈ law.contents q)
     (dominates : ∀ other ∈ law.contents q, other ≠ wanted →
       other.magnitude < wanted.magnitude) :
     ∃ rest, queue.pop q = (some wanted, rest) := by
@@ -163,7 +177,7 @@ private theorem pop_strict_max {queue : Queue ℝ Q n} (law : QueueMaximum queue
         (law.popSome _ _ _ popped).mem_iff.mpr (by simp)
       by_cases same : entry = wanted
       · exact ⟨rest, congrArg (fun e => (some e, rest)) same⟩
-      · exact (not_lt_of_ge (law.maximum _ _ _ popped wanted present)
+      · exact (not_lt_of_ge (law.maximum _ _ _ valid popped wanted present)
           (dominates entry mem same)).elim
 
 private theorem popped_rest {queue : Queue ℝ Q n} (law : QueueAccounting queue)
@@ -246,7 +260,9 @@ private theorem analyze_adjacent_of_gates {queue : Queue ℝ Q n} (law : QueueMa
       using inQueue entry
   let prev := makeEntry input center true
   let curr := makeEntry input center false
-  obtain ⟨rest, firstPop⟩ := pop_strict_max law work.queue prev
+  have valid : law.Valid work.queue :=
+    prepare_valid low trigger law nextPhase input _ initial state law.validEmpty
+  obtain ⟨rest, firstPop⟩ := pop_strict_max law work.queue valid prev
     ((queued prev).mpr ⟨center, active.2.1, rfl⟩) (by
       intro entry mem ne
       obtain ⟨bin, _, rfl⟩ := (queued entry).mp mem
@@ -255,7 +271,9 @@ private theorem analyze_adjacent_of_gates {queue : Queue ℝ Q n} (law : QueueMa
   let rooted := pushCurrent queue input (record { work with queue := rest } center rootLink) center
   have firstVisit : visit id hop queue input prev { work with queue := rest } = rooted := by
     simp [prev, rooted, visit, makeEntry, (acts center).2.2 active.2.1, rootLink]
-  obtain ⟨rest₂, secondPop⟩ := pop_strict_max law rooted.queue curr
+  have validRooted : law.Valid rooted.queue :=
+    law.validPush rest curr (law.validPop _ _ _ valid firstPop)
+  obtain ⟨rest₂, secondPop⟩ := pop_strict_max law rooted.queue validRooted curr
     ((law.push rest curr).mem_iff.mpr (by simp)) (by
       intro entry mem ne
       have inRest := List.mem_cons.mp ((law.push rest curr).mem_iff.mp mem)

@@ -3,6 +3,7 @@ import DSP.Resynthesis.HannToneAnalysis
 import DSP.Resynthesis.HannToneInverse
 import DSP.Resynthesis.HannTonePVDR
 import DSP.Resynthesis.HannToneSynthesis
+import DSP.Resynthesis.FrameGraphProof
 import Mathlib.Tactic.FinCases
 
 namespace DSP.Resynthesis
@@ -15,14 +16,6 @@ def PitchRatio.factor (shift : PitchRatio) : ℝ :=
 /-- Phase chosen by the first triggered grain, in turns. -/
 def hannToneAnchor {n : ℕ} (amplitude phase : ℝ) (root : ActiveBin n) (start : ℝ) : ℝ :=
   exactMath.phase (exactMath.polar (amplitude / 4) ((root.coefficient.val : ℝ) / n * start + phase))
-
-private def queueMembership {n : ℕ} {Q : Type} {queue : PVDR.Queue ℝ Q n}
-    (law : PVDR.QueueAccounting queue) : PVDR.QueueMembership queue where
-  contains q entry := entry ∈ law.contents q
-  empty entry := by simp [law.empty]
-  push q added entry mem := List.mem_cons.mp ((law.push q added).mem_iff.mp mem)
-  popped q entry rest h := (law.popSome q entry rest h).mem_iff.mpr (by simp)
-  rest q entry rest h other mem := (law.popSome q entry rest h).mem_iff.mpr (List.mem_cons_of_mem _ mem)
 
 private theorem immediateMagnitude {n : ℕ} (cutoff : ℝ) (immediate : 0.5 ≤ cutoff)
     (previous target : BinTable ℝ n) (bin : ActiveBin n) :
@@ -141,7 +134,7 @@ theorem hannToneStep_sinusoid {n m : ℕ} [NeZero n] [NeZero m] {Q RNG : Type}
   have follower (b : ActiveBin n) (different : root ≠ b) (link : (graph.link.get b).root = root) :
       (fixed 0).get b = (fixed 0).get root + (input.phase.get b - input.phase.get root) := by
     have steps := analyze_fixup_follower exactMath hop (oscillatorDetune control 0) queue
-      (queueMembership law.toQueueAccounting) nextPhase state.1.gates input (state.1.phase 0) state.2 b (inOrder b)
+      law.toQueueAccounting.toMembership nextPhase state.1.gates input (state.1.phase 0) state.2 b (inOrder b)
     change (graph.link.get b).root ≠ b → (fixed 0).get b =
       (fixed 0).get (graph.link.get b).root + (input.phase.get b - input.phase.get (graph.link.get b).root) at steps
     rw [link] at steps
@@ -294,6 +287,26 @@ theorem steadyVocoder_sinusoid {n outputHop : ℕ} [NeZero n] [NeZero (4 * outpu
     refine ⟨?_, step.2.1, step.2.2⟩
     rw [step.1]
     split <;> decide
+
+/-- The steady Hann-tone result using the heap operations of the generated
+4096-point frame, with the same signal and synthesis hypotheses. -/
+theorem steadyVocoder_graphQueue_sinusoid {outputHop : ℕ} [NeZero (4 * outputHop)] {RNG : Type}
+    (nextPhase : StateM RNG ℝ) (rng : RNG)
+    {amplitude : ℝ} (positive : 0 < amplitude) (phase : ℝ) (start : ℕ → ℝ) (root : ActiveBin 4096)
+    (target : ℕ) (inputLow : 1 < root.coefficient.val) (inputHigh : root.coefficient.val + 1 < 4096 / 2)
+    (targetLow : 1 < target) (targetHigh : target + 1 < 4096 / 2) (outputGrid : 4096 ≤ 4 * outputHop)
+    (control : Controls ℝ) (wet : control.fade = 1) (solo : control.unisonGain = 0)
+    (immediate : 0.5 ≤ control.slewUp) (targetEq : control.shift.factor * root.coefficient.val = target)
+    (grain : ℕ) (offset : Fin outputHop) (ready : 3 ≤ grain) :
+    let step := hannToneStep (m := 4 * outputHop) FrameStorage.graphQueue nextPhase amplitude
+      phase root.coefficient.val control
+    steadyOverlapAdd (Processor.run step start (ChannelState.clear, rng)) grain offset =
+      sinusoid amplitude ((target : ℝ) / (4 * outputHop))
+        (control.shift.factor * hannToneAnchor amplitude phase root (start 0))
+        (grain * outputHop + offset.val : ℕ) :=
+  steadyVocoder_sinusoid FrameStorage.graphQueueMaximum nextPhase rng positive phase start root target
+    inputLow inputHigh targetLow targetHigh (by decide) outputGrid control wet solo immediate targetEq
+    grain offset ready
 
 end
 
