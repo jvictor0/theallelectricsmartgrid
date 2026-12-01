@@ -141,6 +141,12 @@ python3 scripts/lean_studio.py wait JOB_ID
 python3 scripts/lean_studio.py cancel JOB_ID
 ```
 
+The trusted Codex project config gives the workspace sandbox proxy access to
+the Studio at `192.168.1.79`. The queue client uses that proxy with the existing
+`studio` SSH alias. Set `HostName 192.168.1.79` in that alias and verify the
+Studio's SSH host key before using it from Codex. Run
+`python3 scripts/lean_studio.py status` to check the connection.
+
 Submissions include the current tracked files and non-ignored new files,
 including uncommitted edits and deletions. For `make lean-test`, the submitter
 also includes the historical encoder sources pinned in `formal/Encoder/head.json`.

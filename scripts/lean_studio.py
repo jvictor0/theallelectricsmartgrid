@@ -9,6 +9,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
@@ -27,8 +28,16 @@ RESULTS = Path("build/results/lean-studio")
 
 def ssh(command):
     host = os.environ.get("SMARTGRID_LEAN_HOST", "studio")
-    return ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
-            "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3", "--", host, command]
+    args = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
+            "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"]
+    proxy = re.fullmatch(r"socks5h?://127\.0\.0\.1:([0-9]{1,5})", os.environ.get("ALL_PROXY", ""))
+    if host == "studio" and os.environ.get("SMARTGRID_LEAN_USE_CODEX_PROXY") == "1" and proxy:
+        args.extend([
+            "-o", f"ProxyCommand=/usr/bin/nc -X 5 -x 127.0.0.1:{proxy[1]} %h %p",
+            "-o", "StrictHostKeyChecking=yes", "-o", "ClearAllForwardings=yes",
+            "-o", "ForwardAgent=no", "-o", "AddKeysToAgent=no",
+        ])
+    return [*args, "--", host, command]
 
 
 def remote(*args):

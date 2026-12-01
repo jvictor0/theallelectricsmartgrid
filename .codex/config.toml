@@ -1,0 +1,22 @@
+default_permissions = "studio-lean"
+
+[features]
+network_proxy = true
+
+[shell_environment_policy.set]
+SMARTGRID_LEAN_USE_CODEX_PROXY = "1"
+
+[permissions.studio-lean]
+description = "Workspace access with network access to the Studio Lean worker."
+extends = ":workspace"
+
+[permissions.studio-lean.workspace_roots]
+"~/.cache/theallelectricsmartgrid" = true
+
+[permissions.studio-lean.network]
+enabled = true
+enable_socks5_udp = false
+allow_upstream_proxy = false
+
+[permissions.studio-lean.network.domains]
+"192.168.1.79" = "allow"
