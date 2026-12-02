@@ -4,6 +4,7 @@
 #include "../ResponsesCase.hpp"
 #include "../ResynthesisWorkload.hpp"
 #include "../ReverbWorkload.hpp"
+#include "../TheoryOfTimeWorkload.hpp"
 #include <CoreFoundation/CoreFoundation.h>
 #include <random>
 #include <sstream>
@@ -183,6 +184,9 @@ const std::vector<BenchmarkCase>& BenchmarkCases()
         {"polyxfader", "Compare three mono instances, one trio and one quad at the engine rate. "
             "Mode 0 holds the controls fixed; mode 3 varies them every sample. "
             "Arguments: [REPEATS] [AUDIO_SECONDS_PER_CASE].", RunPolyXFader},
+        {"theory-of-time", "Time the production Theory of Time sample step and both history writes "
+            "at the engine rate under linear, warped, and start/stop/rebase workloads. "
+            "Arguments: [REPEATS] [AUDIO_SECONDS_PER_CASE].", RunTheoryOfTime},
         {"partial-machine", "Run the Partial Machine on silence, residual-only input, and 12 and 256 tracked tones. "
             "Reports isolated effect timing over 1024-host-frame callbacks. Arguments: [CALLBACKS].", RunPartialMachine},
         {"resynthesis", "Process Hann-windowed 48 kHz grains through the full phase vocoder, including packed FFTs, "

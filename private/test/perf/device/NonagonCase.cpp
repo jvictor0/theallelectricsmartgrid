@@ -33,7 +33,7 @@ struct Frame
 
 Frame MakeFrame(Scenario scenario, size_t i, size_t reverseStartSample)
 {
-    Frame frame;
+    Frame frame{};
     auto& clock = frame.m_clock;
     const bool steady = scenario.m_motion == Motion::Steady;
     const bool reverse = scenario.m_motion == Motion::Reverse;
@@ -60,10 +60,10 @@ Frame MakeFrame(Scenario scenario, size_t i, size_t reverseStartSample)
         auto& target = clock.m_loops[loop];
         const int64_t width = x_ticks[loop];
         const int64_t position = PhaseUtils::FloorDiv(tick, width);
-        target.m_periodTicks = width;
-        target.m_cycleRatio = x_period / width;
-        target.m_gate = (position & 1) == 0;
-        target.m_modulatedCycleCrossed = position != PhaseUtils::FloorDiv(frame.m_previous, width);
+        std::get<3>(target) = width;
+        std::get<2>(target) = x_period / width;
+        std::get<4>(target) = (position & 1) == 0;
+        std::get<6>(target) = position != PhaseUtils::FloorDiv(frame.m_previous, width);
     }
 
     return frame;

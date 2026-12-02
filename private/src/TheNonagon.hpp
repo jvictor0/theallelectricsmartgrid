@@ -259,13 +259,13 @@ struct TheNonagonInternal
 
     void SetAcceptedTime()
     {
-        const auto& clock = m_theoryOfTime.m_sample;
+        const auto& clock = m_theoryOfTime.CurrentSample();
         auto& change = m_nativeInput.m_change;
         for (size_t loop = 0; loop < x_numTimeBits; ++loop)
         {
-            change.m_time.m_period[loop] = static_cast<size_t>(clock.m_loops[loop].m_periodTicks);
+            change.m_time.m_period[loop] = static_cast<size_t>(m_theoryOfTime.GetPeriodTicks(loop));
             auto& rhythm = change.m_time.m_rhythm[loop];
-            const auto& source = clock.m_loops[loop].m_rhythm;
+            const auto source = m_theoryOfTime.GetLoop(loop).m_rhythm;
             rhythm.m_gates.m_size = static_cast<size_t>(std::clamp(source.m_size, 1,
                 static_cast<int>(TheoryOfTimeRhythm::x_maxSize)));
             rhythm.m_gates.m_gate = Pack<unsigned short>(source.m_gate);
@@ -332,7 +332,7 @@ struct TheNonagonInternal
         m_transportRunning = input.m_running;
         if (started)
         {
-            const auto phase = m_theoryOfTime.m_sample.m_unmodulatedPhase;
+            const auto phase = m_theoryOfTime.CurrentSample().m_unmodulatedPhase;
             const auto position = static_cast<float>(phase - std::floor(phase));
             for (size_t voice = 0; voice < x_numVoices; ++voice)
             {
@@ -357,7 +357,7 @@ struct TheNonagonInternal
             m_noteWriter.RecordStartIndex();
         }
 
-        const auto& clock = m_theoryOfTime.m_sample;
+        const auto& clock = m_theoryOfTime.CurrentSample();
         m_nativeInput.m_anyChange = clock.m_anyChange || !m_initialized
             || (!input.m_running && SampleTimer::IsHostFrame());
         if (m_nativeInput.m_anyChange)
@@ -376,11 +376,11 @@ struct TheNonagonInternal
         m_nativeInput.m_sample = {clock.m_modulatedPhase,
             {m_theoryOfTime.GetModulatedGlobalPhaseIncrement(), m_theoryOfTime.GetUnmodulatedGlobalPhaseIncrement()},
             input.m_running, clock.m_running, clock.m_started, {}};
-        if (clock.m_turnaroundPhase && input.m_running && m_packet.m_controls.m_transportRunning)
+        if (clock.m_turnaroundPhase.m_present && input.m_running && m_packet.m_controls.m_transportRunning)
         {
             auto& turn = m_nativeInput.m_sample.m_turnaround;
             turn.m_present = true;
-            turn.m_value.m_phase = *clock.m_turnaroundPhase;
+            turn.m_value.m_phase = clock.m_turnaroundPhase.m_value;
             for (size_t trio = 0; trio < x_numTrios; ++trio)
             {
                 if (m_packet.m_controls.m_ahd[trio].m_events.m_voiceCellCrossed)
@@ -443,11 +443,22 @@ struct TheNonagonSmartGrid
     
     SmartGrid::Cell* TimeBitCell(size_t ix)
     {
-        return new SmartGrid::RuntimeStateCell(
-                        SmartGrid::Color::White /*onColor*/,
-                        SmartGrid::Color::Off /*offColor*/,
-                        &m_nonagon.m_theoryOfTime.m_sample.m_loops[ix].m_gate,
-                        SmartGrid::RuntimeStateCell::Mode::ShowOnly);
+        struct TimeGateCell : SmartGrid::Cell
+        {
+            const TheoryOfTimeBase& m_time;
+            size_t m_loop;
+
+            TimeGateCell(const TheoryOfTimeBase& time, size_t loop) : m_time(time), m_loop(loop)
+            {
+            }
+
+            SmartGrid::Color GetColor() override
+            {
+                return m_time.Gate(m_loop) ? SmartGrid::Color::White : SmartGrid::Color::Off;
+            }
+        };
+
+        return new TimeGateCell(m_nonagon.m_theoryOfTime, ix);
     }
 
     SmartGrid::Cell* StartStopCell()
@@ -641,7 +652,7 @@ struct TheNonagonSmartGrid
         TheNonagonInternal* m_nonagon;
         TheNonagonSmartGrid* m_owner;
         bool m_isPan;
-        TheoryOfTimeBase::Input* m_timeState;
+        TheoryOfTime::Input* m_timeState;
         
         TheoryOfTimeTopologyPage(TheNonagonSmartGrid* owner, bool isPan)
             : SmartGrid::Grid()

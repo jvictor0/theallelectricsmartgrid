@@ -254,7 +254,7 @@ struct QuadDelayInputSetter
     //
     void Process(Input& input, QuadDelay::Input& delayInput)
     {
-        double writePhase = input.m_theoryOfTime->m_phaseClock.m_phase;
+        double writePhase = input.m_theoryOfTime->GetPhaseClock(PhaseDomain::Modulated).m_phase;
         delayInput.m_writeHeadPhase = writePhase;
         delayInput.m_relativeWriteHeadPosition = static_cast<float>(writePhase - std::floor(writePhase));
 

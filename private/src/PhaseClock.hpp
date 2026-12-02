@@ -1,12 +1,8 @@
 #pragma once
 
-#include "../../formal/PhaseTime/generated/PhaseClockStep.hpp"
 #include "../../formal/PhaseTime/generated/PhaseClockTransportPhase.hpp"
-#include <cassert>
-#include <cmath>
 
-// Continuous master-cycle coordinate. Transport rebases its musical origin;
-// tempo changes only subsequent travel. See formal/PhaseTime/Clock.lean.
+// Read-only observation of the continuous master-cycle coordinate.
 //
 struct PhaseClock
 {
@@ -22,17 +18,5 @@ struct PhaseClock
     double GetTransportPhase() const
     {
         return PhaseClockTransportPhase::Evaluate(*this);
-    }
-
-    void Resume(double musicalPhase)
-    {
-        PhaseClockStep::Process(*this, {musicalPhase, 0.0, true, true});
-    }
-
-    void Update(double musicalPhase, bool running, double nominalIncrement)
-    {
-        assert(std::isfinite(musicalPhase) && std::isfinite(nominalIncrement));
-        assert(running || nominalIncrement > 0.0);
-        PhaseClockStep::Process(*this, {musicalPhase, nominalIncrement, running, false});
     }
 };

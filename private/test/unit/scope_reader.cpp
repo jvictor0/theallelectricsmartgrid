@@ -463,7 +463,7 @@ DOCTEST_TEST_CASE("ScopeReader: Theory of Time publishes fractional periodic pos
         TheoryOfTime time;
         TheoryOfTime::Input input;
         input.m_running = true;
-        input.m_unmodulatedPhase = item.m_initialPhase;
+        input.m_seedPhase = item.m_initialPhase;
         input.m_freq = 0.125;
         input.m_modIndex.m_expParam = 0.0;
         for (size_t i = 0; i < TheoryOfTimeBase::x_globalLoop; ++i)

@@ -1,6 +1,7 @@
 #include "doctest.h"
 #include "TheoryOfTime.hpp"
 
+#include <array>
 #include <cmath>
 
 namespace
@@ -23,8 +24,9 @@ struct TimeWarpLFORig
     float Evaluate(float phase)
     {
         m_time.m_unmodulatedPhaseClock.m_phase = phase;
-        m_time.ProcessPhaseModLFO(m_input);
-        return m_time.m_phaseModLFO.m_dsp.m_values[TheoryOfTimeBase::x_globalLoop][0];
+        m_input.m_freq = 1.0 / m_time.m_globalPeriodSamples;
+        m_time.Process(m_input);
+        return m_time.m_runtime->m_core.m_modulator.m_lfo.m_values[TheoryOfTimeBase::x_globalLoop];
     }
 };
 }
@@ -101,12 +103,13 @@ DOCTEST_TEST_CASE("TimeWarpLFO: the fast loop's cap leaves the global loop multi
         edges[loop] = {static_cast<int>(loop + 1), TheoryOfTimeBase::x_maxTopologyMultiplier};
     }
 
-    DOCTEST_REQUIRE(TheoryOfTimeBase::InstallTopology(rig.m_time.m_sample, edges));
+    std::copy(edges.begin(), edges.end(), rig.m_input.m_input.begin());
+    rig.m_time.TheoryOfTimeBase::Process({rig.m_input, 0.0, 0.0, false, false});
     rig.m_input.m_lfoMult.m_expParam = 16.0f;
     DOCTEST_CHECK(rig.Evaluate(1.0f / 64.0f) == doctest::Approx(0.5f));
     rig.m_input.m_phaseModLFOInput.m_center = 0;
     rig.Evaluate(0.25f / 3125.0f);
-    DOCTEST_CHECK(rig.m_time.m_phaseModLFO.m_dsp.m_values[0][0] == doctest::Approx(0.5f));
+    DOCTEST_CHECK(rig.m_time.m_runtime->m_core.m_modulator.m_lfo.m_values[0] == doctest::Approx(0.5f));
 }
 
 DOCTEST_TEST_CASE("TimeWarpLFO: reads the previous phase as the oscillator free-runs while stopped")
@@ -120,10 +123,10 @@ DOCTEST_TEST_CASE("TimeWarpLFO: reads the previous phase as the oscillator free-
 
     rig.m_input.m_running = false;
     rig.m_time.Process(rig.m_input);
-    const auto& values = rig.m_time.m_phaseModLFO.m_dsp.m_values;
-    DOCTEST_CHECK(values[TheoryOfTimeBase::x_globalLoop][0] == 4.0 * x_freq);
+    const auto& values = rig.m_time.m_runtime->m_core.m_modulator.m_lfo.m_values;
+    DOCTEST_CHECK(values[TheoryOfTimeBase::x_globalLoop] == 4.0 * x_freq);
     rig.m_time.Process(rig.m_input);
-    DOCTEST_CHECK(values[TheoryOfTimeBase::x_globalLoop][0] == 6.0 * x_freq);
+    DOCTEST_CHECK(values[TheoryOfTimeBase::x_globalLoop] == 6.0 * x_freq);
     DOCTEST_CHECK(rig.m_time.m_sample.m_unmodulatedPhase == 0.0);
 }
 
@@ -136,7 +139,47 @@ DOCTEST_TEST_CASE("TimeWarpLFO: Center keeps the global source at its blend boun
         TimeWarpLFORig rig;
         rig.m_input.m_phaseModLFOInput.m_center = center;
         DOCTEST_CHECK(rig.Evaluate(0.125f) == doctest::Approx(0.25f));
-        DOCTEST_CHECK(rig.m_time.m_phaseModLFO.m_dsp.m_totalWeight[0] > 0);
+        DOCTEST_CHECK(rig.m_time.m_runtime->m_core.m_modulator.m_lfo.m_totalWeight > 0);
+    }
+}
+
+DOCTEST_TEST_CASE("TimeWarpLFO: encoder smoothing carries its history across transport changes")
+{
+    TheoryOfTime time;
+    TheoryOfTime::Input input;
+    input.m_freq = SampleTimer::HzToCycPerSamp(0.25);
+    std::array<OPLowPassFilterDouble, 6> reference;
+    for (auto& filter : reference)
+    {
+        filter.SetAlphaFromNatFreq(SampleTimer::HzToCycPerSamp(0.8));
+    }
+
+    for (size_t sample = 0; sample < 64; ++sample)
+    {
+        DOCTEST_CAPTURE(sample);
+        std::array<double, 6> targets;
+        std::array<double, 6> expected;
+        for (size_t control = 0; control < targets.size(); ++control)
+        {
+            targets[control] = static_cast<double>((sample + 3 * control) % 11) / 10.0;
+            expected[control] = reference[control].Process(targets[control])[0];
+        }
+
+        input.m_targets = TheoryOfTime::Targets{
+            targets[0], targets[1], targets[2], targets[3], targets[4], targets[5]};
+        input.m_running = (sample >= 16 && sample < 40) || sample >= 48;
+        input.m_restart = sample == 32;
+        SampleTimer::IncrementSample();
+        time.Process(input);
+        const auto& memory = time.m_runtime->m_core.m_modulator.m_memory;
+        const auto& smooth = memory.m_smooth;
+        const std::array<double, 6> actual{
+            smooth.m_skew, smooth.m_mult, smooth.m_shape, smooth.m_center, smooth.m_slope, smooth.m_depth};
+        DOCTEST_CHECK(actual == expected);
+        const float mult = PhaseUtils::ExpParam::Evaluate(1.0f, 4.0f, static_cast<float>(expected[1]))[0];
+        const float depth = PhaseUtils::ZeroedExpParam::Compute(225.0f, static_cast<float>(expected[5]));
+        DOCTEST_CHECK(memory.m_mappedMult == mult);
+        DOCTEST_CHECK(memory.m_mappedDepth == depth);
     }
 }
 
@@ -153,6 +196,8 @@ DOCTEST_TEST_CASE("TimeWarpLFO: filtered Center motion cannot interrupt the glob
     input.m_phaseModLFOInput.m_slope = 0;
     OPLowPassFilter encoder;
     encoder.SetAlphaFromNatFreq(static_cast<float>(SampleTimer::HzToCycPerSamp(500.0)));
+    OPLowPassFilterDouble centerFilter;
+    centerFilter.SetAlphaFromNatFreq(SampleTimer::HzToCycPerSamp(0.8));
     double maxSpeedDifference = 0;
     float minWeight = 1;
     bool reachedBoundary = false;
@@ -161,14 +206,14 @@ DOCTEST_TEST_CASE("TimeWarpLFO: filtered Center motion cannot interrupt the glob
     for (int n = 1; n <= samples; ++n)
     {
         const float encoderValue = encoder.Process(0.0418f);
-        input.m_phaseModLFOInput.m_center = static_cast<float>(1.0 - input.m_lfoCenterFilter.Process(encoderValue)[0]);
+        input.m_phaseModLFOInput.m_center = static_cast<float>(1.0 - centerFilter.Process(encoderValue)[0]);
         reachedBoundary = reachedBoundary || input.m_phaseModLFOInput.m_center == 23.0f / 24.0f;
 
         // TheoryOfTime owns its inverter and cannot be copied; mirror the clock
         // state this step depends on instead.
         //
-        static_cast<TheoryOfTimeBase&>(reference) = moving;
-        reference.m_phaseModLFO = moving.m_phaseModLFO;
+        reference.m_base = moving.m_base;
+        reference.m_runtime->m_core.m_modulator = moving.m_runtime->m_core.m_modulator;
         TheoryOfTime::Input referenceInput = input;
         referenceInput.m_phaseModLFOInput.m_center = 1;
         double previousPhase = moving.m_sample.m_modulatedPhase;
@@ -177,7 +222,7 @@ DOCTEST_TEST_CASE("TimeWarpLFO: filtered Center motion cannot interrupt the glob
         double speed = (moving.m_sample.m_modulatedPhase - previousPhase) / input.m_freq;
         double referenceSpeed = (reference.m_sample.m_modulatedPhase - previousPhase) / input.m_freq;
         maxSpeedDifference = std::max(maxSpeedDifference, std::abs(speed - referenceSpeed));
-        minWeight = std::min(minWeight, moving.m_phaseModLFO.m_dsp.m_totalWeight[0]);
+        minWeight = std::min(minWeight, moving.m_runtime->m_core.m_modulator.m_lfo.m_totalWeight);
     }
 
     DOCTEST_REQUIRE(reachedBoundary);

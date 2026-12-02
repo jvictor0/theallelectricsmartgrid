@@ -88,9 +88,10 @@ struct PolyXFaderGeneric
         // Use nominal travel at startup and while stopped. The warp producer
         // also uses nominal travel to avoid feedback from its own derivative.
         //
-        input.m_phaseTravel = phaseDomain == PhaseDomain::Unmodulated || !time.m_sample.m_running || time.m_sample.m_started
+        const auto& sample = time.CurrentSample();
+        input.m_phaseTravel = phaseDomain == PhaseDomain::Unmodulated || !sample.m_running || sample.m_started
             ? time.GetUnmodulatedGlobalPhaseIncrement() : std::abs(clock.m_increment);
-        const double budget = x_maxWaveCycles * time.m_globalPeriodSamples;
+        const double budget = x_maxWaveCycles * time.GetGlobalPeriodSamples();
         for (size_t loop = 0; loop < x_maxSize; ++loop)
         {
             const int64_t ratio = time.GetCycleRatio(loop);
@@ -107,7 +108,7 @@ struct PolyXFaderGeneric
     {
         const int64_t ratio = time.GetCycleRatio(loop);
         const double phase = time.GetPhaseClock(phaseDomain).GetTransportPhase() * static_cast<double>(ratio);
-        const float limit = PolyXFaderClockInput::LimitForRatio(x_maxWaveCycles * time.m_globalPeriodSamples, ratio);
+        const float limit = PolyXFaderClockInput::LimitForRatio(x_maxWaveCycles * time.GetGlobalPeriodSamples(), ratio);
         const Vector mult = Vector::Min(input.m_mult, Vector::Splat(limit));
         Vector result;
         for (size_t lane = 0; lane < Size; ++lane)

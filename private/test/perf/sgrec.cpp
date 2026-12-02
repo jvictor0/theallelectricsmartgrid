@@ -92,7 +92,7 @@ struct ControlReplay
         //
         m_rig.RunSeconds(0.5);
         m_rig.ClearOutput();
-        internal.m_nonagon.m_state.m_theoryOfTimeInput.m_unmodulatedPhase = root.Get("initial_phase").NumberValue();
+        internal.m_nonagon.m_state.m_theoryOfTimeInput.m_seedPhase = root.Get("initial_phase").NumberValue();
         auto events = root.Get("events");
         for (size_t i = 0; i < events.Size(); ++i)
         {

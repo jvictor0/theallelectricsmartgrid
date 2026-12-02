@@ -25,7 +25,7 @@ struct PolyXFaderWorkload
         sample.m_running = true;
         for (size_t j = 0; j < 6; ++j)
         {
-            sample.m_loops[j].m_cycleRatio = 1ll << (5 - j);
+            std::get<2>(sample.m_loops[j]) = 1ll << (5 - j);
         }
 
         for (auto& p : m_input)

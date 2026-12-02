@@ -405,7 +405,7 @@ struct TheNonagonSquiggleBoyInternal
             }
 
             m_squiggleBoy.m_trackState[track].m_mutingControl[channel].m_gate =
-                m_nonagon.m_nonagon.m_theoryOfTime.m_sample.m_running && !m_nonagon.m_state.m_trigLogic.m_mute[i];
+                m_nonagon.m_nonagon.m_theoryOfTime.CurrentSample().m_running && !m_nonagon.m_state.m_trigLogic.m_mute[i];
 
             auto sheafyModulators = m_sheafyModulatorSlew[i].Process(
                 MultiChannelNumber<float, 3>(m_nonagon.m_nonagon.m_output.m_extraTimbre[i]));
@@ -421,7 +421,7 @@ struct TheNonagonSquiggleBoyInternal
             trackInput.m_nonagon = &m_nonagon.m_nonagon.m_envelopes;
             trackInput.m_firstNonagonVoice = track * SquiggleBoy::x_voicesPerTrack;
             const auto& deltas = trackInput.m_nonagon->ControlForVoice(trackInput.m_firstNonagonVoice).m_deltas;
-            trackInput.m_ampInput.m_mutingPhaseDelta = m_nonagon.m_nonagon.m_theoryOfTime.m_sample.m_running
+            trackInput.m_ampInput.m_mutingPhaseDelta = m_nonagon.m_nonagon.m_theoryOfTime.CurrentSample().m_running
                 ? deltas.m_deltaPhase : deltas.m_releaseDelta;
             trackInput.m_sourceInput.m_theoryOfTime = &m_nonagon.m_nonagon.m_theoryOfTime;
         }
@@ -458,12 +458,13 @@ struct TheNonagonSquiggleBoyInternal
 
         using Param = SmartGridOneEncoders::Param;
 
-        theoryOfTimeInput.m_phaseModLFOInput.m_attackFrac = static_cast<float>(theoryOfTimeInput.m_lfoSkewFilter.Process(m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOSkew))[0]);
-        theoryOfTimeInput.m_lfoMult.Update(static_cast<float>(theoryOfTimeInput.m_lfoMultFilter.Process(m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOMult))[0]));
-        theoryOfTimeInput.m_phaseModLFOInput.m_shape = static_cast<float>(theoryOfTimeInput.m_lfoShapeFilter.Process(m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOShape))[0]);
-        theoryOfTimeInput.m_phaseModLFOInput.m_center = static_cast<float>(1.0 - theoryOfTimeInput.m_lfoCenterFilter.Process(m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOCenter))[0]);
-        theoryOfTimeInput.m_phaseModLFOInput.m_slope = static_cast<float>(theoryOfTimeInput.m_lfoSlopeFilter.Process(m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOSlope))[0]);
-        theoryOfTimeInput.m_modIndex.Update(static_cast<float>(theoryOfTimeInput.m_lfoIndexFilter.Process(m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOIndex))[0]));
+        theoryOfTimeInput.m_targets = TheoryOfTime::Targets{
+            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOSkew),
+            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOMult),
+            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOShape),
+            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOCenter),
+            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOSlope),
+            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOIndex)};
 
         for (size_t i = 0; i < TheNonagonInternal::x_numVoices; ++i)
         {

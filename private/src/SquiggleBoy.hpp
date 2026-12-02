@@ -371,7 +371,7 @@ struct SquiggleBoy
         m_mixer.ProcessInputs(m_mixerState);
         if (m_mixer.m_recordingFrameActive && m_theoryOfTime != nullptr)
         {
-            m_mixer.m_recorder->SubmitParameter(0, m_theoryOfTime->m_sample.m_unmodulatedPhase);
+            m_mixer.m_recorder->SubmitParameter(0, m_theoryOfTime->CurrentSample().m_unmodulatedPhase);
             m_mixer.m_recorder->SubmitTransport(transportRunning);
         }
 

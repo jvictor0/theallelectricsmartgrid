@@ -74,7 +74,7 @@ struct Trace
 };
 
 // Exercise the production PolyXFader and clock, with the same ordering and
-// inverse-ratio weights as TheoryOfTime::ProcessPhaseModLFO. Recording G is
+// inverse-ratio weights as the production Theory of Time modulator. Recording G is
 // intentionally separate so both implementations receive identical samples.
 //
 Trace Generate(Settings settings, double period, double cycles)

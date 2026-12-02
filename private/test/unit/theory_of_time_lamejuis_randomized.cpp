@@ -167,17 +167,17 @@ struct FrontendRig
         ratios[5] = 1;
         for (size_t bit = 0; bit < x_bits; ++bit)
         {
-            int64_t ratio = previous.m_loops[bit].m_cycleRatio;
+            int64_t ratio = TheoryOfTimeBase::GetLoop(previous, bit).m_cycleRatio;
             ticks[bit] = started || Cycle(previous.m_modulatedPhase, ratio) != Cycle(sample.m_modulatedPhase, ratio);
         }
 
         for (int bit = 4; bit >= 0; --bit)
         {
-            const auto& old = previous.m_loops[bit].m_input;
+            const auto& old = TheoryOfTimeBase::GetLoop(previous, bit).m_input;
             const auto& wanted = request.m_input[bit];
             bool accept = started || (ticks[old.m_parentIndex] && ticks[wanted.m_parentIndex]);
             const auto& expected = accept ? wanted : old;
-            const auto& actual = sample.m_loops[bit].m_input;
+            const auto& actual = TheoryOfTimeBase::GetLoop(sample, bit).m_input;
             DOCTEST_CAPTURE(bit);
             DOCTEST_REQUIRE(actual.m_parentIndex == expected.m_parentIndex);
             DOCTEST_REQUIRE(actual.m_parentMult == expected.m_parentMult);
@@ -193,8 +193,8 @@ struct FrontendRig
         for (size_t bit = 0; bit < x_bits; ++bit)
         {
             DOCTEST_CAPTURE(bit);
-            const auto& loop = sample.m_loops[bit];
-            const auto& rhythm = ticks[bit] ? request.m_rhythm[bit] : previous.m_loops[bit].m_rhythm;
+            const auto& loop = TheoryOfTimeBase::GetLoop(sample, bit);
+            const auto& rhythm = ticks[bit] ? request.m_rhythm[bit] : TheoryOfTimeBase::GetLoop(previous, bit).m_rhythm;
             DOCTEST_REQUIRE(loop.m_rhythm.m_size == rhythm.m_size);
             DOCTEST_REQUIRE(loop.m_rhythm.m_resetLoopIndex == rhythm.m_resetLoopIndex);
             DOCTEST_REQUIRE(std::equal(std::begin(loop.m_rhythm.m_gate), std::end(loop.m_rhythm.m_gate),
@@ -202,7 +202,7 @@ struct FrontendRig
             DOCTEST_REQUIRE(loop.m_cycleRatio == ratios[bit]);
             DOCTEST_REQUIRE(loop.m_periodTicks == common / ratios[bit]);
             DOCTEST_REQUIRE(loop.m_modulatedCycleCrossed == ticks[bit]);
-            bool expectedGate = previous.m_loops[bit].m_gate;
+            bool expectedGate = TheoryOfTimeBase::GetLoop(previous, bit).m_gate;
             if (ticks[bit])
             {
                 int64_t index = Cycle(sample.m_modulatedPhase, ratios[bit]);
@@ -213,7 +213,7 @@ struct FrontendRig
                 }
 
                 expectedGate = rhythm.m_gate[Wrap(index, rhythm.m_size)];
-                m_constantGateTicks += expectedGate == previous.m_loops[bit].m_gate;
+                m_constantGateTicks += expectedGate == TheoryOfTimeBase::GetLoop(previous, bit).m_gate;
                 m_backwardTicks += sample.m_modulatedPhase < previous.m_modulatedPhase;
             }
 
@@ -227,13 +227,13 @@ struct FrontendRig
         uint8_t bits = 0;
         for (size_t bit = 0; bit < x_bits; ++bit)
         {
-            const auto& loop = clock.m_loops[bit];
+            const auto& loop = TheoryOfTimeBase::GetLoop(clock, bit);
             const auto width = loop.m_periodTicks;
             auto index = PhaseUtils::FloorDiv(tick, width);
             const int reset = loop.m_rhythm.m_resetLoopIndex;
             if (reset >= 0)
             {
-                const auto resetWidth = clock.m_loops[reset].m_periodTicks;
+                const auto resetWidth = TheoryOfTimeBase::GetLoop(clock, reset).m_periodTicks;
                 if (resetWidth % width == 0)
                 {
                     index = Wrap(index, resetWidth / width);
@@ -270,7 +270,7 @@ struct FrontendRig
         {
             for (size_t bit = 0; bit < x_bits; ++bit)
             {
-                const auto width = clock.m_loops[bit].m_periodTicks;
+                const auto width = TheoryOfTimeBase::GetLoop(clock, bit).m_periodTicks;
                 ticks[bit] = change.m_previousTick.m_present &&
                     PhaseUtils::FloorDiv(change.m_previousTick.m_value, width) !=
                     PhaseUtils::FloorDiv(change.m_currentTick, width);

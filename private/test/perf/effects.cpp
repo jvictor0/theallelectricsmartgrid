@@ -48,7 +48,7 @@ struct ClockViews
     {
         TheoryOfTimeBase::Sample m_sample;
         double m_globalPeriodSamples;
-        PhaseClock m_phaseClock;
+        decltype(TheoryOfTimeBase::Memory::m_phaseClock) m_phaseClock;
     };
 
     TheoryOfTime m_clock;
@@ -93,7 +93,7 @@ struct ClockViews
 
     void RecordWritePosition(double phase)
     {
-        m_view.m_history->m_modulated.Write(phase, static_cast<double>(SampleTimer::GetSample()));
+        m_view.m_runtime->m_histories.m_modulated.Write(phase, static_cast<double>(SampleTimer::GetSample()));
     }
 };
 

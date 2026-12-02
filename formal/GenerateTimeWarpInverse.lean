@@ -1,6 +1,7 @@
 import PhaseTime.InverseCodegenTests
 import PhaseTime.ClockRuntime
 import PhaseTime.TopologyRuntime
+import PhaseTime.TheoryOfTimeRuntime
 
 set_option dsp.codegen.requireDirectTabulation true
 
@@ -9,22 +10,36 @@ set_option dsp.codegen.requireDirectTabulation true
 
 #generate_cpp_state PhaseTime.ClockRuntime.advance as PhaseClockStep to "build/lean/generated/PhaseClockStep.hpp"
 #generate_cpp_view PhaseTime.ClockRuntime.transportPhase as PhaseClockTransportPhase to "build/lean/generated/PhaseClockTransportPhase.hpp"
-#generate_cpp_view PhaseTime.ClockRuntime.prepare as TheoryOfTimePrepare to "build/lean/generated/TheoryOfTimePrepare.hpp"
-#generate_cpp_view PhaseTime.ClockRuntime.modulatorControls as TheoryOfTimeModulatorControls to "build/lean/generated/TheoryOfTimeModulatorControls.hpp"
-#generate_cpp_view PhaseTime.ClockRuntime.modulationOffset as TheoryOfTimeModulationOffset to "build/lean/generated/TheoryOfTimeModulationOffset.hpp"
-#generate_cpp_view PhaseTime.ClockRuntime.samplePhases as TheoryOfTimeSamplePhases to "build/lean/generated/TheoryOfTimeSamplePhases.hpp"
 #generate_cpp_state PhaseTime.ClockRuntime.setTick owning with_contract
   as TheoryOfTimeTickPosition to "build/lean/generated/TheoryOfTimeTickPosition.hpp"
 #generate_cpp_state PhaseTime.ClockRuntime.record owning with_contract
   as TheoryOfTimeHistory to "build/lean/generated/TheoryOfTimeHistory.hpp"
-#generate_cpp_view PhaseTime.TopologyRuntime.select as TheoryOfTimeTopologyEdits to "build/lean/generated/TheoryOfTimeTopologyEdits.hpp"
-#generate_cpp_view PhaseTime.TopologyRuntime.lattice as TheoryOfTimeLattice to "build/lean/generated/TheoryOfTimeLattice.hpp"
-#generate_cpp_view PhaseTime.TopologyRuntime.boundaries always_inline
-  as TheoryOfTimeBoundaries to "build/lean/generated/TheoryOfTimeBoundaries.hpp"
-#generate_cpp_view PhaseTime.TopologyRuntime.gates as TheoryOfTimeGates to "build/lean/generated/TheoryOfTimeGates.hpp"
 #generate_cpp_view PhaseTime.TopologyRuntime.rhythmPosition as TheoryOfTimeRhythmPosition to "build/lean/generated/TheoryOfTimeRhythmPosition.hpp"
 #generate_cpp_view PhaseTime.TopologyRuntime.resetCount as TheoryOfTimeResetCount to "build/lean/generated/TheoryOfTimeResetCount.hpp"
 #generate_cpp_view PhaseTime.TopologyRuntime.rhythmSlotIndex as TheoryOfTimeRhythmSlot to "build/lean/generated/TheoryOfTimeRhythmSlot.hpp"
+
+#generate_cpp_state PhaseTime.TheoryOfTimeRuntime.stepBase owning
+  as TheoryOfTimeBaseStep to "build/lean/generated/TheoryOfTimeBaseStep.hpp"
+#generate_cpp_state PhaseTime.TheoryOfTimeRuntime.initBase
+  as TheoryOfTimeInitBase to "build/lean/generated/TheoryOfTimeInitBase.hpp"
+#generate_cpp_state PhaseTime.TheoryOfTimeRuntime.initModulator
+  as TheoryOfTimeInitModulator to "build/lean/generated/TheoryOfTimeInitModulator.hpp"
+#generate_cpp_state PhaseTime.TheoryOfTimeRuntime.initCore
+  as TheoryOfTimeInitCore to "build/lean/generated/TheoryOfTimeInitCore.hpp"
+#generate_cpp_state PhaseTime.TheoryOfTimeRuntime.setSettings
+  as TheoryOfTimeSetSettings to "build/lean/generated/TheoryOfTimeSetSettings.hpp"
+#generate_cpp_view PhaseTime.TheoryOfTimeRuntime.scopeAxis
+  as TheoryOfTimeScopeAxis to "build/lean/generated/TheoryOfTimeScopeAxis.hpp"
+#generate_cpp_view PhaseTime.TheoryOfTimeRuntime.scopeDisplacement
+  as TheoryOfTimeScopeDisplacement to "build/lean/generated/TheoryOfTimeScopeDisplacement.hpp"
+#generate_cpp_state PhaseTime.TheoryOfTimeRuntime.stepMidi owning
+  as Phasor2TickStep to "build/lean/generated/Phasor2TickStep.hpp"
+#generate_cpp_state PhaseTime.TheoryOfTimeRuntime.processMono owning with_contract
+  as TheoryOfTimeMonoLFO to "build/lean/generated/TheoryOfTimeMonoLFO.hpp"
+#generate_cpp_state PhaseTime.TheoryOfTimeRuntime.stepCore owning with_contract
+  as TheoryOfTimeCoreStep to "build/lean/generated/TheoryOfTimeCoreStep.hpp"
+#generate_cpp_state PhaseTime.TheoryOfTimeRuntime.step owning with_contract
+  as TheoryOfTimeStep to "build/lean/generated/TheoryOfTimeStep.hpp"
 
 #generate_cpp_state PhaseTime.InverseRuntime.Tests.writeOwned owning with_contract
   as OwnedInverseWrites to "build/lean/codegen-test/fixtures/OwnedInverseWrites.hpp"

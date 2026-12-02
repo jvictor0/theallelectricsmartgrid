@@ -554,9 +554,9 @@ DOCTEST_TEST_CASE("recording engine: UI and MIDI transport and unmodulated phase
     DOCTEST_REQUIRE(recorder.GetError() == StreamingRecorder::Error::None);
     DOCTEST_CHECK(recorder.m_writtenFrames == 173);
     DOCTEST_INFO("index=" << encoders.GetValue(SmartGridOneEncoders::Param::TempoLFOIndex)
-        << " depth=" << internal.m_nonagon.m_state.m_theoryOfTimeInput.m_modIndex.m_expParam
-        << " raw=" << time.m_phaseModLFO.m_rawOutput
-        << " center=" << time.m_phaseModLFO.m_dsp.m_center[0]);
+        << " depth=" << time.m_runtime->m_core.m_modulator.m_memory.m_mappedDepth
+        << " raw=" << time.m_runtime->m_core.m_modulator.m_lfo.m_rawOutput
+        << " center=" << time.m_runtime->m_core.m_modulator.m_lfo.m_center);
     DOCTEST_CHECK(sawModulation);
     if (const char* output = std::getenv("SMARTGRID_ENGINE_TIMELINE_FIXTURE"))
     {

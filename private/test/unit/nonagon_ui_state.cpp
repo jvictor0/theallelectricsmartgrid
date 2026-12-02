@@ -44,7 +44,8 @@ struct NonagonSnapshotRig
         }
 
         std::fill_n(input.m_trigLogic.m_trigOnSubTrigger, 3, true);
-        nonagon.m_theoryOfTime.TheoryOfTimeBase::Process(input.m_theoryOfTimeInput);
+        const auto& settings = input.m_theoryOfTimeInput;
+        nonagon.m_theoryOfTime.TheoryOfTimeBase::Process({settings, 0.0, 0.0, settings.m_running, settings.m_restart});
         nonagon.ProcessAcceptedTime(input);
         Publish();
     }
@@ -239,9 +240,9 @@ DOCTEST_TEST_CASE("SequencerUI: live arp and pitch agree with the preview across
     for (int64_t cycle : x_cycles)
     {
         DOCTEST_CAPTURE(cycle);
-        state.m_theoryOfTimeInput.m_unmodulatedPhase =
-            (static_cast<double>(cycle) + 0.25) / static_cast<double>(time.GetCycleRatio(0));
-        time.TheoryOfTimeBase::Process(state.m_theoryOfTimeInput);
+        const double phase = (static_cast<double>(cycle) + 0.25) / static_cast<double>(time.GetCycleRatio(0));
+        const auto& settings = state.m_theoryOfTimeInput;
+        time.TheoryOfTimeBase::Process({settings, phase, 0.0, settings.m_running, settings.m_restart});
         DOCTEST_REQUIRE(time.AnyTick(0));
         nonagon.ProcessAcceptedTime(state);
         rig.Publish();

@@ -64,25 +64,50 @@ structure Lattice where
   ratios : Vector Period 6
   common : Period
 
+def Lattice.Valid (lattice : Lattice) : Prop :=
+  ∀ i : Loop, (lattice.ratios.get i).val ∣ lattice.common.val
+
 structure LatticeOutput where
   ratios : Vector Period 6
-  periods : Vector Nat 6
+  periods : Vector Period 6
 
-def append (edges : Vector Edge 5) (previous : Lattice) (reverse : Fin 5) : Option Lattice := do
+def append (edges : Vector Edge 5) (previous : { l : Lattice // l.Valid }) (reverse : Fin 5) :
+    Option { l : Lattice // l.Valid } := do
   let index : Fin 5 := ⟨Index.subNat 4 reverse.val (by have := reverse.isLt; omega),
     by unfold Index.subNat; omega⟩
   let edge := edges.get index
-  let ratio ← (previous.ratios.get edge.parentIndex).multiply edge.parentMult
-  let common ← previous.common.common ratio
-  pure ⟨previous.ratios.set index.val ratio (by have := index.isLt; omega), common⟩
+  let ratio ← (previous.val.ratios.get edge.parentIndex).multiply edge.parentMult
+  match h : previous.val.common.common ratio with
+  | none => none
+  | some common =>
+    let next : Lattice := ⟨previous.val.ratios.set index.val ratio (by have := index.isLt; omega), common⟩
+    have valid : next.Valid := by
+      intro i
+      change (previous.val.ratios.set index.val ratio (by have := index.isLt; omega))[i.val].val ∣ common.val
+      rw [Period.common_some h]
+      by_cases same : index.val = i.val
+      · obtain ⟨i, hi⟩ := i
+        change index.val = i at same
+        subst i
+        rw [Vector.getElem_set_self]
+        exact Nat.dvd_lcm_right _ _
+      · rw [Vector.getElem_set_ne _ _ same]
+        exact (previous.property i).trans (Nat.dvd_lcm_left _ _)
+    pure ⟨next, valid⟩
 
 def lattice (input : LatticeInput) : Option LatticeOutput := do
   let result ← Fin.foldl 5 (fun acc index => acc.bind fun prior => append input.edges prior index)
-    (some ⟨Vector.ofFn (fun (_ : Loop) => Period.one), Period.one⟩)
+    (some ⟨⟨Vector.ofFn (fun (_ : Loop) => Period.one), Period.one⟩, by
+      intro i
+      change (Vector.ofFn (fun (_ : Loop) => Period.one))[i.val].val ∣ 1
+      simp [Period.one]⟩)
   let periods := Vector.ofFn fun (index : Loop) =>
-    let ratio := result.ratios.get index
-    Index.divNat result.common.val ratio.val ratio.property.1
-  pure ⟨result.ratios, periods⟩
+    let ratio := result.val.ratios.get index
+    let common := result.val.common
+    ⟨Index.divNat common.val ratio.val ratio.property.1,
+      Nat.div_pos (Nat.le_of_dvd common.property.1 (result.property index)) ratio.property.1,
+      lt_of_le_of_lt (Nat.div_le_self ..) common.property.2⟩
+  pure ⟨result.val.ratios, periods⟩
 
 structure CurrentEdge where
   input : Edge
@@ -190,39 +215,16 @@ structure Rhythm where
   size : RhythmSize
   gate : Vector Bool 16
 
-structure GateLoop where
-  periodTicks : Period
-  modulatedCycleCrossed : Bool
-
-structure GateInput where
-  loops : Loop → GateLoop
-  rhythm : Loop → Rhythm
-  tick : Int
-  running : Bool
-
-structure Gates where
-  accepted : BitVec 6
-  active : BitVec 6
-
-def gateAt (input : GateInput) (loop : Loop) : Bool :=
-  let rhythm := input.rhythm loop
+def gateAt (periods : Loop → Period) (rhythm : Rhythm) (tick : Int) (loop : Loop) : Bool :=
   let reset := rhythm.resetLoopIndex
   let resetPeriod := if h : 0 ≤ reset.val then
     let index : Loop := ⟨Index.toNat reset.val h, by
       unfold Index.toNat
       have := reset.property.2
       omega⟩
-    some (input.loops index).periodTicks
+    some (periods index)
     else none
-  let step := cyclicPosition input.tick (input.loops loop).periodTicks resetPeriod
+  let step := cyclicPosition tick (periods loop) resetPeriod
   rhythm.gate.get (rhythmSlot step rhythm.size)
-
-def gates (input : GateInput) : Gates :=
-  Fin.foldl 6 (fun result loop =>
-    if !input.running || (input.loops loop).modulatedCycleCrossed then
-      let bit := (1 : BitVec 6) <<< loop.val
-      ⟨result.accepted ||| bit,
-        if input.running && gateAt input loop then result.active ||| bit else result.active⟩
-    else result) ⟨0, 0⟩
 
 end PhaseTime.TopologyRuntime

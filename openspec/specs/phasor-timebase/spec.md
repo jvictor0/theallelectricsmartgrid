@@ -36,16 +36,15 @@ The timebase SHALL expose the current sample's signed modulated global phase inc
 - **AND** restarting at an arbitrary phase offset reports one basic clock increment on the startup sample
 
 ### Requirement: Outgoing Phasor-To-Tick Clock Generation
-The system SHALL keep outgoing MIDI clock generation as phasor-to-tick behavior, owned by a dedicated `Phasor2Tick` helper in `private/src/Phasor2Tick.hpp`.
-When the timebase starts running, the helper SHALL update its divisions from the current internal frequency; while running, a division crossing in the absolute unmodulated global phase SHALL emit a clock message through the configured message-out buffer.
+The generated phasor-to-tick action SHALL own the outgoing MIDI clock divider and previous phase within the Lean runtime. When the timebase starts running, the action SHALL update its divisions from the current effective frequency. While running, a division crossing in the absolute unmodulated global phase SHALL emit a clock message through the configured message-out buffer.
 
 #### Scenario: Start updates outgoing clock divisions
 - **WHEN** the timebase transitions from stopped to running
-- **THEN** `Phasor2Tick` updates its divisions from the internal frequency
+- **THEN** the phasor-to-tick action updates its divisions from the effective frequency
 - **AND** a transport start message is emitted when a message-out buffer is configured
 
 #### Scenario: Running phasor emits clock message
-- **WHEN** the absolute unmodulated global phase crosses a `Phasor2Tick` division while the timebase is running
+- **WHEN** the absolute unmodulated global phase crosses a MIDI clock division while the timebase is running
 - **THEN** the message-out buffer receives one MIDI clock message
 
 ### Requirement: Six Hierarchical Time Loops
@@ -142,6 +141,8 @@ The system SHALL expose GetLoopCyclePosition instead of recursive monodromy reco
 
 ### Requirement: Single In-Place Current Sample
 The system SHALL keep exactly one current sample holding absolute phases, global tick positions, accepted loop topology, gates, crossing events, the running flag, and the any-change flag. Each `Process` call SHALL advance that sample in place by exactly one engine sample, computing crossings against the phases it held before the call. Queries SHALL take no sample index and SHALL report the current sample. AnyChange SHALL report position motion, startup, stop, or an accepted topology edit on the current sample, and AnyTick(loop) SHALL report that loop's modulated cycle crossing on the current sample. Child coordinates SHALL use the topology accepted on the current sample and SHALL NOT be interpolated between samples.
+
+One Lean-defined runtime SHALL own the current sample, requested and accepted timing settings, both continuous clocks, the modulation and outgoing MIDI clock state, and both inverse histories. The generated sample transition SHALL update that runtime in place. Each sample the app SHALL supply the current requested timing settings, effective tempo, transport events, modulation targets and engine timestamp. The app SHALL use read-only observations for MIDI, sequencer and visualization output.
 
 #### Scenario: One call advances one sample
 - **WHEN** the running timebase holds unmodulated global phase 0.99 and `Process` is called with unmodulated phase 1.01

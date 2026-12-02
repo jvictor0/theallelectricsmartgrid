@@ -90,6 +90,16 @@ multipliers and staggered sample-and-hold triggers. Mode 0 holds blend and
 waveform controls fixed. Mode 3 moves them every sample. Both modes report
 thread CPU milliseconds per audio second, block percentiles, RMS, and peak.
 
+The `theory-of-time` case measures the complete 192 kHz timebase with encoder
+smoothing and both inverse writes. It runs linear and warped phase plus a
+warped workload with stops, restarts, and topology edits. It excludes scope
+publication and audio I/O. Use the same workload source in both checkouts when
+comparing with a revision that predates the benchmark.
+
+```sh
+make perf-ipad PERF_ARGS='--case theory-of-time -- 5 8'
+```
+
 The `partial-machine` case measures silence, 12 tones with peak extraction
 disabled to exercise the residual alone, and 12 and 256 tones with tracking,
 full unison, and changing pitch. It reports median and tail CPU and wall

@@ -22,7 +22,7 @@ DOCTEST_TEST_CASE("Delay heads: audio and display share a position at every spee
     input.m_theoryOfTime = clock.Get();
     for (auto& loop : clock.Get()->m_sample.m_loops)
     {
-        loop.m_modulatedCycleCrossed = true;
+        std::get<6>(loop) = true;
     }
 
     const double speeds[] =
@@ -54,7 +54,7 @@ DOCTEST_TEST_CASE("Delay heads: audio and display share a position at every spee
                 clock.Get()->m_globalPeriodSamples *= 2.0;
                 setter.Process(input, output);
                 DOCTEST_CHECK(output.m_readHeadPhase[0] == read);
-                clock.Get()->m_phaseClock.Resume(-700.25);
+                PhaseClockStep::Process(clock.Get()->m_phaseClock, {-700.25, 0.0, true, true});
                 setter.Process(input, output);
                 DOCTEST_CHECK(output.m_readHeadPhase[0] == read);
             }
@@ -77,8 +77,8 @@ DOCTEST_TEST_CASE("Delay heads: packed positions retain the scalar wrap at long 
     input.m_delayTimeFactorKnob = QuadFloat(0.625f, 0.125f, 0.0f, 0.75f);
     for (int lane = 0; lane < 4; ++lane)
     {
-        clock.Get()->m_sample.m_loops[loops[lane]].m_cycleRatio = ratios[lane];
-        clock.Get()->m_sample.m_loops[loops[lane]].m_modulatedCycleCrossed = true;
+        std::get<2>(clock.Get()->m_sample.m_loops[loops[lane]]) = ratios[lane];
+        std::get<6>(clock.Get()->m_sample.m_loops[loops[lane]]) = true;
         input.m_loopSelectorSwitchVal[lane] = TheoryOfTimeBase::x_globalLoop - loops[lane];
         input.m_readHeadSpeedSwitchVal[lane] = speedSettings[lane];
     }
@@ -357,7 +357,7 @@ DOCTEST_TEST_CASE("Delay scope: each lane aligns its accepted loop period to the
         for (size_t loop = 0; loop < TheoryOfTimeBase::x_numLoops; ++loop)
         {
             const bool global = loop == TheoryOfTimeBase::x_globalLoop;
-            time.m_sample.m_loops[loop].m_modulatedCycleCrossed = crossing == 3
+            std::get<6>(time.m_sample.m_loops[loop]) = crossing == 3
                 || (crossing == 1 && global) || (crossing == 2 && !global);
         }
 
@@ -387,7 +387,7 @@ DOCTEST_TEST_CASE("Delay heads: sparse audio under the visualized heads reaches 
     TimeRig clock;
     constexpr size_t x_period = 65536;
     auto delay = std::make_unique<QuadDelay>();
-    auto& inverter = clock.Get()->m_history->m_modulated;
+    auto& inverter = clock.Get()->m_runtime->m_histories.m_modulated;
     delay->m_delayLine.m_inverter = &inverter;
     QuadDelay::UIState ui;
     delay->SetupScopeWriter(&ui);

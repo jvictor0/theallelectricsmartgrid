@@ -1,5 +1,6 @@
 #include "doctest.h"
 #include "PhaseClock.hpp"
+#include "../../../formal/PhaseTime/generated/PhaseClockStep.hpp"
 #include "ScopeWriter.hpp"
 #include "TheoryOfTimeBase.hpp"
 #include "PolyXFader.hpp"
@@ -10,24 +11,24 @@
 DOCTEST_TEST_CASE("Phase clock: restart rebases once, tempo changes travel, and rewind stays signed")
 {
     PhaseClock clock;
-    clock.Update(1000.0, true, 0.01);
+    PhaseClockStep::Process(clock, {1000.0, 0.01, true, false});
     DOCTEST_CHECK(clock.m_phase == 0.0);
-    clock.Update(1000.25, true, 0.01);
+    PhaseClockStep::Process(clock, {1000.25, 0.01, true, false});
     DOCTEST_CHECK(clock.m_phase == 0.25);
     double offset = clock.m_offset;
-    clock.Update(1000.375, true, 0.125);
+    PhaseClockStep::Process(clock, {1000.375, 0.125, true, false});
     DOCTEST_CHECK(clock.m_phase == 0.375);
     DOCTEST_CHECK(clock.m_offset == offset);
-    clock.Update(1000.125, true, 0.125);
+    PhaseClockStep::Process(clock, {1000.125, 0.125, true, false});
     DOCTEST_CHECK(clock.m_increment == -0.25);
-    clock.Update(0.0, false, 0.0625);
+    PhaseClockStep::Process(clock, {0.0, 0.0625, false, false});
     DOCTEST_CHECK(clock.m_phase == 0.1875);
-    clock.Update(0.0, false, 0.125);
+    PhaseClockStep::Process(clock, {0.0, 0.125, false, false});
     DOCTEST_CHECK(clock.m_phase == 0.3125);
-    clock.Update(-70.0, true, 0.125);
+    PhaseClockStep::Process(clock, {-70.0, 0.125, true, false});
     DOCTEST_CHECK(clock.m_phase == 0.3125);
     DOCTEST_CHECK(clock.m_increment == 0.0);
-    clock.Update(-69.75, true, 0.125);
+    PhaseClockStep::Process(clock, {-69.75, 0.125, true, false});
     DOCTEST_CHECK(clock.m_phase == 0.5625);
     DOCTEST_CHECK(clock.m_phase == clock.m_musicalPhase + clock.m_offset);
 }

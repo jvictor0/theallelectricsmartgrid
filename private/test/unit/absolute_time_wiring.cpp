@@ -134,7 +134,7 @@ DOCTEST_TEST_CASE("AbsoluteTime: Nonagon publishes the turnaround on the AHD con
     step(-0.25);
     DOCTEST_REQUIRE(control.m_events.m_voiceCellCrossed);
     step(-0.125);
-    DOCTEST_REQUIRE(nonagon->m_theoryOfTime.m_sample.m_turnaroundPhase.has_value());
+    DOCTEST_REQUIRE(nonagon->m_theoryOfTime.m_sample.m_turnaroundPhase.m_present);
     DOCTEST_CHECK_FALSE(control.m_turnaroundPhase.m_present);
 }
 
@@ -247,22 +247,23 @@ DOCTEST_TEST_CASE("AbsoluteTime: time warp scope keeps an unwarped period throug
     time.Process(input);
     double stopped = time.m_unmodulatedPhaseClock.m_phase;
     DOCTEST_CHECK(stopped > beforeStop);
-    DOCTEST_CHECK(time.m_phaseModLFO.m_dsp.m_values[0][0] > 0.0f);
+    DOCTEST_CHECK(time.m_runtime->m_core.m_modulator.m_lfo.m_values[0] > 0.0f);
     input.m_running = true;
     SampleTimer::s_instance->m_sample++;
     time.Process(input);
     DOCTEST_CHECK(time.m_unmodulatedPhaseClock.m_phase == stopped);
-    DOCTEST_CHECK(time.m_phaseModLFO.m_dsp.m_values[0][0] == 0.0f);
+    DOCTEST_CHECK(time.m_runtime->m_core.m_modulator.m_lfo.m_values[0] == 0.0f);
     SampleTimer::s_instance->m_sample++;
     time.Process(input);
-    DOCTEST_CHECK(time.m_phaseModLFO.m_dsp.m_values[0][0] == doctest::Approx(4.0 * input.m_freq));
+    DOCTEST_CHECK(time.m_runtime->m_core.m_modulator.m_lfo.m_values[0] == doctest::Approx(4.0 * input.m_freq));
 
     input.m_restart = true;
     SampleTimer::s_instance->m_sample++;
     time.Process(input);
-    DOCTEST_CHECK(time.m_phaseModLFO.m_dsp.m_values[0][0] == 0.0f);
-    DOCTEST_CHECK(time.m_phaseModLFO.m_dsp.m_weights[0][0] > 0.0f);
-    DOCTEST_CHECK(input.m_phaseOffset == 0.0);
+    DOCTEST_CHECK(time.m_runtime->m_core.m_modulator.m_lfo.m_values[0] == 0.0f);
+    DOCTEST_CHECK(time.m_runtime->m_core.m_modulator.m_lfo.m_weights[0] > 0.0f);
+    DOCTEST_CHECK(time.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Modulated)
+        == time.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated));
 }
 
 DOCTEST_TEST_CASE("WholeTick: a gate uses the width captured at its trigger")
@@ -370,8 +371,7 @@ DOCTEST_TEST_CASE("WholeTick: Nonagon uses the slow rhythm until its own tick ac
     GlobalEnv::ResetPerTest();
     auto nonagon = std::make_unique<TheNonagonInternal>();
     TheNonagonInternal::Input input;
-    static_cast<TheoryOfTimeBase::Input&>(input.m_theoryOfTimeInput) = FlatClock(0.0);
-    auto& clock = input.m_theoryOfTimeInput;
+    auto clock = FlatClock(0.0);
     clock.m_input[0].m_parentMult = 4;
     auto& slowRhythm = clock.m_rhythm[4];
     slowRhythm.m_size = 1;

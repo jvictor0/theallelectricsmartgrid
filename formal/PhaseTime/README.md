@@ -22,20 +22,23 @@ coordinates are in master cycles, independent of the current tempo.
 | Transition | Model | C++ correspondence |
 | --- | --- | --- |
 | Running sample | `q := p + b`, retaining `b` | Generated `PhaseClockStep` |
-| Restart | `b := q - p`, retaining `q` | `PhaseClock::Resume` |
+| Restart | `b := q - p`, retaining `q` | Generated `PhaseClockStep` |
 | Stopped sample | `q := q + nominalIncrement` | Generated `PhaseClockStep` |
 | Forward observation | `F(t) := q`, `G(q) := t` | `TimeWarpInverter::Write` calls the generated forward scatter |
 | Reverse/stationary observation | observe `F`, retain `G` | The generated writer records the phase and time endpoint |
 | Island reassignment | select a causal historical preimage, retaining F and the clock | Generated cell replacement selects the retained traversal |
 | Publication | capture real cutoff and cursor | `ScopeWriter::Publish` and `AcceptSamples` |
 
-`TheoryOfTimeBase::Process` applies the generated sample, topology, lattice, and
-crossing kernels before advancing each continuous clock. The modulator reads
-the previous unmodulated LFO phase, starting at zero for each run. The generated
-`TheoryOfTimeHistory` owns and records both inverse histories before Quad Delay processes the same
-engine sample. Delay and scopes borrow the corresponding `TimeWarpSource`
-members. An edit whose ratio or LCM exceeds the signed tick representation
-leaves the last accepted topology in place.
+[TheoryOfTimeRuntime.lean](TheoryOfTimeRuntime.lean) defines the state and sample
+transition used by `TheoryOfTimeStep`. The state contains the two clocks, the
+requested and accepted settings, the modulation controls and LFO recurrence,
+the MIDI clock divider, and the two inverse histories. The modulator reads the
+previous unmodulated LFO phase, starting at zero for each run. The transition
+records both inverse histories before Quad Delay processes the same engine
+sample. Delay and scopes borrow the corresponding `TimeWarpSource` members.
+An edit whose ratio or LCM exceeds the signed tick representation leaves the
+last accepted topology in place. An accepted lattice carries a Lean proof that
+each loop ratio divides its common period, and every tick period is positive.
 
 The Veil actions are the abstract clock and observation operations.
 `Reachability.lean` explicitly inducts over the generated relational

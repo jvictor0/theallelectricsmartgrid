@@ -1,4 +1,5 @@
 #include "doctest.h"
+#include "../../../formal/PhaseTime/generated/Phasor2TickStep.hpp"
 #include "TheoryOfTime.hpp"
 #include "PolyXFader.hpp"
 #include "PhasorPlayHead.hpp"
@@ -143,7 +144,7 @@ DOCTEST_TEST_CASE("AbsoluteTime: MIDI ignores modulation while the scope capture
     TheoryOfTime::Input plainInput;
     TheoryOfTime::Input modulatedInput;
     plainInput.m_running = modulatedInput.m_running = true;
-    plainInput.m_unmodulatedPhase = modulatedInput.m_unmodulatedPhase = 7.0;
+    plainInput.m_seedPhase = modulatedInput.m_seedPhase = 7.0;
     plainInput.m_freq = modulatedInput.m_freq = 1.0 / 256.0;
     plainInput.m_modIndex.m_expParam = 0.0;
     modulatedInput.m_modIndex.m_expParam = 2.0;
@@ -172,7 +173,7 @@ DOCTEST_TEST_CASE("AbsoluteTime: MIDI ignores modulation while the scope capture
         plainMessages.Clear();
         modulatedMessages.Clear();
         double phase = modulated.GetPhase(5, PhaseDomain::Modulated);
-        largestOffset = std::max(largestOffset, std::abs(modulatedInput.m_phaseOffset));
+        largestOffset = std::max(largestOffset, std::abs(phase - modulated.GetPhase(5, PhaseDomain::Unmodulated)));
         DOCTEST_CHECK(scope->ReadSample(0, 0, sample) + modulated.GetPhase(5, PhaseDomain::Unmodulated)
             == doctest::Approx(phase));
         scope->AdvanceIndex();
@@ -206,12 +207,15 @@ DOCTEST_TEST_CASE("AbsoluteTime: external sync follows unmodulated phase at larg
 
 DOCTEST_TEST_CASE("AbsoluteTime: MIDI tick boundaries floor negative phase")
 {
-    Phasor2Tick ticks;
-    ticks.m_divisions = 1;
-    DOCTEST_CHECK(ticks.Process(-0.1));
-    DOCTEST_CHECK_FALSE(ticks.Process(-0.2));
-    DOCTEST_CHECK(ticks.Process(-1.1));
-    DOCTEST_CHECK(ticks.Process(0.1));
+    Phasor2TickStep::State ticks{1.0, 0.0};
+    const auto crossed = [&](double phase)
+    {
+        return Phasor2TickStep::Process(ticks, {0.0, 0.0, phase, true, true, false}).m_clock;
+    };
+    DOCTEST_CHECK(crossed(-0.1));
+    DOCTEST_CHECK_FALSE(crossed(-0.2));
+    DOCTEST_CHECK(crossed(-1.1));
+    DOCTEST_CHECK(crossed(0.1));
 }
 
 DOCTEST_TEST_CASE("AbsoluteTime: lattice arithmetic floors signed coordinates")
@@ -365,6 +369,6 @@ DOCTEST_TEST_CASE("AbsoluteTime: PolyXFader free-runs while stopped and snaps to
     clock.m_phaseOffset = -0.0625;
     time.Process(clock);
     check(0.0625f, 0.0625f);
-    DOCTEST_CHECK(time.m_phaseClock.GetTransportPhase() == -0.03125);
+    DOCTEST_CHECK(time.GetPhaseClock(PhaseDomain::Modulated).GetTransportPhase() == -0.03125);
     DOCTEST_CHECK(time.m_phaseClock.m_phase == runningDelayPhase);
 }

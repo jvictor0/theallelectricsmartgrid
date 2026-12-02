@@ -46,7 +46,7 @@ DOCTEST_TEST_CASE("LFO scopes: UI publication refreshes all voice, quad and warp
     }
 
     const auto& warp = state.m_monoScopeWriter.GetAcceptedMarkers(time.m_scopeWriter.m_scopeIx, 0);
-    DOCTEST_CHECK(warp.m_periodic.m_period == time.m_phaseModLFO.ComputeLogicalPeriods(time)[0]);
+    DOCTEST_CHECK(warp.m_periodic.m_period == TheoryOfTimeScopeAxis::Evaluate(time.m_runtime->m_core).m_period);
     DOCTEST_CHECK(warp.m_periodic.m_origin == time.m_unmodulatedPhaseClock.m_transportOrigin);
     DOCTEST_CHECK(warp.m_startIndexIndex == 0);
 }

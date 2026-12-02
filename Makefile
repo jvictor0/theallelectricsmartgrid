@@ -130,13 +130,15 @@ lean-dsp-test: lean-dsp-codegen-test
 	"$(REPO_ROOT)/scripts/lean.sh" exe dsp_filter_smoke
 
 lean-inverse-codegen:
-	"$(REPO_ROOT)/scripts/lean.sh" build PhaseTime.InverseCodegenTests PhaseTime.ClockRuntime PhaseTime.TopologyRuntime
+	"$(REPO_ROOT)/scripts/lean.sh" build PhaseTime.InverseCodegenTests PhaseTime.ClockRuntime PhaseTime.TopologyRuntime PhaseTime.TheoryOfTimeRuntime
 	"$(REPO_ROOT)/scripts/lean.sh" env lean -DwarningAsError=true "$(REPO_ROOT)/formal/GenerateTimeWarpInverse.lean"
 
 INVERSE_HEADERS := TimeWarpInverseRead TimeWarpInverseWrite PhaseClockStep PhaseClockTransportPhase TheoryOfTimeHistory \
-	TheoryOfTimePrepare TheoryOfTimeSamplePhases TheoryOfTimeTickPosition TheoryOfTimeTopologyEdits TheoryOfTimeLattice \
-	TheoryOfTimeBoundaries TheoryOfTimeGates TheoryOfTimeModulatorControls TheoryOfTimeModulationOffset \
-	TheoryOfTimeRhythmPosition TheoryOfTimeResetCount TheoryOfTimeRhythmSlot
+	TheoryOfTimeTickPosition TheoryOfTimeRhythmPosition TheoryOfTimeResetCount \
+	TheoryOfTimeRhythmSlot TheoryOfTimeBaseStep \
+	TheoryOfTimeMonoLFO TheoryOfTimeCoreStep TheoryOfTimeStep TheoryOfTimeInitBase TheoryOfTimeInitModulator \
+	TheoryOfTimeInitCore TheoryOfTimeSetSettings TheoryOfTimeScopeAxis TheoryOfTimeScopeDisplacement \
+	Phasor2TickStep
 
 lean-inverse-generate: lean-inverse-codegen
 	for header in $(INVERSE_HEADERS); do \

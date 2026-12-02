@@ -224,7 +224,7 @@ DOCTEST_TEST_CASE("AbsoluteTime: internal oscillator advances across global cycl
         messages.Clear();
     }
 
-    DOCTEST_CHECK(input.m_unmodulatedPhase == doctest::Approx(3.0));
+    DOCTEST_CHECK(time.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated) == doctest::Approx(3.0));
     DOCTEST_CHECK(time.GetPhase(5, PhaseDomain::Unmodulated) == doctest::Approx(3.0));
     DOCTEST_CHECK(time.GetPhase(5, PhaseDomain::Modulated) == doctest::Approx(3.0));
     DOCTEST_CHECK(starts == 1);

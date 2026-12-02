@@ -106,9 +106,8 @@ struct TimeRig
     }
 
     // Set the parent index for a child loop (advanced topology control). The
-    // default chain is parentIndex[i] = i+1. parentIndex >= x_numLoops means
-    // "no parent" (the loop becomes a root). Loop changes only take effect at a
-    // parent top while running (see TimeLoop::HandleInput).
+    // default chain is parentIndex[i] = i+1. While running, a reparent waits
+    // for simultaneous modulated boundaries of the old and new parents.
     //
     void SetParentIndex(size_t loop, int parentIndex)
     {

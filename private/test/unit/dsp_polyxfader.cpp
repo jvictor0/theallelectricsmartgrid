@@ -8,13 +8,29 @@ namespace
 {
 void InstallTestTopology(TheoryOfTimeBase::Sample& sample)
 {
-    std::array<TimeLoop::Input, TheoryOfTimeBase::x_globalLoop> edges;
-    for (size_t i = 0; i < edges.size(); ++i)
+    TheoryOfTimeBase::Input input;
+    for (size_t i = 0; i < TheoryOfTimeBase::x_globalLoop; ++i)
     {
-        edges[i] = sample.m_loops[i].m_input;
+        input.m_input[i] = TheoryOfTimeBase::GetLoop(sample, i).m_input;
     }
 
-    DOCTEST_REQUIRE(TheoryOfTimeBase::InstallTopology(sample, edges));
+    // Accept the topology with the stopped clock, then combine it with the
+    // synthetic phase and travel supplied by the test.
+    //
+    TheoryOfTimeBase clock;
+    clock.Process(input);
+    for (size_t i = 0; i < TheoryOfTimeBase::x_globalLoop; ++i)
+    {
+        const auto accepted = clock.GetLoop(i).m_input;
+        DOCTEST_REQUIRE(accepted.m_parentIndex == input.m_input[i].m_parentIndex);
+        DOCTEST_REQUIRE(accepted.m_parentMult == input.m_input[i].m_parentMult);
+    }
+
+    for (size_t i = 0; i < TheoryOfTimeBase::x_numLoops; ++i)
+    {
+        std::get<2>(sample.m_loops[i]) = static_cast<size_t>(clock.GetCycleRatio(i));
+        std::get<3>(sample.m_loops[i]) = static_cast<size_t>(clock.GetPeriodTicks(i));
+    }
 }
 
 struct PolyXFaderSlewRig
@@ -28,7 +44,7 @@ struct PolyXFaderSlewRig
     {
         m_time.m_globalPeriodSamples = 48000.0;
         m_time.m_unmodulatedPhaseClock.m_phase = 0.25;
-        m_time.m_sample.m_loops[0].m_input.m_parentMult = 3;
+        std::get<1>(std::get<0>(m_time.m_sample.m_loops[0])) = 3;
         InstallTestTopology(m_time.m_sample);
         m_input.m_phaseShift = -0.75f;
         m_input.m_size = 2;
@@ -118,9 +134,9 @@ DOCTEST_TEST_CASE("PolyXFader: zero-weight components are skipped and excluded f
 DOCTEST_TEST_CASE("PolyXFader: a later component with a small nonzero weight determines the maximum cutoff")
 {
     PolyXFaderSlewRig rig;
-    rig.m_time.m_sample.m_loops[0].m_input.m_parentIndex = TheoryOfTimeBase::x_globalLoop;
-    rig.m_time.m_sample.m_loops[0].m_input.m_parentMult = 1;
-    rig.m_time.m_sample.m_loops[1].m_input.m_parentMult = 3;
+    std::get<0>(std::get<0>(rig.m_time.m_sample.m_loops[0])) = TheoryOfTimeBase::x_globalLoop;
+    std::get<1>(std::get<0>(rig.m_time.m_sample.m_loops[0])) = 1;
+    std::get<1>(std::get<0>(rig.m_time.m_sample.m_loops[1])) = 3;
     InstallTestTopology(rig.m_time.m_sample);
     rig.m_input.m_center = 0.13f;
     rig.Process(128);
@@ -136,7 +152,7 @@ DOCTEST_TEST_CASE("PolyXFader: multiplier and tempo changes retune slew without 
     PolyXFaderSlewRig rig;
     rig.m_input.m_size = 1;
     rig.m_input.m_mult = 1.0f;
-    rig.m_time.m_sample.m_loops[0].m_input.m_parentMult = 1;
+    std::get<1>(std::get<0>(rig.m_time.m_sample.m_loops[0])) = 1;
     InstallTestTopology(rig.m_time.m_sample);
     rig.m_time.m_unmodulatedPhaseClock.m_phase = 0.5;
     rig.Process(128);
@@ -168,7 +184,7 @@ DOCTEST_TEST_CASE("PolyXFader: skew changes are smoothed after waveform shaping"
     rig.m_input.m_mult = 1.0f;
     rig.m_input.m_shape = 0.0f;
     rig.m_time.m_unmodulatedPhaseClock.m_phase = 0.125;
-    rig.m_time.m_sample.m_loops[0].m_input.m_parentMult = 1;
+    std::get<1>(std::get<0>(rig.m_time.m_sample.m_loops[0])) = 1;
     InstallTestTopology(rig.m_time.m_sample);
     rig.Process(128);
     double expected = 0.25 * (1.0 - PolyXFaderSlewRig::Decay(8.0, 128));
@@ -191,7 +207,7 @@ DOCTEST_TEST_CASE("PolyXFader: cutoff uses the waveform interval topology and no
     double expected = 1.0 - PolyXFaderSlewRig::Decay(48.0, 128);
     DOCTEST_CHECK(rig.m_fader.m_rawOutput == doctest::Approx(expected).epsilon(0.0001));
 
-    rig.m_time.m_sample.m_loops[0].m_input.m_parentMult = 9;
+    std::get<1>(std::get<0>(rig.m_time.m_sample.m_loops[0])) = 9;
     InstallTestTopology(rig.m_time.m_sample);
     rig.m_time.m_sample.m_modulatedPhase = -10.0;
     rig.Process(1);
@@ -209,12 +225,11 @@ DOCTEST_TEST_CASE("PolyXFader: time-warp mix cutoff follows the global clock fre
     input.m_phaseModLFOInput.m_center = 1.0f;
     input.m_phaseModLFOInput.m_shape = 0.0f;
     input.m_phaseModLFOInput.m_attackFrac = 0.5f;
-    input.m_unmodulatedPhase = 0.1;
-    time.TheoryOfTimeBase::Process(input);
+    time.TheoryOfTimeBase::Process({input, 0.1, 0.0, true, false});
     time.Process(input);
 
     double expected = 0.5 * (1.0 - PolyXFaderSlewRig::Decay(20.0, 1));
-    DOCTEST_CHECK(time.m_phaseModLFO.m_rawOutput == doctest::Approx(expected).epsilon(0.0001));
+    DOCTEST_CHECK(time.m_runtime->m_core.m_modulator.m_lfo.m_rawOutput == doctest::Approx(expected).epsilon(0.0001));
 }
 
 DOCTEST_TEST_CASE("PolyXFader: zero frequency holds state and high cutoffs stay finite")
@@ -248,7 +263,7 @@ DOCTEST_TEST_CASE("PolyXFader: each loop limits its own waveform multiplier lane
     time.m_sample.m_running = true;
     for (size_t loop = 0; loop < TheoryOfTimeBase::x_globalLoop; ++loop)
     {
-        time.m_sample.m_loops[loop].m_input.m_parentMult = TheoryOfTimeBase::x_maxTopologyMultiplier;
+        std::get<1>(std::get<0>(time.m_sample.m_loops[loop])) = TheoryOfTimeBase::x_maxTopologyMultiplier;
     }
 
     InstallTestTopology(time.m_sample);
@@ -292,7 +307,7 @@ DOCTEST_TEST_CASE("PolyXFader: each loop limits its own waveform multiplier lane
         Fader::x_maxWaveCycles * time.m_globalPeriodSamples);
 
     time.m_globalPeriodSamples = SampleTimer::x_sampleRate / Tuning::x_maxTempoHz;
-    time.m_sample.m_loops[0].m_input.m_parentMult = 2;
+    std::get<1>(std::get<0>(time.m_sample.m_loops[0])) = 2;
     InstallTestTopology(time.m_sample);
     fader.Process(input, time, PhaseDomain::Modulated);
     DOCTEST_CHECK(input.m_waveMultLimits[0] == 2.5f);
@@ -323,7 +338,7 @@ DOCTEST_TEST_CASE("PolyXFader: slew uses the fastest contributing loop with its 
     time.m_sample.m_running = true;
     for (size_t loop = 0; loop < TheoryOfTimeBase::x_globalLoop; ++loop)
     {
-        time.m_sample.m_loops[loop].m_input.m_parentMult = TheoryOfTimeBase::x_maxTopologyMultiplier;
+        std::get<1>(std::get<0>(time.m_sample.m_loops[loop])) = TheoryOfTimeBase::x_maxTopologyMultiplier;
     }
 
     InstallTestTopology(time.m_sample);
@@ -362,7 +377,7 @@ DOCTEST_TEST_CASE("PolyXFader: tiny approximate coefficients still advance doubl
     rig.m_input.m_size = 1;
     rig.m_input.m_mult = 1.0f;
     rig.m_time.m_globalPeriodSamples = 1e12;
-    rig.m_time.m_sample.m_loops[0].m_input.m_parentMult = 1;
+    std::get<1>(std::get<0>(rig.m_time.m_sample.m_loops[0])) = 1;
     InstallTestTopology(rig.m_time.m_sample);
     rig.m_time.m_unmodulatedPhaseClock.m_phase = 0.5;
     rig.m_fader.m_dsp.m_mixOutput[0] = 0.25;
