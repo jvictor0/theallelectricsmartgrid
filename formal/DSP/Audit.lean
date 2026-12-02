@@ -1,9 +1,9 @@
 import DSP
 import DSP.AHD.HistoryProofs
 import Nonagon.AHDHistoryPlaybackProofs
-import Nonagon.AHDHistoryVeil
 import Nonagon.AHDSteadyRewind
 import Nonagon.AHDRewindHistory
+import Nonagon.AHDAnalogRewind
 import Nonagon.HistoryCapacity
 import Nonagon.Runtime
 import Lean.Util.CollectAxioms
@@ -42,6 +42,45 @@ run_cmd do
     ``DSP.PolyXFader.doubleSlewAlpha_error,
     ``DSP.AHD.completionRetainsOvershoot,
     ``DSP.AHD.reverseDecayValue,
+    ``DSP.AHD.advanceOne_interior,
+    ``DSP.AHD.advanceOne_position,
+    ``DSP.AHD.advancePhase_interior,
+    ``DSP.AHD.SegmentError.Grid.render_eq_progress,
+    ``DSP.AHD.SegmentError.Grid.render_error_lipschitz,
+    ``DSP.AHD.SegmentError.Grid.render_error_sobolev,
+    ``DSP.AHD.SegmentError.Grid.render_error_modulus,
+    ``DSP.AHD.SegmentError.hasModulus_lipschitz,
+    ``DSP.AHD.SegmentError.hasModulus_sobolev,
+    ``DSP.AHD.CrossingError.sample_cell_progress,
+    ``DSP.AHD.CrossingError.sampled_clock_error,
+    ``DSP.AHD.CrossingError.attack_end_error,
+    ``DSP.AHD.CrossingError.hold_end_error,
+    ``DSP.AHD.CrossingError.decay_end_error,
+    ``DSP.AHD.CrossingError.stage_crossing_level_error,
+    ``DSP.AHD.CrossingError.render_follows,
+    ``DSP.AHD.CrossingError.samplePosition_trigger,
+    ``DSP.AHD.CrossingError.render_level_error,
+    ``DSP.AHD.CrossingError.PhaseRates.sampled_error,
+    ``DSP.AHD.CrossingError.PhaseRates.sampled_error_from_trigger,
+    ``DSP.AHD.integrated_phase,
+    ``DSP.AHD.integral_phaseRate_eq_integral_timeRate,
+    ``DSP.AHD.advanceOne_eq_integral_rate,
+    ``DSP.AHD.advancePhase_eq_levelAtPhase,
+    ``DSP.AHD.advancePhase_eq_integral_velocity,
+    ``DSP.AHD.Analog.representsPhase_trigger,
+    ``DSP.AHD.Analog.RepresentsPhase.advance,
+    ``DSP.AHD.Analog.integratedStep_rewinds,
+    ``DSP.AHD.Analog.integratedTrace_levels,
+    ``DSP.AHD.Analog.Feedback.phaseControls_attack_deriv,
+    ``DSP.AHD.Analog.Feedback.phaseControls_decay_deriv,
+    ``DSP.AHD.Analog.Feedback.integratedTrace_levels,
+    ``DSP.AHD.Analog.Controls.recoverTrigger_integratedPhase,
+    ``DSP.AHD.Analog.Controls.phaseOfProgress_integratedPhase,
+    ``DSP.AHD.Analog.Feedback.phaseLaw_level,
+    ``DSP.AHD.Analog.restoreObservation_represents,
+    ``DSP.AHD.ReversalError.repeated_drift,
+    ``DSP.AHD.ReversalError.affine_repeated_drift,
+    ``DSP.AHD.ReversalError.affine_reversal_near_full_scale,
     ``DSP.LissajousLFO.cycle_bounds,
     ``DSP.LissajousLFO.evaluate_bounds,
     ``DSP.LissajousLFO.advance_phase_bounds,
@@ -76,6 +115,8 @@ run_cmd do
     ``Nonagon.AHDHistory.rewind_replays_levels,
     ``Nonagon.AHDHistory.rewind_from_start,
     ``Nonagon.AHDHistory.ring_rewinds_covered_levels,
+    ``Nonagon.AHDHistory.Analog.ring_rewinds_phase_modulated,
+    ``Nonagon.AHDHistory.Analog.ring_rewinds_self_modulated,
     ``Nonagon.AHDHistory.ringCapacity_retains_window,
     ``Nonagon.ClockTopology.gridPhase_supported,
     ``Nonagon.ClockTopology.twoCycleHistory_room,

@@ -13,6 +13,12 @@ import DSP.Filters.OnePoleTPTLowPass
 import DSP.Filters.OnePoleTPTLowPass.Proofs
 import DSP.Step
 import DSP.AHD.Proofs
+import DSP.AHD.AnalogProofs
+import DSP.AHD.PhaseModulatedRewind
+import DSP.AHD.AnalogRestore
+import DSP.AHD.ReversalError
+import DSP.AHD.SampledSegmentError
+import DSP.AHD.SampledCrossingError
 import DSP.SampleRateReducer.Proofs
 import DSP.WhiteNoise.Proofs
 import DSP.TapeHead

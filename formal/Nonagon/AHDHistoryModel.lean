@@ -60,40 +60,6 @@ def backward (t : SteadyTiming) (step : Step) (state : State) : State :=
       else state.voice
     { state with voice, history }
 
-def releaseSample (t : SteadyTiming) (delta : ℝ) (state : State) : State :=
-  let input := sample t state.phase delta 0 false false false false true
-  { state with voice := ((releaseVoice input).run state.voice).2 }
-
-def State.historyFits (state : State) : Prop := state.history.length ≤ historyCapacity
-
-theorem initial_history_bounded : initial.historyFits := by
-  simp [State.historyFits, initial]
-
-theorem forward_history_bounded (t : SteadyTiming) (step : Step) (state : State)
-    (bounded : state.historyFits) : (forward t step state).historyFits := by
-  cases step with
-  | travel => exact bounded
-  | crossing =>
-    simp only [State.historyFits, forward, List.length_take]
-    exact Nat.min_le_left _ _
-
-theorem backward_history_bounded (t : SteadyTiming) (step : Step) (state : State)
-    (bounded : state.historyFits) : (backward t step state).historyFits := by
-  cases step with
-  | travel => exact bounded
-  | crossing =>
-    exact (List.length_filter_le _ _).trans bounded
-
-theorem release_history_bounded (t : SteadyTiming) (delta : ℝ) (state : State)
-    (bounded : state.historyFits) : (releaseSample t delta state).historyFits := bounded
-
-theorem turnaround_history_bounded (phase : ℝ) (state : State) (bounded : state.historyFits) :
-    (turnaround phase state).historyFits :=
-  (List.length_filter_le _ _).trans bounded
-
-theorem clear_history_bounded (state : State) : ({ state with history := [] } : State).historyFits := by
-  simp [State.historyFits]
-
 /-- A matched reverse trigger uses the saved stage and leaves the current
 level continuous at the crossing, before integrating the rest of the sample. -/
 theorem backward_crossing_level (t : SteadyTiming) (triggered : Bool) (state : State)

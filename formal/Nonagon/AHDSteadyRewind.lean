@@ -246,23 +246,14 @@ private theorem move_undo_geometry (t : SteadyTiming) (amount : ℝ) (a b : Stat
 private theorem phaseMemory_geometry (t : SteadyTiming) (core : DSP.AHD.Memory ℝ)
     (ordinary : ValidCore core) :
     geometry t (phaseMemory t.settings core) = geometry t core := by
-  by_cases idle : core.stage = DSP.AHD.idle
-  · cases armed : core.armed <;>
-      simp [geometry, Silent, phaseMemory, idle, armed, DSP.AHD.isStage, phaseAt,
-        (by decide : DSP.AHD.idle ≠ DSP.AHD.attack), (by decide : DSP.AHD.idle ≠ DSP.AHD.hold),
-        (by decide : DSP.AHD.idle ≠ DSP.AHD.decay)]
-  · by_cases holds : core.stage = DSP.AHD.hold
-    · by_cases zero : t.settings.holdLoops * core.holdFactor = 0 <;>
-        simp [geometry, Silent, phaseMemory, holds, zero, DSP.AHD.isStage, phaseAt, timingFor,
-          (by decide : DSP.AHD.hold ≠ DSP.AHD.attack), (by decide : DSP.AHD.hold ≠ DSP.AHD.idle)]
-    · by_cases attack : core.stage = DSP.AHD.attack
-      · simp [geometry, Silent, phaseMemory, attack, DSP.AHD.isStage, phaseAt,
-          (by decide : DSP.AHD.attack ≠ DSP.AHD.idle), (by decide : DSP.AHD.attack ≠ DSP.AHD.hold)]
-      · by_cases decay : core.stage = DSP.AHD.decay
-        · simp [geometry, Silent, phaseMemory, decay, DSP.AHD.isStage, phaseAt,
-            (by decide : DSP.AHD.decay ≠ DSP.AHD.idle), (by decide : DSP.AHD.decay ≠ DSP.AHD.hold),
-            (by decide : DSP.AHD.decay ≠ DSP.AHD.attack)]
-        · exact False.elim (ordinary.stage.elim attack (fun h => h.elim holds (fun h => h.elim decay idle)))
+  have silentIff : Silent (phaseMemory t.settings core) ↔ Silent core :=
+    phaseMemory_silent t.settings core
+  by_cases silent : Silent core
+  · simp only [geometry, if_pos silent, if_pos (silentIff.2 silent)]
+  · simp only [geometry, if_neg silent, if_neg (fun h => silent (silentIff.1 h))]
+    change some (Geometry.mk core.holdFactor core.startOutput
+      (phaseAt (timingFor t core.holdFactor) (phaseMemory t.settings core))) = _
+    rw [phaseMemory_phaseAt t.settings (timingFor t core.holdFactor) core rfl ordinary silent]
 
 
 /-- The tape retains the observation accepted at each forward trigger and
@@ -352,25 +343,20 @@ private theorem rewind_replays (t : SteadyTiming) (tape : List (Observation ℝ)
       let rewoundLevels := (steps.reverse.scanl (fun state step => backward t step state) last).map
         (·.voice.core.rawOutput)
       Matched t tape a rewind ∧ rewoundLevels = levels.reverse := by
-  intro a steps
-  induction steps generalizing a with
-  | nil =>
-    intro ready history
-    exact ⟨⟨ready, ready, rfl, rfl, history⟩, rfl⟩
-  | cons step rest ih =>
-    intro ready history
-    have last : Retained t tape (forward t step a) rest := by
-      cases step
-      · exact history
-      · exact history.2
-    obtain ⟨matched, levels⟩ := ih (forward t step a) (forward_ready t step a hold width ready) last
-    have undone := undo_matched t tape hold a _ step rest ready history matched
-    constructor
-    · exact undone
-    · simp only [List.foldl_cons, List.scanl_cons, List.reverse_cons, List.scanl_append,
-        List.map_append, List.map_cons]
-      rw [← levels]
-      simp [undone.level t tape a _ hold, List.foldl_reverse]
+  intro a steps ready history
+  refine rewind_scan_levels (fun s step => forward t step s) (fun s step => backward t step s)
+    (·.voice.core.rawOutput) (Ready := fun s rest => Ordinary s.voice ∧ Retained t tape s rest)
+    (Final := fun _ => True) ?_ ?_ ?_ (fun h => h.level t tape _ _ hold)
+    a steps ⟨ready, history⟩ trivial
+  · intro state step rest h
+    refine ⟨forward_ready t step state hold width h.1, ?_⟩
+    cases step
+    · exact h.2
+    · exact h.2.2
+  · intro _ h _
+    exact ⟨h.1, h.1, rfl, rfl, h.2⟩
+  · intro state last step rest h matched
+    exact undo_matched t tape hold state last step rest h.1 h.2 matched
 
 /-- Replaying a retained, steady forward trace backward gives the same level
 at every corresponding phase. The two directions can assign an exact stage

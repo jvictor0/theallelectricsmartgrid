@@ -147,6 +147,9 @@ the Studio at `192.168.1.79`. The queue client uses that proxy with the existing
 Studio's SSH host key before using it from Codex. Run
 `python3 scripts/lean_studio.py status` to check the connection.
 
+For the standalone AHD models, run `scripts/lean.sh build AHDModel`.
+This optional target includes the model axiom audit.
+
 Submissions include the current tracked files and non-ignored new files,
 including uncommitted edits and deletions. For `make lean-test`, the submitter
 also includes the historical encoder sources pinned in `formal/Encoder/head.json`.

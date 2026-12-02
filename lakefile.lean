@@ -15,6 +15,10 @@ lean_lib DSP where
   globs := #[.one `DSP, .submodules `DSP]
   leanOptions := #[⟨`autoImplicit, false⟩, ⟨`warningAsError, true⟩]
 
+lean_lib AHDModel where
+  globs := #[.submodules `AHDModel]
+  leanOptions := #[⟨`autoImplicit, false⟩, ⟨`warningAsError, true⟩]
+
 lean_exe dsp_filter_smoke where
   root := `DSP.Tests.Filters
   leanOptions := #[⟨`autoImplicit, false⟩, ⟨`warningAsError, true⟩]

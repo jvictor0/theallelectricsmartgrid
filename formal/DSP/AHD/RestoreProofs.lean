@@ -1,4 +1,4 @@
-import DSP.AHD.StageBounds
+import DSP.AHD.PhaseProgress
 
 namespace DSP.AHD.Playback
 
@@ -11,6 +11,30 @@ def phaseMemory (settings : Settings ℝ) (core : AHD.Memory ℝ) : AHD.Memory �
     armed := AHD.isStage core.stage AHD.idle && core.armed
     position := if core.stage = AHD.hold ∧ settings.holdLoops * core.holdFactor = 0 then 0 else core.position
     idlePhase := if AHD.isStage core.stage AHD.idle && core.armed then core.idlePhase else 0 }
+
+theorem phaseMemory_silent (settings : Settings ℝ) (core : AHD.Memory ℝ) :
+    ((phaseMemory settings core).stage = AHD.idle ∧ (phaseMemory settings core).armed = false) ↔
+      (core.stage = AHD.idle ∧ core.armed = false) := by
+  by_cases atIdle : core.stage = AHD.idle <;> simp [phaseMemory, atIdle, AHD.isStage]
+
+/-- The fields normalized for restore leave the live stage's phase coordinate unchanged. -/
+theorem phaseMemory_phaseAt (settings : Settings ℝ) (timing : AHD.Travel ℝ) (core : AHD.Memory ℝ)
+    (holdDuration : timing.holdPhase = settings.holdLoops * core.holdFactor)
+    (valid : AHD.ValidCore core) (live : ¬ (core.stage = AHD.idle ∧ core.armed = false)) :
+    AHD.phaseAt timing (phaseMemory settings core) = AHD.phaseAt timing core := by
+  rcases valid.stage with attacking | holding | decaying | atIdle
+  · simp [AHD.phaseAt, phaseMemory, attacking, (by decide : AHD.attack ≠ AHD.hold)]
+  · by_cases zero : settings.holdLoops * core.holdFactor = 0 <;>
+      simp [AHD.phaseAt, phaseMemory, holding, (by decide : AHD.hold ≠ AHD.attack), holdDuration, zero]
+  · simp [AHD.phaseAt, phaseMemory, decaying, (by decide : AHD.decay ≠ AHD.attack),
+      (by decide : AHD.decay ≠ AHD.hold)]
+  · have armed : core.armed = true := by
+      cases h : core.armed
+      · exact False.elim (live ⟨atIdle, h⟩)
+      · rfl
+    simp [AHD.phaseAt, phaseMemory, atIdle, armed, AHD.isStage,
+      (by decide : AHD.idle ≠ AHD.attack), (by decide : AHD.idle ≠ AHD.hold),
+      (by decide : AHD.idle ≠ AHD.decay)]
 
 structure ForwardVoice (voice : VoiceState ℝ) (settings : Settings ℝ) : Prop where
   ordinary : voice.recovery = none
