@@ -200,6 +200,7 @@ DOCTEST_TEST_CASE("AbsoluteTime: time warp scope keeps an unwarped period throug
     TheoryOfTime::Input input;
     input.m_running = true;
     input.m_modIndex.m_expParam = 1.0;
+    input.m_phaseModLFOInput.m_attackFrac = 0.5f;
     for (size_t i = 0; i < TheoryOfTimeBase::x_globalLoop; ++i)
     {
         input.m_input[i].m_parentIndex = TheoryOfTimeBase::x_globalLoop;
@@ -246,10 +247,22 @@ DOCTEST_TEST_CASE("AbsoluteTime: time warp scope keeps an unwarped period throug
     time.Process(input);
     double stopped = time.m_unmodulatedPhaseClock.m_phase;
     DOCTEST_CHECK(stopped > beforeStop);
+    DOCTEST_CHECK(time.m_phaseModLFO.m_dsp.m_values[0][0] > 0.0f);
     input.m_running = true;
     SampleTimer::s_instance->m_sample++;
     time.Process(input);
     DOCTEST_CHECK(time.m_unmodulatedPhaseClock.m_phase == stopped);
+    DOCTEST_CHECK(time.m_phaseModLFO.m_dsp.m_values[0][0] == 0.0f);
+    SampleTimer::s_instance->m_sample++;
+    time.Process(input);
+    DOCTEST_CHECK(time.m_phaseModLFO.m_dsp.m_values[0][0] == doctest::Approx(4.0 * input.m_freq));
+
+    input.m_restart = true;
+    SampleTimer::s_instance->m_sample++;
+    time.Process(input);
+    DOCTEST_CHECK(time.m_phaseModLFO.m_dsp.m_values[0][0] == 0.0f);
+    DOCTEST_CHECK(time.m_phaseModLFO.m_dsp.m_weights[0][0] > 0.0f);
+    DOCTEST_CHECK(input.m_phaseOffset == 0.0);
 }
 
 DOCTEST_TEST_CASE("WholeTick: a gate uses the width captured at its trigger")

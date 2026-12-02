@@ -132,7 +132,7 @@ lean-inverse-codegen:
 	"$(REPO_ROOT)/scripts/lean.sh" build PhaseTime.InverseCodegenTests PhaseTime.ClockRuntime PhaseTime.TopologyRuntime
 	"$(REPO_ROOT)/scripts/lean.sh" env lean -DwarningAsError=true "$(REPO_ROOT)/formal/GenerateTimeWarpInverse.lean"
 
-INVERSE_HEADERS := TimeWarpInverseRead TimeWarpInverseWrite PhaseClockStep TheoryOfTimeHistory \
+INVERSE_HEADERS := TimeWarpInverseRead TimeWarpInverseWrite PhaseClockStep PhaseClockTransportPhase TheoryOfTimeHistory \
 	TheoryOfTimePrepare TheoryOfTimeSamplePhases TheoryOfTimeTickPosition TheoryOfTimeTopologyEdits TheoryOfTimeLattice \
 	TheoryOfTimeBoundaries TheoryOfTimeGates TheoryOfTimeModulatorControls TheoryOfTimeModulationOffset \
 	TheoryOfTimeRhythmPosition TheoryOfTimeResetCount TheoryOfTimeRhythmSlot

@@ -109,7 +109,7 @@ DOCTEST_TEST_CASE("TimeWarpLFO: the fast loop's cap leaves the global loop multi
     DOCTEST_CHECK(rig.m_time.m_phaseModLFO.m_dsp.m_values[0][0] == doctest::Approx(0.5f));
 }
 
-DOCTEST_TEST_CASE("TimeWarpLFO: reads the previous continuous phase while stopped")
+DOCTEST_TEST_CASE("TimeWarpLFO: reads the previous phase as the oscillator free-runs while stopped")
 {
     TimeWarpLFORig rig;
     constexpr double x_freq = 1.0 / 1024.0;
@@ -121,9 +121,9 @@ DOCTEST_TEST_CASE("TimeWarpLFO: reads the previous continuous phase while stoppe
     rig.m_input.m_running = false;
     rig.m_time.Process(rig.m_input);
     const auto& values = rig.m_time.m_phaseModLFO.m_dsp.m_values;
-    DOCTEST_CHECK(values[TheoryOfTimeBase::x_globalLoop][0] == 2.0 * x_freq);
-    rig.m_time.Process(rig.m_input);
     DOCTEST_CHECK(values[TheoryOfTimeBase::x_globalLoop][0] == 4.0 * x_freq);
+    rig.m_time.Process(rig.m_input);
+    DOCTEST_CHECK(values[TheoryOfTimeBase::x_globalLoop][0] == 6.0 * x_freq);
     DOCTEST_CHECK(rig.m_time.m_sample.m_unmodulatedPhase == 0.0);
 }
 

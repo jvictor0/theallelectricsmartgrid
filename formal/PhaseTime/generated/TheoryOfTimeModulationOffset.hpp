@@ -19,11 +19,22 @@ struct TheoryOfTimeModulationOffset
     template<typename Input>
     static double Evaluate([[maybe_unused]] const Input& input)
     {
-        const float v0 = (-0x800000p-22f);
-        const float v1 = (v0 * input.m_depth);
-        const float v2 = (v1 * input.m_value);
-        const double v3 = static_cast<double>(v2);
-        return v3;
+        const bool v0 = (input.m_restart == true);
+        double v5;
+        if (v0)
+        {
+            v5 = 0.0;
+        }
+        else
+        {
+            const float v1 = (-0x800000p-22f);
+            const float v2 = (v1 * input.m_depth);
+            const float v3 = (v2 * input.m_value);
+            const double v4 = static_cast<double>(v3);
+            v5 = v4;
+        }
+
+        return v5;
     }
 
 };

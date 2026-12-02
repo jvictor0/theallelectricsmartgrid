@@ -8,6 +8,7 @@ set_option dsp.codegen.requireDirectTabulation true
 #generate_cpp_effect PhaseTime.InverseRuntime.writeFloat with_contract scalar_inputs as TimeWarpInverseWrite to "build/lean/generated/TimeWarpInverseWrite.hpp"
 
 #generate_cpp_state PhaseTime.ClockRuntime.advance as PhaseClockStep to "build/lean/generated/PhaseClockStep.hpp"
+#generate_cpp_view PhaseTime.ClockRuntime.transportPhase as PhaseClockTransportPhase to "build/lean/generated/PhaseClockTransportPhase.hpp"
 #generate_cpp_view PhaseTime.ClockRuntime.prepare as TheoryOfTimePrepare to "build/lean/generated/TheoryOfTimePrepare.hpp"
 #generate_cpp_view PhaseTime.ClockRuntime.modulatorControls as TheoryOfTimeModulatorControls to "build/lean/generated/TheoryOfTimeModulatorControls.hpp"
 #generate_cpp_view PhaseTime.ClockRuntime.modulationOffset as TheoryOfTimeModulationOffset to "build/lean/generated/TheoryOfTimeModulationOffset.hpp"

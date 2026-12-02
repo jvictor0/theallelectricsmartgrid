@@ -234,7 +234,7 @@ DOCTEST_TEST_CASE("Delay heads: stopped transport retains every selected playbac
     }
 }
 
-DOCTEST_TEST_CASE("Delay heads: stopped waveform fills the display and survives transport restart")
+DOCTEST_TEST_CASE("Delay heads: stopped waveform history survives transport restart")
 {
     GlobalEnv::ResetPerTest();
     TimeRig clock;
@@ -290,8 +290,7 @@ DOCTEST_TEST_CASE("Delay heads: stopped waveform fills the display and survives 
         DOCTEST_CHECK(reader.Get(3 * x_points / 4) == doctest::Approx(0.0));
     }
 
-    // Starting resets the musical phase. The displayed waveform must keep its
-    // coordinate origin, so that reset cannot draw a false segment across it.
+    // Compare the stored waveform at the same tape coordinates after startup.
     //
     const double stoppedWrite = output.m_writeHeadPhase;
     clock.SetRunning(true);
@@ -319,8 +318,7 @@ DOCTEST_TEST_CASE("Delay heads: stopped waveform fills the display and survives 
         DOCTEST_CHECK(output.m_relativeWriteHeadPosition == doctest::Approx(previousDisplay + movement).epsilon(1e-6));
     }
 
-    // Tempo edits while stopped change the sweep rate without moving the
-    // display origin or changing the real-time write speed.
+    // Tempo edits while stopped change the tape phase increment.
     //
     const double previousWrite = output.m_writeHeadPhase;
     clock.SetGlobalPeriodSamples(2.0 * x_period * SampleTimer::x_oversample);
@@ -333,15 +331,21 @@ DOCTEST_TEST_CASE("Delay heads: stopped waveform fills the display and survives 
     DOCTEST_CHECK(output.m_writeHeadPhase - previousWrite == doctest::Approx(1024.0 / (2.0 * x_period)));
 }
 
-DOCTEST_TEST_CASE("Delay scope: each lane publishes the period of its accepted loop")
+DOCTEST_TEST_CASE("Delay scope: each lane aligns its accepted loop period to the transport")
 {
     synthrig::SynthRig rig;
+    rig.StopSequencer();
+    rig.RunFrames(1);
+    rig.StartSequencer();
     auto& internal = rig.Internal();
     auto& synth = internal.m_squiggleBoy;
     auto& time = *synth.m_theoryOfTime;
+    DOCTEST_REQUIRE(time.m_sample.m_running);
+    DOCTEST_REQUIRE(time.m_phaseClock.m_transportOrigin != 0.0);
     auto& writer = rig.UIState().m_squiggleBoyUIState.m_delayUIState.m_scopeWriter;
     QuadDelayInputSetter::Input input;
     input.m_theoryOfTime = &time;
+    constexpr size_t x_points = 128;
     for (size_t channel = 0; channel < 4; ++channel)
     {
         input.m_loopSelectorSwitchVal[channel] = static_cast<int>(channel);
@@ -360,12 +364,17 @@ DOCTEST_TEST_CASE("Delay scope: each lane publishes the period of its accepted l
         synth.m_delayInputSetter.Process(input, synth.m_delayState);
         internal.PopulateUIState();
         writer.AcceptSamples();
+        const double musicalPhase = time.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Modulated);
         for (size_t channel = 0; channel < 4; ++channel)
         {
             size_t loop = TheoryOfTimeBase::x_globalLoop - (crossing == 3 ? channel : 0);
             const auto& axis = writer.GetAcceptedMarkers(0, channel).m_periodic;
-            DOCTEST_CHECK(axis.m_origin == 0.0);
+            DOCTEST_CHECK(axis.m_origin == doctest::Approx(time.m_phaseClock.m_phase - musicalPhase));
             DOCTEST_CHECK(axis.m_period == doctest::Approx(1.0 / time.GetCycleRatio(loop)));
+            const ScopeReader reader(&writer, channel, 0, x_points);
+            DOCTEST_REQUIRE_FALSE(reader.m_empty);
+            const double cycles = musicalPhase / axis.m_period;
+            DOCTEST_CHECK(reader.m_transferXSample / x_points == doctest::Approx(cycles - std::floor(cycles)));
         }
     }
 

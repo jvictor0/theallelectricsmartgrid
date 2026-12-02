@@ -106,7 +106,7 @@ Readers busy-wait until they observe an unchanged even revision. Writer sections
 
 Contention does not produce missing points; genuinely absent history breaks the path, including weighted curves with an unavailable contributor. The warp renderer reads the inverse only once per point. Scheduling progress, not a fixed waiting duration, is assumed; reversal count no longer exhausts cell storage. Marker metadata remains coherent, and neither publication nor painting locks the audio thread. Transport rebasing in phase units prevents musical resets from undoing history.
 
-The delay scope stores the absolute value of each completed saturated, decimated delay-line write, held on the engine grid between host writes. Its explicit axis has origin zero and period one master cycle, without start markers. Existing FIR LODs form its envelope; the UI converts magnitude to dB and draws it symmetrically about each lane center, with read/write markers in the same phase axis. The old delay min/max buckets and positional recorder are removed. Signed delay-return audio remains available for spectra.
+The delay scope stores the absolute value of each completed saturated, decimated delay-line write, held on the engine grid between host writes. Each lane's axis starts on a musical boundary of its active loop, using the transport origin in continuous tape coordinates. Existing FIR LODs form its envelope. The UI converts magnitude to dB and draws it symmetrically about each lane center, with read and write markers on the same phase axis. The old delay min/max buckets and positional recorder are removed. Signed delay-return audio remains available for spectra.
 
 LFO common periods are computed by `PolyXFader::ComputeLogicalPeriods` during
 `PopulateUIState`, using the most recently processed weights and current loop
@@ -130,7 +130,7 @@ Cycle crossings and scope capture work as follows:
 | Sample source | `SampleTopGeneric::FromPhases` detects integer crossings between the previous and current total phase vectors and interpolates their offsets. |
 | Theory of Time base | Stores boolean crossings in both phase domains, computed before topology acceptance. No remaining consumer needs a fractional offset. |
 | Filter scopes | Pass the source top's offset to `RecordStart`. |
-| SquiggleLFO scopes | Publish continuous phase zero and the common participating loop period; no start events. |
+| SquiggleLFO scopes | Publish the latest run’s phase zero in continuous history and the common participating loop period. |
 | Theory of Time scope | Writes warp displacement when `IsWriteSample()` is true and publishes an unmodulated periodic axis; no start events. |
 | Boolean-only delay trigger | Uses the loop-crossing flag for sample-and-hold triggering. |
 | Scope writer | Stores double start positions and integer end positions. Its writer-owned marker count starts at zero and is copied into the atomic publication. |

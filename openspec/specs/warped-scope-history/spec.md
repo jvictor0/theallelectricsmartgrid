@@ -59,7 +59,7 @@ The continuous coordinate SHALL equal modulated musical phase plus a constant of
 - **THEN** the read coordinate is unchanged for forward, fractional and reverse playback speeds
 
 ### Requirement: Explicit periodic axes
-LFO and delay scopes SHALL publish a positive period and origin rather than infer a period from start markers. A display coordinate ahead of the current cursor SHALL use the corresponding point one period earlier. LFO periods SHALL cover all participating loop periods and their origin SHALL track the musical-to-continuous offset. Overlays SHALL use the same axis.
+LFO and delay scopes SHALL publish an explicit origin and a positive period. A display coordinate ahead of the current cursor SHALL use the corresponding point one period earlier. LFO periods SHALL cover all participating loop periods. Each delay lane SHALL use its active loop period. Both scopes SHALL use the current transport run's musical phase zero mapped into continuous phase as their origin. Overlays SHALL use the same axis.
 
 #### Scenario: Partial first cycle
 - **WHEN** a periodic scope has recorded less than one full period

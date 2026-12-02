@@ -93,9 +93,10 @@ together. At loop top the delay fraction is selected from `0.8`, `2/3`, `1`,
 `-1/4`, `1/4`, `1/2`, `1`, `4/3`, `3/2`, `2`, `3`, `4`. Those parameter changes
 can reposition a head; transport alone does not.
 
-The delay waveform publishes an explicit period of one and origin zero. It
-samples the current cycle up to q and the preceding cycle beyond q. It requires
-no starts, no inferred startup width, and no special transport drawing path.
+The delay waveform spans one cycle of each lane's active loop and uses the
+current transport run's musical phase zero as its origin. The origin is
+expressed in continuous tape coordinates. Up to the write cursor the scope
+samples the current cycle. Beyond the cursor it samples the preceding cycle.
 The same inverse drives audio queries and waveform queries. The former Widen
 control remains removed; old `DelayWiden` patch fields are ignored.
 

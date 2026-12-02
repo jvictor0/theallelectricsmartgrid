@@ -1300,10 +1300,11 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
                 lfo.PopulateScopeState(*m_theoryOfTime);
             }
 
+            const double origin = m_theoryOfTime->GetPhaseClock(PhaseDomain::Modulated).m_transportOrigin;
             for (size_t channel = 0; channel < 4; ++channel)
             {
                 double period = m_delayInputSetter.m_readTapeHead.m_output.m_loopPeriod[channel];
-                uiState->m_delayUIState.m_scopeWriter.SetPeriodic(0, channel, {0.0, period});
+                uiState->m_delayUIState.m_scopeWriter.SetPeriodic(0, channel, {origin, period});
             }
         }
 

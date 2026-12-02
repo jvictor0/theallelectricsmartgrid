@@ -5,8 +5,8 @@ The PolyXFader LFOs (`private/src/PolyXFader.hpp`, `PolyXFaderInternal`) are the
 
 ## Requirements
 
-### Requirement: Phase Derived from Continuous Time Loop Phasors
-Each LFO SHALL derive loop phase by multiplying the selected continuous Theory of Time master phase by the loop cycle ratio. Voice and quad LFOs SHALL use the delay’s modulated continuous clock. The Theory of Time phase-modulation LFO SHALL read the unmodulated continuous clock before advancing it for the current sample. The generated core SHALL support up to six loops supplied by Theory of Time. It SHALL reduce phase in double inside waveform evaluation before narrowing to float.
+### Requirement: Phase Derived from Time Loop Phasors
+Each LFO SHALL derive loop phase by multiplying the selected Theory of Time master phase by the loop cycle ratio. While running, voice and quad LFOs SHALL use current modulated musical phase. The Theory of Time phase-modulation LFO SHALL read the previous unmodulated LFO phase, with phase zero as its input on the first sample of each run. The generated core SHALL support up to six loops supplied by Theory of Time. It SHALL reduce phase in double inside waveform evaluation before narrowing to float.
 
 #### Scenario: Integer phase shifts preserve the waveform
 - **WHEN** a topology change changes a loop’s absolute phase by an integer with waveform controls unchanged
@@ -14,8 +14,8 @@ Each LFO SHALL derive loop phase by multiplying the selected continuous Theory o
 
 #### Scenario: Stopped transport
 - **WHEN** the transport stops
-- **THEN** the LFO waveforms SHALL continue on their continuous clocks at nominal tempo
-- **AND** restarting transport SHALL preserve each continuous clock coordinate at the point of rebasing
+- **THEN** the LFO phases SHALL continue from their last running values at nominal tempo
+- **AND** restarting transport SHALL snap the LFO phases to the new run's musical phase
 
 ### Requirement: Center/Slope Weighted Loop Mixing
 The system SHALL mix the shaped per-loop signals with weights computed from `m_center` and `m_slope`: the loop index nearest `center × size` (within ±0.25) receives weight 1, and weights taper linearly away from the center with slope `1 / (slope × size)` (a fixed taper of 2 when `slope × size < 0.5`), clamped at 0. The weighted sum is divided by the total weight, and each loop's contribution is additionally scaled by a per-voice external weight `m_externalWeights[i]`.
@@ -68,13 +68,13 @@ The system SHALL skew each cycle with `m_attackFrac` (clamped to [0.001, 0.999])
 The system SHALL morph from the skewed ramp at Shape 0 to the raised cosine at Shape 0.5 and to the fixed gain-8 saturated cosine at Shape 1. Each half SHALL interpolate continuously between its endpoints. Mono, trio and quad callers SHALL share this mapping lane by lane.
 
 ### Requirement: Phase-Distance Slew and Triggered Sample-and-Hold
-The system SHALL smooth the normalized mix using a one-pole with double state. Its cutoff SHALL scale with eight times the phase travel per sample and the largest product of loop ratio and that loop's effective multiplier among loops with nonzero geometric weight on the lane. The cutoff SHALL be capped at the maximum nominal internal tempo times the largest topology ratio reachable from the grid. At a 192 kHz engine sample rate this is 9,155.2734375 Hz, or 3,125/65,536 cycles per sample. The coefficient SHALL be calculated each sample using the same polynomial throughout that range. Running voice and quad LFOs SHALL use the magnitude of modulated continuous phase travel. The time-warp LFO and stopped LFOs SHALL use nominal travel.
+The system SHALL smooth the normalized mix using a one-pole with double state. Its cutoff SHALL scale with eight times the phase travel per sample and the largest product of loop ratio and that loop's effective multiplier among loops with nonzero geometric weight on the lane. The cutoff SHALL be capped at the maximum nominal internal tempo times the largest topology ratio reachable from the grid. At a 192 kHz engine sample rate this is 9,155.2734375 Hz, or 3,125/65,536 cycles per sample. The coefficient SHALL be calculated each sample using the same polynomial throughout that range. Running voice and quad LFOs SHALL use the magnitude of modulated phase travel. The time-warp LFO and all LFOs on stopped or startup samples SHALL use nominal travel.
 
 The system SHALL capture the smoothed mix whenever the trigger input is asserted. A 500 Hz one-pole SHALL process the held value every sample, including at zero S+H fade. The raw output SHALL blend the filtered hold value with the smoothed live mix. The published output SHALL be `raw × amplitude + (1 − amplitude) × 0.5`. Voice triggers are supplied by the AHD gate. Quad triggers follow the accepted delay loop’s musical crossings.
 
 ### Requirement: Voice LFO Integration into the Modulation Matrix
 The system SHALL run two SquiggleLFO instances per voice and publish their raw (pre-amplitude-centering) outputs and amplitudes to the corresponding globally indexed manager sources; the instrument's default voice groups SHALL gather these sources into slots 6 and 7; encoder cells consume these per-voice values as modulation sources (see encoder-parameter-system).
-Voice and quad LFO scopes SHALL use continuous phase zero as the periodic origin and the reciprocal of the GCD of the active loop ratios as their period.
+Voice and quad LFO scopes SHALL use the latest run's musical phase zero, mapped into continuous history, as the periodic origin and the reciprocal of the GCD of the active loop ratios as their period.
 
 #### Scenario: LFO modulates a routed parameter per voice
 - **WHEN** voice 4's LFO 1 outputs 0.8 and a parameter has modulation slot 6 at nonzero depth

@@ -78,10 +78,11 @@ struct SquiggleLFOGeneric
             return;
         }
 
+        const double origin = time.GetPhaseClock(PhaseDomain::Modulated).m_transportOrigin;
         auto periods = m_polyXFader.ComputeLogicalPeriods(time);
         for (size_t i = 0; i < Size; ++i)
         {
-            m_scopeWriter.SetPeriodicAtVoice(i, {0.0, periods[i]});
+            m_scopeWriter.SetPeriodicAtVoice(i, {origin, periods[i]});
         }
     }
 

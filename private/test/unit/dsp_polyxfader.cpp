@@ -209,7 +209,8 @@ DOCTEST_TEST_CASE("PolyXFader: time-warp mix cutoff follows the global clock fre
     input.m_phaseModLFOInput.m_center = 1.0f;
     input.m_phaseModLFOInput.m_shape = 0.0f;
     input.m_phaseModLFOInput.m_attackFrac = 0.5f;
-    time.m_unmodulatedPhaseClock.m_phase = 0.1;
+    input.m_unmodulatedPhase = 0.1;
+    time.TheoryOfTimeBase::Process(input);
     time.Process(input);
 
     double expected = 0.5 * (1.0 - PolyXFaderSlewRig::Decay(20.0, 1));

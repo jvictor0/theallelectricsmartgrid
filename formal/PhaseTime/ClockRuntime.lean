@@ -7,6 +7,7 @@ structure Continuous (R : Type) where
   phase : R
   musicalPhase : R
   offset : R
+  transportOrigin : R
   increment : R
   running : Bool
 
@@ -19,17 +20,41 @@ structure ContinuousInput (R : Type) where
 def Continuous.clock {R : Type} (s : Continuous R) : ClockState R :=
   ⟨s.phase, s.musicalPhase, s.offset, s.running⟩
 
+def Continuous.transportPhase {R : Type} [Sub R] (s : Continuous R) : R :=
+  if s.running then s.musicalPhase else s.phase - s.transportOrigin
+
 def Continuous.step {R : Type} [Add R] [Sub R] [OfNat R 0]
     (input : ContinuousInput R) (s : Continuous R) : Continuous R :=
-  let restart := input.running && input.restart
+  let started := input.running && (input.restart || !s.running)
   let next := if !input.running then s.clock.freeRun input.nominalIncrement
-    else if restart || !s.running then s.clock.resume input.musicalPhase
+    else if started then s.clock.resume input.musicalPhase
     else s.clock.advance input.musicalPhase
-  let travel := if restart then 0 else next.phase - s.phase
-  ⟨next.phase, next.musical, next.offset, travel, next.running⟩
+  let origin := if started then next.offset else s.transportOrigin
+  let travel := if input.running && input.restart then 0 else next.phase - s.phase
+  ⟨next.phase, next.musical, next.offset, origin, travel, next.running⟩
+
+theorem transportPhase_start (s : Continuous Rat) (p d : Rat) (restart : Bool)
+    (h : restart = true ∨ s.running = false) :
+    (Continuous.step ⟨p, d, true, restart⟩ s).transportPhase = p := by
+  rcases h with h | h <;>
+    simp [Continuous.step, Continuous.transportPhase, Continuous.clock, ClockState.resume, h]
+
+theorem transportPhase_stop (s : Continuous Rat) (p d : Rat) (restart : Bool)
+    (coherent : s.running = true → s.phase = s.musicalPhase + s.transportOrigin) :
+    (Continuous.step ⟨p, d, false, restart⟩ s).transportPhase = s.transportPhase + d := by
+  cases h : s.running with
+  | false =>
+    simp [Continuous.step, Continuous.transportPhase, Continuous.clock, ClockState.freeRun, h]
+    ring
+  | true =>
+    simp [Continuous.step, Continuous.transportPhase, Continuous.clock, ClockState.freeRun, h,
+      coherent h]
+    ring
 
 def advance (input : ContinuousInput Float) : StateM (Continuous Float) PUnit :=
   modify (Continuous.step input)
+
+def transportPhase (s : Continuous Float) : Float := s.transportPhase
 
 structure PrepareInput where
   phase : Float
@@ -51,22 +76,29 @@ structure RatioView where
 structure ModulatorInput where
   loops : Fin 6 → RatioView
   attack : Float32
+  phase : Float
+  wasRunning : Bool
+  running : Bool
+  restart : Bool
 
 structure ModulatorControls where
   attack : Float32
   weights : Vector Float32 6
+  phase : Float
 
 def modulatorControls (input : ModulatorInput) : ModulatorControls :=
   let weights := Vector.ofFn fun loop =>
     (1 / (Int64.ofInt (input.loops loop).cycleRatio).toFloat).toFloat32
-  ⟨0.1 + 0.8 * input.attack, weights⟩
+  let phase := if input.running && (input.restart || !input.wasRunning) then 0 else input.phase
+  ⟨0.1 + 0.8 * input.attack, weights, phase⟩
 
 structure Modulation where
   depth : Float32
   value : Float32
+  restart : Bool
 
 def modulationOffset (input : Modulation) : Float :=
-  (-2 * input.depth * input.value).toFloat
+  if input.restart then 0 else (-2 * input.depth * input.value).toFloat
 
 structure SampleInput where
   phase : Float

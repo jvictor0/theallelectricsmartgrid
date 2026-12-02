@@ -3,19 +3,19 @@
   "files": {
     "private/src/DelayLine.hpp": "84ad726fdc2e8b760430018b48254795a840e849489d9a9447fe880475726a6d",
     "private/src/PeriodicPhaseAxis.hpp": "b096ac7757d8eaad83ab2d1134d2e8bdb9288dcfcbe5c4e1d63bfa48a522951f",
-    "private/src/PhaseClock.hpp": "c00d28dfa468d2970902dd6bafbeab07cbf54f6c0c60d0d58eda4ceefb0f41fd",
-    "private/src/PolyXFader.hpp": "3afc6e1cd9cca51af89585d82b0d0a81a93ad6db5734058845cb88ad3f142a9b",
+    "private/src/PhaseClock.hpp": "0e5c86092485152e2a6823b000fae76c0ed625a100b0dbdd2ec35d74598f768a",
+    "private/src/PolyXFader.hpp": "6b7f2855518eb321fda4718488f8c655240d1043184bc28b326214eaaeefd3b7",
     "private/src/QuadDelay.hpp": "9bcf3590c625b0d34e71e103755651ee2c59536083bbe811c288167c775e4a07",
     "private/src/ScopeWriter.hpp": "9b5fb5641a8360adc28a05e3e485bb0437a5419d4fd8efa849ce310aaf243703",
     "private/src/SmartGridOneModulatorHistory.hpp": "8c17b7abd10f07d0d953cf543b425b49a027c2d30fdbf2cba278e28309ee15d6",
-    "private/src/SquiggleBoyTrack.hpp": "fedde12e2fd1d2d605e9716def488777e1d281106deff6a71a0f45d18b0e06af",
-    "private/src/TheoryOfTime.hpp": "e261008c16bffa6725003c81c6c14d99857521a466136a896f5991b98a47e714",
+    "private/src/SquiggleBoyTrack.hpp": "4a65169fc8efecde6586a380360851c5013660c710111b4dfcfa50f4e865ce7a",
+    "private/src/TheoryOfTime.hpp": "1d6c485ebcf75612397fe66135d3f2e499464afe4e43db20a29f1fa2c5b1524e",
     "private/src/TheoryOfTimeBase.hpp": "59cd5907a6ace4b737293e5f71bcd2c8461eeb2f1a5683b30b538ce6dc63942f",
     "private/src/TimeWarpInverter.hpp": "3df76e232d89203d939898372bc3a143451f5047d21fd0b3993ec72067565b3a",
     "private/src/TimeWarpView.hpp": "d6787c25d2229d1437c57fa96d99302542508654c925c3a7192c909c0ae178e4",
     "JUCE/SmartGridOne/Source/ScopeComponent.hpp": "6fbb8aa7dc3b05911004a093db865c20a4a34f9e3198870c5fba73f99295dfa2",
-    "private/src/Resynthesis.hpp": "28a1f099395b9f95a2da227095f320acd56d8d206406c2e2504d4cab5aa9bfbe",
-    "private/src/SquiggleBoy.hpp": "53336bc68afffd1cdc5d5869fe705ccecfd0da8f07bbf32cb29fc533bb0b2c9e",
+    "private/src/Resynthesis.hpp": "0b2bd63fc61b65f533f8e5f334f5a98222c9e57256de194b6761ee88ec3876e9",
+    "private/src/SquiggleBoy.hpp": "616862e3f5415cc4dbda60e94ffa8903dad650b91157170582d65f74c34df20f",
     "formal/DSP/Resynthesis/FrameStorage.lean": "2b4f37cba84125456976901e95a6c66ac15a110989145adb61fb70118f09b6f7",
     "formal/DSP/Resynthesis/SpectrumStorage.lean": "7ee9f9b0eadfc5749f42dab40e72cfa27c7efffb1974f968ad58a79b8bb63841",
     "formal/DSP/Resynthesis/Grain.lean": "2a55f72f514feed46a6a22871314eaf00f68694b40cd9d0935e132485e82d27b",
@@ -32,15 +32,15 @@
     "formal/DSP/Codegen/Scratch.lean": "7bf073e6b241ec621dd4c8526f0054fe08566c190c0cec5824f767884f1e74f7",
     "formal/DSP/PolyXFader.lean": "a38c3706407fa2d29fc9474ecdcf3d1b7ccb393fa32deab3f03d2f1b142be6ea",
     "formal/PhaseTime/Clock.lean": "0590c7ca45b9b616e1df9647ea8b5a3e5343e46b35f9c16595594491cbbc8b30",
-    "formal/PhaseTime/ClockRuntime.lean": "aea3b957654c8794630b94d409e1d1b8c8ae46e275a9724456a7641093f79bb1",
+    "formal/PhaseTime/ClockRuntime.lean": "1d5a477abcff1436f802fcc2a0eb54296a10cb9507309558af094714cd2b3ebd",
     "formal/PhaseTime/TopologyRuntime.lean": "e27bbdc3e80259e8840dea2cb84bf0844849985ea08bd2069c644b2ce57afc69",
-    "formal/PhaseTime/generated/PhaseClockStep.hpp": "e01f5f7ff800f2f02bfc696cb5c710aded601a6db69d85d45640322a29bb40ed",
+    "formal/PhaseTime/generated/PhaseClockStep.hpp": "5dbd321c69c34bd43a2493b826ddb7c7331a719cd80c52bf0570bbaf6a65ff53",
     "formal/PhaseTime/generated/TheoryOfTimeBoundaries.hpp": "9b31ee760b7565843a6ed5f7740152b7daaad5277461dc0991395536798b728b",
     "formal/PhaseTime/generated/TheoryOfTimeGates.hpp": "4636768bb358ffcba7c52061f87bafc0c48985a7d5964341d5db91894061f9e2",
     "formal/PhaseTime/generated/TheoryOfTimeHistory.hpp": "ec1c6fa058671f53ebcf5f643ba8b426c3c9d8f60698e6790e1f514154bc1a27",
     "formal/PhaseTime/generated/TheoryOfTimeLattice.hpp": "08838e6a57ad42f507715bc7201311bfe4a44adf1549c69ba6b93c914a35e538",
-    "formal/PhaseTime/generated/TheoryOfTimeModulationOffset.hpp": "d8487a08a24ff0e6a63d9c907e5273bcc4dd1b906e40a2da65e6fc9fcb2cae61",
-    "formal/PhaseTime/generated/TheoryOfTimeModulatorControls.hpp": "ff26e41a6560a0388317c0e8060340446fca49a1605609c18c4fcf23e58e05f4",
+    "formal/PhaseTime/generated/TheoryOfTimeModulationOffset.hpp": "4fc911bba65194ca774730ac270fd2f97397fa7be10ae93a1c449bc9409a6fd1",
+    "formal/PhaseTime/generated/TheoryOfTimeModulatorControls.hpp": "72da819a3c80640ce6659739ffce02c055821aff5fc8f539ad9b07bfd308fc31",
     "formal/PhaseTime/generated/TheoryOfTimePrepare.hpp": "cb87893517b39a85ec8a2644e8e5cdd58c7f49eabf2cd217df68e18ed4d80e58",
     "formal/PhaseTime/generated/TheoryOfTimeSamplePhases.hpp": "b0630b75dfbc4f75bd81e7d741c2263474b825bff21989d677ce49cedb93a91c",
     "formal/PhaseTime/generated/TheoryOfTimeTickPosition.hpp": "36dcf3f107e6d06ad0b841d84c1cf722ea8bc9a5c2b278a22a3a6ed65e480fd7",
@@ -49,7 +49,8 @@
     "formal/PhaseTime/generated/TheoryOfTimeResetCount.hpp": "9e2d83197de1c7bee8e42faab25b4f9e4be72d9a6041d14967f347f9fb5121b2",
     "private/src/TheoryOfTimeRhythm.hpp": "8f58c04c43f9a9284941ff64f9c6b746f9fb42596f69d8baf803ab2914f6b6c2",
     "private/src/TheoryOfTimeSmartGrid.hpp": "2f33e6880897f6329aa6315e637cc74abc26e0ca1f5bd60c4b3bca98e1772d8f",
-    "formal/PhaseTime/generated/TheoryOfTimeRhythmSlot.hpp": "c2040a952960bf5d3ae8bc5fa2213d76ba1cec010d28ce847e893bba37659d15"
+    "formal/PhaseTime/generated/TheoryOfTimeRhythmSlot.hpp": "c2040a952960bf5d3ae8bc5fa2213d76ba1cec010d28ce847e893bba37659d15",
+    "formal/PhaseTime/generated/PhaseClockTransportPhase.hpp": "3c9d8de5e48ec09b6d91fa6255a2792897b26de7c09bf394adae824cefa74f18"
   },
   "anchors": {
     "clock_init": [
@@ -161,7 +162,7 @@
       },
       {
         "path": "private/src/SquiggleBoy.hpp",
-        "symbol": "m_delayUIState.m_scopeWriter.SetPeriodic(0, channel, {0.0, period});"
+        "symbol": "m_delayUIState.m_scopeWriter.SetPeriodic(0, channel, {origin, period});"
       },
       {
         "path": "private/src/TheoryOfTime.hpp",

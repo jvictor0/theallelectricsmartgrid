@@ -391,7 +391,7 @@ DOCTEST_TEST_CASE("ScopeReader: LFO publishes a periodic axis between stored sam
     const auto& markers = writer->GetAcceptedMarkers(0, 0);
     DOCTEST_CHECK(markers.m_startIndexIndex == 0);
     DOCTEST_CHECK(markers.m_periodic.m_period == 1.0);
-    DOCTEST_CHECK(markers.m_periodic.m_origin == 0.0);
+    DOCTEST_CHECK(markers.m_periodic.m_origin == -0.875);
 }
 
 DOCTEST_TEST_CASE("ScopeReader: Theory of Time captures one displacement per control sample")
@@ -539,5 +539,5 @@ DOCTEST_TEST_CASE("ScopeReader: LFO publishes its axis with UI state")
     const auto& markers = writer->GetAcceptedMarkers(0, 0);
     DOCTEST_CHECK(markers.m_startIndexIndex == 0);
     DOCTEST_CHECK(markers.m_periodic.m_period == 1.0);
-    DOCTEST_CHECK(markers.m_periodic.m_origin == 0.0);
+    DOCTEST_CHECK(markers.m_periodic.m_origin == -0.875);
 }

@@ -303,7 +303,7 @@ DOCTEST_TEST_CASE("AbsoluteTime: PolyXFader sample-and-hold captures on delay-lo
     DOCTEST_CHECK(std::abs(lfo.m_dsp.m_heldValue[0] - captured) > 1e-4f);
 }
 
-DOCTEST_TEST_CASE("AbsoluteTime: PolyXFader keeps moving on both clocks through stop and resume")
+DOCTEST_TEST_CASE("AbsoluteTime: PolyXFader free-runs while stopped and snaps to musical phase on start")
 {
     TheoryOfTimeBase time;
     time.m_globalPeriodSamples = 32;
@@ -313,11 +313,6 @@ DOCTEST_TEST_CASE("AbsoluteTime: PolyXFader keeps moving on both clocks through 
     {
         loop.m_parentMult = 1;
     }
-
-    time.Process(clock);
-    clock.m_unmodulatedPhase = 0.125;
-    clock.m_phaseOffset = 0.0625;
-    time.Process(clock);
 
     PolyXFaderInternal modulated;
     PolyXFaderInternal unmodulated;
@@ -334,8 +329,17 @@ DOCTEST_TEST_CASE("AbsoluteTime: PolyXFader keeps moving on both clocks through 
         unmodulated.Process(input, time, PhaseDomain::Unmodulated);
         DOCTEST_CHECK(modulated.m_dsp.m_values[TheoryOfTimeBase::x_globalLoop][0] == expectedModulated);
         DOCTEST_CHECK(unmodulated.m_dsp.m_values[TheoryOfTimeBase::x_globalLoop][0] == expectedUnmodulated);
+        DOCTEST_CHECK(PolyXFaderInternal::ComputePhase(input, time, PhaseDomain::Modulated,
+            TheoryOfTimeBase::x_globalLoop)[0] == expectedModulated);
     };
 
+    clock.m_unmodulatedPhase = 0.0625;
+    clock.m_phaseOffset = -0.03125;
+    time.Process(clock);
+    check(0.0625f, 0.125f);
+    clock.m_unmodulatedPhase = 0.125;
+    clock.m_phaseOffset = 0.0625;
+    time.Process(clock);
     check(0.375f, 0.25f);
     clock.m_running = false;
     time.Process(clock);
@@ -343,11 +347,24 @@ DOCTEST_TEST_CASE("AbsoluteTime: PolyXFader keeps moving on both clocks through 
     DOCTEST_CHECK(time.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Modulated) == 0.0);
     time.Process(clock);
     check(0.5f, 0.375f);
+    const double stoppedDelayPhase = time.m_phaseClock.m_phase;
+
     clock.m_running = true;
     clock.m_unmodulatedPhase = 0.0625;
     time.Process(clock);
-    check(0.5f, 0.375f);
+    check(0.25f, 0.125f);
+    DOCTEST_CHECK(time.m_phaseClock.m_phase == stoppedDelayPhase);
+    DOCTEST_CHECK(PolyXFaderInternal::MakeClockInput(time, PhaseDomain::Modulated).m_phaseTravel == 1.0 / 32.0);
     clock.m_unmodulatedPhase = 0.125;
     time.Process(clock);
-    check(0.625f, 0.5f);
+    check(0.375f, 0.25f);
+
+    const double runningDelayPhase = time.m_phaseClock.m_phase;
+    clock.m_restart = true;
+    clock.m_unmodulatedPhase = 0.03125;
+    clock.m_phaseOffset = -0.0625;
+    time.Process(clock);
+    check(0.0625f, 0.0625f);
+    DOCTEST_CHECK(time.m_phaseClock.GetTransportPhase() == -0.03125);
+    DOCTEST_CHECK(time.m_phaseClock.m_phase == runningDelayPhase);
 }

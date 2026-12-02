@@ -88,10 +88,10 @@ struct TheoryOfTime : public TheoryOfTimeBase
         // This scope reconstructs musical phase from a continuous coordinate and the recorded displacement.
         //
         m_scopeWriter.SetPeriodicAtVoice(0,
-            {m_unmodulatedPhaseClock.m_offset, m_phaseModLFO.ComputeLogicalPeriods(*this)[0]});
+            {m_unmodulatedPhaseClock.m_transportOrigin, m_phaseModLFO.ComputeLogicalPeriods(*this)[0]});
     }
 
-    // Reads the unmodulated continuous clock before advancing it this sample.
+    // Read the previous unmodulated phase of this transport run.
     //
     void ProcessPhaseModLFO(Input& input)
     {
@@ -99,10 +99,16 @@ struct TheoryOfTime : public TheoryOfTimeBase
         {
             const std::array<TimeLoop, x_numLoops>& m_loops;
             float m_attack;
+            double m_phase;
+            bool m_wasRunning;
+            bool m_running;
+            bool m_restart;
         };
 
+        auto clock = PolyXFaderInternal::MakeClockInput(*this, PhaseDomain::Unmodulated);
         const auto controls = TheoryOfTimeModulatorControls::Evaluate(ModulatorInput{
-            m_sample.m_loops, input.m_phaseModLFOInput.m_attackFrac[0]});
+            m_sample.m_loops, input.m_phaseModLFOInput.m_attackFrac[0], clock.m_masterPhase,
+            m_sample.m_running, input.m_running, input.m_restart});
         for (size_t i = 0; i < x_numLoops; ++i)
         {
             input.m_phaseModLFOInput.m_externalWeights[i] = controls.m_weights[i];
@@ -111,16 +117,18 @@ struct TheoryOfTime : public TheoryOfTimeBase
         PolyXFaderInternal::Input lfoInput = input.m_phaseModLFOInput;
         lfoInput.m_attackFrac = controls.m_attack;
         lfoInput.m_mult = input.m_lfoMult.m_expParam;
-        m_phaseModLFO.Process(lfoInput, *this, PhaseDomain::Unmodulated);
+        clock.m_masterPhase = controls.m_phase;
+        m_phaseModLFO.Process(lfoInput, clock);
 
         struct Modulation
         {
             float m_depth;
             float m_value;
+            bool m_restart;
         };
 
         input.m_phaseOffset = TheoryOfTimeModulationOffset::Evaluate(Modulation{
-            input.m_modIndex.m_expParam[0], m_phaseModLFO.m_rawOutput[0]});
+            input.m_modIndex.m_expParam[0], m_phaseModLFO.m_rawOutput[0], input.m_restart});
     }
 
     void SetupMonoScopeWriter(ScopeWriterInput<1>* scopeWriter)
@@ -166,7 +174,6 @@ struct TheoryOfTime : public TheoryOfTimeBase
             input.m_unmodulatedPhase, input.m_freq, input.m_running, input.m_restart});
         if (input.m_restart)
         {
-            input.m_phaseOffset = 0.0;
             m_phaseModLFO = PolyXFaderInternal{};
         }
 
@@ -174,11 +181,7 @@ struct TheoryOfTime : public TheoryOfTimeBase
         m_globalPeriodSamples = prepared.m_periodSamples;
         bool wasRunning = m_sample.m_running;
 
-        if (!input.m_restart)
-        {
-            ProcessPhaseModLFO(input);
-        }
-
+        ProcessPhaseModLFO(input);
         TheoryOfTimeBase::Process(input);
         input.m_restart = false;
         TheoryOfTimeHistory::Process(*m_history, {m_phaseClock.m_phase, m_unmodulatedPhaseClock.m_phase,

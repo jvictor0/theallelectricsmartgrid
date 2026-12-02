@@ -5,6 +5,9 @@
 DOCTEST_TEST_CASE("LFO scopes: UI publication refreshes all voice, quad and warp axes")
 {
     synthrig::SynthRig rig;
+    rig.StopSequencer();
+    rig.RunFrames(1);
+    rig.StartSequencer();
     rig.RunFrames(1);
     // RunFrames can finish after the last publication. Publish again without
     // advancing the clock so the snapshot and expected axis share a sample.
@@ -14,6 +17,9 @@ DOCTEST_TEST_CASE("LFO scopes: UI publication refreshes all voice, quad and warp
     auto& state = rig.UIState().m_squiggleBoyUIState;
     auto& time = *synth.m_theoryOfTime;
     state.AcceptScopeSamples();
+    DOCTEST_REQUIRE(time.m_sample.m_running);
+    DOCTEST_REQUIRE(time.m_phaseClock.m_transportOrigin != 0.0);
+    DOCTEST_REQUIRE(time.m_unmodulatedPhaseClock.m_transportOrigin != 0.0);
     auto checkLFO = [&](const auto& lfo)
     {
         auto periods = lfo.m_polyXFader.ComputeLogicalPeriods(time);
@@ -22,7 +28,7 @@ DOCTEST_TEST_CASE("LFO scopes: UI publication refreshes all voice, quad and warp
         {
             const auto& markers = holder.m_scopeWriter->GetAcceptedMarkers(holder.m_scopeIx, lane);
             DOCTEST_CHECK(markers.m_periodic.m_period == periods[lane]);
-            DOCTEST_CHECK(markers.m_periodic.m_origin == 0.0);
+            DOCTEST_CHECK(markers.m_periodic.m_origin == time.m_phaseClock.m_transportOrigin);
             DOCTEST_CHECK(markers.m_startIndexIndex == 0);
         }
     };
@@ -41,7 +47,7 @@ DOCTEST_TEST_CASE("LFO scopes: UI publication refreshes all voice, quad and warp
 
     const auto& warp = state.m_monoScopeWriter.GetAcceptedMarkers(time.m_scopeWriter.m_scopeIx, 0);
     DOCTEST_CHECK(warp.m_periodic.m_period == time.m_phaseModLFO.ComputeLogicalPeriods(time)[0]);
-    DOCTEST_CHECK(warp.m_periodic.m_origin == time.m_unmodulatedPhaseClock.m_offset);
+    DOCTEST_CHECK(warp.m_periodic.m_origin == time.m_unmodulatedPhaseClock.m_transportOrigin);
     DOCTEST_CHECK(warp.m_startIndexIndex == 0);
 }
 

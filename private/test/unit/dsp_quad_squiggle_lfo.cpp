@@ -129,7 +129,7 @@ DOCTEST_TEST_CASE("Quad SquiggleLFO: published periods cover each lane's partici
         {
             const auto& markers = writer.GetAcceptedMarkers(0, lane);
             DOCTEST_CHECK(markers.m_periodic.m_period == doctest::Approx(expected[lane]));
-            DOCTEST_CHECK(markers.m_periodic.m_origin == 0.0);
+            DOCTEST_CHECK(markers.m_periodic.m_origin == -0.25);
             DOCTEST_CHECK(markers.m_startIndexIndex == 0);
         }
 

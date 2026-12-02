@@ -28,44 +28,44 @@ struct PhaseClockStep
     template<typename State>
     static void Process(State& state, [[maybe_unused]] const Input& input)
     {
-        bool v0;
+        bool v2;
         if (input.m_running)
         {
-            v0 = input.m_restart;
+            bool v1;
+            if (input.m_restart)
+            {
+                v1 = true;
+            }
+            else
+            {
+                const bool v0 = !state.m_running;
+                v1 = v0;
+            }
+
+            v2 = v1;
         }
         else
         {
-            v0 = false;
+            v2 = false;
         }
 
-        const bool v1 = !input.m_running;
-        const bool v2 = (v1 == true);
+        const bool v3 = !input.m_running;
+        const bool v4 = (v3 == true);
         double v11;
         double v12;
         double v13;
         bool v14;
-        if (v2)
+        if (v4)
         {
-            const double v3 = (state.m_phase + input.m_nominalIncrement);
-            v11 = v3;
+            const double v5 = (state.m_phase + input.m_nominalIncrement);
+            v11 = v5;
             v12 = 0.0;
-            v13 = v3;
+            v13 = v5;
             v14 = false;
         }
         else
         {
-            bool v5;
-            if (v0)
-            {
-                v5 = true;
-            }
-            else
-            {
-                const bool v4 = !state.m_running;
-                v5 = v4;
-            }
-
-            const bool v6 = (v5 == true);
+            const bool v6 = (v2 == true);
             double v9;
             double v10;
             if (v6)
@@ -87,22 +87,44 @@ struct PhaseClockStep
             v14 = true;
         }
 
-        const bool v15 = (v0 == true);
-        double v17;
+        const bool v15 = (v2 == true);
+        double v16;
         if (v15)
         {
-            v17 = 0.0;
+            v16 = v13;
         }
         else
         {
-            const double v16 = (v11 - state.m_phase);
-            v17 = v16;
+            v16 = state.m_transportOrigin;
+        }
+
+        bool v17;
+        if (input.m_running)
+        {
+            v17 = input.m_restart;
+        }
+        else
+        {
+            v17 = false;
+        }
+
+        const bool v18 = (v17 == true);
+        double v20;
+        if (v18)
+        {
+            v20 = 0.0;
+        }
+        else
+        {
+            const double v19 = (v11 - state.m_phase);
+            v20 = v19;
         }
 
         state.m_phase = v11;
         state.m_musicalPhase = v12;
         state.m_offset = v13;
-        state.m_increment = v17;
+        state.m_transportOrigin = v16;
+        state.m_increment = v20;
         state.m_running = v14;
     }
 

@@ -20,6 +20,7 @@ struct TheoryOfTimeModulatorControls
     {
         float m_attack;
         std::array<float, 6> m_weights;
+        double m_phase;
     };
 
     template<typename Input>
@@ -34,11 +35,44 @@ struct TheoryOfTimeModulatorControls
             v0[v1] = v4;
         }
 
-        const float v5 = (0xcccccdp-24f * input.m_attack);
-        const float v6 = (0xcccccdp-27f + v5);
+        bool v7;
+        if (input.m_running)
+        {
+            bool v6;
+            if (input.m_restart)
+            {
+                v6 = true;
+            }
+            else
+            {
+                const bool v5 = !input.m_wasRunning;
+                v6 = v5;
+            }
+
+            v7 = v6;
+        }
+        else
+        {
+            v7 = false;
+        }
+
+        const bool v8 = (v7 == true);
+        double v9;
+        if (v8)
+        {
+            v9 = 0.0;
+        }
+        else
+        {
+            v9 = input.m_phase;
+        }
+
+        const float v10 = (0xcccccdp-24f * input.m_attack);
+        const float v11 = (0xcccccdp-27f + v10);
         Output output;
-        output.m_attack = v6;
+        output.m_attack = v11;
         output.m_weights = v0;
+        output.m_phase = v9;
         return output;
     }
 

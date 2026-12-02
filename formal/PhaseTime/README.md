@@ -31,8 +31,8 @@ coordinates are in master cycles, independent of the current tempo.
 
 `TheoryOfTimeBase::Process` applies the generated sample, topology, lattice, and
 crossing kernels before advancing each continuous clock. The modulator reads
-the previous unmodulated continuous phase. The generated `TheoryOfTimeHistory`
-owns and records both inverse histories before Quad Delay processes the same
+the previous unmodulated LFO phase, starting at zero for each run. The generated
+`TheoryOfTimeHistory` owns and records both inverse histories before Quad Delay processes the same
 engine sample. Delay and scopes borrow the corresponding `TimeWarpSource`
 members. An edit whose ratio or LCM exceeds the signed tick representation
 leaves the last accepted topology in place.
@@ -47,15 +47,19 @@ A tempo change affects future phase increments. The recorded coordinates and
 `G` retain their original units. A transport start rebases both continuous
 clocks and preserves their phase, including an explicit restart while the
 clock is running. The next ordinary sample follows signed musical travel.
-Stopped transport continues at nominal positive phase speed. The model
-covers continuous coordinates and inverse observations. Sequencer ticks and
-the number of voice-cell crossings within one sample are governed separately.
+Stopped transport continues at nominal positive phase speed. PolyXFader uses
+the musical phase while running and extends the last run at nominal speed
+while stopped. Its scope origin is the last transport start's offset into
+continuous history. The model covers continuous coordinates and inverse
+observations. Sequencer ticks and the number of voice-cell crossings within one
+sample are governed separately.
 
 ## The proved contracts
 
 | Module | Contracts |
 | --- | --- |
 | [Clock.lean](Clock.lean) | Coherent initialization and transitions; restart continuity; signed travel; nominal stopped travel; constant running offset; tempo changes only travel |
+| [ClockRuntime.lean](ClockRuntime.lean) | The generated clock gives the LFO exact musical phase at startup and advances its phase by the nominal increment while stopped |
 | [History.lean](History.lean) | `F(G(q)) = q` for available entries; forward visits and historical reassignment preserve soundness; rewind retains chosen visits; published cutoff rejects newer replacements; pure signal composition `S(G(q)) = L(q)` given `S = L ∘ F` |
 | [Periodic.lean](Periodic.lean) | Cycle bounds; current/previous-cycle selection; preservation of periodic signal phase; read heads stay in one loop strictly behind the writer; restart preserves every fixed read-head configuration |
 | [InverseGrid.lean](InverseGrid.lean) | Generic interpolation/frontier/codec bounds and declared spectral range; historical multi-boundary reference lemmas |
@@ -77,9 +81,10 @@ value = S(G(q))
 ```
 
 Thus `now - period < q <= now`. The first partial cycle has exactly the same
-width as a later one; missing history stays unavailable. The delay uses origin
-zero and period one. An LFO uses the current musical-to-continuous offset and
-the common period of its participating loops (`1 / gcd(cycleRatios)`). Fractional
+width as a later one. Missing history stays unavailable. The LFO and delay
+scopes use the current transport origin in continuous phase coordinates. Each
+delay lane uses its active loop period. An LFO uses the common period of its
+participating loops (`1 / gcd(cycleRatios)`). Fractional
 LFO multipliers reshape lobes inside that period and do not shorten it.
 `ComputeLogicalPeriods` evaluates this metadata during audio-thread
 `PopulateUIState`, before scope publication, using the latest processed weights
@@ -354,9 +359,9 @@ and reuses its cursor value. UI views are not frozen inverse snapshots.
 The LFO is a pure function for the composition theorem. Its hypothesis is
 explicit: the recorded signal must be `S = L ∘ F` over the queried history.
 Parameter changes, sample-and-hold state, and topology edits can violate that hypothesis.
-Voice and quad LFO scope periods are anchored to continuous phase zero. Existing real-time FIR LODs are
-retained: the proof does not claim those filters commute with nonlinear warping
-or that all LODs reconstruct the identical unsmoothed signal.
+Voice and quad LFO scope periods are anchored to the latest run's musical phase
+zero. Existing real-time FIR LODs are retained. The proof covers composition
+before those filters.
 
 The slew model gives the ideal decay `exp(-k * abs(deltaPhase))`. Production uses
 `k = 2*pi*8*max(loopRatio*effectiveMult)` over the contributing loops until the per-sample cutoff reaches
@@ -367,8 +372,8 @@ The continuous forward chain rule explains tempo invariance below the cap.
 Discrete sampled varying inputs still incur integration error. Reversal uses
 absolute travelled distance and continues the forward filter recurrence.
 The warp-producing oscillator uses nominal unmodulated increments to avoid a
-self-dependent derivative. Stopped LFOs and their slew advance at nominal
-tempo on the continuous clocks.
+self-dependent derivative. Stopped LFOs advance at nominal tempo. The slew
+also uses nominal travel on the startup sample.
 
 Native regressions exercise phase clocks, transport, all delay speeds, inverse
 replacement/cutoffs, periodic startup and rewind, shared overlay coordinates,
