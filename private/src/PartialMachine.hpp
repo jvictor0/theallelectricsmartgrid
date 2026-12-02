@@ -1,20 +1,22 @@
 #pragma once
 
 #include "Filter.hpp"
-#include "NormGen.hpp"
+#include "PartialMachineCore.hpp"
+#include "PartialMachineGeometry32.hpp"
+#include "PartialMachinePan32.hpp"
 #include "OLA.hpp"
 #include "Oversample.hpp"
 #include "PhaseUtils.hpp"
 #include "QuadUtils.hpp"
 #include "SampleTimer.hpp"
-#include "Saturator.hpp"
 #include "ScopeWriter.hpp"
 #include "SnapshotUIState.hpp"
 #include "SmartGridOneScopeEnums.hpp"
-#include "SpectralModel.hpp"
+#include "FrequencyDependentParameter.hpp"
 #include "TransferFunction.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <utility>
 
@@ -27,13 +29,39 @@ struct PartialMachine
     static constexpr size_t x_bits = 12;
     static constexpr size_t x_oversample = SampleTimer::x_oversample;
     static constexpr size_t x_synthesisBits = x_bits + SampleTimer::x_oversampleBits;
-    using SpectralModel = SpectralModelGeneric<x_bits, FrequencyDependentParameter>;
-    using SynthesisDFT = DiscreteFourierTransformGeneric<float, 4, x_bits>;
+    using AnalysisDFT = PartialMachineCore::MonoDFT;
+    using AnalysisWindow = PartialMachineCore::Window;
+    static constexpr size_t x_tableSize = PartialMachineCore::x_tableSize;
+    static constexpr size_t x_H = PartialMachineCore::x_H;
+    using SynthesisDFT = PartialMachineCore::QuadDFT;
     using SynthesisOLA = OLAGeneric<float, 4, x_synthesisBits>;
     using InputDecimator = DownsamplerGeneric<float, 1, 8, x_oversample>;
     using Parameter = FrequencyDependentParameter::Parameter;
     using AtomicParameter = FrequencyDependentParameter::AtomicParameter;
     using Index = FrequencyDependentParameter::Index;
+
+    struct TrackingSettings
+    {
+        float m_gainThreshold = 0.001f;
+        size_t m_numAtoms = 64;
+        Parameter m_slewUpAlpha{1.0f};
+        Parameter m_slewDownAlpha{1.0f};
+        Parameter m_omegaPortamentoAlpha{1.0f};
+        Parameter m_omegaDensity{1.0f / 1200.0f};
+        FrequencyDependentParameter::Input m_parameterInput;
+    };
+
+    struct AtomSnapshot
+    {
+        float m_analysisOmega = 0.0f;
+        float m_logAnalysisOmega = 0.0f;
+        float m_analysisMagnitude = 0.0f;
+        float m_analysisPhase = 0.0f;
+        Index m_index;
+        float m_synthesisOmega = 0.0f;
+        float m_synthesisMagnitude = 0.0f;
+        double m_synthesisPhase = 0.0;
+    };
 
     struct SynthesisContext
     {
@@ -58,172 +86,68 @@ struct PartialMachine
             }
         };
 
-        static float GetReduction(float frequency, Index index, Input& input)
+        struct GeometryInput
         {
-            float bwBaseFrequency = input.m_bwBaseFrequency.Process(index);
-            float bwWidth = input.m_bwWidth.Process(index);
-            float volume = input.m_volume.Process(index);
-
-            float belowReduction = 1.0f;
-            if (frequency < bwBaseFrequency)
+            PartialMachineCore::Controls m_controls;
+            float m_frequency;
+            struct
             {
-                float octaves = std::log2f(bwBaseFrequency / frequency);
-                belowReduction = std::powf(10.0f, -12.0f * octaves / 20.0f);
-            }
+                float m_fraction;
+                size_t m_index;
+            } m_lane;
+        };
 
-            float highThreshold = bwBaseFrequency * bwWidth;
-            float aboveReduction = 1.0f;
-            if (highThreshold < frequency)
-            {
-                float octaves = std::log2f(frequency / highThreshold);
-                aboveReduction = std::powf(10.0f, -12.0f * octaves / 20.0f);
-            }
+        struct PanInput
+        {
+            float m_angle;
+            float m_radius;
+        };
 
-            return belowReduction * aboveReduction * volume;
+        static PartialMachineCore::Controls Controls(const Input& input)
+        {
+            return {LaneValues(input.m_bwBaseFrequency), LaneValues(input.m_bwWidth), LaneValues(input.m_volume),
+                LaneValues(input.m_bassCutoff), LaneValues(input.m_azimuthFactor), LaneValues(input.m_reductionFeedback),
+                LaneValues(input.m_unison), LaneValues(input.m_pitchShiftDepth), LaneValues(input.m_pitchShift),
+                input.m_azimuthOffset};
         }
 
-        static float GetReduction(const SpectralModel::Atom& atom, Input& input)
+        static PartialMachineGeometry32::Output Geometry(float frequency, Index index, const Input& input)
+        {
+            return PartialMachineGeometry32::Evaluate(
+                GeometryInput{Controls(input), frequency, {index.m_interp, static_cast<size_t>(index.m_index)}});
+        }
+
+        static float GetReduction(float frequency, Index index, const Input& input)
+        {
+            return Geometry(frequency, index, input).m_reduction;
+        }
+
+        static float GetReduction(const AtomSnapshot& atom, const Input& input)
         {
             return GetReduction(atom.m_synthesisOmega, atom.m_index, input);
         }
 
-        static float GetRadius(const SpectralModel::Atom& atom, Input& input)
+        static float GetPitchShiftFactor(Index index, const Input& input)
         {
-            return GetRadius(atom.m_synthesisOmega, atom.m_index, input);
-        }
-
-        static float GetRadius(float frequency, Index index, Input& input)
-        {
-            float bassCutoff = input.m_bassCutoff.Process(index);
-
-            if (frequency < bassCutoff)
-            {
-                return 0.0f;
-            }
-
-            if (bassCutoff * 8.0f < frequency)
-            {
-                return 1.0f;
-            }
-
-            return std::log2f(frequency / bassCutoff) / 3.0f;
-        }
-
-        static float GetAzimuth(const SpectralModel::Atom& atom, Input& input)
-        {
-            return GetAzimuth(atom.m_synthesisOmega, atom.m_index, input);
-        }
-
-        static float GetAzimuth(float frequency, Index index, Input& input)
-        {
-            double azimuthFactor = input.m_azimuthFactor.Process(index);
-            double linearSynthesisOmega = FrequencyDependentParameter::FrequencyToLinear(frequency);
-            double azimuth = azimuthFactor * linearSynthesisOmega + input.m_azimuthOffset;
-            return azimuth - std::floor(azimuth);
-        }
-
-        static float GetPitchShiftFactor(Index index, Input& input)
-        {
-            float pitchShiftDepth = input.m_pitchShiftDepth.Process(index);
-            float pitchShift = input.m_pitchShift.ProcessLinear(index);
-            return std::powf(pitchShiftDepth, pitchShift);
+            return Geometry(0.25f, index, input).m_pitchRatio;
         }
 
         static std::pair<float, float> GetPanCoordinates(float azimuth, float radius)
         {
-            TanhSaturator<false> saturator(2 * radius);
-            return std::make_pair(
-                0.5f + 0.5f * saturator.Process(Math::Cos2pi(azimuth)),
-                0.5f + 0.5f * saturator.Process(Math::Sin2pi(azimuth)));
+            const auto pan = PartialMachinePan32::Evaluate(PanInput{azimuth, radius});
+            return {pan.m_x, pan.m_y};
         }
 
         static QuadFloat Pan(float azimuth, float radius)
         {
-            std::pair<float, float> xy = GetPanCoordinates(azimuth, radius);
-            return QuadFloat::Pan(xy.first, xy.second, 1.0f);
+            const auto quad = PartialMachinePan32::Evaluate(PanInput{azimuth, radius}).m_quad;
+            return QuadFloat(quad.m_leftFront, quad.m_rightFront, quad.m_rightBack, quad.m_leftBack);
         }
-
-        struct UnisonContext
-        {
-            // Voices are added in symmetric pairs; pair 3 (voices 5 and 6) always
-            // resolves to interp = 0 -> gain ZeroedExpParam::Compute(4, 0) = 0, so it
-            // is always silent. Cap at 5 so the synthesis loop skips the dead pair.
-            //
-            static constexpr size_t x_numVoices = 5;
-
-            float m_gain[x_numVoices];
-            float m_detune[x_numVoices];
-            float m_azimuthOffset[x_numVoices];
-        };
-
-        static UnisonContext GetUnisonContext(Index index, Input& input)
-        {
-            float unison = input.m_unison.ProcessLinear(index);
-
-            UnisonContext result{};
-            result.m_gain[0] = 1.0f;
-            result.m_detune[0] = 1.0f;
-            result.m_azimuthOffset[0] = 0.0f;
-            for (size_t v = 1; v < UnisonContext::x_numVoices; ++v)
-            {
-                int pair = (v + 1) / 2;
-                int sign = 2 * ((v + 1) % 2) - 1;
-                float interp = std::min<float>(1.0f, (3 - pair) * unison);
-                result.m_gain[v] = PhaseUtils::ZeroedExpParam::Compute(4.0f, interp);
-                result.m_detune[v] = std::powf(1.06, sign * interp);
-                result.m_azimuthOffset[v] = sign * interp / std::powf(2, 4 - pair);
-            }
-
-            float rms = 0;
-            for (size_t v = 0; v < UnisonContext::x_numVoices; ++v)
-            {
-                rms += result.m_gain[v] * result.m_gain[v];
-            }
-
-            rms = std::sqrt(rms);
-            for (size_t v = 0; v < UnisonContext::x_numVoices; ++v)
-            {
-                result.m_gain[v] /= rms;
-            }
-
-            return result;
-        }
-
-        void ProcessAtom(SpectralModel::Atom& atom, Input& input)
-        {
-            float pitchShiftFactor = GetPitchShiftFactor(atom.m_index, input);
-            float shiftedSynthesisOmega = atom.m_synthesisOmega * pitchShiftFactor;
-            float reduction = GetReduction(atom, input);
-            float reducedMagnitude = atom.m_synthesisMagnitude * reduction;
-            float newMagnitude = PhaseUtils::ExpParam::Compute(
-                atom.m_synthesisMagnitude, 
-                std::max(SpectralModel::x_deathMag, reducedMagnitude), 
-                input.m_reductionFeedback.ProcessLinear(atom.m_index));
-
-            float radius = GetRadius(atom, input);
-            float azimuth = GetAzimuth(atom, input);
-            UnisonContext unisonContext = GetUnisonContext(atom.m_index, input);
-            for (size_t v = 0; v < UnisonContext::x_numVoices; ++v)
-            {
-                float voiceAzimuth = azimuth + unisonContext.m_azimuthOffset[v];
-                voiceAzimuth = voiceAzimuth - std::floor(voiceAzimuth);
-                QuadFloat distribution = Pan(voiceAzimuth, radius);
-                float voiceMagnitude = reducedMagnitude * unisonContext.m_gain[v];
-                float voicePhase = static_cast<float>(atom.m_synthesisPhase * unisonContext.m_detune[v] * pitchShiftFactor);
-                float voiceOmega = shiftedSynthesisOmega * unisonContext.m_detune[v];
-                m_dft.WriteWindowedPartial(voicePhase, distribution * voiceMagnitude, voiceOmega);
-            }
-
-            atom.UpdatePhase();
-            atom.m_synthesisMagnitude = newMagnitude;
-        }
-
-        SynthesisDFT m_dft;
     };
 
     struct Input
     {
-        SpectralModel::Input m_spectralModelInput;
+        TrackingSettings m_spectralModelInput;
         SynthesisContext::Input m_synthesisContextInput;
 
         Input()
@@ -231,46 +155,44 @@ struct PartialMachine
         }
     };
 
-    struct ResidualMachine
+    static std::array<float, 4> LaneValues(const Parameter& parameter)
     {
-        RGen m_gen;
+        return {parameter.m_parameters[0], parameter.m_parameters[1], parameter.m_parameters[2],
+            parameter.m_parameters[3]};
+    }
 
-        void Process(SynthesisDFT& dft, SpectralModel& spectralModel, Input& input)
-        {
-            for (size_t k = 1; k < SpectralModel::ResidualModel::x_numBuckets; ++k)
-            {
-                float frequency = spectralModel.m_residualModel.m_frequencies[k];
-                float logFrequency = spectralModel.m_residualModel.m_logFrequencies[k];
-                Index index = FrequencyDependentParameter::GetIndexForLogFrequency(logFrequency, input.m_spectralModelInput.m_parameterInput);
-                float envelope = spectralModel.m_residualModel.GetEnvelope(k);
-                float reduction = SynthesisContext::GetReduction(frequency, index, input.m_synthesisContextInput);
-                float reducedMagnitude = envelope * reduction;
-                float radius = SynthesisContext::GetRadius(frequency, index, input.m_synthesisContextInput);
-                float azimuth = SynthesisContext::GetAzimuth(frequency, index, input.m_synthesisContextInput);
-                QuadFloat distribution = SynthesisContext::Pan(azimuth, radius);
-                float phase = m_gen.UniGen();
-                std::complex<float> value(
-                    reducedMagnitude * Math::Cos2pi(phase),
-                    reducedMagnitude * Math::Sin2pi(phase));
-                dft.WriteBinCenteredWindowedPartial(k, SynthesisDFT::ComplexVector(value) * distribution);
-                if (envelope > 0.0f)
-                {
-                    // The feedback floor must not create or raise quiet residual energy.
-                    //
-                    float feedbackFloor = std::min(SpectralModel::x_deathMag, envelope);
-                    spectralModel.m_residualModel.m_magnitudes[k] = PhaseUtils::ExpParam::Compute(
-                        envelope,
-                        std::max(feedbackFloor, reducedMagnitude),
-                        input.m_synthesisContextInput.m_reductionFeedback.ProcessLinear(index));
-                }
-            }
-        }
-    };
+    static PartialMachineCore::TrackingInput TrackingInput(const TrackingSettings& input)
+    {
+        return {{input.m_gainThreshold}, {std::min(PartialMachineCore::x_maxAtoms, input.m_numAtoms),
+            LaneValues(input.m_parameterInput.m_linearFreqs), LaneValues(input.m_slewUpAlpha),
+            LaneValues(input.m_slewDownAlpha), LaneValues(input.m_omegaPortamentoAlpha), LaneValues(input.m_omegaDensity)}};
+    }
+
+    static PartialMachineCore::SynthesisInput SynthesisInput(const Input& input)
+    {
+        return {SynthesisContext::Controls(input.m_synthesisContextInput),
+            LaneValues(input.m_spectralModelInput.m_parameterInput.m_linearFreqs)};
+    }
+
+    static AtomSnapshot ReadAtom(const PartialMachineCore::Atom& state)
+    {
+        const auto& [target, logFrequency, analysisMagnitude, analysisPhase, lane, frequency, magnitude, phase] = state;
+        AtomSnapshot atom;
+        atom.m_analysisOmega = target;
+        atom.m_logAnalysisOmega = logFrequency;
+        atom.m_analysisMagnitude = analysisMagnitude;
+        atom.m_analysisPhase = analysisPhase;
+        atom.m_index = Index(std::get<0>(lane), static_cast<int>(std::get<1>(lane)));
+        atom.m_synthesisOmega = frequency;
+        atom.m_synthesisMagnitude = magnitude;
+        atom.m_synthesisPhase = phase;
+        return atom;
+    }
 
     struct InputSetter
     {
-        static constexpr float x_hopSeconds = static_cast<float>(SpectralModel::x_H) / static_cast<float>(SampleTimer::x_hostSampleRate);
-        static constexpr size_t x_numAtoms = 256;
+        static constexpr float x_hopSeconds = static_cast<float>(PartialMachine::x_H) / static_cast<float>(SampleTimer::x_hostSampleRate);
+        static constexpr size_t x_numAtoms = PartialMachineCore::x_maxAtoms;
 
         struct Input
         {
@@ -366,34 +288,22 @@ struct PartialMachine
     {
     }
 
-    void ProcessSynthesisFrame(Input& input)
-    {
-        SynthesisContext synthesisContext;
-        for (size_t i = 0; i < m_spectralModel.m_atoms.Size(); ++i)
-        {
-            synthesisContext.ProcessAtom(*m_spectralModel.m_atoms[i], input.m_synthesisContextInput);
-        }
-
-        m_residualMachine.Process(synthesisContext.m_dft, m_spectralModel, input);
-        synthesisContext.m_dft.InverseTransform(m_synthesisFrame, SynthesisDFT::x_maxComponents, m_synthesisWorkspace);
-        m_ola.Write(m_synthesisFrame);
-    }
-
     void ProcessHostFrame(float hostInput, Input& input)
     {
-        m_buffer.m_table[m_index % SpectralModel::x_tableSize] = hostInput;
+        m_buffer.m_table[m_index % x_tableSize] = hostInput;
         ++m_index;
 
-        if (m_index % SpectralModel::x_H == 0)
+        if (m_index % x_H == 0)
         {
-            SpectralModel::Buffer buffer;
-            for (size_t i = 0; i < SpectralModel::x_tableSize; ++i)
+            AnalysisWindow buffer;
+            for (size_t i = 0; i < x_tableSize; ++i)
             {
-                buffer.m_table[i] = m_buffer.m_table[(m_index + i) % SpectralModel::x_tableSize] * Math4096::Hann(i);
+                buffer.m_table[i] = m_buffer.m_table[(m_index + i) % x_tableSize] * Math4096::Hann(i);
             }
 
-            m_spectralModel.ExtractAtomsAndResidual(buffer, input.m_spectralModelInput);
-            ProcessSynthesisFrame(input);
+            m_core.Process(buffer, TrackingInput(input.m_spectralModelInput), SynthesisInput(input));
+            m_core.m_synthesis.InverseTransform(m_synthesisFrame, SynthesisDFT::x_maxComponents, m_synthesisWorkspace);
+            m_ola.Write(m_synthesisFrame);
         }
     }
 
@@ -414,7 +324,7 @@ struct PartialMachine
 
     bool NextProcessDoesAnalysis() const
     {
-        return m_inputSubSample + 1 == x_oversample && (m_index + 1) % SpectralModel::x_H == 0;
+        return m_inputSubSample + 1 == x_oversample && (m_index + 1) % x_H == 0;
     }
 
     void SetupAudioScopeWriter(ScopeWriterInput<1>* scopeWriter)
@@ -425,7 +335,7 @@ struct PartialMachine
     struct Snapshot
     {
         size_t m_numAtoms;
-        SpectralModel::Atom m_atoms[SpectralModel::x_maxAtoms];
+        AtomSnapshot m_atoms[InputSetter::x_numAtoms];
 
         Snapshot()
             : m_numAtoms(0)
@@ -525,11 +435,9 @@ struct PartialMachine
         {
             Input dspInput = ToInput();
             Index index = FrequencyDependentParameter::GetIndexForFrequency(frequency, dspInput.m_spectralModelInput.m_parameterInput);
-            float reduction = SynthesisContext::GetReduction(frequency, index, dspInput.m_synthesisContextInput);
-            float radius = SynthesisContext::GetRadius(frequency, index, dspInput.m_synthesisContextInput);
-            float azimuth = SynthesisContext::GetAzimuth(frequency, index, dspInput.m_synthesisContextInput);
-            QuadFloat distribution = SynthesisContext::Pan(azimuth, radius);
-            return reduction * distribution[speakerIx];
+            const auto geometry = SynthesisContext::Geometry(frequency, index, dspInput.m_synthesisContextInput);
+            QuadFloat distribution = SynthesisContext::Pan(geometry.m_azimuth, geometry.m_radius);
+            return geometry.m_reduction * distribution[speakerIx];
         }
 
         std::complex<float> TransferFunctionValue(float frequency) const override
@@ -543,10 +451,10 @@ struct PartialMachine
         uiState.FromInput(input);
 
         Snapshot& snapshot = uiState.BeginSnapshot();
-        snapshot.m_numAtoms = m_spectralModel.m_atoms.Size();
+        snapshot.m_numAtoms = m_core.m_count;
         for (size_t i = 0; i < snapshot.m_numAtoms; ++i)
         {
-            snapshot.m_atoms[i] = *m_spectralModel.m_atoms[i];
+            snapshot.m_atoms[i] = ReadAtom(m_core.m_atoms.m_entries[i]);
         }
 
         uiState.CommitSnapshot();
@@ -555,9 +463,8 @@ struct PartialMachine
     size_t m_index;
     InputDecimator m_inputDecimator;
     size_t m_inputSubSample;
-    SpectralModel::Buffer m_buffer;
-    SpectralModel m_spectralModel;
-    ResidualMachine m_residualMachine;
+    AnalysisWindow m_buffer;
+    PartialMachineCore m_core;
     SynthesisOLA m_ola;
     SynthesisOLA::Frame m_synthesisFrame;
     SynthesisDFT::ComplexVector m_synthesisWorkspace[SynthesisOLA::x_frameSize];

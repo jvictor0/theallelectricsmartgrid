@@ -1,6 +1,6 @@
 // dsp_partialmachine.cpp  --  unit tests for PartialMachine
 //
-// PartialMachine drives spectral analysis (SpectralModel::ExtractAtoms) +
+// PartialMachine drives generated spectral analysis and tracking +
 // synthesis (SynthesisContext + quad SynthesisDFT) + OLA read-back every x_H samples.
 //
 // Wiring (from SquiggleBoy.hpp):
@@ -10,7 +10,7 @@
 //   a smaller budget and pass-all reduction; the budget test uses SetInput().
 //
 // SpectralModel constants (Bits=12):
-//   x_tableSize = 4096,  x_H = x_tableSize / 4 = 1024,  x_maxAtoms = 8192
+//   x_tableSize = 4096, x_H = x_tableSize / 4 = 1024, x_maxAtoms = 256
 //
 // OLA latency: at least one hop (x_H = 1024 samples) before any synthesis
 // audio emerges; in practice 2-3 hops for atoms to reach usable magnitude.
@@ -32,6 +32,8 @@
 
 #include "PartialMachine.hpp"
 #include "SampleTimer.hpp"
+
+#include <memory>
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -81,7 +83,7 @@ PartialMachine::Input MakeBasicInput()
     return inp;
 }
 
-constexpr size_t kHopSize   = 1024;  // SpectralModel::x_H for Bits=12
+constexpr size_t kHopSize   = 1024;  // Host-rate hop
 constexpr int    kWarmupHops = 5;    // warmup hops before assertions
 constexpr int    kWarmup     = kWarmupHops * static_cast<int>(kHopSize);
 
@@ -153,43 +155,103 @@ DOCTEST_TEST_CASE("PartialMachine pitch depth spans unshifted to one octave expo
 
 DOCTEST_TEST_CASE("PartialMachine bounds incoming peaks and retained tails to 256 partials")
 {
-    using Model = PartialMachine::SpectralModel;
     PartialMachine::InputSetter setter;
     PartialMachine::InputSetter::Input knobInput;
     knobInput.m_density = QuadFloat(1.0f, 1.0f, 1.0f, 1.0f);
     PartialMachine::Input input;
     setter.SetInput(knobInput, input);
     input.m_spectralModelInput.m_slewDownAlpha = PartialMachine::Parameter(0.0f);
-    Model model;
+    PartialMachineCore core;
+    auto view = core.BorrowModel();
+    const auto tracking = PartialMachine::TrackingInput(input.m_spectralModelInput);
 
     for (size_t frame = 0; frame < 2; ++frame)
     {
         DOCTEST_CAPTURE(frame);
-        Model::DFT spectrum;
+        core.m_analysis.Init();
         for (size_t i = 0; i < 300; ++i)
         {
-            float frequency = static_cast<float>(3 + 2 * frame + 6 * i) / Model::x_tableSize;
+            float frequency = static_cast<float>(3 + 2 * frame + 6 * i) / PartialMachine::x_tableSize;
             float magnitude = 0.02f + 0.0001f * static_cast<float>(i);
-            spectrum.WriteWindowedPartial(0.0f, magnitude, frequency);
+            core.m_analysis.WriteWindowedPartial(0.0f, magnitude, frequency);
         }
 
-        Model::AnalysisAtomArray peaks;
-        model.ExtractAndSubtractAnalysisAtoms(spectrum, peaks, input.m_spectralModelInput);
+        SpectralModel32::Process(view, tracking);
 
-        DOCTEST_REQUIRE(peaks.Size() == 256);
-        float weakestRetainedFrequency = static_cast<float>(3 + 2 * frame + 6 * 44) / Model::x_tableSize;
-        DOCTEST_CHECK(peaks[0].m_analysisOmega == doctest::Approx(weakestRetainedFrequency));
-
-        model.TrackAnalysisAtoms(peaks, input.m_spectralModelInput);
-
-        DOCTEST_CHECK(model.m_matcher.m_result.m_analysisAtomResults.Size() == 256);
-        DOCTEST_CHECK(model.m_matcher.m_result.m_synthesisAtomResults.Size() == frame * 256);
-        DOCTEST_CHECK(model.m_atoms.Size() == 256);
-        for (const auto& result : model.m_matcher.m_result.m_analysisAtomResults)
+        DOCTEST_REQUIRE(core.m_peakCount == 300);
+        float weakestRetainedFrequency = static_cast<float>(3 + 2 * frame + 6 * 44) / PartialMachine::x_tableSize;
+        DOCTEST_CHECK(std::get<0>(core.m_peaks.m_entries[0]) == doctest::Approx(weakestRetainedFrequency));
+        DOCTEST_CHECK(core.m_count == PartialMachineCore::x_maxAtoms);
+        for (bool claimed : core.m_claimed)
         {
-            DOCTEST_CHECK_FALSE(result.m_isMatched);
+            DOCTEST_CHECK_FALSE(claimed);
         }
     }
+}
+
+DOCTEST_TEST_CASE("PartialMachine keeps both off-bin tones across hops")
+{
+    PartialMachineCore core;
+    const auto tracking = PartialMachine::TrackingInput(MakeBasicInput().m_spectralModelInput);
+    for (size_t hop = 0; hop < 5; ++hop)
+    {
+        PartialMachine::AnalysisWindow window;
+        for (size_t i = 0; i < PartialMachine::x_tableSize; ++i)
+        {
+            const float sample = static_cast<float>(i + hop * PartialMachine::x_H) / PartialMachine::x_tableSize;
+            window.m_table[i] = Math4096::Hann(i)
+                * (0.22f * Math4096::Cos2pi(32.375f * sample) + 0.11f * Math4096::Sin2pi(49.125f * sample));
+        }
+
+        core.Analyze(window, tracking);
+        DOCTEST_REQUIRE(core.m_count >= 2);
+        const auto first = PartialMachine::ReadAtom(core.m_atoms.m_entries[0]);
+        const auto second = PartialMachine::ReadAtom(core.m_atoms.m_entries[1]);
+        DOCTEST_CHECK(std::abs(first.m_synthesisOmega * PartialMachine::x_tableSize - 32.375f) < 0.025f);
+        DOCTEST_CHECK(std::abs(second.m_synthesisOmega * PartialMachine::x_tableSize - 49.125f) < 0.025f);
+        DOCTEST_CHECK(std::abs(first.m_synthesisMagnitude - 0.055f) < 2e-4f);
+        DOCTEST_CHECK(std::abs(second.m_synthesisMagnitude - 0.0275f) < 2e-4f);
+    }
+}
+
+DOCTEST_TEST_CASE("PartialMachine reduction feedback changes pitch takeover on the next hop")
+{
+    constexpr float start = 64.0f / PartialMachine::x_tableSize;
+    constexpr float incoming = 65.0f / PartialMachine::x_tableSize;
+    auto input = MakeBasicInput();
+    input.m_spectralModelInput.m_omegaDensity = PartialMachine::Parameter(0.5f);
+    input.m_synthesisContextInput.m_bwBaseFrequency = PartialMachine::Parameter(2 * start);
+    input.m_synthesisContextInput.m_bwWidth = PartialMachine::Parameter(1.0f);
+    PartialMachineCore withoutFeedback;
+    PartialMachineCore withFeedback;
+    PartialMachineCore::PhaseFrame phases{};
+    for (auto* core : {&withoutFeedback, &withFeedback})
+    {
+        core->m_count = 1;
+        core->m_atoms.m_entries[0] = {start, std::log2(start), 0.04f, 0.0f, {0.0f, 0}, start, 0.04f, 0.0};
+        input.m_synthesisContextInput.m_reductionFeedback = PartialMachine::Parameter(core == &withFeedback ? 1.0f : 0.0f);
+        core->Render(core->m_synthesis, phases, PartialMachine::SynthesisInput(input));
+    }
+
+    auto amplitude = [](const PartialMachineCore& core) { return std::abs(core.m_synthesis.m_components[64][0]); };
+    DOCTEST_CHECK(amplitude(withoutFeedback) > 0.0f);
+    DOCTEST_CHECK(amplitude(withFeedback) == amplitude(withoutFeedback));
+    DOCTEST_CHECK(std::get<6>(withoutFeedback.m_atoms.m_entries[0]) == doctest::Approx(0.04f));
+    DOCTEST_CHECK(std::get<6>(withFeedback.m_atoms.m_entries[0]) == doctest::Approx(0.0100475f));
+
+    PartialMachine::AnalysisWindow window;
+    for (size_t i = 0; i < PartialMachine::x_tableSize; ++i)
+    {
+        window.m_table[i] = 0.08f * Math4096::Cos2pi(incoming * static_cast<float>(i)) * Math4096::Hann(i);
+    }
+
+    const auto tracking = PartialMachine::TrackingInput(input.m_spectralModelInput);
+    withoutFeedback.Analyze(window, tracking);
+    withFeedback.Analyze(window, tracking);
+    DOCTEST_REQUIRE(withoutFeedback.m_count == 1);
+    DOCTEST_REQUIRE(withFeedback.m_count == 1);
+    DOCTEST_CHECK(std::get<0>(withoutFeedback.m_atoms.m_entries[0]) == start);
+    DOCTEST_CHECK(std::get<0>(withFeedback.m_atoms.m_entries[0]) == doctest::Approx(incoming));
 }
 
 // ---------------------------------------------------------------------------
@@ -334,9 +396,9 @@ DOCTEST_TEST_CASE("PartialMachine: stress - random modulation, finite+bounded")
 
         // Probe atom count in bounds.
         //
-        size_t atomCount = pm.m_spectralModel.m_atoms.Size();
+        size_t atomCount = pm.m_core.m_count;
         DOCTEST_INFO("atom count at i=" << i << " = " << atomCount);
-        DOCTEST_CHECK(atomCount <= PartialMachine::SpectralModel::x_maxAtoms);
+        DOCTEST_CHECK(atomCount <= PartialMachineCore::x_maxAtoms);
     }
 
     DOCTEST_INFO("stress maxAbs=" << maxAbs);
@@ -401,32 +463,46 @@ DOCTEST_TEST_CASE("ResidualMachine writes bin-centered Hann residual")
 {
     GlobalEnv::ResetPerTest();
 
+    using DFT = PartialMachine::SynthesisDFT;
+    using Context = PartialMachine::SynthesisContext;
     PartialMachine pm;
     PartialMachine::Input input = MakeBasicInput();
-    input.m_synthesisContextInput.m_azimuthFactor = FrequencyDependentParameter::Parameter(0.0f);
+    auto& warp = input.m_spectralModelInput.m_parameterInput.m_linearFreqs;
+    warp.m_parameters[0] = 1.125f;
+    warp.m_parameters[1] = 0.75f;
+    warp.m_parameters[2] = 1.75f;
+    warp.m_parameters[3] = 1.25f;
+    input.m_synthesisContextInput.m_azimuthFactor.m_parameters[3] = 0.375f;
+    input.m_synthesisContextInput.m_azimuthOffset = 0.11;
 
-    constexpr size_t k = 8;
-    pm.m_spectralModel.m_residualModel.m_magnitudes[k] = 1.0f;
-
-    PartialMachine::SynthesisDFT dft;
-    pm.m_residualMachine.Process(dft, pm.m_spectralModel, input);
-
-    bool sawEnergy = false;
-    for (int ch = 0; ch < 4; ++ch)
+    DFT expected;
+    PartialMachineCore::PhaseFrame phases{};
+    for (size_t bin : {size_t{1}, size_t{17}, DFT::x_maxComponents - 1})
     {
-        float center = std::abs(dft.m_components[k][ch]);
-        if (center < 1e-6f)
-        {
-            continue;
-        }
-
-        sawEnergy = true;
-        DOCTEST_CHECK(std::abs(dft.m_components[k - 1][ch]) == doctest::Approx(0.5f * center));
-        DOCTEST_CHECK(std::abs(dft.m_components[k + 1][ch]) == doctest::Approx(0.5f * center));
-        DOCTEST_CHECK(std::abs(dft.m_components[k + 2][ch]) == doctest::Approx(0.0f));
+        constexpr float phase = 0.13f;
+        pm.m_core.m_residual[bin] = 1.0f;
+        phases[bin - 1] = phase;
+        const float frequency = static_cast<float>(bin) / DFT::x_tableSize;
+        const auto lane = FrequencyDependentParameter::GetIndexForFrequency(
+            frequency, input.m_spectralModelInput.m_parameterInput);
+        const auto geometry = Context::Geometry(frequency, lane, input.m_synthesisContextInput);
+        const auto gains = Context::Pan(geometry.m_azimuth, geometry.m_radius);
+        const std::complex<float> carrier(Math4096::Cos2pi(phase), Math4096::Sin2pi(phase));
+        expected.WriteBinCenteredWindowedPartial(bin, DFT::ComplexVector(carrier) * gains);
     }
 
-    DOCTEST_CHECK(sawEnergy);
+    DFT dft;
+    dft.m_components[0] = DFT::ComplexVector(std::complex<float>(1.0f, 1.0f));
+    pm.m_core.Render(dft, phases, PartialMachine::SynthesisInput(input));
+    for (size_t bin = 0; bin < DFT::x_maxComponents; ++bin)
+    {
+        DOCTEST_CAPTURE(bin);
+        for (size_t channel = 0; channel < 4; ++channel)
+        {
+            DOCTEST_CAPTURE(channel);
+            DOCTEST_CHECK(std::abs(dft.m_components[bin][channel] - expected.m_components[bin][channel]) < 1e-7f);
+        }
+    }
 }
 
 DOCTEST_TEST_CASE("PartialMachine residual feedback writes reduced magnitude back")
@@ -440,11 +516,13 @@ DOCTEST_TEST_CASE("PartialMachine residual feedback writes reduced magnitude bac
     input.m_synthesisContextInput.m_reductionFeedback = FrequencyDependentParameter::Parameter(1.0f);
 
     constexpr size_t k = 8;
-    pm.m_spectralModel.m_residualModel.m_magnitudes[k] = 1.0f;
-    pm.ProcessSynthesisFrame(input);
+    pm.m_core.m_residual[k] = 1.0f;
+    pm.m_core.Render(pm.m_core.m_synthesis, {}, PartialMachine::SynthesisInput(input));
+    pm.m_core.m_synthesis.InverseTransform(pm.m_synthesisFrame, PartialMachine::SynthesisDFT::x_maxComponents);
+    pm.m_ola.Write(pm.m_synthesisFrame);
 
-    DOCTEST_CHECK(pm.m_spectralModel.m_residualModel.m_magnitudes[k] < 1.0f);
-    DOCTEST_CHECK(pm.m_spectralModel.m_residualModel.m_magnitudes[k] >= PartialMachine::SpectralModel::x_deathMag);
+    DOCTEST_CHECK(pm.m_core.m_residual[k] < 1.0f);
+    DOCTEST_CHECK(pm.m_core.m_residual[k] >= 1e-5f);
 }
 
 DOCTEST_TEST_CASE("PartialMachine silent input stays silent across residual feedback hops")
@@ -484,17 +562,17 @@ DOCTEST_TEST_CASE("PartialMachine residual feedback permits decay below its magn
         input.m_spectralModelInput.m_slewDownAlpha = PartialMachine::Parameter(0.5f);
         input.m_synthesisContextInput.m_volume = PartialMachine::Parameter(0.0f);
         input.m_synthesisContextInput.m_reductionFeedback = PartialMachine::Parameter(feedback);
-        auto& residual = pm.m_spectralModel.m_residualModel;
-        residual.m_magnitudes[8] = 1e-6f;
-        PartialMachine::SpectralModel::ResidualModel::Input silence;
+        auto& residual = pm.m_core.m_residual;
+        residual[8] = 1e-6f;
+        PartialMachine::AnalysisWindow silence{};
         for (float expected : {5e-7f, 2.5e-7f, 1.25e-7f})
         {
-            residual.Process(input.m_spectralModelInput, silence);
+            pm.m_core.Analyze(silence, PartialMachine::TrackingInput(input.m_spectralModelInput));
             PartialMachine::SynthesisDFT dft;
-            pm.m_residualMachine.Process(dft, pm.m_spectralModel, input);
+            pm.m_core.Render(dft, {}, PartialMachine::SynthesisInput(input));
             DOCTEST_CAPTURE(feedback);
-            DOCTEST_CHECK(residual.GetEnvelope(8) == doctest::Approx(expected).epsilon(1e-5).scale(0.0));
-            DOCTEST_CHECK(residual.GetEnvelope(9) == 0.0f);
+            DOCTEST_CHECK(residual[8] == doctest::Approx(expected).epsilon(1e-5).scale(0.0));
+            DOCTEST_CHECK(residual[9] == 0.0f);
         }
     }
 }
@@ -507,11 +585,13 @@ DOCTEST_TEST_CASE("PartialMachine residual synthesis produces finite bounded out
     PartialMachine::Input input = MakeBasicInput();
 
     constexpr size_t k = 32;
-    pm.m_spectralModel.m_residualModel.m_magnitudes[k] = 0.25f;
-    pm.ProcessSynthesisFrame(input);
+    pm.m_core.m_residual[k] = 0.25f;
+    pm.m_core.Render(pm.m_core.m_synthesis, {}, PartialMachine::SynthesisInput(input));
+    pm.m_core.m_synthesis.InverseTransform(pm.m_synthesisFrame, PartialMachine::SynthesisDFT::x_maxComponents);
+    pm.m_ola.Write(pm.m_synthesisFrame);
 
-    std::vector<float> output(PartialMachine::SpectralModel::x_tableSize * 4);
-    for (size_t i = 0; i < PartialMachine::SpectralModel::x_tableSize; ++i)
+    std::vector<float> output(PartialMachine::x_tableSize * 4);
+    for (size_t i = 0; i < PartialMachine::x_tableSize; ++i)
     {
         QuadFloat out = pm.m_ola.Process();
         for (size_t ch = 0; ch < 4; ++ch)
@@ -601,32 +681,32 @@ DOCTEST_TEST_CASE("PartialMachine: espace etale parameter slice stays finite und
         }
     }
 
-    for (size_t i = 0; i < pm.m_spectralModel.m_atoms.Size(); ++i)
+    for (size_t i = 0; i < pm.m_core.m_count; ++i)
     {
-        auto* atom = pm.m_spectralModel.m_atoms[i];
-        if (!std::isfinite(atom->m_analysisOmega)
-            || !std::isfinite(atom->m_analysisMagnitude)
-            || !std::isfinite(atom->m_synthesisOmega)
-            || !std::isfinite(atom->m_synthesisMagnitude)
-            || !std::isfinite(atom->m_synthesisPhase))
+        const auto atom = PartialMachine::ReadAtom(pm.m_core.m_atoms.m_entries[i]);
+        if (!std::isfinite(atom.m_analysisOmega)
+            || !std::isfinite(atom.m_analysisMagnitude)
+            || !std::isfinite(atom.m_synthesisOmega)
+            || !std::isfinite(atom.m_synthesisMagnitude)
+            || !std::isfinite(atom.m_synthesisPhase))
         {
             if (badAtoms == 0)
             {
                 firstBadAtom = i;
-                badAnalysisOmega = atom->m_analysisOmega;
-                badAnalysisMagnitude = atom->m_analysisMagnitude;
-                badSynthesisOmega = atom->m_synthesisOmega;
-                badSynthesisMagnitude = atom->m_synthesisMagnitude;
-                badSynthesisPhase = atom->m_synthesisPhase;
+                badAnalysisOmega = atom.m_analysisOmega;
+                badAnalysisMagnitude = atom.m_analysisMagnitude;
+                badSynthesisOmega = atom.m_synthesisOmega;
+                badSynthesisMagnitude = atom.m_synthesisMagnitude;
+                badSynthesisPhase = atom.m_synthesisPhase;
             }
 
             ++badAtoms;
         }
     }
 
-    for (size_t i = 0; i < PartialMachine::SpectralModel::ResidualModel::x_numBuckets; ++i)
+    for (size_t i = 0; i < PartialMachineCore::x_maxComponents; ++i)
     {
-        if (!std::isfinite(pm.m_spectralModel.m_residualModel.m_magnitudes[i]))
+        if (!std::isfinite(pm.m_core.m_residual[i]))
         {
             ++badResiduals;
         }
@@ -634,7 +714,7 @@ DOCTEST_TEST_CASE("PartialMachine: espace etale parameter slice stays finite und
 
     for (size_t ch = 0; ch < 4; ++ch)
     {
-        for (size_t i = 0; i < PartialMachine::SpectralModel::x_tableSize; ++i)
+        for (size_t i = 0; i < PartialMachine::x_tableSize; ++i)
         {
             if (!std::isfinite(pm.m_ola.m_buffer[i][ch]))
             {
@@ -644,7 +724,7 @@ DOCTEST_TEST_CASE("PartialMachine: espace etale parameter slice stays finite und
     }
 
     DOCTEST_INFO("maxAbs=" << maxAbs);
-    DOCTEST_INFO("atomCount=" << pm.m_spectralModel.m_atoms.Size());
+    DOCTEST_INFO("atomCount=" << pm.m_core.m_count);
     DOCTEST_INFO("firstBadSample=" << firstBadSample);
     DOCTEST_INFO("firstBadChannel=" << firstBadChannel);
     DOCTEST_INFO("lastInputSample=" << lastInputSample);

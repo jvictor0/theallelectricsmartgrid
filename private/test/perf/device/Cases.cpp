@@ -10,6 +10,7 @@
 #include <stdexcept>
 
 void RunButterworth(const std::vector<std::string>& arguments, std::ostream& output);
+void RunPartialMachine(const std::vector<std::string>& arguments, std::ostream& output);
 #if defined(SMARTGRID_PERF_NONAGON)
 void RunNonagon(const std::vector<std::string>& arguments, std::ostream& output);
 #endif
@@ -182,6 +183,8 @@ const std::vector<BenchmarkCase>& BenchmarkCases()
         {"polyxfader", "Compare three mono instances, one trio and one quad at the engine rate. "
             "Mode 0 holds the controls fixed; mode 3 varies them every sample. "
             "Arguments: [REPEATS] [AUDIO_SECONDS_PER_CASE].", RunPolyXFader},
+        {"partial-machine", "Run the Partial Machine on silence, residual-only input, and 12 and 256 tracked tones. "
+            "Reports isolated effect timing over 1024-host-frame callbacks. Arguments: [CALLBACKS].", RunPartialMachine},
         {"resynthesis", "Process Hann-windowed 48 kHz grains through the full phase vocoder, including packed FFTs, "
             "pitch shift, unison, and the engine-rate synthesis frame. Reports CPU and wall timing for one, three, and four lanes. "
             "Arguments: [REPEATS] [AUDIO_SECONDS_PER_CASE].", RunResynthesis}

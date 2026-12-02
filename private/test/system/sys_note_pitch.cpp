@@ -63,8 +63,9 @@ DOCTEST_TEST_CASE("SynthRig: enabled vocoder selects partials with the current n
     for (float hz : {261.625565f, 523.251131f})
     {
         float frequency = static_cast<float>(SampleTimer::HzToCycPerHostSamp(hz));
-        vocoder.m_spectralModel.m_atoms.Add(
-            SpectralModel::Atom(frequency, 0.25f, {}, frequency, 0.25f, 0));
+        auto& tracker = vocoder.m_tracker;
+        tracker.m_atoms.m_entries[tracker.m_count++] =
+            {frequency, std::log2(frequency), 0.25f, 0.0f, {}, frequency, 0.25f, DeepVocoder::x_noAtom};
     }
 
     struct Note

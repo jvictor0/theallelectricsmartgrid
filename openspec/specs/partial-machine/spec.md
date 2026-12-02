@@ -1,10 +1,10 @@
 # Partial Machine Specification
 
 ## Purpose
-The Partial Machine (`PartialMachine` in `private/src/PartialMachine.hpp`) is the third global send effect beside quad-delay and quad-reverb. It sums its quad send input to mono, tracks prominent spectral atoms (partials) with `SpectralModelGeneric<12, FrequencyDependentParameter>` (`private/src/SpectralModel.hpp`), and resynthesizes the atoms into the quadraphonic field with frequency-dependent reduction, radius and azimuth placement, unison expansion, and bipolar pitch shift. Spectral controls are stored as four frequency-indexed lanes, so modulation can give lows, mids, and highs independent behavior. Send/return routing, including cross-feeds to and from quad-delay and quad-reverb, is owned by mixdown-mastering; visual presentation of the published atom state is owned by ui-visualization-pipeline.
+The Partial Machine (`PartialMachine` in `private/src/PartialMachine.hpp`) is the third global send effect beside quad-delay and quad-reverb. It sums its quad send input to mono, tracks prominent spectral atoms (partials) with the shared spectral model, and resynthesizes the atoms into the quadraphonic field with frequency-dependent reduction, radius and azimuth placement, unison expansion, and bipolar pitch shift. Spectral controls are stored as four frequency-indexed lanes, so modulation can give lows, mids, and highs independent behavior. Send/return routing, including cross-feeds to and from quad-delay and quad-reverb, is owned by mixdown-mastering; visual presentation of the published atom state is owned by ui-visualization-pipeline.
 ## Requirements
 ### Requirement: Mono Summation and Hop-Based Spectral Analysis
-The system SHALL sum each incoming engine-rate quad sample to mono (`QuadFloat::Sum`), decimate the sum through an order-8 Butterworth `DownsamplerGeneric`, and write one decimated sample per host frame into a 4096-host-sample circular analysis buffer. Every hop of H = 1024 host samples, the buffer is Hann-windowed (`Math4096::Hann`) and passed to `SpectralModel::ExtractAtomsAndResidual`. Extraction SHALL use log-domain parabolic interpolation for frequency and fit a complex coefficient against the Hann synthesis kernel for magnitude and frame-start phase. Each fitted partial SHALL be subtracted in place before the next coefficient fit. The production input setter SHALL configure a 256-partial budget (`InputSetter::x_numAtoms`): analysis peaks SHALL be capped by analysis magnitude before tracking, and the final tracked set SHALL be capped by synthesis magnitude. Extraction SHALL still examine the full spectrum, and peaks discarded by this budget SHALL NOT be restored to the residual.
+The system SHALL sum each incoming engine-rate quad sample to mono (`QuadFloat::Sum`), decimate the sum through an order-8 Butterworth `DownsamplerGeneric`, and write one decimated sample per host frame into a 4096-host-sample circular analysis buffer. Every hop of H = 1024 host samples, the buffer is Hann-windowed (`Math4096::Hann`) and passed to the Lean-generated spectral hop. Extraction SHALL use log-domain parabolic interpolation for frequency and fit a complex coefficient against the Hann synthesis kernel for magnitude and frame-start phase. Each fitted partial SHALL be subtracted in place before the next coefficient fit. The production input setter SHALL configure a 256-partial budget (`InputSetter::x_numAtoms`): analysis peaks SHALL be capped by analysis magnitude before tracking, and the final tracked set SHALL be capped by synthesis magnitude. Extraction SHALL still examine the full spectrum, and peaks discarded by this budget SHALL NOT be restored to the residual.
 
 #### Scenario: Quad send collapses to one analysis stream
 - **WHEN** voices feed the Partial Machine send with different quad pan positions
@@ -21,7 +21,7 @@ The system SHALL sum each incoming engine-rate quad sample to mono (`QuadFloat::
 - **AND** the next assignment has at most 256 old atoms and 256 incoming peaks, even when previous partials are still decaying
 
 ### Requirement: Ordered One-to-One Spectral Matching
-The system SHALL compute the complete assignment of existing atoms to new analysis peaks before changing tracked frequencies or magnitudes. `AtomMatcher::Match` SHALL sort old atom pointers by their held target's analysis log2 frequency and sort analysis peaks by log2 frequency. Each old atom and each peak MAY participate in at most one match, and matches SHALL preserve frequency order without crossings. Synthesis magnitude, portamento, pitch shift, and unison SHALL NOT determine this order.
+The system SHALL compute the complete assignment of existing atoms to new analysis peaks before changing tracked frequencies or magnitudes. The generated matcher SHALL sort old atoms by their held target's analysis log2 frequency and sort analysis peaks by log2 frequency. Each old atom and each peak MAY participate in at most one match, and matches SHALL preserve frequency order without crossings. Synthesis magnitude, portamento, pitch shift, and unison SHALL NOT determine this order.
 
 A pair SHALL be eligible only when `octaveDistance <= density` and `analysisMagnitude / synthesisMagnitude >= 0.001`. Here `octaveDistance = abs(peak.logAnalysisOmega - atom.logAnalysisOmega)` and density is evaluated at the old atom's stored parameter index. The score SHALL be `theta = analysisMagnitude * max(0, 1 - octaveDistance / density)`. Zero density SHALL permit only an exact-frequency match, scored at its full analysis magnitude.
 
@@ -48,10 +48,10 @@ The assignment SHALL maximize the sum of theta over all matches; only equal tota
 - **AND** the peak remains available to another eligible atom or for birth
 
 #### Scenario: Match results are complete and reusable
-- **WHEN** `Match` completes
-- **THEN** its result contains one entry for every existing atom and one for every analysis peak, marking actual matches separately from domination
+- **WHEN** spectral matching completes
+- **THEN** the assignment identifies which peak, if any, matches each old atom independently of domination
 - **AND** old atoms still retain their pre-match state until the caller applies the results
-- **AND** the next call clears all previous results before computing the new assignment
+- **AND** the next hop computes its assignment from the current atom and peak sets
 
 ### Requirement: Density Controls Replacement and Coexistence
 The density value SHALL be a per-side frequency radius in octaves, exponentially mapped from one cent to one octave. The clockwise knob direction SHALL invert that range: counterclockwise gives the broadest window, and clockwise gives the narrowest. Density SHALL NOT impose minimum spacing between analysis peaks or directly determine the atom count.
@@ -146,10 +146,10 @@ The system SHALL scale each atom's synthesis magnitude by a reduction factor (`S
 
 #### Scenario: Feedback erodes attenuated atoms
 - **WHEN** reduction feedback is at maximum and an atom sits deep in the reduction skirt
-- **THEN** each synthesis frame writes the reduced magnitude back into the atom's synthesis magnitude, so the atom decays toward the death floor and is eventually pruned, while at zero feedback the stored magnitude is unaffected by reduction
+- **THEN** each synthesis frame writes the reduced magnitude back into the atom's synthesis magnitude, so the atom decays toward the death floor and the next tracking hop uses the resulting magnitude. At zero feedback the stored magnitude is unaffected by reduction
 
 ### Requirement: Bipolar Pitch Shift
-The system SHALL multiply each atom's synthesis frequency by `pitchShiftDepth^pitchShift` (`GetPitchShiftFactor`), where the pitch-shift control is mapped bipolar to [-1, +1] (knob value 2k - 1) and the depth parameter ranges exponentially from 5 cents (2^(5/1200)) to one octave (2.0). Full clockwise shifts every atom up by the depth interval, full counterclockwise shifts down by the same interval, and center applies no shift. Each emitted copy SHALL use frequency `synthesisOmega * detune * pitchShiftRatio` and phase `synthesisPhase * detune * pitchShiftRatio`. The stored phase accumulator SHALL continue to advance by the unshifted `H * synthesisOmega`.
+The system SHALL multiply each atom's synthesis frequency by `pitchShiftDepth^pitchShift` (`GetPitchShiftFactor`), where the pitch-shift control is mapped bipolar to [-1, +1] (knob value 2k - 1) and the depth parameter ranges exponentially from zero cents (1.0) to one octave (2.0). Full clockwise shifts every atom up by the depth interval, full counterclockwise shifts down by the same interval, and center applies no shift. Each emitted copy SHALL use frequency `synthesisOmega * detune * pitchShiftRatio` and phase `synthesisPhase * detune * pitchShiftRatio`. The stored phase accumulator SHALL continue to advance by the unshifted `H * synthesisOmega`.
 
 #### Scenario: Octave depth sweeps two octaves of shift
 - **WHEN** `PartialMachinePitchShiftDepth` is at maximum (factor 2.0)
@@ -183,7 +183,7 @@ The system SHALL set the Partial Machine synthesis azimuth offset from the same 
 - **AND** the shared pan-phase offset only rotates the resulting spectral orbit
 
 ### Requirement: Five-Voice Unison Expansion
-The system SHALL expand each atom into a center copy plus two symmetric detuned pairs (`UnisonContext::x_numVoices = 5`). Pair p (1-2) uses interpolation `interp = min(1, (3 - p) × unison)`; each side voice gets gain `ZeroedExpParam::Compute(4, interp)`, detune `1.06^(±interp)`, and azimuth offset `±interp / 2^(4-p)`. All five gains SHALL then be RMS-normalized so their squared gains sum to one. Correlation between overlapping copies can still change the resulting loudness.
+The system SHALL expand each atom into a center copy plus two symmetric detuned pairs. Pair p (1-2) uses interpolation `interp = min(1, (3 - p) × unison)`; each side voice gets gain `(4^interp - 1) / 3`, detune `1.06^(±interp)`, and azimuth offset `±interp / 2^(4-p)`. All five gains SHALL then be RMS-normalized so their squared gains sum to one. Correlation between overlapping copies can still change the resulting loudness.
 
 #### Scenario: Unison at zero leaves one copy
 - **WHEN** the unison parameter is 0
@@ -194,11 +194,11 @@ The system SHALL expand each atom into a center copy plus two symmetric detuned 
 - **THEN** pair 1 reaches full interpolation (min(1, 2 × 0.5) = 1) with detunes 1.06 and 1/1.06 and azimuth offsets ±1/8, pair 2 is at interpolation 0.5, and the active copies' gains are scaled by the common RMS factor so the squared gains sum to one
 
 ### Requirement: Quad Panning and Overlap-Add Synthesis
-The system SHALL place each unison copy in the quad field by converting azimuth and radius through an unnormalized `TanhSaturator<false>` (`SetInputGain(2 * radius)`, then `x = 0.5 + 0.5 × saturator.Process(cos2pi(azimuth))`, `y = 0.5 + 0.5 × saturator.Process(sin2pi(azimuth))`) and panning with `QuadFloat::Pan(x, y, 1.0)` (`SynthesisContext::GetPanCoordinates` / `SynthesisContext::Pan`, `private/src/QuadUtils.hpp`). Every copy is written into the four-lane `SynthesisDFT` (`DiscreteFourierTransformGeneric<float, 4, 12>`) as a windowed partial with one shared phase and frequency and a per-channel magnitude of copy magnitude times quad distribution; each atom's synthesis phase then advances by `H × synthesisOmega`. Each synthesis frame SHALL be inverse-transformed once into an engine-rate quad frame of 4096 * `x_oversample` samples, interpolating the 4096-point host-rate spectrum without changing its bins, and overlap-added by `OLAGeneric` (`private/src/OLA.hpp`) at 75% overlap into the continuous quad return, which is produced every engine sample. The OLA SHALL add no window or normalization; the partial writers supply the synthesis Hann. Each channel SHALL match an independent mono transform of that channel's components. `QuadComponentFrequencyResponse` SHALL use this same `Pan` mapping so the per-speaker overlay matches DSP placement.
+The system SHALL place each unison copy in the quad field by converting azimuth and radius to coordinates `x = 0.5 + 0.5 × tanh(2 × radius × cos2pi(azimuth))` and `y = 0.5 + 0.5 × tanh(2 × radius × sin2pi(azimuth))` using the DSP tanh approximation and applying the shared quad pan mapping once per copy. Every copy is written into the four-lane `SynthesisDFT` (`DiscreteFourierTransformGeneric<float, 4, 12>`) as a windowed partial with one shared phase and frequency and a per-channel magnitude of copy magnitude times quad distribution; each atom's synthesis phase then advances by `H × synthesisOmega`. Each synthesis frame SHALL be inverse-transformed once into an engine-rate quad frame of 4096 * `x_oversample` samples, interpolating the 4096-point host-rate spectrum without changing its bins, and overlap-added by `OLAGeneric` (`private/src/OLA.hpp`) at 75% overlap into the continuous quad return, which is produced every engine sample. The OLA SHALL add no window or normalization; the partial writers supply the synthesis Hann. Each channel SHALL match an independent mono transform of that channel's components. `QuadComponentFrequencyResponse` SHALL use this same `Pan` mapping so the per-speaker overlay matches DSP placement.
 
 #### Scenario: Radius zero reaches the center
 - **WHEN** an atom's radius is 0
-- **THEN** its pan coordinates are (0.5, 0.5) and `QuadFloat::Pan` distributes it equally toward all four speakers, while radius 1 at azimuth 0 sits on a tanh-shaped circle at `x = 0.5 + 0.5 × TanhSaturator<false>(2).Process(1)` rather than the field edge
+- **THEN** its pan coordinates are (0.5, 0.5) and the pan mapping distributes it equally toward all four speakers, while radius 1 at azimuth 0 sits on a tanh-shaped circle at `x = 0.5 + 0.5 × tanh(2)` rather than the field edge
 
 #### Scenario: Continuous output between hops
 - **WHEN** `PartialMachine::Process` is called on samples between analysis hops
@@ -216,7 +216,7 @@ The system SHALL publish its state through `PartialMachine::UIState` for the vis
 - **THEN** the returned per-speaker gains are equal across all four speakers (radius 0), and above eight times the cutoff they differ according to the azimuth mapping, matching where the DSP actually pans atoms of that frequency
 
 ### Requirement: Residual Spectral Analysis
-The system SHALL compute an analysis residual on each Partial Machine analysis hop after extracting input atoms. Each `AnalysisAtom` SHALL store the frame-start phase of its fitted complex Hann coefficient and an analysis magnitude equal to half that coefficient's magnitude (A/4 for an isolated cosine of amplitude A). Extraction SHALL write each fitted atom back into the same input DFT at `analysisPhase + 0.5` and magnitude `2 * analysisMagnitude`, using the same estimated frequency, so its modeled component cancels without a second analysis pass. The remaining DFT magnitudes SHALL be copied into `SpectralModel::ResidualModel::Input::m_analysisResidualMagnitudes` with one residual bucket per DFT component, so residual envelope bucket `k` equals the remaining DFT magnitude at component `k`.
+The system SHALL compute an analysis residual on each Partial Machine analysis hop after extracting input atoms. Each analysis peak SHALL store the frame-start phase of its fitted complex Hann coefficient and an analysis magnitude equal to half that coefficient's magnitude (A/4 for an isolated cosine of amplitude A). Extraction SHALL subtract each fitted complex Hann component in place at its estimated frequency. The remaining DFT magnitude at component `k` SHALL be the analysis residual input for envelope bucket `k`.
 
 #### Scenario: Pure tracked partial leaves low residual
 - **WHEN** the analysis frame contains a single sinusoid that is extracted as an atom
@@ -229,7 +229,7 @@ The system SHALL compute an analysis residual on each Partial Machine analysis h
 - **AND** residual bucket magnitudes still report the remaining broadband energy component-by-component
 
 ### Requirement: Residual Model Bucket Smoothing
-The system SHALL store a `ResidualModel` inside `SpectralModelGeneric`. The residual model SHALL contain a float magnitude array with `DFT::x_maxComponents` entries, fixed DFT bucket frequencies, and a fixed precomputed log-frequency helper array for parameter indexing. Its processing function SHALL take both `SpectralModel::Input` and `ResidualModel::Input`; for each DFT bucket, it SHALL map the precomputed log-frequency value to a frequency-dependent parameter index without recomputing the logarithmic conversion every hop, then fold the analysis residual magnitude into the stored residual magnitude using the existing attack and decay parameters for that index. The residual model SHALL expose a query function that returns the residual envelope at a requested DFT bucket index.
+The spectral model SHALL store an envelope magnitude for each of the 2048 DFT buckets and reuse precomputed bucket log frequencies for parameter indexing. Each hop SHALL fold the analysis residual magnitude into the stored envelope using the attack or decay parameter at that bucket’s mapped index. Synthesis SHALL read the smoothed envelope at the corresponding DFT bucket index.
 
 #### Scenario: Residual attack follows frequency-dependent lane
 - **WHEN** a residual bucket receives a larger analysis residual magnitude than its stored magnitude
@@ -248,7 +248,7 @@ The system SHALL store a `ResidualModel` inside `SpectralModelGeneric`. The resi
 - **THEN** the residual model returns the smoothed residual magnitude stored at index `k`
 
 ### Requirement: Residual Quad Synthesis
-The Partial Machine SHALL contain a `ResidualMachine` that adds residual energy into the same `SynthesisDFT` frame as tracked partial atoms. For each target quad DFT bucket, the residual machine SHALL read the residual envelope at the same DFT bucket index, compute frequency-dependent reduction and quad pan placement from that bucket frequency, compute per-channel magnitude as `residualEnvelope * reduction * pan[channel]`, choose a random phase for the synthesis frame, create a complex value with that magnitude and phase, and write it with `WriteBinCenteredWindowedPartial`. That write SHALL add the on-bin Hann kernel `0.5` at bin `k` and `-0.25` at `k-1` and `k+1`, omit DC, omit a missing upper neighbor at the last stored bin, and leave true DC writes as a no-op. The residual machine SHALL also apply the reduction-feedback parameter to the residual bucket's stored magnitude, writing the feedback-shaped reduced magnitude back into the residual model. Zero residual envelopes SHALL remain zero. For positive envelopes, exponential feedback interpolation SHALL start at the actual envelope and use a target floor no greater than min(deathMagnitude, envelope), so feedback cannot manufacture residual energy from silence or raise an already quieter envelope to the death magnitude.
+The Partial Machine renderer SHALL add residual energy into the same four-channel `SynthesisDFT` frame as tracked partial atoms. For each target quad DFT bucket, the residual machine SHALL read the residual envelope at the same DFT bucket index, compute frequency-dependent reduction and quad pan placement from that bucket frequency, compute per-channel magnitude as `residualEnvelope * reduction * pan[channel]`, choose a random phase for the synthesis frame, create a complex value with that magnitude and phase, and add the four channels together to the corresponding Hann taps in the spectrum. That write SHALL add the on-bin Hann kernel `0.5` at bin `k` and `-0.25` at `k-1` and `k+1`, omit DC, omit a missing upper neighbor at the last stored bin, and leave true DC writes as a no-op. Residual synthesis SHALL also apply the reduction-feedback parameter to the residual bucket's stored magnitude, writing the feedback-shaped reduced magnitude back into the residual model. Zero residual envelopes SHALL remain zero. For positive envelopes, exponential feedback interpolation SHALL start at the actual envelope and use a target floor no greater than min(deathMagnitude, envelope), so feedback cannot manufacture residual energy from silence or raise an already quieter envelope to the death magnitude.
 
 #### Scenario: Residual buckets share the partial synthesis frame
 - **WHEN** a Partial Machine synthesis frame is built
@@ -257,7 +257,7 @@ The Partial Machine SHALL contain a `ResidualMachine` that adds residual energy 
 
 #### Scenario: Residual reduction matches frequency response
 - **WHEN** a residual bucket frequency is outside the bell-curve pass band
-- **THEN** the residual machine reduces the queried envelope magnitude with the same `SynthesisContext::GetReduction` behavior used for atoms at that frequency
+- **THEN** residual synthesis reduces the queried envelope magnitude with the same `SynthesisContext::GetReduction` behavior used for atoms at that frequency
 
 #### Scenario: Residual reduction feedback writes back to model
 - **WHEN** residual synthesis processes bucket `k` with nonzero reduction feedback
@@ -295,3 +295,11 @@ The Partial Machine SHALL contain a `ResidualMachine` that adds residual energy 
 - **WHEN** a residual envelope is below the death magnitude and analysis slews it toward silence
 - **THEN** feedback does not raise it back to the death magnitude
 - **AND** the envelope continues following its analysis decay
+
+### Requirement: Generated Spectral Tracking and Synthesis
+The Partial Machine SHALL compose the spectral tracker and renderer in a hop generated from Lean. The hop SHALL apply reduction feedback after deriving that hop's rendered magnitude. Exact ties in candidate ranking or assignment SHALL use deterministic ordering.
+
+#### Scenario: Feedback changes the following pitch takeover
+- **WHEN** two runs begin a hop with the same tracked magnitude and reduction and differ only in feedback
+- **THEN** both runs render the same magnitude for that hop
+- **AND** the next hop evaluates pitch takeover against the stored magnitude resulting from each run's feedback

@@ -958,7 +958,9 @@ private partial def writeGatherLane (lane : String) (target source : Value)
     (scalarSource : Bool := false) : GenM Unit := do
   match target, source with
   | .scalar dstType target, .scalar srcType source =>
-    if scalarSource && dstType == "Vector" && srcType == "Number" then
+    if scalarSource && dstType == "Vector" && #["Number", "float", "double"].contains srcType then
+      if srcType != "Number" then
+        emit s!"static_assert(std::is_same_v<Number, {srcType}>, \"packed lanes must match the scalar precision\");"
       emit s!"{target}[{lane}] = {source};"
     else if scalarSource && isPackedIndexType dstType && srcType == "size_t" then
       emit s!"{target}[{lane}] = static_cast<std::uint32_t>({source});"

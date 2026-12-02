@@ -90,6 +90,16 @@ multipliers and staggered sample-and-hold triggers. Mode 0 holds blend and
 waveform controls fixed. Mode 3 moves them every sample. Both modes report
 thread CPU milliseconds per audio second, block percentiles, RMS, and peak.
 
+The `partial-machine` case measures silence, 12 tones with peak extraction
+disabled to exercise the residual alone, and 12 and 256 tones with tracking,
+full unison, and changing pitch. It reports median and tail CPU and wall
+timings for the isolated effect over 1024-host-frame windows at 48 kHz. The
+default is 128 measured callbacks per workload after a warmup.
+
+```sh
+make perf-ipad PERF_ARGS='--case partial-machine -- 192'
+```
+
 ```sh
 sqlite3 ~/Documents/SmartGridOne/perf.sqlite3 \
   'select started_at, case_name, substr(git_commit,1,8), status, notes from runs order by started_at desc limit 10;'

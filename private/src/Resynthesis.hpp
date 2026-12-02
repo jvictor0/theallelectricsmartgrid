@@ -15,7 +15,6 @@
 #include "NormGen.hpp"
 #include "PriorityQueue.hpp"
 #include "SampleTimer.hpp"
-#include "SpectralModel.hpp"
 #include <cassert>
 #include <cmath>
 #include <limits>
@@ -841,5 +840,3 @@ struct ResynthesizerGeneric
 };
 
 using Resynthesizer = ResynthesizerGeneric<float, 1>;
-
-#include "SpectralModel.hpp"

@@ -4,6 +4,7 @@ import DSP.Resynthesis.Runtime
 import DSP.Resynthesis.PVDRStorage
 import DSP.Resynthesis.SpectrumStorage
 import DSP.Resynthesis.FrameStorage
+import DSP.SpectralModel.Synthesis
 import DSP.Filters.DelayKernels.Runtime
 import DSP.Filters.TunedDecayComb.Runtime
 import DSP.PhysicalModeling
@@ -142,6 +143,16 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.tuneFramed as SquiggleBoyQuadReverbTuning to "build/lean/generated/SquiggleBoyQuadReverbTuning.hpp"
 #generate_cpp_effect DSP.Resynthesis.FrameStorage.run32 as ResynthesisFrame32 to "build/lean/generated/ResynthesisFrame32.hpp"
 #generate_cpp_effect DSP.Resynthesis.FrameStorage.run64 as ResynthesisFrame64 to "build/lean/generated/ResynthesisFrame64.hpp"
+#generate_cpp_state DSP.SpectralModel.assign32 owning as SpectralMatcher32 to "build/lean/generated/SpectralMatcher32.hpp"
+#generate_cpp_state DSP.SpectralModel.prepareBinLogs owning as SpectralBinLogs32 to "build/lean/generated/SpectralBinLogs32.hpp"
+#generate_cpp_state DSP.SpectralModel.analyze owning as SpectralModel32 to "build/lean/generated/SpectralModel32.hpp"
+#generate_cpp_state_generic DSP.SpectralModel.render as PartialMachineRender32 to "build/lean/generated/PartialMachineRender32.hpp"
+#generate_cpp_state_generic DSP.SpectralModel.hop as PartialMachineHop32 to "build/lean/generated/PartialMachineHop32.hpp"
+#generate_cpp_view DSP.SpectralModel.geometry as PartialMachineGeometry32 to "build/lean/generated/PartialMachineGeometry32.hpp"
+#generate_cpp_view DSP.SpectralModel.panView as PartialMachinePan32 to "build/lean/generated/PartialMachinePan32.hpp"
+#generate_cpp_state DSP.SpectralModel.analyzeVocoder owning as DeepVocoderAnalysis32 to "build/lean/generated/DeepVocoderAnalysis32.hpp"
+#generate_cpp_state DSP.SpectralModel.trackVocoder as DeepVocoderTracking32 to "build/lean/generated/DeepVocoderTracking32.hpp"
+#generate_cpp_state DSP.SpectralModel.track as SpectralTracking32 to "build/lean/generated/SpectralTracking32.hpp"
 #generate_cpp_view DSP.Resynthesis.Runtime.oscillatorControl32 as GrainControl32 to "build/lean/generated/GrainControl32.hpp"
 #generate_cpp_view DSP.Resynthesis.Runtime.unisonBase32 as UnisonBase32 to "build/lean/generated/UnisonBase32.hpp"
 #generate_cpp_view DSP.Resynthesis.Runtime.unisonBase64 as UnisonBase64 to "build/lean/generated/UnisonBase64.hpp"

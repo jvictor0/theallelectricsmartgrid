@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
-#include <tuple>
 
 struct FrequencyDependentParameter
 {
@@ -178,65 +177,4 @@ struct FrequencyDependentParameter
         int index = ((segmentIndex % numSegments) + numSegments) % numSegments;
         return Index(segmentPosition - segmentFloor, index);
     }
-};
-
-struct ScalarParameter
-{
-    struct Input
-    {
-        Input()
-        {
-        }
-    };
-
-    struct Index
-    {
-        Index()
-        {
-        }
-    };
-
-    struct Parameter
-    {
-        float m_value;
-
-        Parameter()
-            : m_value(0.0f)
-        {
-        }
-
-        Parameter(float value)
-            : m_value(value)
-        {
-        }
-
-        float Process(Index index)
-        {
-            std::ignore = index;
-            return m_value;
-        }
-    };
-
-    void Process(const Input& parameterInput)
-    {
-        std::ignore = parameterInput;
-    }
-
-    static float FrequencyToLinear(float frequency)
-    {
-        return frequency;
-    }
-
-    static Index GetIndexForFrequency(float frequency, const Input& parameterInput)
-    {
-        return GetIndexForLogFrequency(FrequencyToLinear(frequency), parameterInput);
-    }
-
-    static Index GetIndexForLogFrequency(float logFrequency, const Input& parameterInput)
-    {
-        std::ignore = logFrequency;
-        std::ignore = parameterInput;
-        return Index();
-    }
-
 };

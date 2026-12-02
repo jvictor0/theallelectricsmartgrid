@@ -114,5 +114,6 @@ import DSP.Resynthesis.FrameGraphProof
 import DSP.Resynthesis.FrameModelMonoProof
 import DSP.Resynthesis.FrameWindowProof
 import DSP.Resynthesis.SpectrumStageProof
+import DSP.SpectralModel.Proofs
 import DSP.Survey.Audit
 import DSP.Survey.Certificate

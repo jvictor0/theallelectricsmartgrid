@@ -187,7 +187,8 @@ one callback. Packed delay ages use the same bound for their unsigned indices.
 
 Use `PackedIndex lanes bound` for one bounded index per lane. It lowers to
 `MultiChannelNumber<std::uint32_t, Size>` with its Lean bound erased.
-`GatherScalars` packs the return values of a lane-local callback, and
+`GatherScalars` packs the return values of a lane-local callback. The callback
+can return fixed-precision scalars when the destination uses the same precision.
 `ReadLane.read` can select a scalar directly from a packed value in storage.
 The wavetable gather takes packed level and sample indices and uses these
 operations to load only the requested channel at each address.

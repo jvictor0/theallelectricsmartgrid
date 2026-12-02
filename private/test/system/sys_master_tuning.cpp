@@ -115,8 +115,9 @@ DOCTEST_TEST_CASE("SynthRig: master tuning precedes DV selection and the visuali
         for (float hz : {190.0f, 370.0f})
         {
             float frequency = static_cast<float>(SampleTimer::HzToCycPerHostSamp(hz));
-            synth.m_deepVocoder.m_spectralModel.m_atoms.Add(
-                SpectralModel::Atom(frequency, 0.25f, {}, frequency, 0.25f, 0));
+            auto& tracker = synth.m_deepVocoder.m_tracker;
+            tracker.m_atoms.m_entries[tracker.m_count++] =
+                {frequency, std::log2(frequency), 0.25f, 0.0f, {}, frequency, 0.25f, DeepVocoder::x_noAtom};
         }
 
         system.m_nonagon.m_state.m_trioOctaveSwitchesInput.m_octave[2] = 1;

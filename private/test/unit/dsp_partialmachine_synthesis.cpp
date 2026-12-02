@@ -19,30 +19,32 @@ PartialMachine::SynthesisContext::Input SynthesisInput(float ratio)
     return input;
 }
 
-PartialMachine::SpectralModel::DFT RenderAtom(int sourceBin, float ratio, float unison = 0.0f)
+PartialMachine::AnalysisDFT RenderAtom(int sourceBin, float ratio, float unison = 0.0f)
 {
-    PartialMachine::SpectralModel::Atom atom;
-    atom.m_synthesisOmega = static_cast<float>(sourceBin) / 4096.0f;
-    atom.m_synthesisMagnitude = 0.1f;
-    auto input = SynthesisInput(ratio);
-    input.m_unison = PartialMachine::Parameter(unison);
+    PartialMachineCore core;
+    core.m_count = 1;
+    std::get<5>(core.m_atoms.m_entries[0]) = static_cast<float>(sourceBin) / 4096.0f;
+    std::get<6>(core.m_atoms.m_entries[0]) = 0.1f;
+    PartialMachine::Input input;
+    input.m_synthesisContextInput = SynthesisInput(ratio);
+    input.m_synthesisContextInput.m_unison = PartialMachine::Parameter(unison);
+    PartialMachineCore::PhaseFrame phases{};
     PartialMachine::SynthesisOLA ola;
     PartialMachine::SynthesisOLA::Frame frame;
-    PartialMachine::SpectralModel::Buffer buffer;
+    PartialMachine::AnalysisWindow buffer;
 
     // Synthesis runs at the engine rate; every x_oversample-th output sample is
     // the host-rate signal the analysis spectrum measures.
     //
     const size_t oversample = PartialMachine::x_oversample;
-    const size_t hop = PartialMachine::SpectralModel::x_H * oversample;
+    const size_t hop = PartialMachine::x_H * oversample;
     const size_t start = 12288 * oversample;
     for (size_t sample = 0; sample < 16384 * oversample; ++sample)
     {
         if (sample % hop == 0)
         {
-            PartialMachine::SynthesisContext context;
-            context.ProcessAtom(atom, input);
-            context.m_dft.InverseTransform(frame, PartialMachine::SynthesisDFT::x_maxComponents);
+            core.Render(core.m_synthesis, phases, PartialMachine::SynthesisInput(input));
+            core.m_synthesis.InverseTransform(frame, PartialMachine::SynthesisDFT::x_maxComponents);
             ola.Write(frame);
         }
 
@@ -53,7 +55,7 @@ PartialMachine::SpectralModel::DFT RenderAtom(int sourceBin, float ratio, float 
         }
     }
 
-    PartialMachine::SpectralModel::DFT spectrum;
+    PartialMachine::AnalysisDFT spectrum;
     spectrum.Transform(buffer);
     return spectrum;
 }
@@ -79,7 +81,7 @@ DOCTEST_TEST_CASE("PartialMachine shifted partials preserve pitch and magnitude 
         float targetMagnitude = std::abs(spectrum.m_components[example.m_targetBin][0]);
         DOCTEST_CHECK(targetMagnitude > 0.07f);
         DOCTEST_CHECK(targetMagnitude < 0.08f);
-        for (size_t bin = 1; bin < PartialMachine::SpectralModel::x_maxComponents; ++bin)
+        for (size_t bin = 1; bin < PartialMachine::AnalysisDFT::x_maxComponents; ++bin)
         {
             if (bin != static_cast<size_t>(example.m_targetBin))
             {
@@ -103,21 +105,24 @@ DOCTEST_TEST_CASE("PartialMachine shifted unison keeps its center and detuned up
 
 DOCTEST_TEST_CASE("PartialMachine pitch ratio scales emitted phase while the accumulator stays unshifted")
 {
-    PartialMachine::SpectralModel::Atom atom;
-    atom.m_synthesisOmega = 18.0f / 4096.0f;
-    atom.m_synthesisMagnitude = 0.1f;
-    atom.m_synthesisPhase = 0.125;
+    PartialMachineCore core;
+    core.m_count = 1;
+    auto& atom = core.m_atoms.m_entries[0];
+    std::get<5>(atom) = 18.0f / 4096.0f;
+    std::get<6>(atom) = 0.1f;
+    std::get<7>(atom) = 0.125;
+    PartialMachineCore::PhaseFrame phaseFrame{};
     const float ratios[] = {1.0f, 2.0f, 0.5f, 1.0f};
     const int bins[] = {18, 36, 9, 18};
     const double phases[] = {0.125, 0.25, -0.4375, -0.375};
     const double accumulatedPhases[] = {4.625, 9.125, 13.625, 18.125};
     for (size_t frame = 0; frame < 4; ++frame)
     {
-        auto input = SynthesisInput(ratios[frame]);
-        PartialMachine::SynthesisContext context;
-        context.ProcessAtom(atom, input);
-        DOCTEST_CHECK(atom.m_synthesisPhase == doctest::Approx(accumulatedPhases[frame]));
-        auto component = context.m_dft.m_components[bins[frame]][0];
+        PartialMachine::Input input;
+        input.m_synthesisContextInput = SynthesisInput(ratios[frame]);
+        core.Render(core.m_synthesis, phaseFrame, PartialMachine::SynthesisInput(input));
+        DOCTEST_CHECK(std::get<7>(atom) == doctest::Approx(accumulatedPhases[frame]));
+        auto component = core.m_synthesis.m_components[bins[frame]][0];
         DOCTEST_REQUIRE(std::abs(component) > 0.01f);
         auto unit = component / std::abs(component);
         DOCTEST_CHECK(unit.real() == doctest::Approx(std::cos(2.0 * M_PI * phases[frame])).epsilon(1e-4));

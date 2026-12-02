@@ -70,7 +70,7 @@ struct PartialMachineInputSpectrumComponent : public SmartGridOneMainVisualizerC
 
         for (size_t i = 0; i < snapshot.m_numAtoms; ++i)
         {
-            const PartialMachine::SpectralModel::Atom& atom = snapshot.m_atoms[i];
+            const PartialMachine::AtomSnapshot& atom = snapshot.m_atoms[i];
             if (!PathDrawer::IsValidFrequency(atom.m_synthesisOmega / SampleTimer::x_oversample))
             {
                 continue;
@@ -116,18 +116,17 @@ struct PartialMachineSpatialComponent : public SmartGridOneMainVisualizerCompone
 
         for (size_t i = 0; i < snapshot.m_numAtoms; ++i)
         {
-            const PartialMachine::SpectralModel::Atom& atom = snapshot.m_atoms[i];
+            const PartialMachine::AtomSnapshot& atom = snapshot.m_atoms[i];
             if (!PathDrawer::IsValidFrequency(atom.m_synthesisOmega / SampleTimer::x_oversample))
             {
                 continue;
             }
 
-            float reduction = PartialMachine::SynthesisContext::GetReduction(atom, dspInput.m_synthesisContextInput);
-            float radius = PartialMachine::SynthesisContext::GetRadius(atom, dspInput.m_synthesisContextInput);
-            float azimuth = PartialMachine::SynthesisContext::GetAzimuth(atom, dspInput.m_synthesisContextInput);
-            float scaledMagnitude = PartialMachineComponentUtils::ScaledMagnitude(atom.m_synthesisMagnitude * reduction);
+            const auto geometry = PartialMachine::SynthesisContext::Geometry(
+                atom.m_synthesisOmega, atom.m_index, dspInput.m_synthesisContextInput);
+            float scaledMagnitude = PartialMachineComponentUtils::ScaledMagnitude(atom.m_synthesisMagnitude * geometry.m_reduction);
             float displayRadius = 1.0f + scaledMagnitude * std::min(width, height) * 0.04f;
-            std::pair<float, float> panXY = PartialMachine::SynthesisContext::GetPanCoordinates(azimuth, radius);
+            std::pair<float, float> panXY = PartialMachine::SynthesisContext::GetPanCoordinates(geometry.m_azimuth, geometry.m_radius);
             float x = centerX + maxPositionRadius * (panXY.first * 2.0f - 1.0f);
             float y = centerY - maxPositionRadius * (panXY.second * 2.0f - 1.0f);
 

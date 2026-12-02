@@ -458,7 +458,7 @@ DOCTEST_TEST_CASE("Rate boundaries: the deep vocoder analyzes at the host rate a
     }
 
     DOCTEST_CHECK(vocoder->m_index == numSamples / x_ratio);
-    DOCTEST_REQUIRE(!vocoder->m_spectralModel.m_atoms.Empty());
+    DOCTEST_REQUIRE(vocoder->m_tracker.m_count != 0);
 
     DeepVocoder::VoiceInput& voice = input.m_voiceInput[0];
     voice.m_pitchRatioPre.m_expParam = 1.0f;

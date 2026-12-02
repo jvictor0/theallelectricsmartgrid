@@ -2,11 +2,13 @@
 
 #include "SnapshotUIState.hpp"
 #include "Filter.hpp"
-#include "SpectralModel.hpp"
+#include "DeepVocoderAnalysis32.hpp"
+#include "SpectralTrackerCore.hpp"
 #include "PhaseUtils.hpp"
 #include "SampleTimer.hpp"
 #include "Oversample.hpp"
 #include "TheNonagon.hpp"
+#include <algorithm>
 #include <atomic>
 #include <limits>
 #include <optional>
@@ -19,9 +21,14 @@ struct DeepVocoder
 {
     static constexpr size_t x_oversample = SampleTimer::x_oversample;
     using InputDecimator = DownsamplerGeneric<float, 1, 8, x_oversample>;
-    static constexpr size_t x_tableSize = SpectralModel::x_tableSize;
-    static constexpr size_t x_maxComponents = SpectralModel::x_maxComponents;
-    static constexpr size_t x_H = SpectralModel::x_H;
+    using Tracker = SpectralTrackerCore<decltype(DeepVocoderAnalysis32::State::m_model)>;
+    using Atom = Tracker::Atom;
+    using AnalysisInput = DeepVocoderAnalysis32::Input;
+    using AtomPositions = decltype(DeepVocoderAnalysis32::State::m_previousToCurrent);
+    static constexpr size_t x_tableSize = Tracker::x_tableSize;
+    static constexpr size_t x_maxComponents = Tracker::x_maxComponents;
+    static constexpr size_t x_H = Tracker::x_H;
+    static constexpr size_t x_noAtom = Tracker::x_maxAtoms;
     static constexpr size_t x_numVoices = TheNonagonInternal::x_numVoices;
 
     static float MagnitudeThreshold(float omegaCenter, float omegaTest, float slopeUp, float slopeDown, float gainThreshold)
@@ -76,33 +83,35 @@ struct DeepVocoder
             m_slewDown.Update(slewDownKnob);
         }
 
-        SpectralModel::Input MakeSpectralInput() const
+        AnalysisInput MakeSpectralInput() const
         {
-            SpectralModel::Input result;
-            result.m_slewUpAlpha.m_value = OPLowPassFilter::AlphaFromNatFreqApprox(1.0f / (2.0f * static_cast<float>(M_PI) * m_slewUp.m_expParam))[0];
-            result.m_slewDownAlpha.m_value = OPLowPassFilter::AlphaFromNatFreqApprox(1.0f / (2.0f * static_cast<float>(M_PI) * m_slewDown.m_expParam))[0];
-            result.m_omegaPortamentoAlpha.m_value = 1.0f;
-            result.m_omegaDensity.m_value = 1.0f / 12.0f;
-            result.m_gainThreshold = 1e-4f;
-            result.m_numAtoms = m_numAtoms;
-            return result;
+            const float attack = OPLowPassFilter::AlphaFromNatFreqApprox(
+                1.0f / (2.0f * static_cast<float>(M_PI) * m_slewUp.m_expParam))[0];
+            const float decay = OPLowPassFilter::AlphaFromNatFreqApprox(
+                1.0f / (2.0f * static_cast<float>(M_PI) * m_slewDown.m_expParam))[0];
+            return {{1e-4f}, {std::min(m_numAtoms, Tracker::x_maxAtoms), attack, decay}};
         }
     };
 
-    DeepVocoder()
-        : m_inputSubSample(0)
-        , m_buffer{}
-        , m_index(0)
+    struct TrackerView
     {
-        for (size_t i = 0; i < x_tableSize; ++i)
-        {
-            m_buffer[i] = 0.0f;
-        }
+        Tracker::TrackerView m_model;
+        AtomPositions& m_previousToCurrent;
+    };
+
+    static float AtomFrequency(const Atom& atom)
+    {
+        return std::get<5>(atom);
     }
 
-    static float EngineOmega(const SpectralModel::Atom* atom)
+    static float AtomMagnitude(const Atom& atom)
     {
-        return atom->m_synthesisOmega / static_cast<float>(x_oversample);
+        return std::get<6>(atom);
+    }
+
+    static float EngineOmega(const Atom& atom)
+    {
+        return AtomFrequency(atom) / static_cast<float>(x_oversample);
     }
 
     void Process(float inputSample, const Input& input)
@@ -122,99 +131,88 @@ struct DeepVocoder
         ++m_index;
         if (m_index % x_H == 0)
         {
-            SpectralModel::Input spectralInput = input.MakeSpectralInput();
-            
-            for (size_t i = 0; i < x_numVoices; ++i)
-            {
-                m_voiceState[i].SetInput(input.m_voiceInput[i]);
-            }
-
-            SpectralModel::Buffer buffer;
+            Tracker::Window buffer;
             for (size_t i = 0; i < x_tableSize; ++i)
             {
                 buffer.m_table[i] = m_buffer[(m_index + i) % x_tableSize] * Math4096::Hann(i);
             }
 
-            m_spectralModel.ExtractAtoms(buffer, spectralInput);
-            for (size_t i = 0; i < x_numVoices; ++i)
-            {
-                if (m_voiceState[i].m_atom && !m_spectralModel.IsAtomAllocated(m_voiceState[i].m_atom))
-                {
-                    m_voiceState[i].m_atom = nullptr;
-                }
-
-                m_voiceState[i].m_atomicRatio = AtomicRatio(i);
-            }
+            m_tracker.m_analysis.Transform(buffer, m_tracker.m_workspace);
+            AtomPositions previousToCurrent;
+            TrackerView view{m_tracker.BorrowTracker(), previousToCurrent};
+            DeepVocoderAnalysis32::Process(view, input.MakeSpectralInput());
+            UpdateTrackedVoices(input, previousToCurrent);
         }
     }
 
-    float AtomicRatio(size_t index)
+    void UpdateTrackedVoices(const Input& input, const AtomPositions& previousToCurrent)
     {
-        if (!m_voiceState[index].m_atom)
+        for (size_t i = 0; i < x_numVoices; ++i)
+        {
+            auto& voice = m_voiceState[i];
+            voice.SetInput(input.m_voiceInput[i]);
+            if (voice.m_atomIndex != x_noAtom)
+            {
+                voice.m_atomIndex = previousToCurrent[voice.m_atomIndex];
+            }
+
+            voice.m_atomicRatio = AtomicRatio(i);
+        }
+    }
+
+    float AtomicRatio(size_t index) const
+    {
+        const auto& voice = m_voiceState[index];
+        if (voice.m_atomIndex == x_noAtom)
         {
             return 1.0f;
         }
 
-        float thresh = MagnitudeThreshold(
-            m_voiceState[index].m_pitchCenter * m_voiceState[index].m_pitchRatioPre,
-            EngineOmega(m_voiceState[index].m_atom),
-            m_voiceState[index].m_slopeUp,
-            m_voiceState[index].m_slopeDown,
-            m_voiceState[index].m_gainThreshold);
-        return std::max(1.0f, m_voiceState[index].m_atom->m_synthesisMagnitude / thresh);
+        const auto& atom = m_tracker.m_atoms.m_entries[voice.m_atomIndex];
+        float threshold = MagnitudeThreshold(voice.m_pitchCenter * voice.m_pitchRatioPre,
+            EngineOmega(atom), voice.m_slopeUp, voice.m_slopeDown, voice.m_gainThreshold);
+        return std::max(1.0f, AtomMagnitude(atom) / threshold);
     }
 
     std::optional<float> TransformNote(size_t index, const Input& input)
     {
         // A triggered note must use its current inputs, independently of FFT analysis cadence.
         //
-        m_voiceState[index].SetInput(input.m_voiceInput[index]);
+        auto& voice = m_voiceState[index];
+        voice.SetInput(input.m_voiceInput[index]);
+        voice.m_atomIndex = x_noAtom;
         if (!input.m_enabled)
         {
-            m_voiceState[index].m_atom = nullptr;
-            return m_voiceState[index].m_pitchCenter * m_voiceState[index].m_pitchRatioPost;
+            return voice.m_pitchCenter * voice.m_pitchRatioPost;
         }
 
-        float omega = m_voiceState[index].m_pitchCenter;
-        if (m_spectralModel.m_atoms.Empty())
+        float targetOmega = voice.m_pitchCenter * voice.m_pitchRatioPre;
+        float bestScore = std::numeric_limits<float>::min();
+        for (size_t i = 0; i < m_tracker.m_count; ++i)
         {
-            m_voiceState[index].m_atom = nullptr;
-            return std::nullopt;
-        }
-
-        float targetOmega = omega * m_voiceState[index].m_pitchRatioPre;
-        SpectralModel::Atom* bestAtom = nullptr;
-        float bestDist = std::numeric_limits<float>::min();
-
-        for (size_t i = 0; i < m_spectralModel.m_atoms.Size(); ++i)
-        {
-            SpectralModel::Atom* atom = m_spectralModel.m_atoms[i];
-            float threshold = MagnitudeThreshold(
-                targetOmega, 
-                EngineOmega(atom), 
-                m_voiceState[index].m_slopeUp, 
-                m_voiceState[index].m_slopeDown, 
-                m_voiceState[index].m_gainThreshold);
-            if (atom->m_synthesisMagnitude < threshold)
+            const auto& atom = m_tracker.m_atoms.m_entries[i];
+            float threshold = MagnitudeThreshold(targetOmega, EngineOmega(atom),
+                voice.m_slopeUp, voice.m_slopeDown, voice.m_gainThreshold);
+            float magnitude = AtomMagnitude(atom);
+            if (magnitude < threshold)
             {
                 continue;
             }
 
-            float dist = atom->m_synthesisMagnitude / threshold;
-            if (bestDist < dist)
+            float score = magnitude / threshold;
+            if (bestScore < score)
             {
-                bestDist = dist;
-                bestAtom = atom;
+                bestScore = score;
+                voice.m_atomIndex = i;
             }
         }
 
-        m_voiceState[index].m_atom = bestAtom;
-        if (!bestAtom)
+        if (voice.m_atomIndex == x_noAtom)
         {
             return std::nullopt;
         }
 
-        return EngineOmega(bestAtom) * m_voiceState[index].m_pitchRatioPost;
+        return EngineOmega(m_tracker.m_atoms.m_entries[voice.m_atomIndex]) * voice.m_pitchRatioPost;
     }
 
     struct VoiceState
@@ -226,7 +224,7 @@ struct DeepVocoder
         float m_pitchRatioPre;
         float m_pitchRatioPost;
         float m_atomicRatio;
-        SpectralModel::Atom* m_atom;
+        size_t m_atomIndex;
 
         VoiceState()
             : m_gainThreshold(0.0f)
@@ -236,7 +234,7 @@ struct DeepVocoder
             , m_pitchRatioPre(1.0f)
             , m_pitchRatioPost(1.0f)
             , m_atomicRatio(1.0f)
-            , m_atom(nullptr)
+            , m_atomIndex(x_noAtom)
         {
         }
 
@@ -352,10 +350,11 @@ struct DeepVocoder
             uiState->m_voiceUIState[i].m_slopeDown.store(m_voiceState[i].m_slopeDown);
             uiState->m_voiceUIState[i].m_pitchCenter.store(m_voiceState[i].m_pitchCenter * m_voiceState[i].m_pitchRatioPre * static_cast<float>(x_oversample));
             
-            if (m_voiceState[i].m_atom != nullptr)
+            if (m_voiceState[i].m_atomIndex != x_noAtom)
             {
-                uiState->m_voiceUIState[i].m_usedOmega.store(m_voiceState[i].m_atom->m_synthesisOmega);
-                uiState->m_voiceUIState[i].m_atomMagnitude.store(m_voiceState[i].m_atom->m_synthesisMagnitude);
+                const auto& atom = m_tracker.m_atoms.m_entries[m_voiceState[i].m_atomIndex];
+                uiState->m_voiceUIState[i].m_usedOmega.store(AtomFrequency(atom));
+                uiState->m_voiceUIState[i].m_atomMagnitude.store(AtomMagnitude(atom));
             }
             else
             {
@@ -365,22 +364,22 @@ struct DeepVocoder
         }
 
         UISnapshot& snapshot = uiState->BeginSnapshot();
-        size_t numFreqs = m_spectralModel.m_atoms.Size();
+        size_t numFreqs = m_tracker.m_count;
 
         for (size_t i = 0; i < numFreqs; ++i)
         {
-            snapshot.m_frequencies[i] = m_spectralModel.m_atoms[i]->m_synthesisOmega;
-            snapshot.m_magnitudes[i] = m_spectralModel.m_atoms[i]->m_synthesisMagnitude;
+            snapshot.m_frequencies[i] = AtomFrequency(m_tracker.m_atoms.m_entries[i]);
+            snapshot.m_magnitudes[i] = AtomMagnitude(m_tracker.m_atoms.m_entries[i]);
         }
 
         snapshot.m_numFrequencies = numFreqs;
         uiState->CommitSnapshot();
     }
 
-    SpectralModel m_spectralModel;
+    Tracker m_tracker;
     InputDecimator m_inputDecimator;
-    size_t m_inputSubSample;
-    float m_buffer[x_tableSize];
-    size_t m_index;
+    size_t m_inputSubSample = 0;
+    float m_buffer[x_tableSize]{};
+    size_t m_index = 0;
     VoiceState m_voiceState[x_numVoices];
 };

@@ -103,7 +103,8 @@ DSP_RUNTIME_MODULES := DSP.Filters.Capture DSP.Filters.OnePoleZOHLowPass.Respons
 	DSP.SampleRateReducer DSP.WhiteNoise DSP.AdaptiveWaveTable.Build DSP.VectorPhaseShaper.Processor DSP.DualWaveShapingVCO \
 	DSP.Filters.TunedDecayComb.Runtime DSP.PhysicalModeling \
 	DSP.Filters.SquiggleBoyQuadReverb.Runtime \
-	DSP.Resynthesis.Runtime DSP.Resynthesis.PVDRStorage DSP.Resynthesis.SpectrumStorage DSP.Resynthesis.FrameStorage Nonagon.Runtime
+	DSP.Resynthesis.Runtime DSP.Resynthesis.PVDRStorage DSP.Resynthesis.SpectrumStorage DSP.Resynthesis.FrameStorage \
+	DSP.SpectralModel.Matcher DSP.SpectralModel.Synthesis Nonagon.Runtime
 DSP_GENERATED_DIR := $(REPO_ROOT)/build/lean/generated
 
 lean-dsp-codegen:
