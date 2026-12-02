@@ -1103,6 +1103,9 @@ private def emitNumeric (operation : NumericLowering) (type : String) (values : 
   | .exp2, #[x] =>
     modify fun s => { s with usesMath := true }
     temporary type (if vector then s!"{x}.Exp2()" else s!"MultiChannelNumber<{type}, 1>::Splat({x}).Exp2()[0]")
+  | .log2, #[x] =>
+    modify fun s => { s with usesMath := true }
+    temporary type (if vector then s!"{x}.Log2()" else s!"MultiChannelNumber<{type}, 1>::Splat({x}).Log2()[0]")
   | .floor, #[x] =>
     modify fun s => { s with usesMath := true }
     temporary type (if vector then s!"{x}.Floor()" else s!"std::floor({x})")

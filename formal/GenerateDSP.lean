@@ -36,6 +36,7 @@ import DSP.TapeHead
 import DSP.PolyXFader
 import DSP.AdaptiveWaveTable.Build
 import DSP.VectorPhaseShaper.Processor
+import DSP.DualWaveShapingVCO
 import DSP.AHD.Playback
 import Nonagon.Runtime
 
@@ -44,6 +45,9 @@ set_option dsp.codegen.requireDirectTabulation true
 #generate_cpp_state_generic DSP.AdaptiveWaveTable.read as MorphingWaveTableRead to "build/lean/generated/MorphingWaveTableRead.hpp"
 #generate_cpp_state_generic DSP.AdaptiveWaveTable.buildNext as AdaptiveWaveTableBuildLevel to "build/lean/generated/AdaptiveWaveTableBuildLevel.hpp"
 #generate_cpp_state_generic DSP.VectorPhaseShaper.step as VectorPhaseShaperStep to "build/lean/generated/VectorPhaseShaperStep.hpp"
+#generate_cpp_state_generic DSP.DualWaveShapingVCO.step as DualWaveShapingVCOStep to "build/lean/generated/DualWaveShapingVCOStep.hpp"
+#generate_cpp_state_generic DSP.BitRateReducer.setAmount owning as BitRateReducerSetAmount to "build/lean/generated/BitRateReducerSetAmount.hpp"
+#generate_cpp_state_generic DSP.BitRateReducer.process as BitRateReducerProcess to "build/lean/generated/BitRateReducerProcess.hpp"
 
 #generate_cpp_preparation_generic DSP.VectorPhaseShaper.warp as VectorPhaseWarp
   to "build/lean/generated/VectorPhaseWarp.hpp"

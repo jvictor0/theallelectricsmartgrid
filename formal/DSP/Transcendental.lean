@@ -12,6 +12,11 @@ class Trig (R : Type) where
 class ExpDecay (R : Type) where
   expNegTwoPi : R → R
 
+/-- Base-two logarithm on positive inputs. The packed float lowering uses
+`MultiChannelNumber.Log2` on positive normal values. -/
+class BinaryLog (R : Type) where
+  log2 : R → R
+
 def Trig.sinFloat (x : Float) : Float := Float.sin (6.283185307179586476925286766559 * x)
 def Trig.cosFloat (x : Float) : Float := Float.cos (6.283185307179586476925286766559 * x)
 def Trig.tanFloat (x : Float) : Float := Float.tan (3.1415926535897932384626433832795 * x)
@@ -25,9 +30,13 @@ instance : Trig Float := ⟨Trig.sinFloat, Trig.cosFloat, Trig.tanFloat⟩
 instance : Trig Float32 := ⟨Trig.sinFloat32, Trig.cosFloat32, Trig.tanFloat32⟩
 instance : ExpDecay Float := ⟨ExpDecay.float⟩
 instance : ExpDecay Float32 := ⟨ExpDecay.float32⟩
+instance : BinaryLog Float := ⟨Float.log2⟩
+instance : BinaryLog Float32 := ⟨Float32.log2⟩
 instance {ι R : Type} [Trig R] : Trig (ι → R) :=
   ⟨fun x i => Trig.sin2pi (x i), fun x i => Trig.cos2pi (x i), fun x i => Trig.tanPi (x i)⟩
 instance {ι R : Type} [ExpDecay R] : ExpDecay (ι → R) :=
   ⟨fun x i => ExpDecay.expNegTwoPi (x i)⟩
+instance {ι R : Type} [BinaryLog R] : BinaryLog (ι → R) :=
+  ⟨fun x i => BinaryLog.log2 (x i)⟩
 
 end DSP

@@ -55,10 +55,20 @@ struct ChannelDifference
 template<size_t Size>
 std::unique_ptr<AdaptiveWaveTableBank<float, Size>> MakeWaveTable(int harmonic)
 {
-    return MakeWaveTableFixture<Size>([harmonic](double phase)
+    auto bank = MakeWaveTableFixture<Size>([harmonic](double phase)
     {
         return std::sin(phase) + 0.5 * std::sin(harmonic * phase);
     });
+    for (size_t level = 1; level < AdaptiveWaveTableLevels::x_maxLevels; ++level)
+    {
+        const float gain = 1.0f - 0.02f * static_cast<float>(level);
+        for (auto& sample : bank->m_levels[level].m_table)
+        {
+            sample *= gain;
+        }
+    }
+
+    return bank;
 }
 
 std::shared_ptr<AudioBufferBank> MakeSineBank(size_t length, double cyclesPerSample)
@@ -329,6 +339,13 @@ DOCTEST_TEST_CASE("Trio: dual wave shaping VCO channels match mono cores")
     auto monoRight = MakeWaveTable<1>(5);
 
     auto trio = std::make_unique<TrioDualWaveShapingVCO>();
+    TrioVectorPhaseShaper reference[2];
+    for (auto& vco : reference)
+    {
+        vco.SetLeftBank(left.get());
+        vco.SetRightBank(right.get());
+    }
+
     for (auto& vco : trio->m_vco)
     {
         vco.SetLeftBank(left.get());
@@ -379,15 +396,15 @@ DOCTEST_TEST_CASE("Trio: dual wave shaping VCO channels match mono cores")
             {
                 trioInput.m_v[j][i] = 0.3f + 0.2f * i + 0.1f * wobble;
                 trioInput.m_d[j][i] = 0.2f + 0.25f * i + 0.05f * j;
-                trioInput.m_morphHarmonics[j][i] = 0.4f + 0.1f * j;
-                trioInput.m_crossModIndex[j][i] = 0.15f * i;
+                trioInput.m_morphHarmonics[j][i] = 0.4f + 0.1f * j + 0.35f * wobble;
+                trioInput.m_crossModIndex[j][i] = (j == 0 ? 0.15f : 0.085f) * i;
             }
 
             trioInput.m_baseFreq[i] = 0.002f * (i + 1);
             trioInput.m_offsetFreqFactor[i] = 2.0f;
             trioInput.m_detune[i] = 1.01f;
             trioInput.m_fade[i] = 0.3f * i + 0.1f * wobble;
-            trioInput.m_bitCrushAmount[i] = 0.25f * i;
+            trioInput.m_bitCrushAmount[i] = (n / 64) % 3 == 0 ? 0.0f : 0.5f * i;
 
             for (size_t j = 0; j < 2; ++j)
             {
@@ -404,7 +421,40 @@ DOCTEST_TEST_CASE("Trio: dual wave shaping VCO channels match mono cores")
             monoInput[i].m_bitCrushAmount = trioInput.m_bitCrushAmount[i];
         }
 
-        TrioFloat trioOutput = trio->Process(trioInput);
+        TrioFloat modulation[2];
+        const TrioFloat trioOutput = trio->Process(trioInput, modulation);
+        const TrioFloat previous[2] = {reference[0].m_out, reference[1].m_out};
+        for (size_t oscillator = 0; oscillator < 2; ++oscillator)
+        {
+            TrioVectorPhaseShaper::Input oscInput;
+            oscInput.m_freq = oscillator == 0 ? trioInput.m_baseFreq * trioInput.m_detune
+                : trioInput.m_baseFreq * trioInput.m_offsetFreqFactor / trioInput.m_detune;
+            oscInput.m_v = trioInput.m_v[oscillator];
+            oscInput.m_d = trioInput.m_d[oscillator];
+            oscInput.m_phaseMod = previous[1 - oscillator] * trioInput.m_crossModIndex[oscillator];
+            oscInput.m_morphHarmonics = PhaseUtils::ExpParamGeneric<float, 3>::ComputeRange(
+                oscInput.m_freq, TrioFloat::Splat(oscInput.m_maxFreq), trioInput.m_morphHarmonics[oscillator]);
+            oscInput.m_wtBlend = trio->m_morphRandom[oscillator].GetOutput();
+            reference[oscillator].Process(oscInput);
+
+            const auto& actual = trio->m_vco[oscillator];
+            const auto& expected = reference[oscillator];
+            DOCTEST_CHECK(actual.m_phaseMod == oscInput.m_phaseMod);
+            DOCTEST_CHECK(actual.m_out == expected.m_out);
+            DOCTEST_CHECK(modulation[oscillator] == expected.m_out * 0.5f + 0.5f);
+            DOCTEST_CHECK(actual.m_top.m_triggered.ToBits() == expected.m_top.m_triggered.ToBits());
+            DOCTEST_CHECK(actual.m_top.m_offset == expected.m_top.m_offset);
+        }
+
+        const TrioFloat fade = trioInput.m_fade * 0.25f;
+        const TrioFloat mixed = reference[0].m_out * Math4096::Cos2pi(fade)
+            + reference[1].m_out * Math4096::Cos2pi(fade + 0.75f);
+        const TrioFloat remaining = TrioFloat::Splat(1) - trioInput.m_bitCrushAmount;
+        const TrioFloat bits = remaining * remaining * remaining * remaining.Sqrt() * 17.0f - 1.0f;
+        const TrioFloat steps = (-bits).Exp2();
+        const TrioFloat crushed = ((mixed + 1.0f) / steps).Round() * steps - 1.0f;
+        DOCTEST_CHECK(trioOutput == TrioFloat::IfLess(TrioFloat::Splat(0), trioInput.m_bitCrushAmount, crushed, mixed));
+
         for (size_t i = 0; i < 3; ++i)
         {
             float monoOutput = mono[i]->Process(monoInput[i]);
@@ -427,6 +477,15 @@ DOCTEST_TEST_CASE("Trio: dual wave shaping VCO channels match mono cores")
     {
         DOCTEST_CHECK(topCount[i] > 10);
     }
+}
+
+DOCTEST_TEST_CASE("Bit-rate reduction rounds half steps away from zero and bypasses individual lanes")
+{
+    BitRateReducerGeneric<4> reducer;
+    const QuadFloat input(-2.0f, std::nextafter(-2.0f, 0.0f), 0.0f, 0.375f);
+    DOCTEST_CHECK(reducer.Process(input) == input);
+    reducer.SetAmount(QuadFloat(1.0f, 1.0f, 1.0f, 0.0f));
+    DOCTEST_CHECK(reducer.Process(input) == QuadFloat(-3.0f, -1.0f, 1.0f, 0.375f));
 }
 
 DOCTEST_TEST_CASE("Trio: physical modeling channels match mono cores through shared comb transitions")

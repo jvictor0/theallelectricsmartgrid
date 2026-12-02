@@ -53,6 +53,7 @@ inductive NumericLowering where
   | trig (method : String)
   | expDecay
   | exp2
+  | log2
   | floor
   | phaseTurns
   | decay
@@ -117,6 +118,7 @@ def nativeBindings : Array NativeBinding := #[
     .word32 (.wrapping "+"), .word32 (.wrapping "*"), .word32 (.bitwise "&"),
     .word32 (.bitwise "^"), .word32 (.shift false), .word32 (.shift true), .ifLess, .convert],
   .arithmetic ``ExpDecay #[.expDecay],
+  .arithmetic ``BinaryLog #[.log2],
   .arithmetic ``DelayMath #[.exp2, .floor, .phaseTurns, .decay],
   .arithmetic ``Tanh #[.tanh],
   .arithmetic ``SquareRoot #[.sqrt],

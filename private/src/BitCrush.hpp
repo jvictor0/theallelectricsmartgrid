@@ -1,46 +1,30 @@
 #pragma once
 
+#include "BitRateReducerProcess.hpp"
+#include "BitRateReducerSetAmount.hpp"
 #include "MultiChannelNumber.hpp"
 #include "SampleRateReducerCoreGeneric.hpp"
-#include <cmath>
 
 template <size_t Size>
-struct BitRateReducerGeneric
+struct BitRateReducerGeneric : BitRateReducerSetAmount<float, Size>::State
 {
+    using Tuning = BitRateReducerSetAmount<float, Size>;
+    using State = typename Tuning::State;
     using Vector = MultiChannelNumber<float, Size>;
 
-    Vector m_amount;
-    Vector m_steps;
-
     BitRateReducerGeneric()
-        : m_amount(Vector::Splat(0))
-        , m_steps(Vector::Splat(0))
+        : State{}
     {
     }
 
-    // Effective bits fall from 16 to -1 as (1 - amount)^3.5; the step size is
-    // 2^-bits.
-    //
     void SetAmount(const Vector& amount)
     {
-        if (amount != m_amount)
-        {
-            static constexpr float x_maxBits = 16;
-
-            Vector remaining = Vector::Splat(1) - amount;
-            Vector curve = remaining * remaining * remaining * remaining.Sqrt();
-            Vector ebits = curve * (1 + x_maxBits) - 1;
-            m_steps = (-ebits).Exp2();
-            m_amount = amount;
-        }
+        Tuning::Process(*this, typename Tuning::Input{amount});
     }
 
-    // A zero amount passes the input through unchanged.
-    //
-    Vector Process(const Vector& input)
+    Vector Process(const Vector& input) const
     {
-        Vector crushed = ((input + 1) / m_steps).Round() * m_steps - 1;
-        return Vector::IfLess(Vector::Splat(0), m_amount, crushed, input);
+        return BitRateReducerProcess<float, Size>::Process(*this, input);
     }
 };
 

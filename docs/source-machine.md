@@ -38,7 +38,7 @@ Both inputs apply on the current engine sample without temporal smoothing. The v
 The Dual Wave Shaping VCO contains two such oscillators (VCO 0 and VCO 1):
 
 - **Pitch**: VCO 0 runs at the base frequency (modified by `detune`). VCO 1 runs at `baseFreq * offsetFreqFactor / detune`.
-- **Mutual phase modulation**: each oscillator can phase-modulate the other. The amount of modulation is controlled by `m_crossModIndex`.
+- **Mutual phase modulation**. Each oscillator is phase-modulated by the other oscillator's previous engine sample, scaled by its own `m_crossModIndex`.
 - **Mix**: the outputs of VCO 0 and VCO 1 are mixed together using an equal-power crossfade (`fade`).
 - **Bitcrusher**: the mixed output is finally passed through a bit-rate reducer (`BitRateReducer`) for digital degradation.
 

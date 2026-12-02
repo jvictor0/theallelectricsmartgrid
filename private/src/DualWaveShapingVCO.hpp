@@ -3,15 +3,15 @@
 #include "MachinePadConfig.hpp"
 
 #include "BitCrush.hpp"
+#include "DualWaveShapingVCOStep.hpp"
 #include "GangedRandomLFO.hpp"
-#include "Math.hpp"
 #include "MultiChannelNumber.hpp"
 #include "PhaseUtils.hpp"
-#include "SampleTimer.hpp"
 #include "SmartGridOneEncoders.hpp"
 #include "ScopeWriter.hpp"
 #include "SmartGridOneScopeEnums.hpp"
 #include "VectorPhaseShaper.hpp"
+#include <cassert>
 
 // Two cross phase-modulated vector phase shapers, crossfaded and bit crushed.
 // Processes one sample per call for every channel.
@@ -87,39 +87,78 @@ struct DualWaveShapingVCOGeneric : MachinePadConfig
 
     Vector Process(const Input& input, Vector (&modOut)[2])
     {
-        typename VCO::Input vcoInput[2];
-        for (int j = 0; j < 2; ++j)
+        static_assert(1.0f / 32.0f <= VCO::x_maxFreq && VCO::x_maxFreq <= 1.0f);
+#ifndef NDEBUG
+        // The track pitch slew supplies the base pitch. SetEncoderParams supplies
+        // the two exponentiated pitch factors and the normalized Harmonics controls.
+        // These bounds match the per-lane Lean HarmonicInputBounds contract.
+        //
+        for (size_t lane = 0; lane < Size; ++lane)
         {
-            vcoInput[j].m_v = input.m_v[j];
-            vcoInput[j].m_d = input.m_d[j];
-            vcoInput[j].m_wtBlend = m_morphRandom[j].Process(m_morphRandomInput);
+            const float base = input.m_baseFreq[lane];
+            assert(base == 0.0f || (0x1p-96f <= base && base <= 0x1p96f));
+            assert(0.5f <= input.m_offsetFreqFactor[lane] && input.m_offsetFreqFactor[lane] <= 8.0f);
+            assert(0.5f <= input.m_detune[lane] && input.m_detune[lane] <= 2.0f);
+            assert(0.0f <= input.m_morphHarmonics[0][lane] && input.m_morphHarmonics[0][lane] <= 1.0f);
+            assert(0.0f <= input.m_morphHarmonics[1][lane] && input.m_morphHarmonics[1][lane] <= 1.0f);
         }
-
-        vcoInput[0].m_freq = input.m_baseFreq * input.m_detune;
-        vcoInput[1].m_freq = input.m_baseFreq * input.m_offsetFreqFactor / input.m_detune;
-        for (int j = 0; j < 2; ++j)
+#endif
+        using Core = DualWaveShapingVCOStep<float, Size>;
+        struct OscillatorInput
         {
-            vcoInput[j].m_morphHarmonics = PhaseUtils::ExpParamGeneric<float, Size>::ComputeRange(
-                vcoInput[j].m_freq,
-                Vector::Splat(vcoInput[j].m_maxFreq),
-                input.m_morphHarmonics[j]);
-        }
+            struct
+            {
+                const Vector& m_dKnob;
+                const Vector& m_vKnob;
+            } m_knobs;
 
-        vcoInput[0].m_phaseMod = input.m_crossModIndex[0] * m_vco[1].m_out;
-        m_vco[0].Process(vcoInput[0]);
-        vcoInput[1].m_phaseMod = m_vco[0].m_out * input.m_crossModIndex[1];
-        m_vco[1].Process(vcoInput[1]);
+            const Vector& m_harmonics;
+            const Vector& m_crossModIndex;
+            Vector m_blend;
+        };
 
-        for (size_t i = 0; i < 2; ++i)
+        const struct
         {
-            modOut[i] = m_vco[i].m_out * 0.5f + 0.5f;
-        }
+            OscillatorInput m_first;
+            OscillatorInput m_second;
+            const Vector& m_baseFreq;
+            const Vector& m_offsetFreqFactor;
+            const Vector& m_detune;
+            const Vector& m_fade;
+            const Vector& m_bitCrushAmount;
+            Vector m_maxFreq;
+            Vector m_scalePerFrequency;
+            const AdaptiveWaveTableLevels& m_bands;
+        } coreInput{
+            {{input.m_d[0], input.m_v[0]}, input.m_morphHarmonics[0], input.m_crossModIndex[0],
+                m_morphRandom[0].Process(m_morphRandomInput)},
+            {{input.m_d[1], input.m_v[1]}, input.m_morphHarmonics[1], input.m_crossModIndex[1],
+                m_morphRandom[1].Process(m_morphRandomInput)},
+            input.m_baseFreq, input.m_offsetFreqFactor, input.m_detune, input.m_fade, input.m_bitCrushAmount,
+            Vector::Splat(VCO::x_maxFreq), Vector::Splat(VCO::x_dScalePerFreq), x_adaptiveWaveTableLevels};
 
-        Vector quarterFade = input.m_fade * 0.25;
-        Vector mixed = m_vco[0].m_out * Math::Cos2pi(quarterFade) + m_vco[1].m_out * Math::Cos2pi(quarterFade + 0.75);
+        struct OscillatorState
+        {
+            typename VCO::StateView m_core;
+            Vector& m_sample;
+            Vector& m_frequency;
+            Vector& m_phaseMod;
+        };
 
-        m_bitRateReducer.SetAmount(input.m_bitCrushAmount);
-        m_output = m_bitRateReducer.Process(mixed);
+        struct
+        {
+            OscillatorState m_first;
+            OscillatorState m_second;
+            typename BitRateReducerGeneric<Size>::State& m_reducer;
+        } coreState{
+            {m_vco[0].StepState(), m_vco[0].m_out, m_vco[0].m_freq, m_vco[0].m_phaseMod},
+            {m_vco[1].StepState(), m_vco[1].m_out, m_vco[1].m_freq, m_vco[1].m_phaseMod},
+            m_bitRateReducer};
+
+        const auto result = Core::Process(coreState, coreInput);
+        modOut[0] = result.m_firstModulation;
+        modOut[1] = result.m_secondModulation;
+        m_output = result.m_sample;
         WriteScopes();
         return m_output;
     }

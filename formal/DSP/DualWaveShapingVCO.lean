@@ -1,0 +1,100 @@
+import DSP.BitRateReducer
+import DSP.VectorPhaseShaper.Processor
+
+namespace DSP.DualWaveShapingVCO
+
+structure Oscillator (R : Type) (lanes : Nat) [Widening R] [OfNat R 0] where
+  core : VectorPhaseShaper.State R lanes
+  sample : R
+  frequency : R
+  phaseMod : R
+
+structure State (R : Type) (lanes : Nat) [Widening R] [OfNat R 0] where
+  first : Oscillator R lanes
+  second : Oscillator R lanes
+  reducer : BitRateReducer.State R
+
+structure OscillatorInput (R : Type) where
+  knobs : VectorPhaseShaper.Knobs R
+  harmonics : R
+  crossModIndex : R
+  blend : R
+
+structure Input (R : Type) where
+  first : OscillatorInput R
+  second : OscillatorInput R
+  baseFreq : R
+  offsetFreqFactor : R
+  detune : R
+  fade : R
+  bitCrushAmount : R
+  maxFreq : R
+  scalePerFrequency : R
+  bands : AdaptiveWaveTable.Bands
+
+structure Output (R : Type) where
+  sample : R
+  firstModulation : R
+  secondModulation : R
+
+def Input.firstFrequency {R : Type} [Mul R] (input : Input R) : R :=
+  input.baseFreq * input.detune
+
+def Input.secondFrequency {R : Type} [Mul R] [Div R] (input : Input R) : R :=
+  input.baseFreq * input.offsetFreqFactor / input.detune
+
+/-- A stopped oscillator uses a unit ratio so log2 and division stay defined. -/
+def harmonicRatio {R : Type} [OfNat R 0] [IfLess R] [Div R] (frequency maxFreq : R) : R :=
+  maxFreq / IfLess.ifLess 0 frequency frequency maxFreq
+
+def harmonicExponent {R : Type} [OfNat R 0] [IfLess R] [BinaryLog R] [Div R] [Mul R]
+    (frequency maxFreq harmonics : R) : R :=
+  harmonics * BinaryLog.log2 (harmonicRatio frequency maxFreq)
+
+/-- The Harmonics knob geometrically interpolates from the fundamental to
+the maximum read frequency. A stopped oscillator yields a zero limit. -/
+def harmonicLimit {R : Type} [OfNat R 0] [IfLess R] [BinaryLog R]
+    [DelayMath R] [Div R] [Mul R] (frequency maxFreq harmonics : R) : R :=
+  DelayMath.exp2 (harmonicExponent frequency maxFreq harmonics) * frequency
+
+variable {R : Type} {lanes : Nat} [LaneOps R] [Widening R] [ReadLane lanes R]
+  [DelayBuffer.SampleAges lanes R] [IndexValues lanes R]
+  [GatherScalars lanes R (ScalarType R)] [OfNat (ScalarType R) 0]
+  [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 4] [OfNat R 17]
+  [OfNat R 512] [OfNat R 513] [OfNat R 1024]
+  [OfScientific R] [Add R] [Sub R] [Mul R] [Div R] [Neg R] [IfLess R] [FMA R] [Trig R]
+  [BinaryLog R] [DelayMath R] [SquareRoot R]
+  [OfNat (WideType R) 0] [OfNat (WideType R) 1] [Neg (WideType R)] [Div (WideType R)]
+  [IfLess (WideType R)]
+
+private def render (input : VectorPhaseShaper.Input R) : StateM (Oscillator R lanes) R := do
+  let output ← focus Oscillator.core (fun osc core => {osc with core}) (VectorPhaseShaper.step input)
+  modify fun osc => {osc with sample := output.sample, frequency := input.frequency, phaseMod := input.phaseMod}
+  pure output.sample
+
+/-- Both feedback signals are captured before rendering either oscillator. -/
+def step (input : Input R) : StateM (State R lanes) (Output R) := do
+  let previousFirst ← focus State.first (fun s first => {s with first}) (do pure (← get).sample)
+  let previousSecond ← focus State.second (fun s second => {s with second}) (do pure (← get).sample)
+  let firstFreq := input.firstFrequency
+  let secondFreq := input.secondFrequency
+  let first ← focus State.first (fun s first => {s with first}) (render
+    ⟨firstFreq, input.first.crossModIndex * previousSecond, input.first.knobs, input.scalePerFrequency,
+      harmonicLimit firstFreq input.maxFreq input.first.harmonics, input.first.blend, input.bands⟩)
+  let second ← focus State.second (fun s second => {s with second}) (render
+    ⟨secondFreq, previousFirst * input.second.crossModIndex, input.second.knobs, input.scalePerFrequency,
+      harmonicLimit secondFreq input.maxFreq input.second.harmonics, input.second.blend, input.bands⟩)
+  let quarter := input.fade * 0.25
+  let mixed := first * Trig.cos2pi quarter + second * Trig.cos2pi (quarter + 0.75)
+  focus State.reducer (fun s reducer => {s with reducer}) (BitRateReducer.setAmount ⟨input.bitCrushAmount⟩)
+  let sample ← focus State.reducer (fun s reducer => {s with reducer}) (BitRateReducer.process mixed)
+  pure ⟨sample, first * 0.5 + 0.5, second * 0.5 + 0.5⟩
+
+/-- The recorded phase modulation depends only on the incoming samples. -/
+theorem step_feedback (input : Input R) (state : State R lanes) :
+    let next := ((step input).run state).2
+    next.first.phaseMod = input.first.crossModIndex * state.second.sample ∧
+      next.second.phaseMod = state.first.sample * input.second.crossModIndex :=
+  ⟨rfl, rfl⟩
+
+end DSP.DualWaveShapingVCO

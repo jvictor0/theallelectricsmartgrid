@@ -24,6 +24,7 @@ struct VectorPhaseShaperGeneric
     using Vector = MultiChannelNumber<float, Size>;
     using WaveTable = MorphingWaveTableGeneric<float, Size>;
     using Bank = typename WaveTable::Bank;
+    static constexpr float x_maxFreq = SampleTimer::HzToCycPerSamp(19200.0);
     static constexpr float x_dScalePerFreq = 8.0 / SampleTimer::HzToCycPerSamp(19000.0);
 
     WaveTable m_morphingWaveTable;
@@ -55,10 +56,50 @@ struct VectorPhaseShaperGeneric
             , m_phaseMod(Vector::Splat(0))
             , m_morphHarmonics(Vector::Splat(1))
             , m_wtBlend(Vector::Splat(0))
-            , m_maxFreq(SampleTimer::HzToCycPerSamp(19200.0))
+            , m_maxFreq(x_maxFreq)
         {
         }
     };
+
+    struct StateView
+    {
+        struct
+        {
+            Vector& m_phase;
+        } m_clock;
+
+        struct
+        {
+            Vector& m_dKnob;
+            Vector& m_d;
+            Vector& m_vKnob;
+            Vector& m_v;
+        } m_controls;
+
+        struct
+        {
+            struct
+            {
+                MultiChannelBool<Size>& m_triggered;
+
+                void operator=(const Vector& crossed) const
+                {
+                    m_triggered = MultiChannelBool<Size>::FromComparison(crossed.Load() != 0.0f);
+                }
+            } m_crossed;
+
+            typename SampleTopGeneric<Size>::OffsetVector& m_offset;
+        } m_top;
+
+        Vector& m_dutyScale;
+        typename WaveTable::BanksView m_banks;
+    };
+
+    StateView StepState()
+    {
+        return {{m_phase}, {m_dKnob, m_d, m_vKnob, m_v}, {{m_top.m_triggered}, m_top.m_offset},
+            m_dScale, m_morphingWaveTable.Banks()};
+    }
 
     void Process(const Input& input)
     {
@@ -79,41 +120,7 @@ struct VectorPhaseShaperGeneric
         } stepInput{input.m_freq, input.m_phaseMod, {input.m_d, input.m_v}, Vector::Splat(x_dScalePerFreq),
             input.m_morphHarmonics, input.m_wtBlend, x_adaptiveWaveTableLevels};
 
-        struct
-        {
-            struct
-            {
-                Vector& m_phase;
-            } m_clock;
-
-            struct
-            {
-                Vector& m_dKnob;
-                Vector& m_d;
-                Vector& m_vKnob;
-                Vector& m_v;
-            } m_controls;
-
-            struct
-            {
-                struct
-                {
-                    MultiChannelBool<Size>& m_triggered;
-
-                    void operator=(const Vector& crossed) const
-                    {
-                        m_triggered = MultiChannelBool<Size>::FromComparison(crossed.Load() != 0.0f);
-                    }
-                } m_crossed;
-
-                typename SampleTopGeneric<Size>::OffsetVector& m_offset;
-            } m_top;
-
-            Vector& m_dutyScale;
-            typename WaveTable::BanksView m_banks;
-        } state{{m_phase}, {m_dKnob, m_d, m_vKnob, m_v}, {{m_top.m_triggered}, m_top.m_offset}, m_dScale,
-            m_morphingWaveTable.Banks()};
-
+        auto state = StepState();
         const auto result = Kernel::Process(state, stepInput);
         m_freq = input.m_freq;
         m_phaseMod = input.m_phaseMod;
