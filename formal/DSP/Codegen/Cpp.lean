@@ -3380,8 +3380,9 @@ private def exportPackedStateAction (function : Name) (cppName path : String)
       (function, { cppName, header, packed := true, scalarInputs := scalarArguments })
   logInfo m!"Generated {output} from {function} as an in-place packed record state action"
 
-elab "#generate_cpp_state_generic " function:ident " as " cppName:ident " to " path:str : command =>
-  exportPackedStateAction function.getId cppName.getId.toString path.getString false
+elab "#generate_cpp_state_generic " function:ident contract:(&"with_contract")?
+    " as " cppName:ident " to " path:str : command =>
+  exportPackedStateAction function.getId cppName.getId.toString path.getString false contract.isSome
 
 elab "#generate_cpp_state_generic " function:ident " outlined " scalarArgs:(&"scalar_inputs")?
     "as " cppName:ident " to " path:str : command =>

@@ -66,6 +66,15 @@ engine input + return * feedback -> tanh saturation -> order-8 Butterworth decim
 
 The decimator follows the saturator so its harmonics are filtered too. The delay line, analysis window and hop use host samples. All tape heads use continuous master phase. The inverse maps phase to engine time; DelayLine converts that result to host time, preserving physical grain durations. Each grain's spectrum stays on the 4096-point host-rate grid and is interpolated by a larger inverse transform into an engine-rate frame of the same 85.333 ms duration (see [Phase Vocoder](phase-vocoder.md)); there is no separate output upsampler. Rotation and damping run every engine sample. At `x_oversample = 1` the decimator is a passthrough. The delay has no internal LFO or LFO frequency, depth, or phase controls.
 
+[Quad Delay's Lean sample processor](../formal/DSP/QuadDelay.lean) owns the
+write cadence, feedback and saturation, decimation, output read, rotation and
+damping. It returns an event when a new grain is due. The app dispatches that
+event using the shared Theory of Time inverse and existing audio storage.
+[GrainManager](../formal/DSP/GrainManager.lean) resolves the grain's window,
+reads the two frames from the live tape, and supplies them to the generated
+resynthesizer. The sampler uses the same clock and grain planning with its own
+sample-bank readers.
+
 ## Read/Write Head Computation (`QuadDelayInputSetter`)
 
 `PhaseClock` belongs to TheoryOfTime. While running it retains a constant offset
@@ -104,12 +113,14 @@ The phase interval selects musical delay time. It does not impose a
 sample-derived phase hop gap: complete analysis-window safety is applied in
 real time after inversion.
 
-At grain launch, the delay maps each selected read head into real audio time, then limits the start to the latest complete analysis window. The generic grain manager accepts optional sample offsets, but Quad Delay passes zero:
+At grain launch, the delay maps each selected read head into real audio time.
+That position is the exclusive right edge of the current window. Quad Delay
+passes zero for the optional sample offset used by the generic grain manager.
 
 ```
-requestedStart = inverse(readHead)
-latestStart = latestRecordedSample - (N - 1) - 2
-startTime = min(requestedStart, latestStart)  # only for an available mapping
+requestedEnd = inverse(readHead) / x_oversample
+endTime = min(requestedEnd, latestRecordedSample)  # only for an available mapping
+startTime = endTime - N
 earliestStart = oldestRecordedSample + H + 1
 # A start before earliestStart has unavailable previous-frame/interpolation support.
 # It contributes no new grain.

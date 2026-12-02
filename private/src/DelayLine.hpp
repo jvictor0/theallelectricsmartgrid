@@ -9,6 +9,14 @@
 #include "Resynthesis.hpp"
 #include "SampleTimer.hpp"
 #include "TimeWarpView.hpp"
+#include "GrainPlan.hpp"
+#include "GrainPlayback1.hpp"
+#include "GrainPlayback4.hpp"
+#include "GrainPhasePlayback1.hpp"
+#include "GrainPhasePlayback4.hpp"
+#include "LiveGrainCapture.hpp"
+#include "LiveGrainOldest.hpp"
+#include "LiveGrainWrite.hpp"
 #include <algorithm>
 #include <limits>
 #include <type_traits>
@@ -185,18 +193,34 @@ struct DelayLineMovableWriterGeneric
 
     double GetOldestSampleTime() const
     {
-        return std::max(m_firstSampleTime, m_latestSampleTime - static_cast<double>(x_maxDelaySamples - 1));
+        struct RetainedInput
+        {
+            double m_first;
+            double m_latest;
+            double m_capacityMinusOne;
+        };
+
+        return LiveGrainOldest::Evaluate(RetainedInput{
+            m_firstSampleTime, m_latestSampleTime, static_cast<double>(x_maxDelaySamples - 1)});
     }
 
     void Write(const Vector& x, size_t hostSample)
     {
         assert(!std::isfinite(m_latestSampleTime) || static_cast<double>(hostSample) == m_latestSampleTime + 1.0);
-        m_firstSampleTime = std::min(m_firstSampleTime, static_cast<double>(hostSample));
-        m_latestSampleTime = static_cast<double>(hostSample);
-        size_t index = WrapIndex(static_cast<int64_t>(hostSample));
-        m_delayLine[index] = x;
+        if constexpr (MaxDelaySamples == (size_t{1} << 24))
+        {
+            using Write = LiveGrainWrite<Number, Size>;
+            assert(hostSample < (size_t{1} << 53));
+            Write::Process(*this, typename Write::Input{x, hostSample});
+        }
+        else
+        {
+            m_firstSampleTime = std::min(m_firstSampleTime, static_cast<double>(hostSample));
+            m_latestSampleTime = static_cast<double>(hostSample);
+            m_delayLine[WrapIndex(static_cast<int64_t>(hostSample))] = x;
+        }
 
-        if (index == 0)
+        if (hostSample % x_maxDelaySamples == 0)
         {
             INFO("Delay buffer wrap around");            
         }
@@ -298,11 +322,14 @@ struct GrainManagerGeneric
     using TimeVector = MultiChannelNumber<double, Size>;
     using Resynth = ResynthesizerGeneric<float, Size>;
     using SynthesisOLA = OLAGeneric<float, Size, Resynth::x_synthesisBits, OLALatency>;
-
-    // Hann before analysis and after synthesis: four quarter-window shifts of
-    // Hann squared sum to 1.5.
-    //
-    static constexpr float x_overlapGain = 1.5f;
+    using PlainPlayback = std::conditional_t<SampleTimer::x_oversample == 1, GrainPlayback1<float, Size>,
+        GrainPlayback4<float, Size>>;
+    using PhasePlayback = std::conditional_t<SampleTimer::x_oversample == 1, GrainPhasePlayback1<float, Size>,
+        GrainPhasePlayback4<float, Size>>;
+    static_assert(SampleTimer::x_oversample == 1 || SampleTimer::x_oversample == 4);
+    static constexpr bool x_liveTape = Size == 4
+        && std::is_same_v<AudioBufferType, QuadDelayLineMovableWriter<size_t{1} << 24>>;
+    using Starts = decltype(GrainPlan::Output::m_starts);
 
     AudioBufferType* m_audioBuffer;
     size_t m_samplesToNextGrain;
@@ -318,6 +345,20 @@ struct GrainManagerGeneric
         Vector m_phaseModulation;
     };
 
+    struct PlaybackView
+    {
+        SynthesisOLA& m_ola;
+        struct ClockView
+        {
+            size_t& m_remaining;
+        } m_clock;
+    };
+
+    PlaybackView BorrowPlayback()
+    {
+        return {m_ola, {m_samplesToNextGrain}};
+    }
+
     void ClearChannel(size_t channel)
     {
         m_ola.ClearChannel(channel);
@@ -326,52 +367,80 @@ struct GrainManagerGeneric
 
     // One input per channel.
     //
-    void StartGrain(typename Resynth::Input* input, const TimeVector& startTime)
+    void CaptureGrain(const Starts& starts)
     {
-        TimeVector readableTime = startTime;
-        bool anyAvailable = false;
-        for (size_t channel = 0; channel < Size; ++channel)
+        if constexpr (x_liveTape)
         {
-            if (std::isfinite(startTime[channel]))
+            for ([[maybe_unused]] const auto& start : starts)
             {
-                anyAvailable = true;
+                assert(!std::get<1>(start) || (-0x1p53 <= std::get<0>(start) && std::get<0>(start) < 0x1p53));
             }
-            else
+
+            using Capture = LiveGrainCapture<float, Size>;
+            struct HannView
             {
-                readableTime[channel] = 0.0;
-                m_resynthesizer.ClearChannel(channel);
-            }
-        }
-
-        if (!anyAvailable)
-        {
-            return;
-        }
-
-        for (size_t k = 0; k < Resynth::x_tableSize; ++k)
-        {
-            float window = Math4096::Hann(k);
-            m_analysisTable.m_table[k] = m_audioBuffer->ReadRealTime(readableTime + k) * window;
-            m_prevTable.m_table[k] = m_audioBuffer->ReadRealTime(readableTime + k - Resynth::x_H) * window;
-        }
-
-        // Missing lanes contribute no new grain; previously scheduled OLA tails
-        // continue normally. Never pass unavailable timestamps to audio indexing.
-        //
-        for (size_t channel = 0; channel < Size; ++channel)
-        {
-            if (!std::isfinite(startTime[channel]))
-            {
-                for (size_t k = 0; k < Resynth::x_tableSize; ++k)
+                float operator[](size_t index) const
                 {
-                    m_analysisTable.m_table[k][channel] = 0;
-                    m_prevTable.m_table[k][channel] = 0;
+                    return Math4096::Hann(index);
+                }
+            };
+
+            struct FrameView
+            {
+                const Vector (&m_audio)[AudioBufferType::x_maxDelaySamples];
+                HannView m_hann;
+                typename Resynth::Buffer& m_previous;
+                typename Resynth::Buffer& m_current;
+            };
+
+            struct InputView
+            {
+                const Starts& m_starts;
+            };
+
+            FrameView frame{m_audioBuffer->m_delayLine, {}, m_prevTable, m_analysisTable};
+            Capture::Process(frame, InputView{starts});
+        }
+        else
+        {
+            TimeVector readableTime;
+            for (size_t channel = 0; channel < Size; ++channel)
+            {
+                readableTime[channel] = std::get<0>(starts[channel]);
+            }
+
+            for (size_t k = 0; k < Resynth::x_tableSize; ++k)
+            {
+                float window = Math4096::Hann(k);
+                m_analysisTable.m_table[k] = m_audioBuffer->ReadRealTime(readableTime + k) * window;
+                m_prevTable.m_table[k] = m_audioBuffer->ReadRealTime(readableTime + k - Resynth::x_H) * window;
+            }
+
+            for (size_t channel = 0; channel < Size; ++channel)
+            {
+                if (!std::get<1>(starts[channel]))
+                {
+                    for (size_t k = 0; k < Resynth::x_tableSize; ++k)
+                    {
+                        m_analysisTable.m_table[k][channel] = 0;
+                        m_prevTable.m_table[k][channel] = 0;
+                    }
                 }
             }
         }
+    }
 
-        m_resynthesizer.Process(m_prevTable, m_analysisTable, m_synthesisFrame, input);
-        m_ola.Write(m_synthesisFrame);
+    void StartGrain(typename Resynth::Input* input, const GrainPlan::Output& grain)
+    {
+        if (grain.m_hasGrain)
+        {
+            CaptureGrain(grain.m_starts);
+        }
+
+        if (m_resynthesizer.ProcessCaptured(m_prevTable, m_analysisTable, m_synthesisFrame, input, grain.m_present))
+        {
+            m_ola.Write(m_synthesisFrame);
+        }
     }
 
     // Recorded sample banks position the start of the analysis window.
@@ -405,43 +474,54 @@ struct GrainManagerGeneric
             return Vector::Splat(0);
         }
 
-        Vector result;
-        if constexpr (OLALatency > 0)
+        auto playback = BorrowPlayback();
+        const auto sample = [&]
         {
-            result = m_ola.Process(input.m_phaseModulation) / x_overlapGain;
-        }
-        else
-        {
-            result = m_ola.Process() / x_overlapGain;
-        }
-
-        if (m_samplesToNextGrain <= 1)
-        {
-            // The earlier frame needs a full hop of history plus the left cubic tap.
-            //
-            double earliestStart = oldestSampleTime + Resynth::x_H + 1;
-            TimeVector startTime = m_audioBuffer->GetRealTime(warpedTime) + sampleOffset.template Convert<double>();
-            for (size_t channel = 0; channel < Size; ++channel)
+            if constexpr (OLALatency > 0)
             {
-                if (std::isfinite(startTime[channel]))
-                {
-                    startTime[channel] = std::min(startTime[channel], latestSampleTime) - samplesBeforeAnchor;
-                    if (startTime[channel] < earliestStart)
-                    {
-                        startTime[channel] = std::numeric_limits<double>::quiet_NaN();
-                    }
-                }
+                SynthesisOLA::ValidatePhaseModulation(input.m_phaseModulation);
+                return PhasePlayback::Process(playback, typename PhasePlayback::Input{input.m_phaseModulation});
             }
-
-            StartGrain(input.m_resynthInput, startTime);
-            m_samplesToNextGrain = Resynth::GetSynthesisHopSamples();
-        }
-        else
+            else
+            {
+                return PlainPlayback::Process(playback);
+            }
+        }();
+        if (sample.m_launch)
         {
-            --m_samplesToNextGrain;
+            Launch(warpedTime, sampleOffset, input, samplesBeforeAnchor, oldestSampleTime, latestSampleTime);
         }
 
-        return result;
+        return sample.m_sample;
+    }
+
+    void Launch(const TimeVector& warpedTime, const Vector& sampleOffset, Input& input,
+        double samplesBeforeAnchor, double oldestSampleTime, double latestSampleTime)
+    {
+        assert(m_audioBuffer);
+        const TimeVector mapped = m_audioBuffer->GetRealTime(warpedTime);
+        struct PlanInput
+        {
+            size_t m_count;
+            std::array<double, 4> m_mapped;
+            std::array<float, 4> m_offsets;
+            double m_beforeAnchor;
+            double m_oldest;
+            double m_latest;
+        };
+
+        PlanInput plan{};
+        plan.m_count = Size;
+        plan.m_beforeAnchor = samplesBeforeAnchor;
+        plan.m_oldest = oldestSampleTime;
+        plan.m_latest = latestSampleTime;
+        for (size_t channel = 0; channel < Size; ++channel)
+        {
+            plan.m_mapped[channel] = mapped[channel];
+            plan.m_offsets[channel] = sampleOffset[channel];
+        }
+
+        StartGrain(input.m_resynthInput, GrainPlan::Evaluate(plan));
     }
 
     GrainManagerGeneric()

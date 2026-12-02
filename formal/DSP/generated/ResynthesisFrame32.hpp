@@ -19,8 +19,25 @@ struct ResynthesisFrame32
 
     static_assert(std::numeric_limits<std::size_t>::digits >= 64);
 
-    template<typename State, typename Input>
-    static void Process(State& state, [[maybe_unused]] const Input& input)
+    struct Input
+    {
+        struct
+        {
+            unsigned m_stage;
+            size_t m_count;
+            size_t m_frameSize;
+            size_t m_lane;
+            size_t m_bin;
+        } m_frame;
+
+        std::array<float, 4> m_slewUp;
+        size_t m_oscillator;
+        bool m_schmitt;
+        double m_fixedFloor;
+    };
+
+    template<typename State, typename InputView>
+    static void Process(State& state, [[maybe_unused]] const InputView& input)
     {
         if (input.m_frame.m_stage == 0u)
         {

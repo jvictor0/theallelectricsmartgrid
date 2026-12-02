@@ -6,6 +6,7 @@
 #include "Slew.hpp"
 #include "ResynthesisFrame32.hpp"
 #include "ResynthesisFrame64.hpp"
+#include "ResynthesisCapturedGrain.hpp"
 #include "GrainControl32.hpp"
 #include "UnisonBase32.hpp"
 #include "UnisonBase64.hpp"
@@ -622,7 +623,7 @@ struct ResynthesizerGeneric
         double m_fixedFloor = 0.0;
     };
 
-    void RunFrame(FrameStage stage, FramePorts ports, FrameOptions options)
+    bool RunFrame(FrameStage stage, FramePorts ports, FrameOptions options, const std::array<bool, 4>* present)
     {
         struct FrameInput
         {
@@ -655,10 +656,40 @@ struct ResynthesizerGeneric
         using Kernel = std::conditional_t<std::is_same_v<Number, float>, ResynthesisFrame32, ResynthesisFrame64>;
         auto& output = ports.m_output ? *ports.m_output : m_synthDft;
         FrameStorage storage{{*this, ports.m_controls, output, ports.m_trackers, ports.m_drive}, ports, {}};
-        Kernel::Process(storage, InputView{
+        const InputView input{
             {static_cast<unsigned>(stage), Size, x_synthesisFrameSize, options.m_lane, options.m_bin},
-            {ports.m_controls}, options.m_oscillator, options.m_schmitt, options.m_fixedFloor});
+            {ports.m_controls}, options.m_oscillator, options.m_schmitt, options.m_fixedFloor};
+        if constexpr (std::is_same_v<Number, float>)
+        {
+            if (present)
+            {
+                struct CapturedView
+                {
+                    const ResynthesisFrame32::Input& m_runtime;
+                    const std::array<bool, 4>& m_present;
+                };
+
+                ResynthesisFrame32::Input runtime{
+                    {input.m_frame.m_stage, Size, x_synthesisFrameSize, 0, 0}, {}, 0, true, 0.0};
+                for (size_t lane = 0; lane < Size; ++lane)
+                {
+                    runtime.m_slewUp[lane] = input.m_slewUp[lane];
+                }
+
+                const bool rendered = ResynthesisCapturedGrain::Process(storage, CapturedView{runtime, *present});
+                assert(storage.m_queue.IsEmpty());
+                return rendered;
+            }
+        }
+
+        Kernel::Process(storage, input);
         assert(storage.m_queue.IsEmpty());
+        return true;
+    }
+
+    void RunFrame(FrameStage stage, FramePorts ports, FrameOptions options)
+    {
+        RunFrame(stage, ports, options, nullptr);
     }
 
     void ClearChannel(size_t channel)
@@ -751,6 +782,13 @@ struct ResynthesizerGeneric
     void Process(Buffer& previousWaveTable, Buffer& buffer, SynthesisFrame& frame, Input* input)
     {
         RunFrame(FrameStage::Process, {&previousWaveTable, &buffer, &m_analysisDft, &frame, input, m_pvdr}, {});
+    }
+
+    bool ProcessCaptured(Buffer& previous, Buffer& current, SynthesisFrame& frame, const Input* input,
+        const std::array<bool, 4>& present)
+    {
+        static_assert(std::is_same_v<Number, float>);
+        return RunFrame(FrameStage::Process, {&previous, &current, &m_analysisDft, &frame, input, m_pvdr}, {}, &present);
     }
 
     void PrintTopStuff()

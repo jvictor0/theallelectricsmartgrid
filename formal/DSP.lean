@@ -22,6 +22,8 @@ import DSP.AHD.SampledCrossingError
 import DSP.SampleRateReducer.Proofs
 import DSP.WhiteNoise.Proofs
 import DSP.TapeHead
+import DSP.GrainManager
+import DSP.QuadDelay
 import DSP.PolyXFader.Proofs
 import DSP.Transfer.Bilinear
 import DSP.Filters.OnePoleTPTHighPass

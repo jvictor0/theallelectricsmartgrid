@@ -112,7 +112,7 @@ struct OLAGeneric
         }
     }
 
-    Vector Process(const Vector& phaseModulation)
+    static void ValidatePhaseModulation(const Vector& phaseModulation)
     {
         static_assert(x_latency >= x_interpolationMargin);
         for (size_t channel = 0; channel < Size; ++channel)
@@ -121,6 +121,11 @@ struct OLAGeneric
             assert(std::abs(phaseModulation[channel]) <= x_maxPhaseModulation);
         }
 
+    }
+
+    Vector Process(const Vector& phaseModulation)
+    {
+        ValidatePhaseModulation(phaseModulation);
         return Reader::Process(*this, typename Reader::Input{phaseModulation});
     }
 

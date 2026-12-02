@@ -37,6 +37,8 @@ import DSP.AHD
 import DSP.SampleRateReducer
 import DSP.WhiteNoise
 import DSP.TapeHead
+import DSP.GrainManager
+import DSP.QuadDelay
 import DSP.PolyXFader
 import DSP.AdaptiveWaveTable.Build
 import DSP.VectorPhaseShaper.Processor
@@ -145,8 +147,21 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeSample as SquiggleBoyQuadReverbInitEverySample to "build/lean/generated/SquiggleBoyQuadReverbInitEverySample.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.tuneFramed as SquiggleBoyQuadReverbTuning to "build/lean/generated/SquiggleBoyQuadReverbTuning.hpp"
 #generate_cpp_state DSP.Random.phaseIncrement owning as ResynthesisPhaseIncrement to "build/lean/generated/ResynthesisPhaseIncrement.hpp"
-#generate_cpp_effect DSP.Resynthesis.FrameStorage.run32 as ResynthesisFrame32 to "build/lean/generated/ResynthesisFrame32.hpp"
+#generate_cpp_effect DSP.Resynthesis.FrameStorage.run32 callable as ResynthesisFrame32 to "build/lean/generated/ResynthesisFrame32.hpp"
 #generate_cpp_effect DSP.Resynthesis.FrameStorage.run64 as ResynthesisFrame64 to "build/lean/generated/ResynthesisFrame64.hpp"
+#generate_cpp_effect DSP.Resynthesis.FrameStorage.renderCaptured as ResynthesisCapturedGrain to "build/lean/generated/ResynthesisCapturedGrain.hpp"
+#generate_cpp_state_generic DSP.GrainManager.play4 as GrainPlayback4 to "build/lean/generated/GrainPlayback4.hpp"
+#generate_cpp_state_generic DSP.GrainManager.play1 as GrainPlayback1 to "build/lean/generated/GrainPlayback1.hpp"
+#generate_cpp_state_generic DSP.GrainManager.playPhase4 as GrainPhasePlayback4 to "build/lean/generated/GrainPhasePlayback4.hpp"
+#generate_cpp_state_generic DSP.GrainManager.playPhase1 as GrainPhasePlayback1 to "build/lean/generated/GrainPhasePlayback1.hpp"
+#generate_cpp_view DSP.GrainManager.plan as GrainPlan to "build/lean/generated/GrainPlan.hpp"
+#generate_cpp_state_generic DSP.GrainManager.captureLive with_contract as LiveGrainCapture to "build/lean/generated/LiveGrainCapture.hpp"
+#generate_cpp_state_generic DSP.GrainManager.write as LiveGrainWrite to "build/lean/generated/LiveGrainWrite.hpp"
+#generate_cpp_view DSP.GrainManager.oldest as LiveGrainOldest to "build/lean/generated/LiveGrainOldest.hpp"
+#generate_cpp_state_generic DSP.QuadDelay.step4 with_contract as QuadDelayStep4 to "build/lean/generated/QuadDelayStep4.hpp"
+#generate_cpp_state_generic DSP.QuadDelay.step1 with_contract as QuadDelayStep1 to "build/lean/generated/QuadDelayStep1.hpp"
+#generate_cpp_view DSP.QuadDelay.rotationSmoothing as QuadDelayRotationSmoothing to "build/lean/generated/QuadDelayRotationSmoothing.hpp"
+#generate_cpp_state_generic DSP.QuadDelay.mapKnobs owning as QuadDelayControls to "build/lean/generated/QuadDelayControls.hpp"
 #generate_cpp_state_generic DSP.OverlapAdd.readPlain as OverlapAddRead to "build/lean/generated/OverlapAddRead.hpp"
 #generate_cpp_state_generic DSP.OverlapAdd.writePlain as OverlapAddWrite to "build/lean/generated/OverlapAddWrite.hpp"
 #generate_cpp_state_generic DSP.OverlapAdd.clearPlain as OverlapAddClear to "build/lean/generated/OverlapAddClear.hpp"

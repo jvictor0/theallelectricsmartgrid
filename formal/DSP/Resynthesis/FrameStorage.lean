@@ -352,4 +352,23 @@ def run32 := runRuntime (R := Float32) Float32.toFloat Float.toFloat32
 
 def run64 := runRuntime (R := Float) id id Float.ofNat Float.ofNat Float.floor Float.sqrt
 
+structure CapturedInput where
+  runtime : RuntimeInput Float32 Float
+  present : Vector Bool 4
+
+/-- Unavailable lanes lose their analysis history. Audio already queued in the
+overlap-add ring belongs to the caller and is independent of this reset. -/
+def renderCaptured (input : CapturedInput) : StateM (Scene Float32 Float) Bool := do
+  let count := input.runtime.frame.count
+  let available ← Fin.foldlM count.val (fun any lane => do
+    let lane : Lane := ⟨lane.val, by have := lane.isLt; have := count.isLt; omega⟩
+    if input.present.get lane then pure true
+    else
+      clearLane lane
+      clearMagnitude lane
+      setSlewCutoff lane 0
+      pure any) false
+  if available then run32 input.runtime
+  pure available
+
 end DSP.Resynthesis.FrameStorage

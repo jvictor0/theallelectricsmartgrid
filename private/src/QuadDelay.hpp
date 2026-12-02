@@ -2,13 +2,14 @@
 
 #include "QuadUtils.hpp"
 #include "DelayLine.hpp"
-#include "Filter.hpp"
 #include "TPTBaseWidthFilter.hpp"
-#include "Saturator.hpp"
-#include "Oversample.hpp"
-#include "PhaseUtils.hpp"
+#include "ButterworthFilter.hpp"
 #include "TheoryOfTime.hpp"
 #include "ReadTapeHead.hpp"
+#include "QuadDelayStep1.hpp"
+#include "QuadDelayStep4.hpp"
+#include "QuadDelayControls.hpp"
+#include "QuadDelayRotationSmoothing.hpp"
 #include "Q.hpp"
 
 struct QuadDelay
@@ -35,25 +36,24 @@ struct QuadDelay
     static constexpr size_t x_oversample = SampleTimer::x_oversample;
     static constexpr size_t x_delayLineSize = size_t{1} << 24;
     using Writer = QuadDelayLineMovableWriter<x_delayLineSize>;
-    using WriteDecimator = DownsamplerGeneric<float, 4, 8, x_oversample>;
+    using WriteDecimator = ButterworthFilterGeneric<float, 4, 8>;
+    using Grains = QuadGrainManager<Writer>;
+    using Step = std::conditional_t<x_oversample == 1, QuadDelayStep1<float, 4>, QuadDelayStep4<float, 4>>;
     Writer m_delayLine;
-    WriteDecimator m_writeDecimator;
+    WriteDecimator m_writeDecimator{0.40f / x_oversample};
     size_t m_writeSubSample;
-    QuadGrainManager<Writer> m_grainManager;
+    Grains m_grainManager;
 
     ScopeWriterHolderGeneric<4> m_envelopeScopeWriter;
     QuadFloat m_envelopeValue;
 
     PostFeedbackFilter m_postFeedbackFilter;
 
-    QuadTanhSaturator<true> m_saturator;
-
     QuadFloat m_output;
 
     QuadDelay()
         : m_writeSubSample(0)
         , m_grainManager(&m_delayLine)
-        , m_saturator(0.5f)
         , m_output()
     {
     }
@@ -73,7 +73,7 @@ struct QuadDelay
         QuadFloat m_bffBase;
         QuadFloat m_bffWidth;
 
-        QuadGrainManager<Writer>::Input m_grainManagerInput;
+        Grains::Input m_grainManagerInput;
 
         Input()
             : m_feedback(0.5, 0.5, 0.5, 0.5)
@@ -84,10 +84,6 @@ struct QuadDelay
         {
         }
 
-        QuadFloat TransformOutput(QuadFloat output)
-        {
-            return output.RotateLinear(m_rotate);
-        }
     };
 
     struct UIState
@@ -133,42 +129,76 @@ struct QuadDelay
         uiState->m_scopeWriter.Publish();
     }
 
-    // The scope holds the magnitude of the latest completed host write between
-    // writes. Its real-time engine grid is shared with the control scopes.
-    //
+    void WriteEnvelopeScope()
+    {
+        m_envelopeScopeWriter.Write(m_envelopeValue);
+    }
+
     void WriteAudio(const QuadFloat& audio, size_t hostSample)
     {
         m_delayLine.Write(audio, hostSample);
         m_envelopeValue = audio.Abs();
     }
 
-    void WriteEnvelopeScope()
-    {
-        m_envelopeScopeWriter.Write(m_envelopeValue);
-    }
-
     QuadFloat Process(Input& input)
     {
-        m_postFeedbackFilter.SetBFFBaseWidth(input.m_bffBase, input.m_bffWidth);
-
-        QuadFloat qInput = input.m_input;
-        QuadFloat retrn = input.m_return;
-        qInput = qInput + retrn * input.m_feedback;
-        qInput = m_saturator.Process(qInput);
-        m_writeDecimator.Process(qInput);
-        ++m_writeSubSample;
-        if (m_writeSubSample == x_oversample)
+        struct WriterView
         {
-            m_writeSubSample = 0;
-            WriteAudio(m_writeDecimator.GetOutput(), SampleTimer::GetHostSample());
+            typename WriteDecimator::Core::State& m_decimator;
+            size_t& m_subSample;
+            Writer& m_tape;
+            QuadFloat& m_envelope;
+        };
+
+        struct StateView
+        {
+            WriterView m_writer;
+            Grains::PlaybackView m_playback;
+            QuadTPTBaseWidthFilter& m_damping;
+        };
+
+        struct InputView
+        {
+            struct WriteInput
+            {
+                const QuadFloat& m_sample;
+                const QuadFloat& m_feedback;
+                const QuadFloat& m_tail;
+                size_t m_hostSample;
+            } m_write;
+
+            const QuadFloat& m_phaseModulation;
+            const QuadFloat& m_rotation;
+            const QuadFloat& m_dampingBase;
+            const QuadFloat& m_dampingWidth;
+            bool m_playbackReady;
+        };
+
+        const auto hostSample = SampleTimer::GetHostSample();
+        assert(hostSample < (size_t{1} << 53));
+        for (size_t lane = 0; lane < 4; ++lane)
+        {
+            assert(0.0f <= input.m_rotate[lane] && input.m_rotate[lane] <= 1.0f);
         }
 
+        const bool playbackReady = m_grainManager.m_audioBuffer != nullptr;
+        if (playbackReady)
+        {
+            Grains::SynthesisOLA::ValidatePhaseModulation(input.m_grainManagerInput.m_phaseModulation);
+        }
+
+        StateView state{{m_writeDecimator.m_core.m_state, m_writeSubSample, m_delayLine, m_envelopeValue},
+            m_grainManager.BorrowPlayback(), m_postFeedbackFilter.m_bff};
+        const auto step = Step::Process(state, InputView{{input.m_input, input.m_feedback, input.m_return, hostSample},
+            input.m_grainManagerInput.m_phaseModulation, input.m_rotate, input.m_bffBase, input.m_bffWidth, playbackReady});
         WriteEnvelopeScope();
+        if (step.m_launch)
+        {
+            m_grainManager.Launch(input.m_readHeadPhase, QuadFloat(), input.m_grainManagerInput, Grains::Resynth::x_N,
+                m_delayLine.GetOldestSampleTime(), m_delayLine.GetLatestSampleTime());
+        }
 
-        QuadFloat delayedSignal = m_grainManager.Process(input.m_readHeadPhase, QuadFloat(), input.m_grainManagerInput,
-            m_delayLine.GetOldestSampleTime(), m_delayLine.GetLatestSampleTime());
-
-        m_output = m_postFeedbackFilter.Process(input.TransformOutput(delayedSignal));
+        m_output = step.m_sample;
 
         return m_output;
     }           
@@ -176,23 +206,9 @@ struct QuadDelay
 
 struct QuadDelayInputSetter
 {
-    using QuadExpParam = PhaseUtils::ExpParamGeneric<float, 4>;
-    using QuadZeroedExpParam = PhaseUtils::ZeroedExpParamGeneric<float, 4>;
-
-    QuadExpParam m_dampingBase;
-    QuadExpParam m_dampingWidth;
-
-    QuadZeroedExpParam m_feedback;
-
-    // Double state: 1 Hz one-poles at the engine rate stall short of their
-    // targets in float.
-    //
-
-    OPLowPassFilterGeneric<double, 4> m_rotateFilter;
-
-    QuadExpParam m_unisonDetune;
-    QuadZeroedExpParam m_unisonGain;
-    QuadExpParam m_slewUp;
+    using Mapping = QuadDelayControls<float, 4>;
+    Mapping::State m_rotation{};
+    const QuadFloat m_unisonLog2Base = ResynthesizerGeneric<float, 4>::GetUnisonBase().Log2();
 
     static constexpr size_t x_globalLoop = TheoryOfTimeBase::x_globalLoop;
     static_assert(std::tuple_size_v<decltype(ReadTapeHead::Input::m_cycleRatio)> == TheoryOfTimeBase::x_numLoops);
@@ -240,14 +256,14 @@ struct QuadDelayInputSetter
     };
 
     QuadDelayInputSetter()
-      : m_dampingBase(SampleTimer::HzToCycPerSamp(QuadTPTBaseWidthFilter::x_minBaseHz), SampleTimer::HzToCycPerSamp(QuadTPTBaseWidthFilter::x_maxBaseHz))
-      , m_dampingWidth(1.0, 2048.0)
-      , m_unisonDetune(ResynthesizerGeneric<float, 4>::GetUnisonBase())
-      , m_unisonGain(20)
-      , m_slewUp(0.25 / Resynthesizer::GetGrainLaunchSamples(), 0.5)
     {
-        m_rotateFilter.SetAlphaFromNatFreq(SampleTimer::HzToCycPerSamp(1.0));
-        m_feedback.SetBaseByCenter(0.25);
+        struct SmoothingInput
+        {
+            double m_ratio;
+        };
+
+        const SmoothingInput smoothing{static_cast<double>(SampleTimer::x_oversample)};
+        m_rotation.m_alpha = QuadDelayRotationSmoothing::Evaluate(smoothing).m_alpha;
     }
 
     // TheoryOfTime has already advanced continuous phase this sample.
@@ -255,28 +271,41 @@ struct QuadDelayInputSetter
     void Process(Input& input, QuadDelay::Input& delayInput)
     {
         double writePhase = input.m_theoryOfTime->GetPhaseClock(PhaseDomain::Modulated).m_phase;
-        delayInput.m_writeHeadPhase = writePhase;
-        delayInput.m_relativeWriteHeadPosition = static_cast<float>(writePhase - std::floor(writePhase));
-
-        QuadFloat rotate;
-        for (int i = 0; i < 4; ++i)
+        Mapping::Input controls{};
+        controls.m_writePhase = writePhase;
+        controls.m_ratio = static_cast<float>(SampleTimer::x_oversample);
+        controls.m_dampingBase = input.m_dampingBaseKnob;
+        controls.m_dampingWidth = input.m_dampingWidthKnob;
+        controls.m_feedback = input.m_feedbackKnob;
+        controls.m_unison = input.m_resynthUnisonKnob;
+        controls.m_slew = input.m_resynthSlewUpKnob;
+        controls.m_phaseModulation = input.m_phaseModulationKnob;
+        controls.m_unisonLog2Base = m_unisonLog2Base;
+        for (size_t lane = 0; lane < 4; ++lane)
         {
-            rotate[i] = static_cast<float>(input.m_rotateSwitchVal[i]) / 4.0f;
+            controls.m_rotateSwitch[lane] = static_cast<size_t>(input.m_rotateSwitchVal[lane]);
+            controls.m_loopSwitch[lane] = static_cast<size_t>(input.m_loopSelectorSwitchVal[lane]);
+            controls.m_speedSwitch[lane] = static_cast<size_t>(input.m_readHeadSpeedSwitchVal[lane]);
+            controls.m_shiftSwitch[lane] = static_cast<size_t>(input.m_resynthShiftSwitchVal[lane]);
+            assert(controls.m_rotateSwitch[lane] <= 4);
+            assert(controls.m_loopSwitch[lane] <= x_globalLoop);
+            assert(controls.m_speedSwitch[lane] < 16);
+            assert(controls.m_shiftSwitch[lane] < 10);
         }
 
-        delayInput.m_rotate = m_rotateFilter.Process(rotate.Convert<double>()).Convert<float>();
-        delayInput.m_feedback = m_feedback.Update(input.m_feedbackKnob) * 1.25f;
-        delayInput.m_bffBase = m_dampingBase.Update(input.m_dampingBaseKnob);
-        delayInput.m_bffWidth = m_dampingWidth.Update(input.m_dampingWidthKnob);
-        delayInput.m_grainManagerInput.m_phaseModulation = input.m_phaseModulationKnob *
-            QuadGrainManager<QuadDelay::Writer>::SynthesisOLA::x_maxPhaseModulation;
-
-        QuadFloat unisonDetune = m_unisonDetune.Update(input.m_resynthUnisonKnob);
-        QuadFloat unisonGain = m_unisonGain.Update(QuadFloat::Min(QuadFloat::Splat(1.0f), input.m_resynthUnisonKnob * 3.0f));
-        QuadFloat slewUp = m_slewUp.Update(QuadFloat::Splat(1.0f) - input.m_resynthSlewUpKnob);
+        const auto mapped = Mapping::Process(m_rotation, controls);
+        delayInput.m_writeHeadPhase = writePhase;
+        delayInput.m_relativeWriteHeadPosition = mapped.m_relativeWrite;
+        delayInput.m_rotate = QuadFloat(mapped.m_rotation.data());
+        delayInput.m_feedback = mapped.m_feedback;
+        delayInput.m_bffBase = mapped.m_base;
+        delayInput.m_bffWidth = mapped.m_width;
+        delayInput.m_grainManagerInput.m_phaseModulation = mapped.m_phaseModulation;
 
         ReadTapeHead::Input tapeHeads;
         tapeHeads.m_writePhase = writePhase;
+        tapeHeads.m_requestedLoop = mapped.m_requestedLoop;
+        tapeHeads.m_speed = mapped.m_speed;
         for (size_t loop = 0; loop < TheoryOfTimeBase::x_numLoops; ++loop)
         {
             const auto ratio = input.m_theoryOfTime->GetCycleRatio(loop);
@@ -285,45 +314,16 @@ struct QuadDelayInputSetter
             tapeHeads.m_crossed[loop] = input.m_theoryOfTime->CrossedCycleBoundary(loop, PhaseDomain::Modulated);
         }
 
-        static constexpr std::array<double, 16> x_readHeadSpeeds = {
-            -4.0, -3.0, -2.0, -3.0 / 2.0, -4.0 / 3.0, -1.0, -1.0 / 2.0, -1.0 / 4.0,
-            1.0 / 4.0, 1.0 / 2.0, 1.0, 4.0 / 3.0, 3.0 / 2.0, 2.0, 3.0, 4.0};
-        for (int i = 0; i < 4; ++i)
+        for (size_t i = 0; i < 4; ++i)
         {
-            const auto loopSwitch = static_cast<size_t>(input.m_loopSelectorSwitchVal[i]);
-            const auto speedSwitch = static_cast<size_t>(input.m_readHeadSpeedSwitchVal[i]);
-            assert(loopSwitch <= x_globalLoop);
-            assert(speedSwitch < x_readHeadSpeeds.size());
-            tapeHeads.m_requestedLoop[i] = x_globalLoop - loopSwitch;
-            tapeHeads.m_speed[i] = x_readHeadSpeeds[speedSwitch];
             tapeHeads.m_fraction[i] = input.m_delayTimeFactorKnob[i];
-
-            // Resynth parameters
-            //
+            const auto [numerator, denominator] = mapped.m_shift[i];
             Resynthesizer::Input& resynthInput = delayInput.m_grainManagerInput.m_resynthInput[i];
-
-            Q possibleShifts[10] = 
-            { 
-                Q(1, 2) /* octave down*/, 
-                Q(2, 3), /* fifth down */
-                Q(3, 4), /* fourth down */
-                Q(3, 5), /* minor third down */
-                Q(4, 5), /* major third down */
-                Q(5, 4), /* major third up */
-                Q(5, 3), /* major sixth up */
-                Q(4, 3), /* fourth up */
-                Q(3, 2), /* fifth up */
-                Q(2, 1) /* octave up */
-            };
-
-            resynthInput.m_shift[0] = possibleShifts[input.m_resynthShiftSwitchVal[i]];
-
+            resynthInput.m_shift[0] = Q(static_cast<int64_t>(numerator), static_cast<int64_t>(denominator));
             resynthInput.m_fade[0] = input.m_resynthShiftFadeKnob[i];
-            resynthInput.m_unisonDetune = unisonDetune[i];
-            resynthInput.m_unisonGain = unisonGain[i];
-            resynthInput.m_slewUp = input.m_resynthSlewUpKnob[i] < 0.05f
-                ? Resynthesizer::x_immediateSlewUp
-                : slewUp[i];
+            resynthInput.m_unisonDetune = mapped.m_unisonDetune[i];
+            resynthInput.m_unisonGain = mapped.m_unisonGain[i];
+            resynthInput.m_slewUp = mapped.m_slew[i];
         }
 
         m_readTapeHead.Process(tapeHeads);

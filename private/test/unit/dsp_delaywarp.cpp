@@ -38,6 +38,59 @@ DOCTEST_TEST_CASE("DelayWarp: negative audio positions wrap by the physical buff
     }
 }
 
+DOCTEST_TEST_CASE("DelayWarp: generated grain capture preserves wrapped taps and silent missing lanes")
+{
+    using ShortTape = DelayLineMovableWriterGeneric<float, 4, 2048, 1>;
+    using Capture = LiveGrainCapture<float, 4>;
+    using Frame = ResynthesizerGeneric<float, 4>::Buffer;
+    constexpr size_t x_liveSize = QuadDelay::x_delayLineSize;
+    ShortTape tape;
+    for (size_t i = 0; i < ShortTape::x_maxDelaySamples; ++i)
+    {
+        const auto sample = static_cast<float>(i);
+        tape.m_delayLine[i] = QuadFloat(sample, sample * sample, -sample, 1);
+    }
+
+    struct TapeView
+    {
+        ShortTape& m_tape;
+
+        const QuadFloat& operator[](size_t index) const
+        {
+            DOCTEST_REQUIRE(index < QuadDelay::x_delayLineSize);
+            return m_tape.m_delayLine[index % ShortTape::x_maxDelaySamples];
+        }
+    };
+
+    std::array<float, 4096> hann;
+    hann.fill(0.5f);
+    struct CaptureView
+    {
+        TapeView m_audio;
+        const std::array<float, 4096>& m_hann;
+        Frame m_previous;
+        Frame m_current;
+    } captured{{tape}, hann, {}, {}};
+
+    constexpr std::array<double, 3> x_starts{static_cast<double>(x_liveSize) - 0.25, -0.5, 7.0};
+    const Capture::Input input{{std::tuple{x_starts[0], true}, std::tuple{x_starts[1], true},
+        std::tuple{x_starts[2], true}, std::tuple{std::numeric_limits<double>::quiet_NaN(), false}}};
+    Capture::Process(captured, input);
+    DOCTEST_CHECK(captured.m_previous.m_table[0][2] != captured.m_current.m_table[0][2]);
+    for (size_t index : {0u, 1u, 2u, 1023u, 1024u, 4095u})
+    {
+        for (size_t channel = 0; channel < x_starts.size(); ++channel)
+        {
+            const double time = x_starts[channel] + static_cast<double>(index);
+            DOCTEST_CHECK(captured.m_current.m_table[index][channel] == 0.5f * tape.ReadAtIndex(time)[channel]);
+            DOCTEST_CHECK(captured.m_previous.m_table[index][channel] == 0.5f * tape.ReadAtIndex(time - 1024)[channel]);
+        }
+
+        DOCTEST_CHECK(captured.m_current.m_table[index][3] == 0);
+        DOCTEST_CHECK(captured.m_previous.m_table[index][3] == 0);
+    }
+}
+
 DOCTEST_TEST_CASE("DelayWarp: ascending inverse mapping crosses negative time and zero")
 {
     auto storage = std::make_unique<Inverter>();
