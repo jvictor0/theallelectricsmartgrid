@@ -51,14 +51,14 @@ theorem warp_hasDerivAt_height (x height duty : ℝ) (hx : x ∈ Icc 0 1)
 /-- One turn in the argument rotates the complex exponential once. -/
 def tone (turn : ℝ) : ℂ := Complex.exp ((2 * Real.pi * turn : ℝ) * Complex.I)
 
-private theorem tone_add (x y : ℝ) : tone (x + y) = tone x * tone y := by
+theorem tone_add (x y : ℝ) : tone (x + y) = tone x * tone y := by
   unfold tone
   rw [← Complex.exp_add]
   congr 1
   push_cast
   ring
 
-private theorem tone_int (n : ℤ) : tone (n : ℝ) = 1 := by
+theorem tone_int (n : ℤ) : tone (n : ℝ) = 1 := by
   unfold tone
   convert Complex.exp_int_mul_two_pi_mul_I n using 2
   push_cast
@@ -137,7 +137,7 @@ time to input phase; the coefficient below is in that phase coordinate. -/
 def fixedOscillator (bins : Finset ℤ) (amplitude : ℤ → ℂ) (height duty x : ℝ) : ℂ :=
   -waveform bins amplitude (readPhase ⟨x, 0, height, duty, 1⟩).phase
 
-private theorem fixedOscillator_eq (bins : Finset ℤ) (amplitude : ℤ → ℂ)
+theorem fixedOscillator_eq (bins : Finset ℤ) (amplitude : ℤ → ℂ)
     (height duty x : ℝ) :
     fixedOscillator bins amplitude height duty x =
       -waveform bins amplitude (warp ⟨Int.fract x, height, duty⟩).phase := by

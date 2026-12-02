@@ -86,6 +86,9 @@ import DSP.FourierStorage
 import DSP.AdaptiveWaveTable.Build
 import DSP.VectorPhaseShaper.Processor
 import DSP.VectorPhaseShaper.Spectrum
+import DSP.VectorPhaseShaper.RuntimeSpectrum
+import DSP.VectorPhaseShaper.AnalogSpectrum
+import DSP.VectorPhaseShaper.DigitalSpectrum
 import DSP.Resynthesis.Real
 import DSP.Resynthesis.PVDRProofs
 import DSP.Resynthesis.PVDRRoots
