@@ -45,7 +45,7 @@ def main():
             assert math.isclose(observed, reference, rel_tol=tolerance, abs_tol=tolerance), (
                 wanted[:5], i, observed, reference,
             )
-    print("Resynthesis: 40 production channel-grains match Lean phase, gate, draw count, slew, spectrum and waveform checks.")
+    print("Resynthesis: 40 production channel-grains match Lean phase, gate, RNG state, slew, spectrum and waveform checks.")
 
 
 if __name__ == "__main__":

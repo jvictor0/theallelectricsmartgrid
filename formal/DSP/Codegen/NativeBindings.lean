@@ -231,7 +231,7 @@ def nativeBindings : Array NativeBinding := #[
   native `DSP.Resynthesis.PVDR.Storage.put "Put" 3,
   native `DSP.Resynthesis.PVDR.Storage.push "Push" 1,
   native `DSP.Resynthesis.PVDR.Storage.pop "Pop" 0,
-  native `DSP.Resynthesis.PVDR.Storage.nextPhase "NextPhase" 0,
+  .action ⟨`DSP.Resynthesis.PVDR.Storage.nextPhase, "NextPhase", 1, #[`DSP.Random.phaseIncrement]⟩,
   native `DSP.Resynthesis.SpectrumStorage.controls "Controls" 1,
   native `DSP.Resynthesis.SpectrumStorage.graphSize "GraphSize" 1,
   native `DSP.Resynthesis.SpectrumStorage.visitAt "VisitAt" 2,

@@ -339,7 +339,7 @@ struct ResynthesisFrame32
                     state.SetGate(v69, v89, v103);
                     if (v103 == 0u)
                     {
-                        [[maybe_unused]] const auto v104 = state.NextPhase();
+                        [[maybe_unused]] const auto v104 = state.NextPhase(v69);
                         const double v105 = static_cast<double>(v104);
                         state.Put(v69, v89, {v89, v105, true});
                     }
@@ -1440,7 +1440,7 @@ struct ResynthesisFrame32
                         state.SetGate(v418, v438, v452);
                         if (v452 == 0u)
                         {
-                            [[maybe_unused]] const auto v453 = state.NextPhase();
+                            [[maybe_unused]] const auto v453 = state.NextPhase(v418);
                             const double v454 = static_cast<double>(v453);
                             state.Put(v418, v438, {v438, v454, true});
                         }
@@ -2220,7 +2220,7 @@ struct ResynthesisFrame32
                                                         state.SetGate(v666, v686, v700);
                                                         if (v700 == 0u)
                                                         {
-                                                            [[maybe_unused]] const auto v701 = state.NextPhase();
+                                                            [[maybe_unused]] const auto v701 = state.NextPhase(v666);
                                                             const double v702 = static_cast<double>(v701);
                                                             state.Put(v666, v686, {v686, v702, true});
                                                         }
@@ -3194,7 +3194,7 @@ struct ResynthesisFrame32
                                                             state.SetGate(v957, v977, v991);
                                                             if (v991 == 0u)
                                                             {
-                                                                [[maybe_unused]] const auto v992 = state.NextPhase();
+                                                                [[maybe_unused]] const auto v992 = state.NextPhase(v957);
                                                                 const double v993 = static_cast<double>(v992);
                                                                 state.Put(v957, v977, {v977, v993, true});
                                                             }

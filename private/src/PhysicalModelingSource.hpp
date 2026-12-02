@@ -179,7 +179,6 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
     {
         const typename Core::Input controls{input.m_mainSVFCutoff, input.m_mainSVFResonance,
             input.m_mainSVFMorph, input.m_envelope, input.m_sampleRateReducerFreq};
-        Comb::PrepareFrame(m_state.m_comb);
         const auto output = Core::Process(m_state, controls);
         modOut[0] = output.m_noiseModulation;
         modOut[1] = output.m_envelopeModulation;

@@ -1,5 +1,6 @@
 import DSP.SmoothRandomLFO
 import DSP.Nonlinear
+import DSP.Random
 import DSP.Codegen.Control
 import DSP.Codegen.Index
 
@@ -14,9 +15,6 @@ class SampleValue (R : Type) where
 instance : SampleValue Float := ⟨id⟩
 instance : SampleValue Float32 := ⟨Float.toFloat32⟩
 
-def randomStep : UInt64 := 0x9e3779b97f4a7c15
-def randomMix1 : UInt64 := 0xbf58476d1ce4e5b9
-def randomMix2 : UInt64 := 0x94d049bb133111eb
 def speedSeedMask : UInt64 := 0xdecafe8ad14b783c
 
 def frameSamples : Nat := 32
@@ -33,11 +31,8 @@ def unitFromHighBits {R : Type} [Add R] [Div R] [OfScientific R]
 
 /-- SplitMix64 with an open-interval uniform draw from the high 52 bits. -/
 def drawUnit (seed : UInt64) : Float × UInt64 :=
-  let seed := seed + randomStep
-  let bits := (seed ^^^ (seed >>> 30)) * randomMix1
-  let bits := (bits ^^^ (bits >>> 27)) * randomMix2
-  let bits := bits ^^^ (bits >>> 31)
-  (unitFromHighBits (bits >>> 12).toFloat, seed)
+  let (bits, next) := Random.splitMix64 seed
+  (unitFromHighBits (bits >>> 12).toFloat, next)
 
 def drawPoint (seed : UInt64) : Float × UInt64 :=
   let (u, next) := drawUnit seed

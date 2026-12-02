@@ -23,7 +23,7 @@ structure Scene (R P : Type) where
   inverse : (Lane → DFT R 4096) → Lane → FrameIndex → R
   window : FrameIndex → R
   draw : StateM Nat R
-  rng : Nat
+  rng : Vector Nat 4
   dft : Lane → DFT R 4096
   frame : Lane → FrameIndex → R
   prevPhase : Lane → BinTable R 4096
@@ -48,7 +48,7 @@ def traversalHeap (state : Scene R P) : GraphHeap R :=
 only the active prefix, so its inactive entries carry no logical link. -/
 def startTraversal [LT R] [DecidableLT R] [OfNat P 0]
     (state : Scene R P) (lane : Lane) : PVDR.Storage R P (GraphHeap R) Nat 4096 :=
-  ⟨state.spectrum.input lane, graphQueue, state.draw, state.rng,
+  ⟨state.spectrum.input lane, graphQueue, state.draw, state.rng.get lane,
     ⟨state.spectrum.gates lane, BinTable.ofFn fun _ => false,
       BinTable.ofFn fun bin => ⟨bin, 0, true⟩, [], traversalHeap state⟩⟩
 
@@ -57,7 +57,7 @@ def installTraversal (state : Scene R P) (before : SpectrumStorage.Scene R P) (l
   let graph : Thunk (PVDRGraph P 4096) := Thunk.mk fun _ =>
     ⟨next.work.reverseOrder.reverse, next.work.links⟩
   { state with
-    rng := next.rng
+    rng := state.rng.set lane next.rng
     traversal := some ⟨before, next⟩
     spectrum := { state.spectrum with
       gates := Function.update before.gates lane next.work.gates

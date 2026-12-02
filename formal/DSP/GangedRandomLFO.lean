@@ -1,5 +1,7 @@
 import DSP.Codegen.Index
+import DSP.Channels.Gather
 import DSP.IfLess
+import DSP.StateFocus
 import DSP.WanderingRandomLFO
 import DSP.Widening
 
@@ -304,22 +306,79 @@ def renewFrame (input : Sample) : StateM (PlaybackState R) Bool := do
     set { state with sampleRate := rate }
     pure true
 
+def renderFrameSample (index : Fin frameSize) : StateM (PlaybackState R) PUnit := do
+  let fraction : R := LaneOps.splatNat index.val * 0.03125
+  let next := Codegen.Index.addNat index.val 1 (by have := index.isLt; unfold frameSize at this; omega)
+  modify fun state => { state with
+    output := interpolateFrame state.frameStart state.frameDelta fraction
+    framePosition := ⟨next, Nat.succ_lt_succ index.isLt⟩ }
+
 /-- Return false when the caller needs to renew the frame. A rendered sample
 only writes its output and advances the bounded scalar cursor. -/
 def tick (_ : PUnit.{1}) : StateM (PlaybackState R) Bool := do
   let state : PlaybackState R ← get
   let index := state.framePosition.val
   if h : index < frameSize then
-    let fraction : R := LaneOps.splatNat index * 0.03125
-    let next := Codegen.Index.addNat index 1 (by unfold frameSize at h; omega)
-    set { state with
-      output := interpolateFrame state.frameStart state.frameDelta fraction
-      framePosition := ⟨next, by simpa [next, Codegen.Index.addNat] using Nat.succ_lt_succ h⟩ }
+    renderFrameSample ⟨index, h⟩
     pure true
   else
     pure false
 
 end Playback
+
+section Processor
+
+open DSP
+
+variable {R : Type} {lanes : Nat} [Widening R] [LaneOps R] [LaneOps (WideType R)]
+  [OfNat R 1] [OfScientific R] [Add R] [Sub R] [Mul R] [Trig R]
+  [OfNat (WideType R) 0] [OfNat (WideType R) 1]
+  [Sub (WideType R)] [Mul (WideType R)] [IfLess (WideType R)]
+  [GatherScalars lanes R Float32] [GatherScalars lanes (WideType R) Float]
+
+structure ProcessorState (R : Type) [Widening R] where
+  playback : PlaybackState R
+  round : RoundState
+
+structure ProcessorInput where
+  parameters : Parameters
+  period : Float
+  count : Fin 5
+
+private def packed {P S : Type} [GatherScalars lanes P S] [OfNat S 0] (values : Vector S 4) : P :=
+  GatherScalars.gather (lanes := lanes) fun lane =>
+    if h : lane.val < 4 then values.get ⟨lane.val, h⟩ else 0
+
+private def loadPrepared (round : RoundState) : StateM (PlaybackState R) PUnit :=
+  install ⟨packed (lanes := lanes) round.source, packed (lanes := lanes) round.target,
+    packed (lanes := lanes) round.shape, packed (lanes := lanes) round.waitingSamples,
+    packed (lanes := lanes) round.movingIncrement, round.initialFrameStart, round.initialPosition,
+    round.roundSamples⟩
+
+private def processWith {A : Type} (input : ProcessorInput)
+    (observe : Bool → StateM (ProcessorState R) A) : StateM (ProcessorState R) A := do
+  if !input.period.isFinite || input.period ≤ 0 then observe false
+  else if ← focus ProcessorState.playback (fun s playback => { s with playback }) (tick ⟨⟩) then observe false
+  else
+    let newRound ← focus ProcessorState.playback (fun s playback => { s with playback }) (renewFrame ⟨input.period⟩)
+    if newRound then
+      let playback := (← get).playback
+      let roundInput := ⟨input.parameters, playback.sampleRate, input.count, !playback.hasRound⟩
+      focus ProcessorState.round (fun s round => { s with round }) (prepareRound roundInput)
+      let round := (← get).round
+      focus ProcessorState.playback (fun s playback => { s with playback }) (loadPrepared (lanes := lanes) round)
+    focus ProcessorState.playback (fun s playback => { s with playback }) do
+      let index := (← get).framePosition.val
+      if h : index < frameSize then renderFrameSample ⟨index, h⟩
+    observe newRound
+
+def process (input : ProcessorInput) : StateM (ProcessorState R) Bool :=
+  processWith (lanes := lanes) input pure
+
+def nextValue (input : ProcessorInput) : StateM (ProcessorState R) R :=
+  processWith (lanes := lanes) input fun _ => do pure (← get).playback.output
+
+end Processor
 
 structure ForecastSample where
   source : Float32

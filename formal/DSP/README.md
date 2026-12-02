@@ -749,8 +749,9 @@ waiting increment. The first round uses the checked startup cursor.
 
 `playback_from_start` covers every finite prefix of `Process` calls since
 construction or `SetSeed`, for each active lane at a fixed width from one to
-four. `playback_process` follows the wrapper's tick, frame renewal, conditional
-round preparation and installation, and retry. An accepted call establishes
+four. `playback_process` models the generated processor's tick, frame renewal,
+conditional round preparation and installation, and retry. The processor retains
+its RNG seed with the current round. An accepted call establishes
 the frame invariant and leaves the exact output in `[0, 1]`. The scalar
 round clock and comparisons use the original native operations. The packed
 source, target, shape, and timing samples are read lane by lane, and the same

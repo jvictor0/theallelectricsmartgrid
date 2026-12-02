@@ -1,6 +1,6 @@
 #pragma once
 
-#include "RandomLFOSeed.hpp"
+#include "RandomSeed.hpp"
 #include "SquiggleBoyQuadReverbEverySample.hpp"
 #include "SquiggleBoyQuadReverbFramed.hpp"
 #include "SquiggleBoyQuadReverbInitEverySample.hpp"
@@ -29,7 +29,7 @@ struct SquiggleBoyQuadReverb
     State m_state{};
 
     explicit SquiggleBoyQuadReverb(const LogicalSpec& spec)
-        : SquiggleBoyQuadReverb(spec, NextRandomLFOSeed())
+        : SquiggleBoyQuadReverb(spec, NextRandomSeed())
     {
     }
 

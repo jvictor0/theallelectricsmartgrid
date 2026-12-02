@@ -329,7 +329,7 @@ struct ResynthesisFrame64
                     state.SetGate(v63, v79, v93);
                     if (v93 == 0u)
                     {
-                        [[maybe_unused]] const auto v94 = state.NextPhase();
+                        [[maybe_unused]] const auto v94 = state.NextPhase(v63);
                         state.Put(v63, v79, {v79, v94, true});
                     }
                     else
@@ -1413,7 +1413,7 @@ struct ResynthesisFrame64
                         state.SetGate(v395, v411, v425);
                         if (v425 == 0u)
                         {
-                            [[maybe_unused]] const auto v426 = state.NextPhase();
+                            [[maybe_unused]] const auto v426 = state.NextPhase(v395);
                             state.Put(v395, v411, {v411, v426, true});
                         }
                         else
@@ -2171,7 +2171,7 @@ struct ResynthesisFrame64
                                                         state.SetGate(v621, v637, v651);
                                                         if (v651 == 0u)
                                                         {
-                                                            [[maybe_unused]] const auto v652 = state.NextPhase();
+                                                            [[maybe_unused]] const auto v652 = state.NextPhase(v621);
                                                             state.Put(v621, v637, {v637, v652, true});
                                                         }
                                                         else
@@ -3134,7 +3134,7 @@ struct ResynthesisFrame64
                                                             state.SetGate(v901, v917, v931);
                                                             if (v931 == 0u)
                                                             {
-                                                                [[maybe_unused]] const auto v932 = state.NextPhase();
+                                                                [[maybe_unused]] const auto v932 = state.NextPhase(v901);
                                                                 state.Put(v901, v917, {v917, v932, true});
                                                             }
                                                             else

@@ -13,7 +13,7 @@ def installGraphResult {R P : Type} (state : Scene R P) (lane : Lane)
   { state with
     spectrum.gates := Function.update state.spectrum.gates lane result.1.1
     spectrum.graph := Function.update state.spectrum.graph lane result.1.2
-    rng := result.2 }
+    rng := state.rng.set lane result.2 }
 
 /-- Pure graph analysis and resulting random state in the exact interpretation. -/
 noncomputable def exactGraphResult {S Q : Type}
@@ -32,7 +32,9 @@ private theorem trackLane_storage {R P : Type}
       installTraversal state state.spectrum lane next := by
   let embed := installTraversal state state.spectrum lane
   have simulation := PVDR.Storage.analyzeWith_storageRun
-    (embed := embed) (lane := lane) (fun _ => rfl) (fun _ _ => rfl)
+    (embed := embed) (lane := lane) (fun _ => rfl) (fun prior updated => by
+      change installTraversal (embed prior) state.spectrum lane updated = embed updated
+      simp only [embed, installTraversal, Vector.set_set])
     (PVDR.Storage.classify schmitt) widen hop (graphThresholds widen narrow schmitt fixedFloor)
     (startTraversal state lane)
   exact congrArg Prod.snd simulation
@@ -153,7 +155,7 @@ theorem trackLane_run_exact (state : Scene ℝ ℝ) (lane : Lane)
     (empty : traversalHeap state = #[]) :
     let final := ((trackLane id id 1024 true 0 lane).run state).2
     let result := exactGraphResult graphQueue state.draw (state.spectrum.gates lane)
-      (state.spectrum.input lane) state.rng
+      (state.spectrum.input lane) (state.rng.get lane)
     final = {installGraphResult state lane result with traversal := final.traversal} := by
   let embed := installTraversal state state.spectrum lane
   let next := ((PVDR.Storage.analyze 0 id (1024 : ℝ) exactMath.thresholds).run
@@ -161,13 +163,13 @@ theorem trackLane_run_exact (state : Scene ℝ ℝ) (lane : Lane)
   have step : ((trackLane id id 1024 true 0 lane).run state).2 = embed next :=
     trackLane_storage state lane id id 1024 true 0
   have comparison := PVDR.Storage.analyze_run id (1024 : ℝ) exactMath.thresholds
-    graphQueue state.draw state.rng (state.spectrum.input lane) (state.spectrum.gates lane)
+    graphQueue state.draw (state.rng.get lane) (state.spectrum.input lane) (state.spectrum.gates lane)
   have result : exactGraphResult graphQueue state.draw (state.spectrum.gates lane)
-      (state.spectrum.input lane) state.rng =
+      (state.spectrum.input lane) (state.rng.get lane) =
       ((next.work.gates, ⟨next.work.reverseOrder.reverse, next.work.links⟩), next.rng) := by
     have hop : exactMath.natPhase 1024 = (1024 : ℝ) := by norm_num [exactMath]
     have fresh : startTraversal state lane =
-        ⟨state.spectrum.input lane, graphQueue, state.draw, state.rng,
+        ⟨state.spectrum.input lane, graphQueue, state.draw, state.rng.get lane,
           ⟨state.spectrum.gates lane, BinTable.ofFn fun _ => false,
             BinTable.ofFn fun bin => ⟨bin, 0, true⟩, [], graphQueue.empty⟩⟩ := by
       simp only [startTraversal, empty]
@@ -178,18 +180,20 @@ theorem trackLane_run_exact (state : Scene ℝ ℝ) (lane : Lane)
   simp only [step, result]
   rfl
 
+def graphBoundsAndRoots (graph : PVDRGraph ℝ 4096) : Prop :=
+  graph.order.length ≤ 2047 ∧
+    ∀ bin ∈ graph.order,
+      let root := (graph.link.get bin).root
+      root ∈ graph.order ∧ (graph.link.get root).root = root
+
 /-- The pure graph has at most one entry per active bin and each visited bin points
 to a self root. Queue membership is the only queue law needed for the root claim. -/
 theorem exactGraph_bounds_and_roots {S Q : Type}
     (queue : PVDR.Queue ℝ Q 4096) (law : PVDR.QueueMembership queue)
     (draw : StateM S ℝ) (gates : BinTable GateState 4096) (input : PVDRInput ℝ ℝ 4096)
     (rng : S) :
-    let graph := (exactGraphResult queue draw gates input rng).1.2
-    graph.order.length ≤ 2047 ∧
-      ∀ bin ∈ graph.order,
-        let root := (graph.link.get bin).root
-        root ∈ graph.order ∧ (graph.link.get root).root = root := by
-  unfold exactGraphResult
+    graphBoundsAndRoots (exactGraphResult queue draw gates input rng).1.2 := by
+  unfold graphBoundsAndRoots exactGraphResult
   let graph := ((PVDR.analyze id (exactMath.natPhase 1024) exactMath.thresholds queue
     draw gates input).run rng).1.2
   change graph.order.length ≤ 2047 ∧ _

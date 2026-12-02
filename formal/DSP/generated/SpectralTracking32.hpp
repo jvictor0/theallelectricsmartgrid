@@ -33,181 +33,181 @@ struct SpectralTracking32
     template<typename State>
     static void Process(State& state, [[maybe_unused]] const Input& input)
     {
-        const size_t v5 = state.m_extraction.m_count;
-        const bool v17 = (v5 < input.m_budget);
-        size_t v18;
-        if (v17)
+        const size_t v9 = state.m_extraction.m_count;
+        const bool v21 = (v9 < input.m_budget);
+        size_t v22;
+        if (v21)
         {
-            v18 = v5;
+            v22 = v9;
         }
         else
         {
-            v18 = input.m_budget;
+            v22 = input.m_budget;
         }
 
-        const size_t v32 = state.m_count;
-        const bool v36 = (input.m_budget < v5);
-        size_t v37;
-        if (v36)
+        const size_t v40 = state.m_count;
+        const bool v44 = (input.m_budget < v9);
+        size_t v45;
+        if (v44)
         {
-            v37 = v5;
+            v45 = v9;
         }
         else
         {
-            v37 = 0;
+            v45 = 0;
         }
 
-        const size_t v38 = (static_cast<size_t>(v37) / static_cast<size_t>(2));
-        struct loop_v39_Type
+        const size_t v46 = (static_cast<size_t>(v45) / static_cast<size_t>(2));
+        struct loop_v47_Type
         {
         };
 
-        [[maybe_unused]] loop_v39_Type loop_v39;
-        for (std::size_t v40 = 0; v40 < v38; ++v40)
+        [[maybe_unused]] loop_v47_Type loop_v47;
+        for (std::size_t v48 = 0; v48 < v46; ++v48)
         {
-            const size_t v41 = (static_cast<size_t>(v40) + static_cast<size_t>(1));
-            const size_t v42 = (static_cast<size_t>(v38) - static_cast<size_t>(v41));
-            [[maybe_unused]] size_t loop_v43;
-            loop_v43 = v42;
-            for (std::size_t v44 = 0; v44 < 12; ++v44)
+            const size_t v49 = (static_cast<size_t>(v48) + static_cast<size_t>(1));
+            const size_t v50 = (static_cast<size_t>(v46) - static_cast<size_t>(v49));
+            [[maybe_unused]] size_t loop_v51;
+            loop_v51 = v50;
+            for (std::size_t v52 = 0; v52 < 12; ++v52)
             {
-                const size_t v45 = (static_cast<size_t>(loop_v43) * static_cast<size_t>(2));
-                const size_t v46 = (static_cast<size_t>(v45) + static_cast<size_t>(1));
-                const bool v47 = (v46 < v37);
-                bool v108;
-                size_t v109;
-                if (v47)
+                const size_t v53 = (static_cast<size_t>(loop_v51) * static_cast<size_t>(2));
+                const size_t v54 = (static_cast<size_t>(v53) + static_cast<size_t>(1));
+                const bool v55 = (v54 < v45);
+                bool v116;
+                size_t v117;
+                if (v55)
                 {
-                    const size_t v48 = (static_cast<size_t>(v46) + static_cast<size_t>(1));
-                    const bool v49 = (v48 < v37);
-                    bool v106;
-                    size_t v107;
-                    if (v49)
+                    const size_t v56 = (static_cast<size_t>(v54) + static_cast<size_t>(1));
+                    const bool v57 = (v56 < v45);
+                    bool v114;
+                    size_t v115;
+                    if (v57)
                     {
-                        const float v52 = std::get<1>(state.m_extraction.m_peaks.m_entries[v46]);
-                        const float v56 = std::get<1>(state.m_extraction.m_peaks.m_entries[v48]);
-                        const bool v58 = (v56 < v52);
-                        bool v59;
-                        if (v58)
+                        const float v60 = std::get<1>(state.m_extraction.m_peaks.m_entries[v54]);
+                        const float v64 = std::get<1>(state.m_extraction.m_peaks.m_entries[v56]);
+                        const bool v66 = (v64 < v60);
+                        bool v67;
+                        if (v66)
                         {
-                            v59 = true;
+                            v67 = true;
                         }
                         else
                         {
-                            v59 = false;
+                            v67 = false;
                         }
 
-                        const bool v60 = (v59 == true);
-                        size_t v61;
-                        if (v60)
+                        const bool v68 = (v67 == true);
+                        size_t v69;
+                        if (v68)
                         {
-                            v61 = v48;
+                            v69 = v56;
                         }
                         else
                         {
-                            v61 = v46;
+                            v69 = v54;
                         }
 
-                        const float v64 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v43]);
-                        const float v68 = std::get<1>(state.m_extraction.m_peaks.m_entries[v61]);
-                        const bool v70 = (v68 < v64);
-                        bool v71;
-                        if (v70)
+                        const float v72 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v51]);
+                        const float v76 = std::get<1>(state.m_extraction.m_peaks.m_entries[v69]);
+                        const bool v78 = (v76 < v72);
+                        bool v79;
+                        if (v78)
                         {
-                            v71 = true;
+                            v79 = true;
                         }
                         else
                         {
-                            v71 = false;
+                            v79 = false;
                         }
 
-                        const bool v72 = (v71 == true);
-                        bool v82;
-                        size_t v83;
-                        if (v72)
+                        const bool v80 = (v79 == true);
+                        bool v90;
+                        size_t v91;
+                        if (v80)
                         {
-                            const float v74 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v43]);
-                            const float v75 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v43]);
-                            const float v76 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v43]);
-                            const float v78 = std::get<0>(state.m_extraction.m_peaks.m_entries[v61]);
-                            const float v79 = std::get<1>(state.m_extraction.m_peaks.m_entries[v61]);
-                            const float v80 = std::get<2>(state.m_extraction.m_peaks.m_entries[v61]);
-                            const size_t v81 = loop_v43;
-                            std::get<0>(state.m_extraction.m_peaks.m_entries[v81]) = v78;
-                            std::get<1>(state.m_extraction.m_peaks.m_entries[v81]) = v79;
-                            std::get<2>(state.m_extraction.m_peaks.m_entries[v81]) = v80;
-                            std::get<0>(state.m_extraction.m_peaks.m_entries[v61]) = v74;
-                            std::get<1>(state.m_extraction.m_peaks.m_entries[v61]) = v75;
-                            std::get<2>(state.m_extraction.m_peaks.m_entries[v61]) = v76;
-                            v82 = false;
-                            v83 = v61;
+                            const float v82 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v51]);
+                            const float v83 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v51]);
+                            const float v84 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v51]);
+                            const float v86 = std::get<0>(state.m_extraction.m_peaks.m_entries[v69]);
+                            const float v87 = std::get<1>(state.m_extraction.m_peaks.m_entries[v69]);
+                            const float v88 = std::get<2>(state.m_extraction.m_peaks.m_entries[v69]);
+                            const size_t v89 = loop_v51;
+                            std::get<0>(state.m_extraction.m_peaks.m_entries[v89]) = v86;
+                            std::get<1>(state.m_extraction.m_peaks.m_entries[v89]) = v87;
+                            std::get<2>(state.m_extraction.m_peaks.m_entries[v89]) = v88;
+                            std::get<0>(state.m_extraction.m_peaks.m_entries[v69]) = v82;
+                            std::get<1>(state.m_extraction.m_peaks.m_entries[v69]) = v83;
+                            std::get<2>(state.m_extraction.m_peaks.m_entries[v69]) = v84;
+                            v90 = false;
+                            v91 = v69;
                         }
                         else
                         {
-                            v82 = true;
-                            v83 = loop_v43;
+                            v90 = true;
+                            v91 = loop_v51;
                         }
 
-                        v106 = v82;
-                        v107 = v83;
+                        v114 = v90;
+                        v115 = v91;
                     }
                     else
                     {
-                        const float v86 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v43]);
-                        const float v90 = std::get<1>(state.m_extraction.m_peaks.m_entries[v46]);
-                        const bool v92 = (v90 < v86);
-                        bool v93;
-                        if (v92)
+                        const float v94 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v51]);
+                        const float v98 = std::get<1>(state.m_extraction.m_peaks.m_entries[v54]);
+                        const bool v100 = (v98 < v94);
+                        bool v101;
+                        if (v100)
                         {
-                            v93 = true;
+                            v101 = true;
                         }
                         else
                         {
-                            v93 = false;
+                            v101 = false;
                         }
 
-                        const bool v94 = (v93 == true);
-                        bool v104;
-                        size_t v105;
-                        if (v94)
+                        const bool v102 = (v101 == true);
+                        bool v112;
+                        size_t v113;
+                        if (v102)
                         {
-                            const float v96 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v43]);
-                            const float v97 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v43]);
-                            const float v98 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v43]);
-                            const float v100 = std::get<0>(state.m_extraction.m_peaks.m_entries[v46]);
-                            const float v101 = std::get<1>(state.m_extraction.m_peaks.m_entries[v46]);
-                            const float v102 = std::get<2>(state.m_extraction.m_peaks.m_entries[v46]);
-                            const size_t v103 = loop_v43;
-                            std::get<0>(state.m_extraction.m_peaks.m_entries[v103]) = v100;
-                            std::get<1>(state.m_extraction.m_peaks.m_entries[v103]) = v101;
-                            std::get<2>(state.m_extraction.m_peaks.m_entries[v103]) = v102;
-                            std::get<0>(state.m_extraction.m_peaks.m_entries[v46]) = v96;
-                            std::get<1>(state.m_extraction.m_peaks.m_entries[v46]) = v97;
-                            std::get<2>(state.m_extraction.m_peaks.m_entries[v46]) = v98;
-                            v104 = false;
-                            v105 = v46;
+                            const float v104 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v51]);
+                            const float v105 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v51]);
+                            const float v106 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v51]);
+                            const float v108 = std::get<0>(state.m_extraction.m_peaks.m_entries[v54]);
+                            const float v109 = std::get<1>(state.m_extraction.m_peaks.m_entries[v54]);
+                            const float v110 = std::get<2>(state.m_extraction.m_peaks.m_entries[v54]);
+                            const size_t v111 = loop_v51;
+                            std::get<0>(state.m_extraction.m_peaks.m_entries[v111]) = v108;
+                            std::get<1>(state.m_extraction.m_peaks.m_entries[v111]) = v109;
+                            std::get<2>(state.m_extraction.m_peaks.m_entries[v111]) = v110;
+                            std::get<0>(state.m_extraction.m_peaks.m_entries[v54]) = v104;
+                            std::get<1>(state.m_extraction.m_peaks.m_entries[v54]) = v105;
+                            std::get<2>(state.m_extraction.m_peaks.m_entries[v54]) = v106;
+                            v112 = false;
+                            v113 = v54;
                         }
                         else
                         {
-                            v104 = true;
-                            v105 = loop_v43;
+                            v112 = true;
+                            v113 = loop_v51;
                         }
 
-                        v106 = v104;
-                        v107 = v105;
+                        v114 = v112;
+                        v115 = v113;
                     }
 
-                    v108 = v106;
-                    v109 = v107;
+                    v116 = v114;
+                    v117 = v115;
                 }
                 else
                 {
-                    v108 = true;
-                    v109 = loop_v43;
+                    v116 = true;
+                    v117 = loop_v51;
                 }
 
-                loop_v43 = v109;
-                if (v108)
+                loop_v51 = v117;
+                if (v116)
                 {
                     break;
                 }
@@ -215,172 +215,172 @@ struct SpectralTracking32
 
         }
 
-        struct loop_v110_Type
+        struct loop_v118_Type
         {
         };
 
-        [[maybe_unused]] loop_v110_Type loop_v110;
-        for (std::size_t v111 = 0; v111 < v37; ++v111)
+        [[maybe_unused]] loop_v118_Type loop_v118;
+        for (std::size_t v119 = 0; v119 < v45; ++v119)
         {
-            const size_t v112 = (static_cast<size_t>(v111) + static_cast<size_t>(1));
-            const size_t v113 = (static_cast<size_t>(v37) - static_cast<size_t>(v112));
-            const bool v114 = (0 < v113);
-            if (v114)
+            const size_t v120 = (static_cast<size_t>(v119) + static_cast<size_t>(1));
+            const size_t v121 = (static_cast<size_t>(v45) - static_cast<size_t>(v120));
+            const bool v122 = (0 < v121);
+            if (v122)
             {
-                const float v116 = std::get<0>(state.m_extraction.m_peaks.m_entries[0]);
-                const float v117 = std::get<1>(state.m_extraction.m_peaks.m_entries[0]);
-                const float v118 = std::get<2>(state.m_extraction.m_peaks.m_entries[0]);
-                const float v120 = std::get<0>(state.m_extraction.m_peaks.m_entries[v113]);
-                const float v121 = std::get<1>(state.m_extraction.m_peaks.m_entries[v113]);
-                const float v122 = std::get<2>(state.m_extraction.m_peaks.m_entries[v113]);
-                const size_t v123 = 0;
-                std::get<0>(state.m_extraction.m_peaks.m_entries[v123]) = v120;
-                std::get<1>(state.m_extraction.m_peaks.m_entries[v123]) = v121;
-                std::get<2>(state.m_extraction.m_peaks.m_entries[v123]) = v122;
-                std::get<0>(state.m_extraction.m_peaks.m_entries[v113]) = v116;
-                std::get<1>(state.m_extraction.m_peaks.m_entries[v113]) = v117;
-                std::get<2>(state.m_extraction.m_peaks.m_entries[v113]) = v118;
-                [[maybe_unused]] size_t loop_v124;
-                loop_v124 = 0;
-                for (std::size_t v125 = 0; v125 < 12; ++v125)
+                const float v124 = std::get<0>(state.m_extraction.m_peaks.m_entries[0]);
+                const float v125 = std::get<1>(state.m_extraction.m_peaks.m_entries[0]);
+                const float v126 = std::get<2>(state.m_extraction.m_peaks.m_entries[0]);
+                const float v128 = std::get<0>(state.m_extraction.m_peaks.m_entries[v121]);
+                const float v129 = std::get<1>(state.m_extraction.m_peaks.m_entries[v121]);
+                const float v130 = std::get<2>(state.m_extraction.m_peaks.m_entries[v121]);
+                const size_t v131 = 0;
+                std::get<0>(state.m_extraction.m_peaks.m_entries[v131]) = v128;
+                std::get<1>(state.m_extraction.m_peaks.m_entries[v131]) = v129;
+                std::get<2>(state.m_extraction.m_peaks.m_entries[v131]) = v130;
+                std::get<0>(state.m_extraction.m_peaks.m_entries[v121]) = v124;
+                std::get<1>(state.m_extraction.m_peaks.m_entries[v121]) = v125;
+                std::get<2>(state.m_extraction.m_peaks.m_entries[v121]) = v126;
+                [[maybe_unused]] size_t loop_v132;
+                loop_v132 = 0;
+                for (std::size_t v133 = 0; v133 < 12; ++v133)
                 {
-                    const size_t v126 = (static_cast<size_t>(loop_v124) * static_cast<size_t>(2));
-                    const size_t v127 = (static_cast<size_t>(v126) + static_cast<size_t>(1));
-                    const bool v128 = (v127 < v113);
-                    bool v189;
-                    size_t v190;
-                    if (v128)
+                    const size_t v134 = (static_cast<size_t>(loop_v132) * static_cast<size_t>(2));
+                    const size_t v135 = (static_cast<size_t>(v134) + static_cast<size_t>(1));
+                    const bool v136 = (v135 < v121);
+                    bool v197;
+                    size_t v198;
+                    if (v136)
                     {
-                        const size_t v129 = (static_cast<size_t>(v127) + static_cast<size_t>(1));
-                        const bool v130 = (v129 < v113);
-                        bool v187;
-                        size_t v188;
-                        if (v130)
+                        const size_t v137 = (static_cast<size_t>(v135) + static_cast<size_t>(1));
+                        const bool v138 = (v137 < v121);
+                        bool v195;
+                        size_t v196;
+                        if (v138)
                         {
-                            const float v133 = std::get<1>(state.m_extraction.m_peaks.m_entries[v127]);
-                            const float v137 = std::get<1>(state.m_extraction.m_peaks.m_entries[v129]);
-                            const bool v139 = (v137 < v133);
-                            bool v140;
-                            if (v139)
+                            const float v141 = std::get<1>(state.m_extraction.m_peaks.m_entries[v135]);
+                            const float v145 = std::get<1>(state.m_extraction.m_peaks.m_entries[v137]);
+                            const bool v147 = (v145 < v141);
+                            bool v148;
+                            if (v147)
                             {
-                                v140 = true;
+                                v148 = true;
                             }
                             else
                             {
-                                v140 = false;
+                                v148 = false;
                             }
 
-                            const bool v141 = (v140 == true);
-                            size_t v142;
-                            if (v141)
+                            const bool v149 = (v148 == true);
+                            size_t v150;
+                            if (v149)
                             {
-                                v142 = v129;
+                                v150 = v137;
                             }
                             else
                             {
-                                v142 = v127;
+                                v150 = v135;
                             }
 
-                            const float v145 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v124]);
-                            const float v149 = std::get<1>(state.m_extraction.m_peaks.m_entries[v142]);
-                            const bool v151 = (v149 < v145);
-                            bool v152;
-                            if (v151)
+                            const float v153 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v132]);
+                            const float v157 = std::get<1>(state.m_extraction.m_peaks.m_entries[v150]);
+                            const bool v159 = (v157 < v153);
+                            bool v160;
+                            if (v159)
                             {
-                                v152 = true;
+                                v160 = true;
                             }
                             else
                             {
-                                v152 = false;
+                                v160 = false;
                             }
 
-                            const bool v153 = (v152 == true);
-                            bool v163;
-                            size_t v164;
-                            if (v153)
+                            const bool v161 = (v160 == true);
+                            bool v171;
+                            size_t v172;
+                            if (v161)
                             {
-                                const float v155 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v124]);
-                                const float v156 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v124]);
-                                const float v157 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v124]);
-                                const float v159 = std::get<0>(state.m_extraction.m_peaks.m_entries[v142]);
-                                const float v160 = std::get<1>(state.m_extraction.m_peaks.m_entries[v142]);
-                                const float v161 = std::get<2>(state.m_extraction.m_peaks.m_entries[v142]);
-                                const size_t v162 = loop_v124;
-                                std::get<0>(state.m_extraction.m_peaks.m_entries[v162]) = v159;
-                                std::get<1>(state.m_extraction.m_peaks.m_entries[v162]) = v160;
-                                std::get<2>(state.m_extraction.m_peaks.m_entries[v162]) = v161;
-                                std::get<0>(state.m_extraction.m_peaks.m_entries[v142]) = v155;
-                                std::get<1>(state.m_extraction.m_peaks.m_entries[v142]) = v156;
-                                std::get<2>(state.m_extraction.m_peaks.m_entries[v142]) = v157;
-                                v163 = false;
-                                v164 = v142;
+                                const float v163 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v132]);
+                                const float v164 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v132]);
+                                const float v165 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v132]);
+                                const float v167 = std::get<0>(state.m_extraction.m_peaks.m_entries[v150]);
+                                const float v168 = std::get<1>(state.m_extraction.m_peaks.m_entries[v150]);
+                                const float v169 = std::get<2>(state.m_extraction.m_peaks.m_entries[v150]);
+                                const size_t v170 = loop_v132;
+                                std::get<0>(state.m_extraction.m_peaks.m_entries[v170]) = v167;
+                                std::get<1>(state.m_extraction.m_peaks.m_entries[v170]) = v168;
+                                std::get<2>(state.m_extraction.m_peaks.m_entries[v170]) = v169;
+                                std::get<0>(state.m_extraction.m_peaks.m_entries[v150]) = v163;
+                                std::get<1>(state.m_extraction.m_peaks.m_entries[v150]) = v164;
+                                std::get<2>(state.m_extraction.m_peaks.m_entries[v150]) = v165;
+                                v171 = false;
+                                v172 = v150;
                             }
                             else
                             {
-                                v163 = true;
-                                v164 = loop_v124;
+                                v171 = true;
+                                v172 = loop_v132;
                             }
 
-                            v187 = v163;
-                            v188 = v164;
+                            v195 = v171;
+                            v196 = v172;
                         }
                         else
                         {
-                            const float v167 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v124]);
-                            const float v171 = std::get<1>(state.m_extraction.m_peaks.m_entries[v127]);
-                            const bool v173 = (v171 < v167);
-                            bool v174;
-                            if (v173)
+                            const float v175 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v132]);
+                            const float v179 = std::get<1>(state.m_extraction.m_peaks.m_entries[v135]);
+                            const bool v181 = (v179 < v175);
+                            bool v182;
+                            if (v181)
                             {
-                                v174 = true;
+                                v182 = true;
                             }
                             else
                             {
-                                v174 = false;
+                                v182 = false;
                             }
 
-                            const bool v175 = (v174 == true);
-                            bool v185;
-                            size_t v186;
-                            if (v175)
+                            const bool v183 = (v182 == true);
+                            bool v193;
+                            size_t v194;
+                            if (v183)
                             {
-                                const float v177 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v124]);
-                                const float v178 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v124]);
-                                const float v179 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v124]);
-                                const float v181 = std::get<0>(state.m_extraction.m_peaks.m_entries[v127]);
-                                const float v182 = std::get<1>(state.m_extraction.m_peaks.m_entries[v127]);
-                                const float v183 = std::get<2>(state.m_extraction.m_peaks.m_entries[v127]);
-                                const size_t v184 = loop_v124;
-                                std::get<0>(state.m_extraction.m_peaks.m_entries[v184]) = v181;
-                                std::get<1>(state.m_extraction.m_peaks.m_entries[v184]) = v182;
-                                std::get<2>(state.m_extraction.m_peaks.m_entries[v184]) = v183;
-                                std::get<0>(state.m_extraction.m_peaks.m_entries[v127]) = v177;
-                                std::get<1>(state.m_extraction.m_peaks.m_entries[v127]) = v178;
-                                std::get<2>(state.m_extraction.m_peaks.m_entries[v127]) = v179;
-                                v185 = false;
-                                v186 = v127;
+                                const float v185 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v132]);
+                                const float v186 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v132]);
+                                const float v187 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v132]);
+                                const float v189 = std::get<0>(state.m_extraction.m_peaks.m_entries[v135]);
+                                const float v190 = std::get<1>(state.m_extraction.m_peaks.m_entries[v135]);
+                                const float v191 = std::get<2>(state.m_extraction.m_peaks.m_entries[v135]);
+                                const size_t v192 = loop_v132;
+                                std::get<0>(state.m_extraction.m_peaks.m_entries[v192]) = v189;
+                                std::get<1>(state.m_extraction.m_peaks.m_entries[v192]) = v190;
+                                std::get<2>(state.m_extraction.m_peaks.m_entries[v192]) = v191;
+                                std::get<0>(state.m_extraction.m_peaks.m_entries[v135]) = v185;
+                                std::get<1>(state.m_extraction.m_peaks.m_entries[v135]) = v186;
+                                std::get<2>(state.m_extraction.m_peaks.m_entries[v135]) = v187;
+                                v193 = false;
+                                v194 = v135;
                             }
                             else
                             {
-                                v185 = true;
-                                v186 = loop_v124;
+                                v193 = true;
+                                v194 = loop_v132;
                             }
 
-                            v187 = v185;
-                            v188 = v186;
+                            v195 = v193;
+                            v196 = v194;
                         }
 
-                        v189 = v187;
-                        v190 = v188;
+                        v197 = v195;
+                        v198 = v196;
                     }
                     else
                     {
-                        v189 = true;
-                        v190 = loop_v124;
+                        v197 = true;
+                        v198 = loop_v132;
                     }
 
-                    loop_v124 = v190;
-                    if (v189)
+                    loop_v132 = v198;
+                    if (v197)
                     {
                         break;
                     }
@@ -393,157 +393,157 @@ struct SpectralTracking32
 
         }
 
-        const size_t v191 = (static_cast<size_t>(v18) / static_cast<size_t>(2));
-        struct loop_v192_Type
+        const size_t v199 = (static_cast<size_t>(v22) / static_cast<size_t>(2));
+        struct loop_v200_Type
         {
         };
 
-        [[maybe_unused]] loop_v192_Type loop_v192;
-        for (std::size_t v193 = 0; v193 < v191; ++v193)
+        [[maybe_unused]] loop_v200_Type loop_v200;
+        for (std::size_t v201 = 0; v201 < v199; ++v201)
         {
-            const size_t v194 = (static_cast<size_t>(v193) + static_cast<size_t>(1));
-            const size_t v195 = (static_cast<size_t>(v191) - static_cast<size_t>(v194));
-            [[maybe_unused]] size_t loop_v196;
-            loop_v196 = v195;
-            for (std::size_t v197 = 0; v197 < 12; ++v197)
+            const size_t v202 = (static_cast<size_t>(v201) + static_cast<size_t>(1));
+            const size_t v203 = (static_cast<size_t>(v199) - static_cast<size_t>(v202));
+            [[maybe_unused]] size_t loop_v204;
+            loop_v204 = v203;
+            for (std::size_t v205 = 0; v205 < 12; ++v205)
             {
-                const size_t v198 = (static_cast<size_t>(loop_v196) * static_cast<size_t>(2));
-                const size_t v199 = (static_cast<size_t>(v198) + static_cast<size_t>(1));
-                const bool v200 = (v199 < v18);
-                bool v261;
-                size_t v262;
-                if (v200)
+                const size_t v206 = (static_cast<size_t>(loop_v204) * static_cast<size_t>(2));
+                const size_t v207 = (static_cast<size_t>(v206) + static_cast<size_t>(1));
+                const bool v208 = (v207 < v22);
+                bool v269;
+                size_t v270;
+                if (v208)
                 {
-                    const size_t v201 = (static_cast<size_t>(v199) + static_cast<size_t>(1));
-                    const bool v202 = (v201 < v18);
-                    bool v259;
-                    size_t v260;
-                    if (v202)
+                    const size_t v209 = (static_cast<size_t>(v207) + static_cast<size_t>(1));
+                    const bool v210 = (v209 < v22);
+                    bool v267;
+                    size_t v268;
+                    if (v210)
                     {
-                        const float v204 = std::get<0>(state.m_extraction.m_peaks.m_entries[v199]);
-                        const float v208 = std::get<0>(state.m_extraction.m_peaks.m_entries[v201]);
-                        const bool v211 = (v204 < v208);
-                        bool v212;
-                        if (v211)
+                        const float v212 = std::get<0>(state.m_extraction.m_peaks.m_entries[v207]);
+                        const float v216 = std::get<0>(state.m_extraction.m_peaks.m_entries[v209]);
+                        const bool v219 = (v212 < v216);
+                        bool v220;
+                        if (v219)
                         {
-                            v212 = true;
+                            v220 = true;
                         }
                         else
                         {
-                            v212 = false;
+                            v220 = false;
                         }
 
-                        const bool v213 = (v212 == true);
-                        size_t v214;
-                        if (v213)
+                        const bool v221 = (v220 == true);
+                        size_t v222;
+                        if (v221)
                         {
-                            v214 = v201;
+                            v222 = v209;
                         }
                         else
                         {
-                            v214 = v199;
+                            v222 = v207;
                         }
 
-                        const float v216 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v196]);
-                        const float v220 = std::get<0>(state.m_extraction.m_peaks.m_entries[v214]);
-                        const bool v223 = (v216 < v220);
-                        bool v224;
-                        if (v223)
+                        const float v224 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v204]);
+                        const float v228 = std::get<0>(state.m_extraction.m_peaks.m_entries[v222]);
+                        const bool v231 = (v224 < v228);
+                        bool v232;
+                        if (v231)
                         {
-                            v224 = true;
+                            v232 = true;
                         }
                         else
                         {
-                            v224 = false;
+                            v232 = false;
                         }
 
-                        const bool v225 = (v224 == true);
-                        bool v235;
-                        size_t v236;
-                        if (v225)
+                        const bool v233 = (v232 == true);
+                        bool v243;
+                        size_t v244;
+                        if (v233)
                         {
-                            const float v227 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v196]);
-                            const float v228 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v196]);
-                            const float v229 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v196]);
-                            const float v231 = std::get<0>(state.m_extraction.m_peaks.m_entries[v214]);
-                            const float v232 = std::get<1>(state.m_extraction.m_peaks.m_entries[v214]);
-                            const float v233 = std::get<2>(state.m_extraction.m_peaks.m_entries[v214]);
-                            const size_t v234 = loop_v196;
-                            std::get<0>(state.m_extraction.m_peaks.m_entries[v234]) = v231;
-                            std::get<1>(state.m_extraction.m_peaks.m_entries[v234]) = v232;
-                            std::get<2>(state.m_extraction.m_peaks.m_entries[v234]) = v233;
-                            std::get<0>(state.m_extraction.m_peaks.m_entries[v214]) = v227;
-                            std::get<1>(state.m_extraction.m_peaks.m_entries[v214]) = v228;
-                            std::get<2>(state.m_extraction.m_peaks.m_entries[v214]) = v229;
-                            v235 = false;
-                            v236 = v214;
+                            const float v235 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v204]);
+                            const float v236 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v204]);
+                            const float v237 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v204]);
+                            const float v239 = std::get<0>(state.m_extraction.m_peaks.m_entries[v222]);
+                            const float v240 = std::get<1>(state.m_extraction.m_peaks.m_entries[v222]);
+                            const float v241 = std::get<2>(state.m_extraction.m_peaks.m_entries[v222]);
+                            const size_t v242 = loop_v204;
+                            std::get<0>(state.m_extraction.m_peaks.m_entries[v242]) = v239;
+                            std::get<1>(state.m_extraction.m_peaks.m_entries[v242]) = v240;
+                            std::get<2>(state.m_extraction.m_peaks.m_entries[v242]) = v241;
+                            std::get<0>(state.m_extraction.m_peaks.m_entries[v222]) = v235;
+                            std::get<1>(state.m_extraction.m_peaks.m_entries[v222]) = v236;
+                            std::get<2>(state.m_extraction.m_peaks.m_entries[v222]) = v237;
+                            v243 = false;
+                            v244 = v222;
                         }
                         else
                         {
-                            v235 = true;
-                            v236 = loop_v196;
+                            v243 = true;
+                            v244 = loop_v204;
                         }
 
-                        v259 = v235;
-                        v260 = v236;
+                        v267 = v243;
+                        v268 = v244;
                     }
                     else
                     {
-                        const float v238 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v196]);
-                        const float v242 = std::get<0>(state.m_extraction.m_peaks.m_entries[v199]);
-                        const bool v245 = (v238 < v242);
-                        bool v246;
-                        if (v245)
+                        const float v246 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v204]);
+                        const float v250 = std::get<0>(state.m_extraction.m_peaks.m_entries[v207]);
+                        const bool v253 = (v246 < v250);
+                        bool v254;
+                        if (v253)
                         {
-                            v246 = true;
+                            v254 = true;
                         }
                         else
                         {
-                            v246 = false;
+                            v254 = false;
                         }
 
-                        const bool v247 = (v246 == true);
-                        bool v257;
-                        size_t v258;
-                        if (v247)
+                        const bool v255 = (v254 == true);
+                        bool v265;
+                        size_t v266;
+                        if (v255)
                         {
-                            const float v249 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v196]);
-                            const float v250 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v196]);
-                            const float v251 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v196]);
-                            const float v253 = std::get<0>(state.m_extraction.m_peaks.m_entries[v199]);
-                            const float v254 = std::get<1>(state.m_extraction.m_peaks.m_entries[v199]);
-                            const float v255 = std::get<2>(state.m_extraction.m_peaks.m_entries[v199]);
-                            const size_t v256 = loop_v196;
-                            std::get<0>(state.m_extraction.m_peaks.m_entries[v256]) = v253;
-                            std::get<1>(state.m_extraction.m_peaks.m_entries[v256]) = v254;
-                            std::get<2>(state.m_extraction.m_peaks.m_entries[v256]) = v255;
-                            std::get<0>(state.m_extraction.m_peaks.m_entries[v199]) = v249;
-                            std::get<1>(state.m_extraction.m_peaks.m_entries[v199]) = v250;
-                            std::get<2>(state.m_extraction.m_peaks.m_entries[v199]) = v251;
-                            v257 = false;
-                            v258 = v199;
+                            const float v257 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v204]);
+                            const float v258 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v204]);
+                            const float v259 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v204]);
+                            const float v261 = std::get<0>(state.m_extraction.m_peaks.m_entries[v207]);
+                            const float v262 = std::get<1>(state.m_extraction.m_peaks.m_entries[v207]);
+                            const float v263 = std::get<2>(state.m_extraction.m_peaks.m_entries[v207]);
+                            const size_t v264 = loop_v204;
+                            std::get<0>(state.m_extraction.m_peaks.m_entries[v264]) = v261;
+                            std::get<1>(state.m_extraction.m_peaks.m_entries[v264]) = v262;
+                            std::get<2>(state.m_extraction.m_peaks.m_entries[v264]) = v263;
+                            std::get<0>(state.m_extraction.m_peaks.m_entries[v207]) = v257;
+                            std::get<1>(state.m_extraction.m_peaks.m_entries[v207]) = v258;
+                            std::get<2>(state.m_extraction.m_peaks.m_entries[v207]) = v259;
+                            v265 = false;
+                            v266 = v207;
                         }
                         else
                         {
-                            v257 = true;
-                            v258 = loop_v196;
+                            v265 = true;
+                            v266 = loop_v204;
                         }
 
-                        v259 = v257;
-                        v260 = v258;
+                        v267 = v265;
+                        v268 = v266;
                     }
 
-                    v261 = v259;
-                    v262 = v260;
+                    v269 = v267;
+                    v270 = v268;
                 }
                 else
                 {
-                    v261 = true;
-                    v262 = loop_v196;
+                    v269 = true;
+                    v270 = loop_v204;
                 }
 
-                loop_v196 = v262;
-                if (v261)
+                loop_v204 = v270;
+                if (v269)
                 {
                     break;
                 }
@@ -551,172 +551,172 @@ struct SpectralTracking32
 
         }
 
-        struct loop_v263_Type
+        struct loop_v271_Type
         {
         };
 
-        [[maybe_unused]] loop_v263_Type loop_v263;
-        for (std::size_t v264 = 0; v264 < v18; ++v264)
+        [[maybe_unused]] loop_v271_Type loop_v271;
+        for (std::size_t v272 = 0; v272 < v22; ++v272)
         {
-            const size_t v265 = (static_cast<size_t>(v264) + static_cast<size_t>(1));
-            const size_t v266 = (static_cast<size_t>(v18) - static_cast<size_t>(v265));
-            const bool v267 = (0 < v266);
-            if (v267)
+            const size_t v273 = (static_cast<size_t>(v272) + static_cast<size_t>(1));
+            const size_t v274 = (static_cast<size_t>(v22) - static_cast<size_t>(v273));
+            const bool v275 = (0 < v274);
+            if (v275)
             {
-                const float v269 = std::get<0>(state.m_extraction.m_peaks.m_entries[0]);
-                const float v270 = std::get<1>(state.m_extraction.m_peaks.m_entries[0]);
-                const float v271 = std::get<2>(state.m_extraction.m_peaks.m_entries[0]);
-                const float v273 = std::get<0>(state.m_extraction.m_peaks.m_entries[v266]);
-                const float v274 = std::get<1>(state.m_extraction.m_peaks.m_entries[v266]);
-                const float v275 = std::get<2>(state.m_extraction.m_peaks.m_entries[v266]);
-                const size_t v276 = 0;
-                std::get<0>(state.m_extraction.m_peaks.m_entries[v276]) = v273;
-                std::get<1>(state.m_extraction.m_peaks.m_entries[v276]) = v274;
-                std::get<2>(state.m_extraction.m_peaks.m_entries[v276]) = v275;
-                std::get<0>(state.m_extraction.m_peaks.m_entries[v266]) = v269;
-                std::get<1>(state.m_extraction.m_peaks.m_entries[v266]) = v270;
-                std::get<2>(state.m_extraction.m_peaks.m_entries[v266]) = v271;
-                [[maybe_unused]] size_t loop_v277;
-                loop_v277 = 0;
-                for (std::size_t v278 = 0; v278 < 12; ++v278)
+                const float v277 = std::get<0>(state.m_extraction.m_peaks.m_entries[0]);
+                const float v278 = std::get<1>(state.m_extraction.m_peaks.m_entries[0]);
+                const float v279 = std::get<2>(state.m_extraction.m_peaks.m_entries[0]);
+                const float v281 = std::get<0>(state.m_extraction.m_peaks.m_entries[v274]);
+                const float v282 = std::get<1>(state.m_extraction.m_peaks.m_entries[v274]);
+                const float v283 = std::get<2>(state.m_extraction.m_peaks.m_entries[v274]);
+                const size_t v284 = 0;
+                std::get<0>(state.m_extraction.m_peaks.m_entries[v284]) = v281;
+                std::get<1>(state.m_extraction.m_peaks.m_entries[v284]) = v282;
+                std::get<2>(state.m_extraction.m_peaks.m_entries[v284]) = v283;
+                std::get<0>(state.m_extraction.m_peaks.m_entries[v274]) = v277;
+                std::get<1>(state.m_extraction.m_peaks.m_entries[v274]) = v278;
+                std::get<2>(state.m_extraction.m_peaks.m_entries[v274]) = v279;
+                [[maybe_unused]] size_t loop_v285;
+                loop_v285 = 0;
+                for (std::size_t v286 = 0; v286 < 12; ++v286)
                 {
-                    const size_t v279 = (static_cast<size_t>(loop_v277) * static_cast<size_t>(2));
-                    const size_t v280 = (static_cast<size_t>(v279) + static_cast<size_t>(1));
-                    const bool v281 = (v280 < v266);
-                    bool v342;
-                    size_t v343;
-                    if (v281)
+                    const size_t v287 = (static_cast<size_t>(loop_v285) * static_cast<size_t>(2));
+                    const size_t v288 = (static_cast<size_t>(v287) + static_cast<size_t>(1));
+                    const bool v289 = (v288 < v274);
+                    bool v350;
+                    size_t v351;
+                    if (v289)
                     {
-                        const size_t v282 = (static_cast<size_t>(v280) + static_cast<size_t>(1));
-                        const bool v283 = (v282 < v266);
-                        bool v340;
-                        size_t v341;
-                        if (v283)
+                        const size_t v290 = (static_cast<size_t>(v288) + static_cast<size_t>(1));
+                        const bool v291 = (v290 < v274);
+                        bool v348;
+                        size_t v349;
+                        if (v291)
                         {
-                            const float v285 = std::get<0>(state.m_extraction.m_peaks.m_entries[v280]);
-                            const float v289 = std::get<0>(state.m_extraction.m_peaks.m_entries[v282]);
-                            const bool v292 = (v285 < v289);
-                            bool v293;
-                            if (v292)
+                            const float v293 = std::get<0>(state.m_extraction.m_peaks.m_entries[v288]);
+                            const float v297 = std::get<0>(state.m_extraction.m_peaks.m_entries[v290]);
+                            const bool v300 = (v293 < v297);
+                            bool v301;
+                            if (v300)
                             {
-                                v293 = true;
+                                v301 = true;
                             }
                             else
                             {
-                                v293 = false;
+                                v301 = false;
                             }
 
-                            const bool v294 = (v293 == true);
-                            size_t v295;
-                            if (v294)
+                            const bool v302 = (v301 == true);
+                            size_t v303;
+                            if (v302)
                             {
-                                v295 = v282;
+                                v303 = v290;
                             }
                             else
                             {
-                                v295 = v280;
+                                v303 = v288;
                             }
 
-                            const float v297 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v277]);
-                            const float v301 = std::get<0>(state.m_extraction.m_peaks.m_entries[v295]);
-                            const bool v304 = (v297 < v301);
-                            bool v305;
-                            if (v304)
+                            const float v305 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v285]);
+                            const float v309 = std::get<0>(state.m_extraction.m_peaks.m_entries[v303]);
+                            const bool v312 = (v305 < v309);
+                            bool v313;
+                            if (v312)
                             {
-                                v305 = true;
+                                v313 = true;
                             }
                             else
                             {
-                                v305 = false;
+                                v313 = false;
                             }
 
-                            const bool v306 = (v305 == true);
-                            bool v316;
-                            size_t v317;
-                            if (v306)
+                            const bool v314 = (v313 == true);
+                            bool v324;
+                            size_t v325;
+                            if (v314)
                             {
-                                const float v308 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v277]);
-                                const float v309 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v277]);
-                                const float v310 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v277]);
-                                const float v312 = std::get<0>(state.m_extraction.m_peaks.m_entries[v295]);
-                                const float v313 = std::get<1>(state.m_extraction.m_peaks.m_entries[v295]);
-                                const float v314 = std::get<2>(state.m_extraction.m_peaks.m_entries[v295]);
-                                const size_t v315 = loop_v277;
-                                std::get<0>(state.m_extraction.m_peaks.m_entries[v315]) = v312;
-                                std::get<1>(state.m_extraction.m_peaks.m_entries[v315]) = v313;
-                                std::get<2>(state.m_extraction.m_peaks.m_entries[v315]) = v314;
-                                std::get<0>(state.m_extraction.m_peaks.m_entries[v295]) = v308;
-                                std::get<1>(state.m_extraction.m_peaks.m_entries[v295]) = v309;
-                                std::get<2>(state.m_extraction.m_peaks.m_entries[v295]) = v310;
-                                v316 = false;
-                                v317 = v295;
+                                const float v316 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v285]);
+                                const float v317 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v285]);
+                                const float v318 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v285]);
+                                const float v320 = std::get<0>(state.m_extraction.m_peaks.m_entries[v303]);
+                                const float v321 = std::get<1>(state.m_extraction.m_peaks.m_entries[v303]);
+                                const float v322 = std::get<2>(state.m_extraction.m_peaks.m_entries[v303]);
+                                const size_t v323 = loop_v285;
+                                std::get<0>(state.m_extraction.m_peaks.m_entries[v323]) = v320;
+                                std::get<1>(state.m_extraction.m_peaks.m_entries[v323]) = v321;
+                                std::get<2>(state.m_extraction.m_peaks.m_entries[v323]) = v322;
+                                std::get<0>(state.m_extraction.m_peaks.m_entries[v303]) = v316;
+                                std::get<1>(state.m_extraction.m_peaks.m_entries[v303]) = v317;
+                                std::get<2>(state.m_extraction.m_peaks.m_entries[v303]) = v318;
+                                v324 = false;
+                                v325 = v303;
                             }
                             else
                             {
-                                v316 = true;
-                                v317 = loop_v277;
+                                v324 = true;
+                                v325 = loop_v285;
                             }
 
-                            v340 = v316;
-                            v341 = v317;
+                            v348 = v324;
+                            v349 = v325;
                         }
                         else
                         {
-                            const float v319 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v277]);
-                            const float v323 = std::get<0>(state.m_extraction.m_peaks.m_entries[v280]);
-                            const bool v326 = (v319 < v323);
-                            bool v327;
-                            if (v326)
+                            const float v327 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v285]);
+                            const float v331 = std::get<0>(state.m_extraction.m_peaks.m_entries[v288]);
+                            const bool v334 = (v327 < v331);
+                            bool v335;
+                            if (v334)
                             {
-                                v327 = true;
+                                v335 = true;
                             }
                             else
                             {
-                                v327 = false;
+                                v335 = false;
                             }
 
-                            const bool v328 = (v327 == true);
-                            bool v338;
-                            size_t v339;
-                            if (v328)
+                            const bool v336 = (v335 == true);
+                            bool v346;
+                            size_t v347;
+                            if (v336)
                             {
-                                const float v330 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v277]);
-                                const float v331 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v277]);
-                                const float v332 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v277]);
-                                const float v334 = std::get<0>(state.m_extraction.m_peaks.m_entries[v280]);
-                                const float v335 = std::get<1>(state.m_extraction.m_peaks.m_entries[v280]);
-                                const float v336 = std::get<2>(state.m_extraction.m_peaks.m_entries[v280]);
-                                const size_t v337 = loop_v277;
-                                std::get<0>(state.m_extraction.m_peaks.m_entries[v337]) = v334;
-                                std::get<1>(state.m_extraction.m_peaks.m_entries[v337]) = v335;
-                                std::get<2>(state.m_extraction.m_peaks.m_entries[v337]) = v336;
-                                std::get<0>(state.m_extraction.m_peaks.m_entries[v280]) = v330;
-                                std::get<1>(state.m_extraction.m_peaks.m_entries[v280]) = v331;
-                                std::get<2>(state.m_extraction.m_peaks.m_entries[v280]) = v332;
-                                v338 = false;
-                                v339 = v280;
+                                const float v338 = std::get<0>(state.m_extraction.m_peaks.m_entries[loop_v285]);
+                                const float v339 = std::get<1>(state.m_extraction.m_peaks.m_entries[loop_v285]);
+                                const float v340 = std::get<2>(state.m_extraction.m_peaks.m_entries[loop_v285]);
+                                const float v342 = std::get<0>(state.m_extraction.m_peaks.m_entries[v288]);
+                                const float v343 = std::get<1>(state.m_extraction.m_peaks.m_entries[v288]);
+                                const float v344 = std::get<2>(state.m_extraction.m_peaks.m_entries[v288]);
+                                const size_t v345 = loop_v285;
+                                std::get<0>(state.m_extraction.m_peaks.m_entries[v345]) = v342;
+                                std::get<1>(state.m_extraction.m_peaks.m_entries[v345]) = v343;
+                                std::get<2>(state.m_extraction.m_peaks.m_entries[v345]) = v344;
+                                std::get<0>(state.m_extraction.m_peaks.m_entries[v288]) = v338;
+                                std::get<1>(state.m_extraction.m_peaks.m_entries[v288]) = v339;
+                                std::get<2>(state.m_extraction.m_peaks.m_entries[v288]) = v340;
+                                v346 = false;
+                                v347 = v288;
                             }
                             else
                             {
-                                v338 = true;
-                                v339 = loop_v277;
+                                v346 = true;
+                                v347 = loop_v285;
                             }
 
-                            v340 = v338;
-                            v341 = v339;
+                            v348 = v346;
+                            v349 = v347;
                         }
 
-                        v342 = v340;
-                        v343 = v341;
+                        v350 = v348;
+                        v351 = v349;
                     }
                     else
                     {
-                        v342 = true;
-                        v343 = loop_v277;
+                        v350 = true;
+                        v351 = loop_v285;
                     }
 
-                    loop_v277 = v343;
-                    if (v342)
+                    loop_v285 = v351;
+                    if (v350)
                     {
                         break;
                     }
@@ -729,205 +729,205 @@ struct SpectralTracking32
 
         }
 
-        const size_t v344 = (static_cast<size_t>(v32) / static_cast<size_t>(2));
-        struct loop_v345_Type
+        const size_t v352 = (static_cast<size_t>(v40) / static_cast<size_t>(2));
+        struct loop_v353_Type
         {
         };
 
-        [[maybe_unused]] loop_v345_Type loop_v345;
-        for (std::size_t v346 = 0; v346 < v344; ++v346)
+        [[maybe_unused]] loop_v353_Type loop_v353;
+        for (std::size_t v354 = 0; v354 < v352; ++v354)
         {
-            const size_t v347 = (static_cast<size_t>(v346) + static_cast<size_t>(1));
-            const size_t v348 = (static_cast<size_t>(v344) - static_cast<size_t>(v347));
-            [[maybe_unused]] size_t loop_v349;
-            loop_v349 = v348;
-            for (std::size_t v350 = 0; v350 < 12; ++v350)
+            const size_t v355 = (static_cast<size_t>(v354) + static_cast<size_t>(1));
+            const size_t v356 = (static_cast<size_t>(v352) - static_cast<size_t>(v355));
+            [[maybe_unused]] size_t loop_v357;
+            loop_v357 = v356;
+            for (std::size_t v358 = 0; v358 < 12; ++v358)
             {
-                const size_t v351 = (static_cast<size_t>(loop_v349) * static_cast<size_t>(2));
-                const size_t v352 = (static_cast<size_t>(v351) + static_cast<size_t>(1));
-                const bool v353 = (v352 < v32);
-                bool v474;
-                size_t v475;
-                if (v353)
+                const size_t v359 = (static_cast<size_t>(loop_v357) * static_cast<size_t>(2));
+                const size_t v360 = (static_cast<size_t>(v359) + static_cast<size_t>(1));
+                const bool v361 = (v360 < v40);
+                bool v482;
+                size_t v483;
+                if (v361)
                 {
-                    const size_t v354 = (static_cast<size_t>(v352) + static_cast<size_t>(1));
-                    const bool v355 = (v354 < v32);
-                    bool v472;
-                    size_t v473;
-                    if (v355)
+                    const size_t v362 = (static_cast<size_t>(v360) + static_cast<size_t>(1));
+                    const bool v363 = (v362 < v40);
+                    bool v480;
+                    size_t v481;
+                    if (v363)
                     {
-                        const float v358 = std::get<1>(state.m_atoms.m_entries[v352]);
-                        const float v368 = std::get<1>(state.m_atoms.m_entries[v354]);
-                        const bool v376 = (v358 < v368);
-                        bool v377;
-                        if (v376)
+                        const float v366 = std::get<1>(state.m_atoms.m_entries[v360]);
+                        const float v376 = std::get<1>(state.m_atoms.m_entries[v362]);
+                        const bool v384 = (v366 < v376);
+                        bool v385;
+                        if (v384)
                         {
-                            v377 = true;
+                            v385 = true;
                         }
                         else
                         {
-                            v377 = false;
+                            v385 = false;
                         }
 
-                        const bool v378 = (v377 == true);
-                        size_t v379;
-                        if (v378)
+                        const bool v386 = (v385 == true);
+                        size_t v387;
+                        if (v386)
                         {
-                            v379 = v354;
+                            v387 = v362;
                         }
                         else
                         {
-                            v379 = v352;
+                            v387 = v360;
                         }
 
-                        const float v382 = std::get<1>(state.m_atoms.m_entries[loop_v349]);
-                        const float v392 = std::get<1>(state.m_atoms.m_entries[v379]);
-                        const bool v400 = (v382 < v392);
-                        bool v401;
-                        if (v400)
+                        const float v390 = std::get<1>(state.m_atoms.m_entries[loop_v357]);
+                        const float v400 = std::get<1>(state.m_atoms.m_entries[v387]);
+                        const bool v408 = (v390 < v400);
+                        bool v409;
+                        if (v408)
                         {
-                            v401 = true;
+                            v409 = true;
                         }
                         else
                         {
-                            v401 = false;
+                            v409 = false;
                         }
 
-                        const bool v402 = (v401 == true);
-                        bool v424;
-                        size_t v425;
-                        if (v402)
+                        const bool v410 = (v409 == true);
+                        bool v432;
+                        size_t v433;
+                        if (v410)
                         {
-                            const float v404 = std::get<0>(state.m_atoms.m_entries[loop_v349]);
-                            const float v405 = std::get<1>(state.m_atoms.m_entries[loop_v349]);
-                            const float v406 = std::get<2>(state.m_atoms.m_entries[loop_v349]);
-                            const float v407 = std::get<3>(state.m_atoms.m_entries[loop_v349]);
-                            const float v408 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v349]));
-                            const size_t v409 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v349]));
-                            const float v410 = std::get<5>(state.m_atoms.m_entries[loop_v349]);
-                            const float v411 = std::get<6>(state.m_atoms.m_entries[loop_v349]);
-                            const double v412 = std::get<7>(state.m_atoms.m_entries[loop_v349]);
-                            const float v414 = std::get<0>(state.m_atoms.m_entries[v379]);
-                            const float v415 = std::get<1>(state.m_atoms.m_entries[v379]);
-                            const float v416 = std::get<2>(state.m_atoms.m_entries[v379]);
-                            const float v417 = std::get<3>(state.m_atoms.m_entries[v379]);
-                            const float v418 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v379]));
-                            const size_t v419 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v379]));
-                            const float v420 = std::get<5>(state.m_atoms.m_entries[v379]);
-                            const float v421 = std::get<6>(state.m_atoms.m_entries[v379]);
-                            const double v422 = std::get<7>(state.m_atoms.m_entries[v379]);
-                            const size_t v423 = loop_v349;
-                            std::get<0>(state.m_atoms.m_entries[v423]) = v414;
-                            std::get<1>(state.m_atoms.m_entries[v423]) = v415;
-                            std::get<2>(state.m_atoms.m_entries[v423]) = v416;
-                            std::get<3>(state.m_atoms.m_entries[v423]) = v417;
-                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v423])) = v418;
-                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v423])) = v419;
-                            std::get<5>(state.m_atoms.m_entries[v423]) = v420;
-                            std::get<6>(state.m_atoms.m_entries[v423]) = v421;
-                            std::get<7>(state.m_atoms.m_entries[v423]) = v422;
-                            std::get<0>(state.m_atoms.m_entries[v379]) = v404;
-                            std::get<1>(state.m_atoms.m_entries[v379]) = v405;
-                            std::get<2>(state.m_atoms.m_entries[v379]) = v406;
-                            std::get<3>(state.m_atoms.m_entries[v379]) = v407;
-                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v379])) = v408;
-                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v379])) = v409;
-                            std::get<5>(state.m_atoms.m_entries[v379]) = v410;
-                            std::get<6>(state.m_atoms.m_entries[v379]) = v411;
-                            std::get<7>(state.m_atoms.m_entries[v379]) = v412;
-                            v424 = false;
-                            v425 = v379;
+                            const float v412 = std::get<0>(state.m_atoms.m_entries[loop_v357]);
+                            const float v413 = std::get<1>(state.m_atoms.m_entries[loop_v357]);
+                            const float v414 = std::get<2>(state.m_atoms.m_entries[loop_v357]);
+                            const float v415 = std::get<3>(state.m_atoms.m_entries[loop_v357]);
+                            const float v416 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v357]));
+                            const size_t v417 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v357]));
+                            const float v418 = std::get<5>(state.m_atoms.m_entries[loop_v357]);
+                            const float v419 = std::get<6>(state.m_atoms.m_entries[loop_v357]);
+                            const double v420 = std::get<7>(state.m_atoms.m_entries[loop_v357]);
+                            const float v422 = std::get<0>(state.m_atoms.m_entries[v387]);
+                            const float v423 = std::get<1>(state.m_atoms.m_entries[v387]);
+                            const float v424 = std::get<2>(state.m_atoms.m_entries[v387]);
+                            const float v425 = std::get<3>(state.m_atoms.m_entries[v387]);
+                            const float v426 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v387]));
+                            const size_t v427 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v387]));
+                            const float v428 = std::get<5>(state.m_atoms.m_entries[v387]);
+                            const float v429 = std::get<6>(state.m_atoms.m_entries[v387]);
+                            const double v430 = std::get<7>(state.m_atoms.m_entries[v387]);
+                            const size_t v431 = loop_v357;
+                            std::get<0>(state.m_atoms.m_entries[v431]) = v422;
+                            std::get<1>(state.m_atoms.m_entries[v431]) = v423;
+                            std::get<2>(state.m_atoms.m_entries[v431]) = v424;
+                            std::get<3>(state.m_atoms.m_entries[v431]) = v425;
+                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v431])) = v426;
+                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v431])) = v427;
+                            std::get<5>(state.m_atoms.m_entries[v431]) = v428;
+                            std::get<6>(state.m_atoms.m_entries[v431]) = v429;
+                            std::get<7>(state.m_atoms.m_entries[v431]) = v430;
+                            std::get<0>(state.m_atoms.m_entries[v387]) = v412;
+                            std::get<1>(state.m_atoms.m_entries[v387]) = v413;
+                            std::get<2>(state.m_atoms.m_entries[v387]) = v414;
+                            std::get<3>(state.m_atoms.m_entries[v387]) = v415;
+                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v387])) = v416;
+                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v387])) = v417;
+                            std::get<5>(state.m_atoms.m_entries[v387]) = v418;
+                            std::get<6>(state.m_atoms.m_entries[v387]) = v419;
+                            std::get<7>(state.m_atoms.m_entries[v387]) = v420;
+                            v432 = false;
+                            v433 = v387;
                         }
                         else
                         {
-                            v424 = true;
-                            v425 = loop_v349;
+                            v432 = true;
+                            v433 = loop_v357;
                         }
 
-                        v472 = v424;
-                        v473 = v425;
+                        v480 = v432;
+                        v481 = v433;
                     }
                     else
                     {
-                        const float v428 = std::get<1>(state.m_atoms.m_entries[loop_v349]);
-                        const float v438 = std::get<1>(state.m_atoms.m_entries[v352]);
-                        const bool v446 = (v428 < v438);
-                        bool v447;
-                        if (v446)
+                        const float v436 = std::get<1>(state.m_atoms.m_entries[loop_v357]);
+                        const float v446 = std::get<1>(state.m_atoms.m_entries[v360]);
+                        const bool v454 = (v436 < v446);
+                        bool v455;
+                        if (v454)
                         {
-                            v447 = true;
+                            v455 = true;
                         }
                         else
                         {
-                            v447 = false;
+                            v455 = false;
                         }
 
-                        const bool v448 = (v447 == true);
-                        bool v470;
-                        size_t v471;
-                        if (v448)
+                        const bool v456 = (v455 == true);
+                        bool v478;
+                        size_t v479;
+                        if (v456)
                         {
-                            const float v450 = std::get<0>(state.m_atoms.m_entries[loop_v349]);
-                            const float v451 = std::get<1>(state.m_atoms.m_entries[loop_v349]);
-                            const float v452 = std::get<2>(state.m_atoms.m_entries[loop_v349]);
-                            const float v453 = std::get<3>(state.m_atoms.m_entries[loop_v349]);
-                            const float v454 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v349]));
-                            const size_t v455 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v349]));
-                            const float v456 = std::get<5>(state.m_atoms.m_entries[loop_v349]);
-                            const float v457 = std::get<6>(state.m_atoms.m_entries[loop_v349]);
-                            const double v458 = std::get<7>(state.m_atoms.m_entries[loop_v349]);
-                            const float v460 = std::get<0>(state.m_atoms.m_entries[v352]);
-                            const float v461 = std::get<1>(state.m_atoms.m_entries[v352]);
-                            const float v462 = std::get<2>(state.m_atoms.m_entries[v352]);
-                            const float v463 = std::get<3>(state.m_atoms.m_entries[v352]);
-                            const float v464 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v352]));
-                            const size_t v465 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v352]));
-                            const float v466 = std::get<5>(state.m_atoms.m_entries[v352]);
-                            const float v467 = std::get<6>(state.m_atoms.m_entries[v352]);
-                            const double v468 = std::get<7>(state.m_atoms.m_entries[v352]);
-                            const size_t v469 = loop_v349;
-                            std::get<0>(state.m_atoms.m_entries[v469]) = v460;
-                            std::get<1>(state.m_atoms.m_entries[v469]) = v461;
-                            std::get<2>(state.m_atoms.m_entries[v469]) = v462;
-                            std::get<3>(state.m_atoms.m_entries[v469]) = v463;
-                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v469])) = v464;
-                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v469])) = v465;
-                            std::get<5>(state.m_atoms.m_entries[v469]) = v466;
-                            std::get<6>(state.m_atoms.m_entries[v469]) = v467;
-                            std::get<7>(state.m_atoms.m_entries[v469]) = v468;
-                            std::get<0>(state.m_atoms.m_entries[v352]) = v450;
-                            std::get<1>(state.m_atoms.m_entries[v352]) = v451;
-                            std::get<2>(state.m_atoms.m_entries[v352]) = v452;
-                            std::get<3>(state.m_atoms.m_entries[v352]) = v453;
-                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v352])) = v454;
-                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v352])) = v455;
-                            std::get<5>(state.m_atoms.m_entries[v352]) = v456;
-                            std::get<6>(state.m_atoms.m_entries[v352]) = v457;
-                            std::get<7>(state.m_atoms.m_entries[v352]) = v458;
-                            v470 = false;
-                            v471 = v352;
+                            const float v458 = std::get<0>(state.m_atoms.m_entries[loop_v357]);
+                            const float v459 = std::get<1>(state.m_atoms.m_entries[loop_v357]);
+                            const float v460 = std::get<2>(state.m_atoms.m_entries[loop_v357]);
+                            const float v461 = std::get<3>(state.m_atoms.m_entries[loop_v357]);
+                            const float v462 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v357]));
+                            const size_t v463 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v357]));
+                            const float v464 = std::get<5>(state.m_atoms.m_entries[loop_v357]);
+                            const float v465 = std::get<6>(state.m_atoms.m_entries[loop_v357]);
+                            const double v466 = std::get<7>(state.m_atoms.m_entries[loop_v357]);
+                            const float v468 = std::get<0>(state.m_atoms.m_entries[v360]);
+                            const float v469 = std::get<1>(state.m_atoms.m_entries[v360]);
+                            const float v470 = std::get<2>(state.m_atoms.m_entries[v360]);
+                            const float v471 = std::get<3>(state.m_atoms.m_entries[v360]);
+                            const float v472 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v360]));
+                            const size_t v473 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v360]));
+                            const float v474 = std::get<5>(state.m_atoms.m_entries[v360]);
+                            const float v475 = std::get<6>(state.m_atoms.m_entries[v360]);
+                            const double v476 = std::get<7>(state.m_atoms.m_entries[v360]);
+                            const size_t v477 = loop_v357;
+                            std::get<0>(state.m_atoms.m_entries[v477]) = v468;
+                            std::get<1>(state.m_atoms.m_entries[v477]) = v469;
+                            std::get<2>(state.m_atoms.m_entries[v477]) = v470;
+                            std::get<3>(state.m_atoms.m_entries[v477]) = v471;
+                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v477])) = v472;
+                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v477])) = v473;
+                            std::get<5>(state.m_atoms.m_entries[v477]) = v474;
+                            std::get<6>(state.m_atoms.m_entries[v477]) = v475;
+                            std::get<7>(state.m_atoms.m_entries[v477]) = v476;
+                            std::get<0>(state.m_atoms.m_entries[v360]) = v458;
+                            std::get<1>(state.m_atoms.m_entries[v360]) = v459;
+                            std::get<2>(state.m_atoms.m_entries[v360]) = v460;
+                            std::get<3>(state.m_atoms.m_entries[v360]) = v461;
+                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v360])) = v462;
+                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v360])) = v463;
+                            std::get<5>(state.m_atoms.m_entries[v360]) = v464;
+                            std::get<6>(state.m_atoms.m_entries[v360]) = v465;
+                            std::get<7>(state.m_atoms.m_entries[v360]) = v466;
+                            v478 = false;
+                            v479 = v360;
                         }
                         else
                         {
-                            v470 = true;
-                            v471 = loop_v349;
+                            v478 = true;
+                            v479 = loop_v357;
                         }
 
-                        v472 = v470;
-                        v473 = v471;
+                        v480 = v478;
+                        v481 = v479;
                     }
 
-                    v474 = v472;
-                    v475 = v473;
+                    v482 = v480;
+                    v483 = v481;
                 }
                 else
                 {
-                    v474 = true;
-                    v475 = loop_v349;
+                    v482 = true;
+                    v483 = loop_v357;
                 }
 
-                loop_v349 = v475;
-                if (v474)
+                loop_v357 = v483;
+                if (v482)
                 {
                     break;
                 }
@@ -935,244 +935,244 @@ struct SpectralTracking32
 
         }
 
-        struct loop_v476_Type
+        struct loop_v484_Type
         {
         };
 
-        [[maybe_unused]] loop_v476_Type loop_v476;
-        for (std::size_t v477 = 0; v477 < v32; ++v477)
+        [[maybe_unused]] loop_v484_Type loop_v484;
+        for (std::size_t v485 = 0; v485 < v40; ++v485)
         {
-            const size_t v478 = (static_cast<size_t>(v477) + static_cast<size_t>(1));
-            const size_t v479 = (static_cast<size_t>(v32) - static_cast<size_t>(v478));
-            const bool v480 = (0 < v479);
-            if (v480)
+            const size_t v486 = (static_cast<size_t>(v485) + static_cast<size_t>(1));
+            const size_t v487 = (static_cast<size_t>(v40) - static_cast<size_t>(v486));
+            const bool v488 = (0 < v487);
+            if (v488)
             {
-                const float v482 = std::get<0>(state.m_atoms.m_entries[0]);
-                const float v483 = std::get<1>(state.m_atoms.m_entries[0]);
-                const float v484 = std::get<2>(state.m_atoms.m_entries[0]);
-                const float v485 = std::get<3>(state.m_atoms.m_entries[0]);
-                const float v486 = std::get<0>(std::get<4>(state.m_atoms.m_entries[0]));
-                const size_t v487 = std::get<1>(std::get<4>(state.m_atoms.m_entries[0]));
-                const float v488 = std::get<5>(state.m_atoms.m_entries[0]);
-                const float v489 = std::get<6>(state.m_atoms.m_entries[0]);
-                const double v490 = std::get<7>(state.m_atoms.m_entries[0]);
-                const float v492 = std::get<0>(state.m_atoms.m_entries[v479]);
-                const float v493 = std::get<1>(state.m_atoms.m_entries[v479]);
-                const float v494 = std::get<2>(state.m_atoms.m_entries[v479]);
-                const float v495 = std::get<3>(state.m_atoms.m_entries[v479]);
-                const float v496 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v479]));
-                const size_t v497 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v479]));
-                const float v498 = std::get<5>(state.m_atoms.m_entries[v479]);
-                const float v499 = std::get<6>(state.m_atoms.m_entries[v479]);
-                const double v500 = std::get<7>(state.m_atoms.m_entries[v479]);
-                const size_t v501 = 0;
-                std::get<0>(state.m_atoms.m_entries[v501]) = v492;
-                std::get<1>(state.m_atoms.m_entries[v501]) = v493;
-                std::get<2>(state.m_atoms.m_entries[v501]) = v494;
-                std::get<3>(state.m_atoms.m_entries[v501]) = v495;
-                std::get<0>(std::get<4>(state.m_atoms.m_entries[v501])) = v496;
-                std::get<1>(std::get<4>(state.m_atoms.m_entries[v501])) = v497;
-                std::get<5>(state.m_atoms.m_entries[v501]) = v498;
-                std::get<6>(state.m_atoms.m_entries[v501]) = v499;
-                std::get<7>(state.m_atoms.m_entries[v501]) = v500;
-                std::get<0>(state.m_atoms.m_entries[v479]) = v482;
-                std::get<1>(state.m_atoms.m_entries[v479]) = v483;
-                std::get<2>(state.m_atoms.m_entries[v479]) = v484;
-                std::get<3>(state.m_atoms.m_entries[v479]) = v485;
-                std::get<0>(std::get<4>(state.m_atoms.m_entries[v479])) = v486;
-                std::get<1>(std::get<4>(state.m_atoms.m_entries[v479])) = v487;
-                std::get<5>(state.m_atoms.m_entries[v479]) = v488;
-                std::get<6>(state.m_atoms.m_entries[v479]) = v489;
-                std::get<7>(state.m_atoms.m_entries[v479]) = v490;
-                [[maybe_unused]] size_t loop_v502;
-                loop_v502 = 0;
-                for (std::size_t v503 = 0; v503 < 12; ++v503)
+                const float v490 = std::get<0>(state.m_atoms.m_entries[0]);
+                const float v491 = std::get<1>(state.m_atoms.m_entries[0]);
+                const float v492 = std::get<2>(state.m_atoms.m_entries[0]);
+                const float v493 = std::get<3>(state.m_atoms.m_entries[0]);
+                const float v494 = std::get<0>(std::get<4>(state.m_atoms.m_entries[0]));
+                const size_t v495 = std::get<1>(std::get<4>(state.m_atoms.m_entries[0]));
+                const float v496 = std::get<5>(state.m_atoms.m_entries[0]);
+                const float v497 = std::get<6>(state.m_atoms.m_entries[0]);
+                const double v498 = std::get<7>(state.m_atoms.m_entries[0]);
+                const float v500 = std::get<0>(state.m_atoms.m_entries[v487]);
+                const float v501 = std::get<1>(state.m_atoms.m_entries[v487]);
+                const float v502 = std::get<2>(state.m_atoms.m_entries[v487]);
+                const float v503 = std::get<3>(state.m_atoms.m_entries[v487]);
+                const float v504 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v487]));
+                const size_t v505 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v487]));
+                const float v506 = std::get<5>(state.m_atoms.m_entries[v487]);
+                const float v507 = std::get<6>(state.m_atoms.m_entries[v487]);
+                const double v508 = std::get<7>(state.m_atoms.m_entries[v487]);
+                const size_t v509 = 0;
+                std::get<0>(state.m_atoms.m_entries[v509]) = v500;
+                std::get<1>(state.m_atoms.m_entries[v509]) = v501;
+                std::get<2>(state.m_atoms.m_entries[v509]) = v502;
+                std::get<3>(state.m_atoms.m_entries[v509]) = v503;
+                std::get<0>(std::get<4>(state.m_atoms.m_entries[v509])) = v504;
+                std::get<1>(std::get<4>(state.m_atoms.m_entries[v509])) = v505;
+                std::get<5>(state.m_atoms.m_entries[v509]) = v506;
+                std::get<6>(state.m_atoms.m_entries[v509]) = v507;
+                std::get<7>(state.m_atoms.m_entries[v509]) = v508;
+                std::get<0>(state.m_atoms.m_entries[v487]) = v490;
+                std::get<1>(state.m_atoms.m_entries[v487]) = v491;
+                std::get<2>(state.m_atoms.m_entries[v487]) = v492;
+                std::get<3>(state.m_atoms.m_entries[v487]) = v493;
+                std::get<0>(std::get<4>(state.m_atoms.m_entries[v487])) = v494;
+                std::get<1>(std::get<4>(state.m_atoms.m_entries[v487])) = v495;
+                std::get<5>(state.m_atoms.m_entries[v487]) = v496;
+                std::get<6>(state.m_atoms.m_entries[v487]) = v497;
+                std::get<7>(state.m_atoms.m_entries[v487]) = v498;
+                [[maybe_unused]] size_t loop_v510;
+                loop_v510 = 0;
+                for (std::size_t v511 = 0; v511 < 12; ++v511)
                 {
-                    const size_t v504 = (static_cast<size_t>(loop_v502) * static_cast<size_t>(2));
-                    const size_t v505 = (static_cast<size_t>(v504) + static_cast<size_t>(1));
-                    const bool v506 = (v505 < v479);
-                    bool v627;
-                    size_t v628;
-                    if (v506)
+                    const size_t v512 = (static_cast<size_t>(loop_v510) * static_cast<size_t>(2));
+                    const size_t v513 = (static_cast<size_t>(v512) + static_cast<size_t>(1));
+                    const bool v514 = (v513 < v487);
+                    bool v635;
+                    size_t v636;
+                    if (v514)
                     {
-                        const size_t v507 = (static_cast<size_t>(v505) + static_cast<size_t>(1));
-                        const bool v508 = (v507 < v479);
-                        bool v625;
-                        size_t v626;
-                        if (v508)
+                        const size_t v515 = (static_cast<size_t>(v513) + static_cast<size_t>(1));
+                        const bool v516 = (v515 < v487);
+                        bool v633;
+                        size_t v634;
+                        if (v516)
                         {
-                            const float v511 = std::get<1>(state.m_atoms.m_entries[v505]);
-                            const float v521 = std::get<1>(state.m_atoms.m_entries[v507]);
-                            const bool v529 = (v511 < v521);
-                            bool v530;
-                            if (v529)
+                            const float v519 = std::get<1>(state.m_atoms.m_entries[v513]);
+                            const float v529 = std::get<1>(state.m_atoms.m_entries[v515]);
+                            const bool v537 = (v519 < v529);
+                            bool v538;
+                            if (v537)
                             {
-                                v530 = true;
+                                v538 = true;
                             }
                             else
                             {
-                                v530 = false;
+                                v538 = false;
                             }
 
-                            const bool v531 = (v530 == true);
-                            size_t v532;
-                            if (v531)
+                            const bool v539 = (v538 == true);
+                            size_t v540;
+                            if (v539)
                             {
-                                v532 = v507;
+                                v540 = v515;
                             }
                             else
                             {
-                                v532 = v505;
+                                v540 = v513;
                             }
 
-                            const float v535 = std::get<1>(state.m_atoms.m_entries[loop_v502]);
-                            const float v545 = std::get<1>(state.m_atoms.m_entries[v532]);
-                            const bool v553 = (v535 < v545);
-                            bool v554;
-                            if (v553)
+                            const float v543 = std::get<1>(state.m_atoms.m_entries[loop_v510]);
+                            const float v553 = std::get<1>(state.m_atoms.m_entries[v540]);
+                            const bool v561 = (v543 < v553);
+                            bool v562;
+                            if (v561)
                             {
-                                v554 = true;
+                                v562 = true;
                             }
                             else
                             {
-                                v554 = false;
+                                v562 = false;
                             }
 
-                            const bool v555 = (v554 == true);
-                            bool v577;
-                            size_t v578;
-                            if (v555)
+                            const bool v563 = (v562 == true);
+                            bool v585;
+                            size_t v586;
+                            if (v563)
                             {
-                                const float v557 = std::get<0>(state.m_atoms.m_entries[loop_v502]);
-                                const float v558 = std::get<1>(state.m_atoms.m_entries[loop_v502]);
-                                const float v559 = std::get<2>(state.m_atoms.m_entries[loop_v502]);
-                                const float v560 = std::get<3>(state.m_atoms.m_entries[loop_v502]);
-                                const float v561 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v502]));
-                                const size_t v562 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v502]));
-                                const float v563 = std::get<5>(state.m_atoms.m_entries[loop_v502]);
-                                const float v564 = std::get<6>(state.m_atoms.m_entries[loop_v502]);
-                                const double v565 = std::get<7>(state.m_atoms.m_entries[loop_v502]);
-                                const float v567 = std::get<0>(state.m_atoms.m_entries[v532]);
-                                const float v568 = std::get<1>(state.m_atoms.m_entries[v532]);
-                                const float v569 = std::get<2>(state.m_atoms.m_entries[v532]);
-                                const float v570 = std::get<3>(state.m_atoms.m_entries[v532]);
-                                const float v571 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v532]));
-                                const size_t v572 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v532]));
-                                const float v573 = std::get<5>(state.m_atoms.m_entries[v532]);
-                                const float v574 = std::get<6>(state.m_atoms.m_entries[v532]);
-                                const double v575 = std::get<7>(state.m_atoms.m_entries[v532]);
-                                const size_t v576 = loop_v502;
-                                std::get<0>(state.m_atoms.m_entries[v576]) = v567;
-                                std::get<1>(state.m_atoms.m_entries[v576]) = v568;
-                                std::get<2>(state.m_atoms.m_entries[v576]) = v569;
-                                std::get<3>(state.m_atoms.m_entries[v576]) = v570;
-                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v576])) = v571;
-                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v576])) = v572;
-                                std::get<5>(state.m_atoms.m_entries[v576]) = v573;
-                                std::get<6>(state.m_atoms.m_entries[v576]) = v574;
-                                std::get<7>(state.m_atoms.m_entries[v576]) = v575;
-                                std::get<0>(state.m_atoms.m_entries[v532]) = v557;
-                                std::get<1>(state.m_atoms.m_entries[v532]) = v558;
-                                std::get<2>(state.m_atoms.m_entries[v532]) = v559;
-                                std::get<3>(state.m_atoms.m_entries[v532]) = v560;
-                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v532])) = v561;
-                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v532])) = v562;
-                                std::get<5>(state.m_atoms.m_entries[v532]) = v563;
-                                std::get<6>(state.m_atoms.m_entries[v532]) = v564;
-                                std::get<7>(state.m_atoms.m_entries[v532]) = v565;
-                                v577 = false;
-                                v578 = v532;
+                                const float v565 = std::get<0>(state.m_atoms.m_entries[loop_v510]);
+                                const float v566 = std::get<1>(state.m_atoms.m_entries[loop_v510]);
+                                const float v567 = std::get<2>(state.m_atoms.m_entries[loop_v510]);
+                                const float v568 = std::get<3>(state.m_atoms.m_entries[loop_v510]);
+                                const float v569 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v510]));
+                                const size_t v570 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v510]));
+                                const float v571 = std::get<5>(state.m_atoms.m_entries[loop_v510]);
+                                const float v572 = std::get<6>(state.m_atoms.m_entries[loop_v510]);
+                                const double v573 = std::get<7>(state.m_atoms.m_entries[loop_v510]);
+                                const float v575 = std::get<0>(state.m_atoms.m_entries[v540]);
+                                const float v576 = std::get<1>(state.m_atoms.m_entries[v540]);
+                                const float v577 = std::get<2>(state.m_atoms.m_entries[v540]);
+                                const float v578 = std::get<3>(state.m_atoms.m_entries[v540]);
+                                const float v579 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v540]));
+                                const size_t v580 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v540]));
+                                const float v581 = std::get<5>(state.m_atoms.m_entries[v540]);
+                                const float v582 = std::get<6>(state.m_atoms.m_entries[v540]);
+                                const double v583 = std::get<7>(state.m_atoms.m_entries[v540]);
+                                const size_t v584 = loop_v510;
+                                std::get<0>(state.m_atoms.m_entries[v584]) = v575;
+                                std::get<1>(state.m_atoms.m_entries[v584]) = v576;
+                                std::get<2>(state.m_atoms.m_entries[v584]) = v577;
+                                std::get<3>(state.m_atoms.m_entries[v584]) = v578;
+                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v584])) = v579;
+                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v584])) = v580;
+                                std::get<5>(state.m_atoms.m_entries[v584]) = v581;
+                                std::get<6>(state.m_atoms.m_entries[v584]) = v582;
+                                std::get<7>(state.m_atoms.m_entries[v584]) = v583;
+                                std::get<0>(state.m_atoms.m_entries[v540]) = v565;
+                                std::get<1>(state.m_atoms.m_entries[v540]) = v566;
+                                std::get<2>(state.m_atoms.m_entries[v540]) = v567;
+                                std::get<3>(state.m_atoms.m_entries[v540]) = v568;
+                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v540])) = v569;
+                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v540])) = v570;
+                                std::get<5>(state.m_atoms.m_entries[v540]) = v571;
+                                std::get<6>(state.m_atoms.m_entries[v540]) = v572;
+                                std::get<7>(state.m_atoms.m_entries[v540]) = v573;
+                                v585 = false;
+                                v586 = v540;
                             }
                             else
                             {
-                                v577 = true;
-                                v578 = loop_v502;
+                                v585 = true;
+                                v586 = loop_v510;
                             }
 
-                            v625 = v577;
-                            v626 = v578;
+                            v633 = v585;
+                            v634 = v586;
                         }
                         else
                         {
-                            const float v581 = std::get<1>(state.m_atoms.m_entries[loop_v502]);
-                            const float v591 = std::get<1>(state.m_atoms.m_entries[v505]);
-                            const bool v599 = (v581 < v591);
-                            bool v600;
-                            if (v599)
+                            const float v589 = std::get<1>(state.m_atoms.m_entries[loop_v510]);
+                            const float v599 = std::get<1>(state.m_atoms.m_entries[v513]);
+                            const bool v607 = (v589 < v599);
+                            bool v608;
+                            if (v607)
                             {
-                                v600 = true;
+                                v608 = true;
                             }
                             else
                             {
-                                v600 = false;
+                                v608 = false;
                             }
 
-                            const bool v601 = (v600 == true);
-                            bool v623;
-                            size_t v624;
-                            if (v601)
+                            const bool v609 = (v608 == true);
+                            bool v631;
+                            size_t v632;
+                            if (v609)
                             {
-                                const float v603 = std::get<0>(state.m_atoms.m_entries[loop_v502]);
-                                const float v604 = std::get<1>(state.m_atoms.m_entries[loop_v502]);
-                                const float v605 = std::get<2>(state.m_atoms.m_entries[loop_v502]);
-                                const float v606 = std::get<3>(state.m_atoms.m_entries[loop_v502]);
-                                const float v607 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v502]));
-                                const size_t v608 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v502]));
-                                const float v609 = std::get<5>(state.m_atoms.m_entries[loop_v502]);
-                                const float v610 = std::get<6>(state.m_atoms.m_entries[loop_v502]);
-                                const double v611 = std::get<7>(state.m_atoms.m_entries[loop_v502]);
-                                const float v613 = std::get<0>(state.m_atoms.m_entries[v505]);
-                                const float v614 = std::get<1>(state.m_atoms.m_entries[v505]);
-                                const float v615 = std::get<2>(state.m_atoms.m_entries[v505]);
-                                const float v616 = std::get<3>(state.m_atoms.m_entries[v505]);
-                                const float v617 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v505]));
-                                const size_t v618 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v505]));
-                                const float v619 = std::get<5>(state.m_atoms.m_entries[v505]);
-                                const float v620 = std::get<6>(state.m_atoms.m_entries[v505]);
-                                const double v621 = std::get<7>(state.m_atoms.m_entries[v505]);
-                                const size_t v622 = loop_v502;
-                                std::get<0>(state.m_atoms.m_entries[v622]) = v613;
-                                std::get<1>(state.m_atoms.m_entries[v622]) = v614;
-                                std::get<2>(state.m_atoms.m_entries[v622]) = v615;
-                                std::get<3>(state.m_atoms.m_entries[v622]) = v616;
-                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v622])) = v617;
-                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v622])) = v618;
-                                std::get<5>(state.m_atoms.m_entries[v622]) = v619;
-                                std::get<6>(state.m_atoms.m_entries[v622]) = v620;
-                                std::get<7>(state.m_atoms.m_entries[v622]) = v621;
-                                std::get<0>(state.m_atoms.m_entries[v505]) = v603;
-                                std::get<1>(state.m_atoms.m_entries[v505]) = v604;
-                                std::get<2>(state.m_atoms.m_entries[v505]) = v605;
-                                std::get<3>(state.m_atoms.m_entries[v505]) = v606;
-                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v505])) = v607;
-                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v505])) = v608;
-                                std::get<5>(state.m_atoms.m_entries[v505]) = v609;
-                                std::get<6>(state.m_atoms.m_entries[v505]) = v610;
-                                std::get<7>(state.m_atoms.m_entries[v505]) = v611;
-                                v623 = false;
-                                v624 = v505;
+                                const float v611 = std::get<0>(state.m_atoms.m_entries[loop_v510]);
+                                const float v612 = std::get<1>(state.m_atoms.m_entries[loop_v510]);
+                                const float v613 = std::get<2>(state.m_atoms.m_entries[loop_v510]);
+                                const float v614 = std::get<3>(state.m_atoms.m_entries[loop_v510]);
+                                const float v615 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v510]));
+                                const size_t v616 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v510]));
+                                const float v617 = std::get<5>(state.m_atoms.m_entries[loop_v510]);
+                                const float v618 = std::get<6>(state.m_atoms.m_entries[loop_v510]);
+                                const double v619 = std::get<7>(state.m_atoms.m_entries[loop_v510]);
+                                const float v621 = std::get<0>(state.m_atoms.m_entries[v513]);
+                                const float v622 = std::get<1>(state.m_atoms.m_entries[v513]);
+                                const float v623 = std::get<2>(state.m_atoms.m_entries[v513]);
+                                const float v624 = std::get<3>(state.m_atoms.m_entries[v513]);
+                                const float v625 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v513]));
+                                const size_t v626 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v513]));
+                                const float v627 = std::get<5>(state.m_atoms.m_entries[v513]);
+                                const float v628 = std::get<6>(state.m_atoms.m_entries[v513]);
+                                const double v629 = std::get<7>(state.m_atoms.m_entries[v513]);
+                                const size_t v630 = loop_v510;
+                                std::get<0>(state.m_atoms.m_entries[v630]) = v621;
+                                std::get<1>(state.m_atoms.m_entries[v630]) = v622;
+                                std::get<2>(state.m_atoms.m_entries[v630]) = v623;
+                                std::get<3>(state.m_atoms.m_entries[v630]) = v624;
+                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v630])) = v625;
+                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v630])) = v626;
+                                std::get<5>(state.m_atoms.m_entries[v630]) = v627;
+                                std::get<6>(state.m_atoms.m_entries[v630]) = v628;
+                                std::get<7>(state.m_atoms.m_entries[v630]) = v629;
+                                std::get<0>(state.m_atoms.m_entries[v513]) = v611;
+                                std::get<1>(state.m_atoms.m_entries[v513]) = v612;
+                                std::get<2>(state.m_atoms.m_entries[v513]) = v613;
+                                std::get<3>(state.m_atoms.m_entries[v513]) = v614;
+                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v513])) = v615;
+                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v513])) = v616;
+                                std::get<5>(state.m_atoms.m_entries[v513]) = v617;
+                                std::get<6>(state.m_atoms.m_entries[v513]) = v618;
+                                std::get<7>(state.m_atoms.m_entries[v513]) = v619;
+                                v631 = false;
+                                v632 = v513;
                             }
                             else
                             {
-                                v623 = true;
-                                v624 = loop_v502;
+                                v631 = true;
+                                v632 = loop_v510;
                             }
 
-                            v625 = v623;
-                            v626 = v624;
+                            v633 = v631;
+                            v634 = v632;
                         }
 
-                        v627 = v625;
-                        v628 = v626;
+                        v635 = v633;
+                        v636 = v634;
                     }
                     else
                     {
-                        v627 = true;
-                        v628 = loop_v502;
+                        v635 = true;
+                        v636 = loop_v510;
                     }
 
-                    loop_v502 = v628;
-                    if (v627)
+                    loop_v510 = v636;
+                    if (v635)
                     {
                         break;
                     }
@@ -1185,1562 +1185,1562 @@ struct SpectralTracking32
 
         }
 
-        struct loop_v629_Type
+        struct loop_v637_Type
         {
         };
 
-        [[maybe_unused]] loop_v629_Type loop_v629;
-        for (std::size_t v630 = 0; v630 < v32; ++v630)
+        [[maybe_unused]] loop_v637_Type loop_v637;
+        for (std::size_t v638 = 0; v638 < v40; ++v638)
         {
-            const float v649 = std::get<1>(state.m_atoms.m_entries[v630]);
-            const float v652 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v630]));
-            const size_t v653 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v630]));
-            const float v655 = std::get<6>(state.m_atoms.m_entries[v630]);
-            const double v657 = static_cast<double>(input.m_density[v653]);
-            const bool v658 = (0x119799812dea11p-92 <= v657);
-            double v660;
-            if (v658)
+            const float v661 = std::get<1>(state.m_atoms.m_entries[v638]);
+            const float v664 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v638]));
+            const size_t v665 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v638]));
+            const float v667 = std::get<6>(state.m_atoms.m_entries[v638]);
+            const double v669 = static_cast<double>(input.m_density[v665]);
+            const bool v670 = (0x119799812dea11p-92 <= v669);
+            double v672;
+            if (v670)
             {
-                const double v659 = static_cast<double>(input.m_density[v653]);
-                v660 = v659;
+                const double v671 = static_cast<double>(input.m_density[v665]);
+                v672 = v671;
             }
             else
             {
-                v660 = 0x119799812dea11p-92;
+                v672 = 0x119799812dea11p-92;
             }
 
-            const bool v661 = (v653 < 3);
-            size_t v663;
-            if (v661)
+            const bool v673 = (v665 < 3);
+            size_t v675;
+            if (v673)
             {
-                const size_t v662 = (static_cast<size_t>(v653) + static_cast<size_t>(1));
-                v663 = v662;
+                const size_t v674 = (static_cast<size_t>(v665) + static_cast<size_t>(1));
+                v675 = v674;
             }
             else
             {
-                v663 = 0;
+                v675 = 0;
             }
 
-            const double v664 = static_cast<double>(input.m_density[v663]);
-            const bool v665 = (0x119799812dea11p-92 <= v664);
-            double v670;
-            if (v665)
+            const double v676 = static_cast<double>(input.m_density[v675]);
+            const bool v677 = (0x119799812dea11p-92 <= v676);
+            double v682;
+            if (v677)
             {
-                const bool v666 = (v653 < 3);
-                size_t v668;
-                if (v666)
+                const bool v678 = (v665 < 3);
+                size_t v680;
+                if (v678)
                 {
-                    const size_t v667 = (static_cast<size_t>(v653) + static_cast<size_t>(1));
-                    v668 = v667;
+                    const size_t v679 = (static_cast<size_t>(v665) + static_cast<size_t>(1));
+                    v680 = v679;
                 }
                 else
                 {
-                    v668 = 0;
+                    v680 = 0;
                 }
 
-                const double v669 = static_cast<double>(input.m_density[v668]);
-                v670 = v669;
+                const double v681 = static_cast<double>(input.m_density[v680]);
+                v682 = v681;
             }
             else
             {
-                v670 = 0x119799812dea11p-92;
+                v682 = 0x119799812dea11p-92;
             }
 
-            const bool v671 = (v660 == v670);
-            const bool v672 = (v671 == true);
-            float v681;
-            if (v672)
+            const bool v683 = (v672 == v682);
+            const bool v684 = (v683 == true);
+            float v693;
+            if (v684)
             {
-                const float v673 = static_cast<float>(v660);
-                v681 = v673;
+                const float v685 = static_cast<float>(v672);
+                v693 = v685;
             }
             else
             {
-                const double v674 = static_cast<double>(v652);
-                const double v675 = (v670 / v660);
-                const double v676 = std::log(v675);
-                const double v677 = (v674 * v676);
-                const double v678 = std::exp(v677);
-                const double v679 = (v660 * v678);
-                const float v680 = static_cast<float>(v679);
-                v681 = v680;
+                const double v686 = static_cast<double>(v664);
+                const double v687 = (v682 / v672);
+                const double v688 = std::log(v687);
+                const double v689 = (v686 * v688);
+                const double v690 = std::exp(v689);
+                const double v691 = (v672 * v690);
+                const float v692 = static_cast<float>(v691);
+                v693 = v692;
             }
 
-            std::get<0>(state.m_matcher.m_atoms[v630]) = v649;
-            std::get<1>(state.m_matcher.m_atoms[v630]) = v655;
-            std::get<2>(state.m_matcher.m_atoms[v630]) = v681;
+            std::get<0>(state.m_matcher.m_atoms[v638]) = v661;
+            std::get<1>(state.m_matcher.m_atoms[v638]) = v667;
+            std::get<2>(state.m_matcher.m_atoms[v638]) = v693;
         }
 
-        struct loop_v682_Type
+        struct loop_v694_Type
         {
         };
 
-        [[maybe_unused]] loop_v682_Type loop_v682;
-        for (std::size_t v683 = 0; v683 < v18; ++v683)
+        [[maybe_unused]] loop_v694_Type loop_v694;
+        for (std::size_t v695 = 0; v695 < v22; ++v695)
         {
-            const float v701 = std::get<0>(state.m_extraction.m_peaks.m_entries[v683]);
-            const float v702 = std::get<1>(state.m_extraction.m_peaks.m_entries[v683]);
-            const double v704 = static_cast<double>(v701);
-            const double v705 = std::log2(v704);
-            const float v706 = static_cast<float>(v705);
-            std::get<0>(state.m_matcher.m_peaks[v683]) = v706;
-            std::get<1>(state.m_matcher.m_peaks[v683]) = v702;
-            const bool v707 = false;
-            state.m_claimed[v683] = v707;
+            const float v717 = std::get<0>(state.m_extraction.m_peaks.m_entries[v695]);
+            const float v718 = std::get<1>(state.m_extraction.m_peaks.m_entries[v695]);
+            const double v720 = static_cast<double>(v717);
+            const double v721 = std::log2(v720);
+            const float v722 = static_cast<float>(v721);
+            std::get<0>(state.m_matcher.m_peaks[v695]) = v722;
+            std::get<1>(state.m_matcher.m_peaks[v695]) = v718;
+            const bool v723 = false;
+            state.m_claimed[v695] = v723;
         }
 
-        SpectralMatcher32::Input v708;
-        v708.m_atoms = v32;
-        v708.m_peaks = v18;
-        SpectralMatcher32::Process(state.m_matcher, v708);
-        struct loop_v709_Type
+        SpectralMatcher32::Input v724;
+        v724.m_atoms = v40;
+        v724.m_peaks = v22;
+        SpectralMatcher32::Process(state.m_matcher, v724);
+        struct loop_v725_Type
         {
         };
 
-        [[maybe_unused]] loop_v709_Type loop_v709;
-        for (std::size_t v710 = 0; v710 < v32; ++v710)
+        [[maybe_unused]] loop_v725_Type loop_v725;
+        for (std::size_t v726 = 0; v726 < v40; ++v726)
         {
-            const float v728 = std::get<0>(state.m_atoms.m_entries[v710]);
-            const float v729 = std::get<1>(state.m_atoms.m_entries[v710]);
-            const float v731 = std::get<3>(state.m_atoms.m_entries[v710]);
-            const float v732 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v710]));
-            const size_t v733 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v710]));
-            const float v734 = std::get<5>(state.m_atoms.m_entries[v710]);
-            const float v735 = std::get<6>(state.m_atoms.m_entries[v710]);
-            const double v736 = std::get<7>(state.m_atoms.m_entries[v710]);
-            const size_t v754 = state.m_matcher.m_assignment[v710];
-            const bool v755 = (v754 < v18);
-            if (v755)
+            const float v748 = std::get<0>(state.m_atoms.m_entries[v726]);
+            const float v749 = std::get<1>(state.m_atoms.m_entries[v726]);
+            const float v751 = std::get<3>(state.m_atoms.m_entries[v726]);
+            const float v752 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v726]));
+            const size_t v753 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v726]));
+            const float v754 = std::get<5>(state.m_atoms.m_entries[v726]);
+            const float v755 = std::get<6>(state.m_atoms.m_entries[v726]);
+            const double v756 = std::get<7>(state.m_atoms.m_entries[v726]);
+            const size_t v778 = state.m_matcher.m_assignment[v726];
+            const bool v779 = (v778 < v22);
+            if (v779)
             {
-                const float v773 = std::get<0>(state.m_extraction.m_peaks.m_entries[v754]);
-                const float v774 = std::get<1>(state.m_extraction.m_peaks.m_entries[v754]);
-                const float v775 = std::get<2>(state.m_extraction.m_peaks.m_entries[v754]);
-                const float v793 = std::get<0>(state.m_matcher.m_peaks[v754]);
-                const bool v795 = true;
-                state.m_claimed[v754] = v795;
-                const bool v796 = (v735 <= v774);
-                float v863;
-                float v864;
-                float v865;
-                float v866;
-                size_t v867;
-                if (v796)
+                const float v801 = std::get<0>(state.m_extraction.m_peaks.m_entries[v778]);
+                const float v802 = std::get<1>(state.m_extraction.m_peaks.m_entries[v778]);
+                const float v803 = std::get<2>(state.m_extraction.m_peaks.m_entries[v778]);
+                const float v825 = std::get<0>(state.m_matcher.m_peaks[v778]);
+                const bool v827 = true;
+                state.m_claimed[v778] = v827;
+                const bool v828 = (v755 <= v802);
+                float v895;
+                float v896;
+                float v897;
+                float v898;
+                size_t v899;
+                if (v828)
                 {
-                    const float v797 = (v793 + 0xa00000p-20f);
-                    const bool v798 = (v797 <= 0.0f);
-                    float v853;
-                    if (v798)
+                    const float v829 = (v825 + 0xa00000p-20f);
+                    const bool v830 = (v829 <= 0.0f);
+                    float v885;
+                    if (v830)
                     {
-                        const double v799 = static_cast<double>(input.m_linearFrequency[0]);
-                        const bool v800 = (0x119799812dea11p-92 <= v799);
-                        double v802;
-                        if (v800)
+                        const double v831 = static_cast<double>(input.m_linearFrequency[0]);
+                        const bool v832 = (0x119799812dea11p-92 <= v831);
+                        double v834;
+                        if (v832)
                         {
-                            const double v801 = static_cast<double>(input.m_linearFrequency[0]);
-                            v802 = v801;
+                            const double v833 = static_cast<double>(input.m_linearFrequency[0]);
+                            v834 = v833;
                         }
                         else
                         {
-                            v802 = 0x119799812dea11p-92;
+                            v834 = 0x119799812dea11p-92;
                         }
 
-                        const float v803 = static_cast<float>(v802);
-                        v853 = v803;
+                        const float v835 = static_cast<float>(v834);
+                        v885 = v835;
                     }
                     else
                     {
-                        const float v804 = (v793 + 0xa00000p-20f);
-                        const bool v805 = (0xc00000p-21f < v804);
-                        float v852;
-                        if (v805)
+                        const float v836 = (v825 + 0xa00000p-20f);
+                        const bool v837 = (0xc00000p-21f < v836);
+                        float v884;
+                        if (v837)
                         {
-                            const double v806 = static_cast<double>(input.m_linearFrequency[3]);
-                            const bool v807 = (0x119799812dea11p-92 <= v806);
-                            double v809;
-                            if (v807)
+                            const double v838 = static_cast<double>(input.m_linearFrequency[3]);
+                            const bool v839 = (0x119799812dea11p-92 <= v838);
+                            double v841;
+                            if (v839)
                             {
-                                const double v808 = static_cast<double>(input.m_linearFrequency[3]);
-                                v809 = v808;
+                                const double v840 = static_cast<double>(input.m_linearFrequency[3]);
+                                v841 = v840;
                             }
                             else
                             {
-                                v809 = 0x119799812dea11p-92;
+                                v841 = 0x119799812dea11p-92;
                             }
 
-                            const float v810 = static_cast<float>(v809);
-                            v852 = v810;
+                            const float v842 = static_cast<float>(v841);
+                            v884 = v842;
                         }
                         else
                         {
-                            const float v811 = (v793 + 0xa00000p-20f);
-                            const bool v812 = (v811 <= 0x800000p-22f);
-                            float v825;
-                            size_t v826;
-                            if (v812)
+                            const float v843 = (v825 + 0xa00000p-20f);
+                            const bool v844 = (v843 <= 0x800000p-22f);
+                            float v857;
+                            size_t v858;
+                            if (v844)
                             {
-                                const float v813 = (v793 + 0xa00000p-20f);
-                                const float v814 = (v813 / 0x800000p-22f);
-                                v825 = v814;
-                                v826 = 0;
+                                const float v845 = (v825 + 0xa00000p-20f);
+                                const float v846 = (v845 / 0x800000p-22f);
+                                v857 = v846;
+                                v858 = 0;
                             }
                             else
                             {
-                                const float v815 = (v793 + 0xa00000p-20f);
-                                const bool v816 = (v815 <= 0x800000p-21f);
-                                float v823;
-                                size_t v824;
-                                if (v816)
+                                const float v847 = (v825 + 0xa00000p-20f);
+                                const bool v848 = (v847 <= 0x800000p-21f);
+                                float v855;
+                                size_t v856;
+                                if (v848)
                                 {
-                                    const float v817 = (v793 + 0xa00000p-20f);
-                                    const float v818 = (v817 - 0x800000p-22f);
-                                    const float v819 = (v818 / 0x800000p-22f);
-                                    v823 = v819;
-                                    v824 = 1;
+                                    const float v849 = (v825 + 0xa00000p-20f);
+                                    const float v850 = (v849 - 0x800000p-22f);
+                                    const float v851 = (v850 / 0x800000p-22f);
+                                    v855 = v851;
+                                    v856 = 1;
                                 }
                                 else
                                 {
-                                    const float v820 = (v793 + 0xa00000p-20f);
-                                    const float v821 = (v820 - 0x800000p-21f);
-                                    const float v822 = (v821 / 0x800000p-22f);
-                                    v823 = v822;
-                                    v824 = 2;
+                                    const float v852 = (v825 + 0xa00000p-20f);
+                                    const float v853 = (v852 - 0x800000p-21f);
+                                    const float v854 = (v853 / 0x800000p-22f);
+                                    v855 = v854;
+                                    v856 = 2;
                                 }
 
-                                v825 = v823;
-                                v826 = v824;
+                                v857 = v855;
+                                v858 = v856;
                             }
 
-                            const double v827 = static_cast<double>(input.m_linearFrequency[v826]);
-                            const bool v828 = (0x119799812dea11p-92 <= v827);
-                            double v830;
-                            if (v828)
+                            const double v859 = static_cast<double>(input.m_linearFrequency[v858]);
+                            const bool v860 = (0x119799812dea11p-92 <= v859);
+                            double v862;
+                            if (v860)
                             {
-                                const double v829 = static_cast<double>(input.m_linearFrequency[v826]);
-                                v830 = v829;
+                                const double v861 = static_cast<double>(input.m_linearFrequency[v858]);
+                                v862 = v861;
                             }
                             else
                             {
-                                v830 = 0x119799812dea11p-92;
+                                v862 = 0x119799812dea11p-92;
                             }
 
-                            const bool v831 = (v826 < 3);
-                            size_t v833;
-                            if (v831)
+                            const bool v863 = (v858 < 3);
+                            size_t v865;
+                            if (v863)
                             {
-                                const size_t v832 = (static_cast<size_t>(v826) + static_cast<size_t>(1));
-                                v833 = v832;
+                                const size_t v864 = (static_cast<size_t>(v858) + static_cast<size_t>(1));
+                                v865 = v864;
                             }
                             else
                             {
-                                v833 = 0;
+                                v865 = 0;
                             }
 
-                            const double v834 = static_cast<double>(input.m_linearFrequency[v833]);
-                            const bool v835 = (0x119799812dea11p-92 <= v834);
-                            double v840;
-                            if (v835)
+                            const double v866 = static_cast<double>(input.m_linearFrequency[v865]);
+                            const bool v867 = (0x119799812dea11p-92 <= v866);
+                            double v872;
+                            if (v867)
                             {
-                                const bool v836 = (v826 < 3);
-                                size_t v838;
-                                if (v836)
+                                const bool v868 = (v858 < 3);
+                                size_t v870;
+                                if (v868)
                                 {
-                                    const size_t v837 = (static_cast<size_t>(v826) + static_cast<size_t>(1));
-                                    v838 = v837;
+                                    const size_t v869 = (static_cast<size_t>(v858) + static_cast<size_t>(1));
+                                    v870 = v869;
                                 }
                                 else
                                 {
-                                    v838 = 0;
+                                    v870 = 0;
                                 }
 
-                                const double v839 = static_cast<double>(input.m_linearFrequency[v838]);
-                                v840 = v839;
+                                const double v871 = static_cast<double>(input.m_linearFrequency[v870]);
+                                v872 = v871;
                             }
                             else
                             {
-                                v840 = 0x119799812dea11p-92;
+                                v872 = 0x119799812dea11p-92;
                             }
 
-                            const bool v841 = (v830 == v840);
-                            const bool v842 = (v841 == true);
-                            float v851;
-                            if (v842)
+                            const bool v873 = (v862 == v872);
+                            const bool v874 = (v873 == true);
+                            float v883;
+                            if (v874)
                             {
-                                const float v843 = static_cast<float>(v830);
-                                v851 = v843;
+                                const float v875 = static_cast<float>(v862);
+                                v883 = v875;
                             }
                             else
                             {
-                                const double v844 = static_cast<double>(v825);
-                                const double v845 = (v840 / v830);
-                                const double v846 = std::log(v845);
-                                const double v847 = (v844 * v846);
-                                const double v848 = std::exp(v847);
-                                const double v849 = (v830 * v848);
-                                const float v850 = static_cast<float>(v849);
-                                v851 = v850;
+                                const double v876 = static_cast<double>(v857);
+                                const double v877 = (v872 / v862);
+                                const double v878 = std::log(v877);
+                                const double v879 = (v876 * v878);
+                                const double v880 = std::exp(v879);
+                                const double v881 = (v862 * v880);
+                                const float v882 = static_cast<float>(v881);
+                                v883 = v882;
                             }
 
-                            v852 = v851;
+                            v884 = v883;
                         }
 
-                        v853 = v852;
+                        v885 = v884;
                     }
 
-                    const float v854 = (v793 + 0xa00000p-20f);
-                    const float v855 = (v854 * v853);
-                    const float v856 = (v855 * 0x800000p-21f);
-                    const float v857 = std::floor(v856);
-                    const double v858 = static_cast<double>(v857);
-                    const std::int64_t v859 = CodegenInteger::SaturatingFromFloat(v858);
-                    const std::int64_t v860 = CodegenInteger::FloorMod(v859, static_cast<std::int64_t>(4LL));
-                    const float v861 = (v856 - v857);
-                    const size_t v862 = static_cast<size_t>(v860);
-                    v863 = v773;
-                    v864 = v793;
-                    v865 = v775;
-                    v866 = v861;
-                    v867 = v862;
+                    const float v886 = (v825 + 0xa00000p-20f);
+                    const float v887 = (v886 * v885);
+                    const float v888 = (v887 * 0x800000p-21f);
+                    const float v889 = std::floor(v888);
+                    const double v890 = static_cast<double>(v889);
+                    const std::int64_t v891 = CodegenInteger::SaturatingFromFloat(v890);
+                    const std::int64_t v892 = CodegenInteger::FloorMod(v891, static_cast<std::int64_t>(4LL));
+                    const float v893 = (v888 - v889);
+                    const size_t v894 = static_cast<size_t>(v892);
+                    v895 = v801;
+                    v896 = v825;
+                    v897 = v803;
+                    v898 = v893;
+                    v899 = v894;
                 }
                 else
                 {
-                    v863 = v728;
-                    v864 = v729;
-                    v865 = v731;
-                    v866 = v732;
-                    v867 = v733;
+                    v895 = v748;
+                    v896 = v749;
+                    v897 = v751;
+                    v898 = v752;
+                    v899 = v753;
                 }
 
-                const double v868 = static_cast<double>(input.m_portamento[v867]);
-                const bool v869 = (0x119799812dea11p-92 <= v868);
-                double v871;
-                if (v869)
+                const double v900 = static_cast<double>(input.m_portamento[v899]);
+                const bool v901 = (0x119799812dea11p-92 <= v900);
+                double v903;
+                if (v901)
                 {
-                    const double v870 = static_cast<double>(input.m_portamento[v867]);
-                    v871 = v870;
-                }
-                else
-                {
-                    v871 = 0x119799812dea11p-92;
-                }
-
-                const bool v872 = (v867 < 3);
-                size_t v874;
-                if (v872)
-                {
-                    const size_t v873 = (static_cast<size_t>(v867) + static_cast<size_t>(1));
-                    v874 = v873;
+                    const double v902 = static_cast<double>(input.m_portamento[v899]);
+                    v903 = v902;
                 }
                 else
                 {
-                    v874 = 0;
+                    v903 = 0x119799812dea11p-92;
                 }
 
-                const double v875 = static_cast<double>(input.m_portamento[v874]);
-                const bool v876 = (0x119799812dea11p-92 <= v875);
-                double v881;
-                if (v876)
+                const bool v904 = (v899 < 3);
+                size_t v906;
+                if (v904)
                 {
-                    const bool v877 = (v867 < 3);
-                    size_t v879;
-                    if (v877)
-                    {
-                        const size_t v878 = (static_cast<size_t>(v867) + static_cast<size_t>(1));
-                        v879 = v878;
-                    }
-                    else
-                    {
-                        v879 = 0;
-                    }
-
-                    const double v880 = static_cast<double>(input.m_portamento[v879]);
-                    v881 = v880;
+                    const size_t v905 = (static_cast<size_t>(v899) + static_cast<size_t>(1));
+                    v906 = v905;
                 }
                 else
                 {
-                    v881 = 0x119799812dea11p-92;
+                    v906 = 0;
                 }
 
-                const bool v882 = (v871 == v881);
-                const bool v883 = (v882 == true);
-                float v892;
-                if (v883)
+                const double v907 = static_cast<double>(input.m_portamento[v906]);
+                const bool v908 = (0x119799812dea11p-92 <= v907);
+                double v913;
+                if (v908)
                 {
-                    const float v884 = static_cast<float>(v871);
-                    v892 = v884;
-                }
-                else
-                {
-                    const double v885 = static_cast<double>(v866);
-                    const double v886 = (v881 / v871);
-                    const double v887 = std::log(v886);
-                    const double v888 = (v885 * v887);
-                    const double v889 = std::exp(v888);
-                    const double v890 = (v871 * v889);
-                    const float v891 = static_cast<float>(v890);
-                    v892 = v891;
-                }
-
-                const float v893 = (v863 - v734);
-                const float v894 = (v892 * v893);
-                const float v895 = (v734 + v894);
-                const bool v896 = (v735 < v774);
-                float v947;
-                if (v896)
-                {
-                    const double v897 = static_cast<double>(input.m_attack[v867]);
-                    const bool v898 = (0x119799812dea11p-92 <= v897);
-                    double v900;
-                    if (v898)
+                    const bool v909 = (v899 < 3);
+                    size_t v911;
+                    if (v909)
                     {
-                        const double v899 = static_cast<double>(input.m_attack[v867]);
-                        v900 = v899;
+                        const size_t v910 = (static_cast<size_t>(v899) + static_cast<size_t>(1));
+                        v911 = v910;
                     }
                     else
                     {
-                        v900 = 0x119799812dea11p-92;
+                        v911 = 0;
                     }
 
-                    const bool v901 = (v867 < 3);
-                    size_t v903;
-                    if (v901)
-                    {
-                        const size_t v902 = (static_cast<size_t>(v867) + static_cast<size_t>(1));
-                        v903 = v902;
-                    }
-                    else
-                    {
-                        v903 = 0;
-                    }
-
-                    const double v904 = static_cast<double>(input.m_attack[v903]);
-                    const bool v905 = (0x119799812dea11p-92 <= v904);
-                    double v910;
-                    if (v905)
-                    {
-                        const bool v906 = (v867 < 3);
-                        size_t v908;
-                        if (v906)
-                        {
-                            const size_t v907 = (static_cast<size_t>(v867) + static_cast<size_t>(1));
-                            v908 = v907;
-                        }
-                        else
-                        {
-                            v908 = 0;
-                        }
-
-                        const double v909 = static_cast<double>(input.m_attack[v908]);
-                        v910 = v909;
-                    }
-                    else
-                    {
-                        v910 = 0x119799812dea11p-92;
-                    }
-
-                    const bool v911 = (v900 == v910);
-                    const bool v912 = (v911 == true);
-                    float v921;
-                    if (v912)
-                    {
-                        const float v913 = static_cast<float>(v900);
-                        v921 = v913;
-                    }
-                    else
-                    {
-                        const double v914 = static_cast<double>(v866);
-                        const double v915 = (v910 / v900);
-                        const double v916 = std::log(v915);
-                        const double v917 = (v914 * v916);
-                        const double v918 = std::exp(v917);
-                        const double v919 = (v900 * v918);
-                        const float v920 = static_cast<float>(v919);
-                        v921 = v920;
-                    }
-
-                    v947 = v921;
+                    const double v912 = static_cast<double>(input.m_portamento[v911]);
+                    v913 = v912;
                 }
                 else
                 {
-                    const double v922 = static_cast<double>(input.m_decay[v867]);
-                    const bool v923 = (0x119799812dea11p-92 <= v922);
-                    double v925;
-                    if (v923)
-                    {
-                        const double v924 = static_cast<double>(input.m_decay[v867]);
-                        v925 = v924;
-                    }
-                    else
-                    {
-                        v925 = 0x119799812dea11p-92;
-                    }
+                    v913 = 0x119799812dea11p-92;
+                }
 
-                    const bool v926 = (v867 < 3);
-                    size_t v928;
-                    if (v926)
-                    {
-                        const size_t v927 = (static_cast<size_t>(v867) + static_cast<size_t>(1));
-                        v928 = v927;
-                    }
-                    else
-                    {
-                        v928 = 0;
-                    }
+                const bool v914 = (v903 == v913);
+                const bool v915 = (v914 == true);
+                float v924;
+                if (v915)
+                {
+                    const float v916 = static_cast<float>(v903);
+                    v924 = v916;
+                }
+                else
+                {
+                    const double v917 = static_cast<double>(v898);
+                    const double v918 = (v913 / v903);
+                    const double v919 = std::log(v918);
+                    const double v920 = (v917 * v919);
+                    const double v921 = std::exp(v920);
+                    const double v922 = (v903 * v921);
+                    const float v923 = static_cast<float>(v922);
+                    v924 = v923;
+                }
 
-                    const double v929 = static_cast<double>(input.m_decay[v928]);
+                const float v925 = (v895 - v754);
+                const float v926 = (v924 * v925);
+                const float v927 = (v754 + v926);
+                const bool v928 = (v755 < v802);
+                float v979;
+                if (v928)
+                {
+                    const double v929 = static_cast<double>(input.m_attack[v899]);
                     const bool v930 = (0x119799812dea11p-92 <= v929);
-                    double v935;
+                    double v932;
                     if (v930)
                     {
-                        const bool v931 = (v867 < 3);
-                        size_t v933;
-                        if (v931)
-                        {
-                            const size_t v932 = (static_cast<size_t>(v867) + static_cast<size_t>(1));
-                            v933 = v932;
-                        }
-                        else
-                        {
-                            v933 = 0;
-                        }
+                        const double v931 = static_cast<double>(input.m_attack[v899]);
+                        v932 = v931;
+                    }
+                    else
+                    {
+                        v932 = 0x119799812dea11p-92;
+                    }
 
-                        const double v934 = static_cast<double>(input.m_decay[v933]);
+                    const bool v933 = (v899 < 3);
+                    size_t v935;
+                    if (v933)
+                    {
+                        const size_t v934 = (static_cast<size_t>(v899) + static_cast<size_t>(1));
                         v935 = v934;
                     }
                     else
                     {
-                        v935 = 0x119799812dea11p-92;
+                        v935 = 0;
                     }
 
-                    const bool v936 = (v925 == v935);
-                    const bool v937 = (v936 == true);
-                    float v946;
+                    const double v936 = static_cast<double>(input.m_attack[v935]);
+                    const bool v937 = (0x119799812dea11p-92 <= v936);
+                    double v942;
                     if (v937)
                     {
-                        const float v938 = static_cast<float>(v925);
-                        v946 = v938;
+                        const bool v938 = (v899 < 3);
+                        size_t v940;
+                        if (v938)
+                        {
+                            const size_t v939 = (static_cast<size_t>(v899) + static_cast<size_t>(1));
+                            v940 = v939;
+                        }
+                        else
+                        {
+                            v940 = 0;
+                        }
+
+                        const double v941 = static_cast<double>(input.m_attack[v940]);
+                        v942 = v941;
                     }
                     else
                     {
-                        const double v939 = static_cast<double>(v866);
-                        const double v940 = (v935 / v925);
-                        const double v941 = std::log(v940);
-                        const double v942 = (v939 * v941);
-                        const double v943 = std::exp(v942);
-                        const double v944 = (v925 * v943);
-                        const float v945 = static_cast<float>(v944);
-                        v946 = v945;
+                        v942 = 0x119799812dea11p-92;
                     }
 
-                    v947 = v946;
+                    const bool v943 = (v932 == v942);
+                    const bool v944 = (v943 == true);
+                    float v953;
+                    if (v944)
+                    {
+                        const float v945 = static_cast<float>(v932);
+                        v953 = v945;
+                    }
+                    else
+                    {
+                        const double v946 = static_cast<double>(v898);
+                        const double v947 = (v942 / v932);
+                        const double v948 = std::log(v947);
+                        const double v949 = (v946 * v948);
+                        const double v950 = std::exp(v949);
+                        const double v951 = (v932 * v950);
+                        const float v952 = static_cast<float>(v951);
+                        v953 = v952;
+                    }
+
+                    v979 = v953;
+                }
+                else
+                {
+                    const double v954 = static_cast<double>(input.m_decay[v899]);
+                    const bool v955 = (0x119799812dea11p-92 <= v954);
+                    double v957;
+                    if (v955)
+                    {
+                        const double v956 = static_cast<double>(input.m_decay[v899]);
+                        v957 = v956;
+                    }
+                    else
+                    {
+                        v957 = 0x119799812dea11p-92;
+                    }
+
+                    const bool v958 = (v899 < 3);
+                    size_t v960;
+                    if (v958)
+                    {
+                        const size_t v959 = (static_cast<size_t>(v899) + static_cast<size_t>(1));
+                        v960 = v959;
+                    }
+                    else
+                    {
+                        v960 = 0;
+                    }
+
+                    const double v961 = static_cast<double>(input.m_decay[v960]);
+                    const bool v962 = (0x119799812dea11p-92 <= v961);
+                    double v967;
+                    if (v962)
+                    {
+                        const bool v963 = (v899 < 3);
+                        size_t v965;
+                        if (v963)
+                        {
+                            const size_t v964 = (static_cast<size_t>(v899) + static_cast<size_t>(1));
+                            v965 = v964;
+                        }
+                        else
+                        {
+                            v965 = 0;
+                        }
+
+                        const double v966 = static_cast<double>(input.m_decay[v965]);
+                        v967 = v966;
+                    }
+                    else
+                    {
+                        v967 = 0x119799812dea11p-92;
+                    }
+
+                    const bool v968 = (v957 == v967);
+                    const bool v969 = (v968 == true);
+                    float v978;
+                    if (v969)
+                    {
+                        const float v970 = static_cast<float>(v957);
+                        v978 = v970;
+                    }
+                    else
+                    {
+                        const double v971 = static_cast<double>(v898);
+                        const double v972 = (v967 / v957);
+                        const double v973 = std::log(v972);
+                        const double v974 = (v971 * v973);
+                        const double v975 = std::exp(v974);
+                        const double v976 = (v957 * v975);
+                        const float v977 = static_cast<float>(v976);
+                        v978 = v977;
+                    }
+
+                    v979 = v978;
                 }
 
-                const float v948 = (v774 - v735);
-                const float v949 = (v947 * v948);
-                const float v950 = (v735 + v949);
-                std::get<0>(state.m_atoms.m_entries[v710]) = v863;
-                std::get<1>(state.m_atoms.m_entries[v710]) = v864;
-                std::get<2>(state.m_atoms.m_entries[v710]) = v774;
-                std::get<3>(state.m_atoms.m_entries[v710]) = v865;
-                std::get<0>(std::get<4>(state.m_atoms.m_entries[v710])) = v866;
-                std::get<1>(std::get<4>(state.m_atoms.m_entries[v710])) = v867;
-                std::get<5>(state.m_atoms.m_entries[v710]) = v895;
-                std::get<6>(state.m_atoms.m_entries[v710]) = v950;
-                std::get<7>(state.m_atoms.m_entries[v710]) = v736;
+                const float v980 = (v802 - v755);
+                const float v981 = (v979 * v980);
+                const float v982 = (v755 + v981);
+                std::get<0>(state.m_atoms.m_entries[v726]) = v895;
+                std::get<1>(state.m_atoms.m_entries[v726]) = v896;
+                std::get<2>(state.m_atoms.m_entries[v726]) = v802;
+                std::get<3>(state.m_atoms.m_entries[v726]) = v897;
+                std::get<0>(std::get<4>(state.m_atoms.m_entries[v726])) = v898;
+                std::get<1>(std::get<4>(state.m_atoms.m_entries[v726])) = v899;
+                std::get<5>(state.m_atoms.m_entries[v726]) = v927;
+                std::get<6>(state.m_atoms.m_entries[v726]) = v982;
+                std::get<7>(state.m_atoms.m_entries[v726]) = v756;
             }
             else
             {
-                const float v970 = std::get<2>(state.m_matcher.m_atoms[v710]);
-                const float v971 = (v729 + v970);
-                struct loop_v972_Type
+                const float v1006 = std::get<2>(state.m_matcher.m_atoms[v726]);
+                const float v1007 = (v749 + v1006);
+                struct loop_v1008_Type
                 {
                     bool m_fst;
                     size_t m_snd;
                 };
 
-                [[maybe_unused]] loop_v972_Type loop_v972;
-                loop_v972.m_fst = false;
-                loop_v972.m_snd = 0;
-                for (std::size_t v973 = 0; v973 < v18; ++v973)
+                [[maybe_unused]] loop_v1008_Type loop_v1008;
+                loop_v1008.m_fst = false;
+                loop_v1008.m_snd = 0;
+                for (std::size_t v1009 = 0; v1009 < v22; ++v1009)
                 {
-                    const bool v974 = (loop_v972.m_snd < 256);
-                    bool v1021;
-                    bool v1022;
-                    size_t v1023;
-                    if (v974)
+                    const bool v1010 = (loop_v1008.m_snd < 256);
+                    bool v1061;
+                    bool v1062;
+                    size_t v1063;
+                    if (v1010)
                     {
-                        const float v992 = std::get<0>(state.m_matcher.m_peaks[loop_v972.m_snd]);
-                        const float v993 = std::get<1>(state.m_matcher.m_peaks[loop_v972.m_snd]);
-                        const bool v994 = (v971 < v992);
-                        bool v1018;
-                        bool v1019;
-                        size_t v1020;
-                        if (v994)
+                        const float v1032 = std::get<0>(state.m_matcher.m_peaks[loop_v1008.m_snd]);
+                        const float v1033 = std::get<1>(state.m_matcher.m_peaks[loop_v1008.m_snd]);
+                        const bool v1034 = (v1007 < v1032);
+                        bool v1058;
+                        bool v1059;
+                        size_t v1060;
+                        if (v1034)
                         {
-                            v1018 = true;
-                            v1019 = false;
-                            v1020 = loop_v972.m_snd;
+                            v1058 = true;
+                            v1059 = false;
+                            v1060 = loop_v1008.m_snd;
                         }
                         else
                         {
-                            const float v995 = (v992 - v729);
-                            const bool v996 = (v995 < 0.0f);
-                            float v998;
-                            if (v996)
+                            const float v1035 = (v1032 - v749);
+                            const bool v1036 = (v1035 < 0.0f);
+                            float v1038;
+                            if (v1036)
                             {
-                                const float v997 = (-v995);
-                                v998 = v997;
+                                const float v1037 = (-v1035);
+                                v1038 = v1037;
                             }
                             else
                             {
-                                v998 = v995;
+                                v1038 = v1035;
                             }
 
-                            const bool v999 = (v970 < v998);
-                            bool v1000;
-                            if (v999)
+                            const bool v1039 = (v1006 < v1038);
+                            bool v1040;
+                            if (v1039)
                             {
-                                v1000 = true;
+                                v1040 = true;
                             }
                             else
                             {
-                                v1000 = false;
+                                v1040 = false;
                             }
 
-                            bool v1004;
-                            if (v1000)
+                            bool v1044;
+                            if (v1040)
                             {
-                                v1004 = true;
+                                v1044 = true;
                             }
                             else
                             {
-                                const float v1001 = (v993 / v735);
-                                const bool v1002 = (v1001 < 0x83126fp-33f);
-                                bool v1003;
-                                if (v1002)
+                                const float v1041 = (v1033 / v755);
+                                const bool v1042 = (v1041 < 0x83126fp-33f);
+                                bool v1043;
+                                if (v1042)
                                 {
-                                    v1003 = true;
+                                    v1043 = true;
                                 }
                                 else
                                 {
-                                    v1003 = false;
+                                    v1043 = false;
                                 }
 
-                                v1004 = v1003;
+                                v1044 = v1043;
                             }
 
-                            const bool v1005 = (v1004 == true);
-                            float v1012;
-                            if (v1005)
+                            const bool v1045 = (v1044 == true);
+                            float v1052;
+                            if (v1045)
                             {
-                                const float v1006 = (-1.0f);
-                                v1012 = v1006;
+                                const float v1046 = (-1.0f);
+                                v1052 = v1046;
                             }
                             else
                             {
-                                const bool v1007 = (v970 <= 0.0f);
-                                float v1011;
-                                if (v1007)
+                                const bool v1047 = (v1006 <= 0.0f);
+                                float v1051;
+                                if (v1047)
                                 {
-                                    v1011 = v993;
+                                    v1051 = v1033;
                                 }
                                 else
                                 {
-                                    const float v1008 = (v998 / v970);
-                                    const float v1009 = (1.0f - v1008);
-                                    const float v1010 = (v993 * v1009);
-                                    v1011 = v1010;
+                                    const float v1048 = (v1038 / v1006);
+                                    const float v1049 = (1.0f - v1048);
+                                    const float v1050 = (v1033 * v1049);
+                                    v1051 = v1050;
                                 }
 
-                                v1012 = v1011;
+                                v1052 = v1051;
                             }
 
-                            const bool v1013 = (v735 < v1012);
-                            bool v1015;
-                            bool v1016;
-                            size_t v1017;
-                            if (v1013)
+                            const bool v1053 = (v755 < v1052);
+                            bool v1055;
+                            bool v1056;
+                            size_t v1057;
+                            if (v1053)
                             {
-                                v1015 = true;
-                                v1016 = true;
-                                v1017 = loop_v972.m_snd;
+                                v1055 = true;
+                                v1056 = true;
+                                v1057 = loop_v1008.m_snd;
                             }
                             else
                             {
-                                const size_t v1014 = (static_cast<size_t>(loop_v972.m_snd) + static_cast<size_t>(1));
-                                v1015 = false;
-                                v1016 = false;
-                                v1017 = v1014;
+                                const size_t v1054 = (static_cast<size_t>(loop_v1008.m_snd) + static_cast<size_t>(1));
+                                v1055 = false;
+                                v1056 = false;
+                                v1057 = v1054;
                             }
 
-                            v1018 = v1015;
-                            v1019 = v1016;
-                            v1020 = v1017;
+                            v1058 = v1055;
+                            v1059 = v1056;
+                            v1060 = v1057;
                         }
 
-                        v1021 = v1018;
-                        v1022 = v1019;
-                        v1023 = v1020;
+                        v1061 = v1058;
+                        v1062 = v1059;
+                        v1063 = v1060;
                     }
                     else
                     {
-                        v1021 = true;
-                        v1022 = false;
-                        v1023 = loop_v972.m_snd;
+                        v1061 = true;
+                        v1062 = false;
+                        v1063 = loop_v1008.m_snd;
                     }
 
-                    loop_v972.m_fst = v1022;
-                    loop_v972.m_snd = v1023;
-                    if (v1021)
+                    loop_v1008.m_fst = v1062;
+                    loop_v1008.m_snd = v1063;
+                    if (v1061)
                     {
                         break;
                     }
                 }
 
-                const bool v1024 = (loop_v972.m_fst == true);
-                float v1081;
-                float v1082;
-                if (v1024)
+                const bool v1064 = (loop_v1008.m_fst == true);
+                float v1121;
+                float v1122;
+                if (v1064)
                 {
-                    v1081 = v734;
-                    v1082 = 0.0f;
+                    v1121 = v754;
+                    v1122 = 0.0f;
                 }
                 else
                 {
-                    const double v1025 = static_cast<double>(input.m_portamento[v733]);
-                    const bool v1026 = (0x119799812dea11p-92 <= v1025);
-                    double v1028;
-                    if (v1026)
+                    const double v1065 = static_cast<double>(input.m_portamento[v753]);
+                    const bool v1066 = (0x119799812dea11p-92 <= v1065);
+                    double v1068;
+                    if (v1066)
                     {
-                        const double v1027 = static_cast<double>(input.m_portamento[v733]);
-                        v1028 = v1027;
+                        const double v1067 = static_cast<double>(input.m_portamento[v753]);
+                        v1068 = v1067;
                     }
                     else
                     {
-                        v1028 = 0x119799812dea11p-92;
+                        v1068 = 0x119799812dea11p-92;
                     }
 
-                    const bool v1029 = (v733 < 3);
-                    size_t v1031;
-                    if (v1029)
+                    const bool v1069 = (v753 < 3);
+                    size_t v1071;
+                    if (v1069)
                     {
-                        const size_t v1030 = (static_cast<size_t>(v733) + static_cast<size_t>(1));
-                        v1031 = v1030;
+                        const size_t v1070 = (static_cast<size_t>(v753) + static_cast<size_t>(1));
+                        v1071 = v1070;
                     }
                     else
                     {
-                        v1031 = 0;
+                        v1071 = 0;
                     }
 
-                    const double v1032 = static_cast<double>(input.m_portamento[v1031]);
-                    const bool v1033 = (0x119799812dea11p-92 <= v1032);
-                    double v1038;
-                    if (v1033)
+                    const double v1072 = static_cast<double>(input.m_portamento[v1071]);
+                    const bool v1073 = (0x119799812dea11p-92 <= v1072);
+                    double v1078;
+                    if (v1073)
                     {
-                        const bool v1034 = (v733 < 3);
-                        size_t v1036;
-                        if (v1034)
+                        const bool v1074 = (v753 < 3);
+                        size_t v1076;
+                        if (v1074)
                         {
-                            const size_t v1035 = (static_cast<size_t>(v733) + static_cast<size_t>(1));
-                            v1036 = v1035;
+                            const size_t v1075 = (static_cast<size_t>(v753) + static_cast<size_t>(1));
+                            v1076 = v1075;
                         }
                         else
                         {
-                            v1036 = 0;
+                            v1076 = 0;
                         }
 
-                        const double v1037 = static_cast<double>(input.m_portamento[v1036]);
-                        v1038 = v1037;
+                        const double v1077 = static_cast<double>(input.m_portamento[v1076]);
+                        v1078 = v1077;
                     }
                     else
                     {
-                        v1038 = 0x119799812dea11p-92;
+                        v1078 = 0x119799812dea11p-92;
                     }
 
-                    const bool v1039 = (v1028 == v1038);
-                    const bool v1040 = (v1039 == true);
-                    float v1049;
-                    if (v1040)
+                    const bool v1079 = (v1068 == v1078);
+                    const bool v1080 = (v1079 == true);
+                    float v1089;
+                    if (v1080)
                     {
-                        const float v1041 = static_cast<float>(v1028);
-                        v1049 = v1041;
+                        const float v1081 = static_cast<float>(v1068);
+                        v1089 = v1081;
                     }
                     else
                     {
-                        const double v1042 = static_cast<double>(v732);
-                        const double v1043 = (v1038 / v1028);
-                        const double v1044 = std::log(v1043);
-                        const double v1045 = (v1042 * v1044);
-                        const double v1046 = std::exp(v1045);
-                        const double v1047 = (v1028 * v1046);
-                        const float v1048 = static_cast<float>(v1047);
-                        v1049 = v1048;
+                        const double v1082 = static_cast<double>(v752);
+                        const double v1083 = (v1078 / v1068);
+                        const double v1084 = std::log(v1083);
+                        const double v1085 = (v1082 * v1084);
+                        const double v1086 = std::exp(v1085);
+                        const double v1087 = (v1068 * v1086);
+                        const float v1088 = static_cast<float>(v1087);
+                        v1089 = v1088;
                     }
 
-                    const float v1050 = (v728 - v734);
-                    const float v1051 = (v1049 * v1050);
-                    const float v1052 = (v734 + v1051);
-                    const double v1053 = static_cast<double>(input.m_decay[v733]);
-                    const bool v1054 = (0x119799812dea11p-92 <= v1053);
-                    double v1056;
-                    if (v1054)
+                    const float v1090 = (v748 - v754);
+                    const float v1091 = (v1089 * v1090);
+                    const float v1092 = (v754 + v1091);
+                    const double v1093 = static_cast<double>(input.m_decay[v753]);
+                    const bool v1094 = (0x119799812dea11p-92 <= v1093);
+                    double v1096;
+                    if (v1094)
                     {
-                        const double v1055 = static_cast<double>(input.m_decay[v733]);
-                        v1056 = v1055;
+                        const double v1095 = static_cast<double>(input.m_decay[v753]);
+                        v1096 = v1095;
                     }
                     else
                     {
-                        v1056 = 0x119799812dea11p-92;
+                        v1096 = 0x119799812dea11p-92;
                     }
 
-                    const bool v1057 = (v733 < 3);
-                    size_t v1059;
-                    if (v1057)
+                    const bool v1097 = (v753 < 3);
+                    size_t v1099;
+                    if (v1097)
                     {
-                        const size_t v1058 = (static_cast<size_t>(v733) + static_cast<size_t>(1));
-                        v1059 = v1058;
+                        const size_t v1098 = (static_cast<size_t>(v753) + static_cast<size_t>(1));
+                        v1099 = v1098;
                     }
                     else
                     {
-                        v1059 = 0;
+                        v1099 = 0;
                     }
 
-                    const double v1060 = static_cast<double>(input.m_decay[v1059]);
-                    const bool v1061 = (0x119799812dea11p-92 <= v1060);
-                    double v1066;
-                    if (v1061)
+                    const double v1100 = static_cast<double>(input.m_decay[v1099]);
+                    const bool v1101 = (0x119799812dea11p-92 <= v1100);
+                    double v1106;
+                    if (v1101)
                     {
-                        const bool v1062 = (v733 < 3);
-                        size_t v1064;
-                        if (v1062)
+                        const bool v1102 = (v753 < 3);
+                        size_t v1104;
+                        if (v1102)
                         {
-                            const size_t v1063 = (static_cast<size_t>(v733) + static_cast<size_t>(1));
-                            v1064 = v1063;
+                            const size_t v1103 = (static_cast<size_t>(v753) + static_cast<size_t>(1));
+                            v1104 = v1103;
                         }
                         else
                         {
-                            v1064 = 0;
+                            v1104 = 0;
                         }
 
-                        const double v1065 = static_cast<double>(input.m_decay[v1064]);
-                        v1066 = v1065;
+                        const double v1105 = static_cast<double>(input.m_decay[v1104]);
+                        v1106 = v1105;
                     }
                     else
                     {
-                        v1066 = 0x119799812dea11p-92;
+                        v1106 = 0x119799812dea11p-92;
                     }
 
-                    const bool v1067 = (v1056 == v1066);
-                    const bool v1068 = (v1067 == true);
-                    float v1077;
-                    if (v1068)
+                    const bool v1107 = (v1096 == v1106);
+                    const bool v1108 = (v1107 == true);
+                    float v1117;
+                    if (v1108)
                     {
-                        const float v1069 = static_cast<float>(v1056);
-                        v1077 = v1069;
+                        const float v1109 = static_cast<float>(v1096);
+                        v1117 = v1109;
                     }
                     else
                     {
-                        const double v1070 = static_cast<double>(v732);
-                        const double v1071 = (v1066 / v1056);
-                        const double v1072 = std::log(v1071);
-                        const double v1073 = (v1070 * v1072);
-                        const double v1074 = std::exp(v1073);
-                        const double v1075 = (v1056 * v1074);
-                        const float v1076 = static_cast<float>(v1075);
-                        v1077 = v1076;
+                        const double v1110 = static_cast<double>(v752);
+                        const double v1111 = (v1106 / v1096);
+                        const double v1112 = std::log(v1111);
+                        const double v1113 = (v1110 * v1112);
+                        const double v1114 = std::exp(v1113);
+                        const double v1115 = (v1096 * v1114);
+                        const float v1116 = static_cast<float>(v1115);
+                        v1117 = v1116;
                     }
 
-                    const float v1078 = (0.0f - v735);
-                    const float v1079 = (v1077 * v1078);
-                    const float v1080 = (v735 + v1079);
-                    v1081 = v1052;
-                    v1082 = v1080;
+                    const float v1118 = (0.0f - v755);
+                    const float v1119 = (v1117 * v1118);
+                    const float v1120 = (v755 + v1119);
+                    v1121 = v1092;
+                    v1122 = v1120;
                 }
 
-                const float v1083 = 0.0f;
-                std::get<0>(state.m_atoms.m_entries[v710]) = v728;
-                std::get<1>(state.m_atoms.m_entries[v710]) = v729;
-                std::get<2>(state.m_atoms.m_entries[v710]) = v1083;
-                std::get<3>(state.m_atoms.m_entries[v710]) = v731;
-                std::get<0>(std::get<4>(state.m_atoms.m_entries[v710])) = v732;
-                std::get<1>(std::get<4>(state.m_atoms.m_entries[v710])) = v733;
-                std::get<5>(state.m_atoms.m_entries[v710]) = v1081;
-                std::get<6>(state.m_atoms.m_entries[v710]) = v1082;
-                std::get<7>(state.m_atoms.m_entries[v710]) = v736;
+                const float v1123 = 0.0f;
+                std::get<0>(state.m_atoms.m_entries[v726]) = v748;
+                std::get<1>(state.m_atoms.m_entries[v726]) = v749;
+                std::get<2>(state.m_atoms.m_entries[v726]) = v1123;
+                std::get<3>(state.m_atoms.m_entries[v726]) = v751;
+                std::get<0>(std::get<4>(state.m_atoms.m_entries[v726])) = v752;
+                std::get<1>(std::get<4>(state.m_atoms.m_entries[v726])) = v753;
+                std::get<5>(state.m_atoms.m_entries[v726]) = v1121;
+                std::get<6>(state.m_atoms.m_entries[v726]) = v1122;
+                std::get<7>(state.m_atoms.m_entries[v726]) = v756;
             }
 
         }
 
-        [[maybe_unused]] size_t loop_v1084;
-        loop_v1084 = v32;
-        for (std::size_t v1085 = 0; v1085 < v18; ++v1085)
+        [[maybe_unused]] size_t loop_v1124;
+        loop_v1124 = v40;
+        for (std::size_t v1125 = 0; v1125 < v22; ++v1125)
         {
-            const float v1103 = std::get<0>(state.m_extraction.m_peaks.m_entries[v1085]);
-            const float v1104 = std::get<1>(state.m_extraction.m_peaks.m_entries[v1085]);
-            const float v1105 = std::get<2>(state.m_extraction.m_peaks.m_entries[v1085]);
-            const bool v1123 = state.m_claimed[v1085];
-            const bool v1124 = !v1123;
-            bool v1127;
-            if (v1124)
+            const float v1147 = std::get<0>(state.m_extraction.m_peaks.m_entries[v1125]);
+            const float v1148 = std::get<1>(state.m_extraction.m_peaks.m_entries[v1125]);
+            const float v1149 = std::get<2>(state.m_extraction.m_peaks.m_entries[v1125]);
+            const bool v1171 = state.m_claimed[v1125];
+            const bool v1172 = !v1171;
+            bool v1175;
+            if (v1172)
             {
-                const bool v1125 = (0xa7c5acp-40f <= v1104);
-                bool v1126;
-                if (v1125)
+                const bool v1173 = (0xa7c5acp-40f <= v1148);
+                bool v1174;
+                if (v1173)
                 {
-                    v1126 = true;
+                    v1174 = true;
                 }
                 else
                 {
-                    v1126 = false;
+                    v1174 = false;
                 }
 
-                v1127 = v1126;
+                v1175 = v1174;
             }
             else
             {
-                v1127 = false;
+                v1175 = false;
             }
 
-            const bool v1128 = (v1127 == true);
-            size_t v1277;
-            if (v1128)
+            const bool v1176 = (v1175 == true);
+            size_t v1329;
+            if (v1176)
             {
-                const bool v1129 = (loop_v1084 < 512);
-                size_t v1276;
-                if (v1129)
+                const bool v1177 = (loop_v1124 < 512);
+                size_t v1328;
+                if (v1177)
                 {
-                    const float v1147 = std::get<0>(state.m_matcher.m_peaks[v1085]);
-                    const float v1149 = (v1147 + 0xa00000p-20f);
-                    const bool v1150 = (v1149 <= 0.0f);
-                    float v1205;
-                    if (v1150)
+                    const float v1199 = std::get<0>(state.m_matcher.m_peaks[v1125]);
+                    const float v1201 = (v1199 + 0xa00000p-20f);
+                    const bool v1202 = (v1201 <= 0.0f);
+                    float v1257;
+                    if (v1202)
                     {
-                        const double v1151 = static_cast<double>(input.m_linearFrequency[0]);
-                        const bool v1152 = (0x119799812dea11p-92 <= v1151);
-                        double v1154;
-                        if (v1152)
+                        const double v1203 = static_cast<double>(input.m_linearFrequency[0]);
+                        const bool v1204 = (0x119799812dea11p-92 <= v1203);
+                        double v1206;
+                        if (v1204)
                         {
-                            const double v1153 = static_cast<double>(input.m_linearFrequency[0]);
-                            v1154 = v1153;
+                            const double v1205 = static_cast<double>(input.m_linearFrequency[0]);
+                            v1206 = v1205;
                         }
                         else
                         {
-                            v1154 = 0x119799812dea11p-92;
+                            v1206 = 0x119799812dea11p-92;
                         }
 
-                        const float v1155 = static_cast<float>(v1154);
-                        v1205 = v1155;
+                        const float v1207 = static_cast<float>(v1206);
+                        v1257 = v1207;
                     }
                     else
                     {
-                        const float v1156 = (v1147 + 0xa00000p-20f);
-                        const bool v1157 = (0xc00000p-21f < v1156);
-                        float v1204;
-                        if (v1157)
+                        const float v1208 = (v1199 + 0xa00000p-20f);
+                        const bool v1209 = (0xc00000p-21f < v1208);
+                        float v1256;
+                        if (v1209)
                         {
-                            const double v1158 = static_cast<double>(input.m_linearFrequency[3]);
-                            const bool v1159 = (0x119799812dea11p-92 <= v1158);
-                            double v1161;
-                            if (v1159)
+                            const double v1210 = static_cast<double>(input.m_linearFrequency[3]);
+                            const bool v1211 = (0x119799812dea11p-92 <= v1210);
+                            double v1213;
+                            if (v1211)
                             {
-                                const double v1160 = static_cast<double>(input.m_linearFrequency[3]);
-                                v1161 = v1160;
+                                const double v1212 = static_cast<double>(input.m_linearFrequency[3]);
+                                v1213 = v1212;
                             }
                             else
                             {
-                                v1161 = 0x119799812dea11p-92;
+                                v1213 = 0x119799812dea11p-92;
                             }
 
-                            const float v1162 = static_cast<float>(v1161);
-                            v1204 = v1162;
+                            const float v1214 = static_cast<float>(v1213);
+                            v1256 = v1214;
                         }
                         else
                         {
-                            const float v1163 = (v1147 + 0xa00000p-20f);
-                            const bool v1164 = (v1163 <= 0x800000p-22f);
-                            float v1177;
-                            size_t v1178;
-                            if (v1164)
+                            const float v1215 = (v1199 + 0xa00000p-20f);
+                            const bool v1216 = (v1215 <= 0x800000p-22f);
+                            float v1229;
+                            size_t v1230;
+                            if (v1216)
                             {
-                                const float v1165 = (v1147 + 0xa00000p-20f);
-                                const float v1166 = (v1165 / 0x800000p-22f);
-                                v1177 = v1166;
-                                v1178 = 0;
+                                const float v1217 = (v1199 + 0xa00000p-20f);
+                                const float v1218 = (v1217 / 0x800000p-22f);
+                                v1229 = v1218;
+                                v1230 = 0;
                             }
                             else
                             {
-                                const float v1167 = (v1147 + 0xa00000p-20f);
-                                const bool v1168 = (v1167 <= 0x800000p-21f);
-                                float v1175;
-                                size_t v1176;
-                                if (v1168)
+                                const float v1219 = (v1199 + 0xa00000p-20f);
+                                const bool v1220 = (v1219 <= 0x800000p-21f);
+                                float v1227;
+                                size_t v1228;
+                                if (v1220)
                                 {
-                                    const float v1169 = (v1147 + 0xa00000p-20f);
-                                    const float v1170 = (v1169 - 0x800000p-22f);
-                                    const float v1171 = (v1170 / 0x800000p-22f);
-                                    v1175 = v1171;
-                                    v1176 = 1;
+                                    const float v1221 = (v1199 + 0xa00000p-20f);
+                                    const float v1222 = (v1221 - 0x800000p-22f);
+                                    const float v1223 = (v1222 / 0x800000p-22f);
+                                    v1227 = v1223;
+                                    v1228 = 1;
                                 }
                                 else
                                 {
-                                    const float v1172 = (v1147 + 0xa00000p-20f);
-                                    const float v1173 = (v1172 - 0x800000p-21f);
-                                    const float v1174 = (v1173 / 0x800000p-22f);
-                                    v1175 = v1174;
-                                    v1176 = 2;
+                                    const float v1224 = (v1199 + 0xa00000p-20f);
+                                    const float v1225 = (v1224 - 0x800000p-21f);
+                                    const float v1226 = (v1225 / 0x800000p-22f);
+                                    v1227 = v1226;
+                                    v1228 = 2;
                                 }
 
-                                v1177 = v1175;
-                                v1178 = v1176;
+                                v1229 = v1227;
+                                v1230 = v1228;
                             }
 
-                            const double v1179 = static_cast<double>(input.m_linearFrequency[v1178]);
-                            const bool v1180 = (0x119799812dea11p-92 <= v1179);
-                            double v1182;
-                            if (v1180)
+                            const double v1231 = static_cast<double>(input.m_linearFrequency[v1230]);
+                            const bool v1232 = (0x119799812dea11p-92 <= v1231);
+                            double v1234;
+                            if (v1232)
                             {
-                                const double v1181 = static_cast<double>(input.m_linearFrequency[v1178]);
-                                v1182 = v1181;
+                                const double v1233 = static_cast<double>(input.m_linearFrequency[v1230]);
+                                v1234 = v1233;
                             }
                             else
                             {
-                                v1182 = 0x119799812dea11p-92;
+                                v1234 = 0x119799812dea11p-92;
                             }
 
-                            const bool v1183 = (v1178 < 3);
-                            size_t v1185;
-                            if (v1183)
+                            const bool v1235 = (v1230 < 3);
+                            size_t v1237;
+                            if (v1235)
                             {
-                                const size_t v1184 = (static_cast<size_t>(v1178) + static_cast<size_t>(1));
-                                v1185 = v1184;
+                                const size_t v1236 = (static_cast<size_t>(v1230) + static_cast<size_t>(1));
+                                v1237 = v1236;
                             }
                             else
                             {
-                                v1185 = 0;
+                                v1237 = 0;
                             }
 
-                            const double v1186 = static_cast<double>(input.m_linearFrequency[v1185]);
-                            const bool v1187 = (0x119799812dea11p-92 <= v1186);
-                            double v1192;
-                            if (v1187)
+                            const double v1238 = static_cast<double>(input.m_linearFrequency[v1237]);
+                            const bool v1239 = (0x119799812dea11p-92 <= v1238);
+                            double v1244;
+                            if (v1239)
                             {
-                                const bool v1188 = (v1178 < 3);
-                                size_t v1190;
-                                if (v1188)
+                                const bool v1240 = (v1230 < 3);
+                                size_t v1242;
+                                if (v1240)
                                 {
-                                    const size_t v1189 = (static_cast<size_t>(v1178) + static_cast<size_t>(1));
-                                    v1190 = v1189;
+                                    const size_t v1241 = (static_cast<size_t>(v1230) + static_cast<size_t>(1));
+                                    v1242 = v1241;
                                 }
                                 else
                                 {
-                                    v1190 = 0;
+                                    v1242 = 0;
                                 }
 
-                                const double v1191 = static_cast<double>(input.m_linearFrequency[v1190]);
-                                v1192 = v1191;
+                                const double v1243 = static_cast<double>(input.m_linearFrequency[v1242]);
+                                v1244 = v1243;
                             }
                             else
                             {
-                                v1192 = 0x119799812dea11p-92;
+                                v1244 = 0x119799812dea11p-92;
                             }
 
-                            const bool v1193 = (v1182 == v1192);
-                            const bool v1194 = (v1193 == true);
-                            float v1203;
-                            if (v1194)
+                            const bool v1245 = (v1234 == v1244);
+                            const bool v1246 = (v1245 == true);
+                            float v1255;
+                            if (v1246)
                             {
-                                const float v1195 = static_cast<float>(v1182);
-                                v1203 = v1195;
+                                const float v1247 = static_cast<float>(v1234);
+                                v1255 = v1247;
                             }
                             else
                             {
-                                const double v1196 = static_cast<double>(v1177);
-                                const double v1197 = (v1192 / v1182);
-                                const double v1198 = std::log(v1197);
-                                const double v1199 = (v1196 * v1198);
-                                const double v1200 = std::exp(v1199);
-                                const double v1201 = (v1182 * v1200);
-                                const float v1202 = static_cast<float>(v1201);
-                                v1203 = v1202;
-                            }
-
-                            v1204 = v1203;
-                        }
-
-                        v1205 = v1204;
-                    }
-
-                    const float v1206 = (v1147 + 0xa00000p-20f);
-                    const float v1207 = (v1206 * v1205);
-                    const float v1208 = (v1207 * 0x800000p-21f);
-                    const float v1209 = std::floor(v1208);
-                    const double v1210 = static_cast<double>(v1209);
-                    const std::int64_t v1211 = CodegenInteger::SaturatingFromFloat(v1210);
-                    const std::int64_t v1212 = CodegenInteger::FloorMod(v1211, static_cast<std::int64_t>(4LL));
-                    const float v1213 = (v1208 - v1209);
-                    const size_t v1214 = static_cast<size_t>(v1212);
-                    const double v1215 = static_cast<double>(input.m_attack[v1214]);
-                    const bool v1216 = (0x119799812dea11p-92 <= v1215);
-                    double v1218;
-                    if (v1216)
-                    {
-                        const double v1217 = static_cast<double>(input.m_attack[v1214]);
-                        v1218 = v1217;
-                    }
-                    else
-                    {
-                        v1218 = 0x119799812dea11p-92;
-                    }
-
-                    const bool v1219 = (v1214 < 3);
-                    size_t v1221;
-                    if (v1219)
-                    {
-                        const size_t v1220 = (static_cast<size_t>(v1214) + static_cast<size_t>(1));
-                        v1221 = v1220;
-                    }
-                    else
-                    {
-                        v1221 = 0;
-                    }
-
-                    const double v1222 = static_cast<double>(input.m_attack[v1221]);
-                    const bool v1223 = (0x119799812dea11p-92 <= v1222);
-                    double v1228;
-                    if (v1223)
-                    {
-                        const bool v1224 = (v1214 < 3);
-                        size_t v1226;
-                        if (v1224)
-                        {
-                            const size_t v1225 = (static_cast<size_t>(v1214) + static_cast<size_t>(1));
-                            v1226 = v1225;
-                        }
-                        else
-                        {
-                            v1226 = 0;
-                        }
-
-                        const double v1227 = static_cast<double>(input.m_attack[v1226]);
-                        v1228 = v1227;
-                    }
-                    else
-                    {
-                        v1228 = 0x119799812dea11p-92;
-                    }
-
-                    const bool v1229 = (v1218 == v1228);
-                    const bool v1230 = (v1229 == true);
-                    float v1239;
-                    if (v1230)
-                    {
-                        const float v1231 = static_cast<float>(v1218);
-                        v1239 = v1231;
-                    }
-                    else
-                    {
-                        const double v1232 = static_cast<double>(v1213);
-                        const double v1233 = (v1228 / v1218);
-                        const double v1234 = std::log(v1233);
-                        const double v1235 = (v1232 * v1234);
-                        const double v1236 = std::exp(v1235);
-                        const double v1237 = (v1218 * v1236);
-                        const float v1238 = static_cast<float>(v1237);
-                        v1239 = v1238;
-                    }
-
-                    const float v1240 = (v1104 - 0.0f);
-                    const float v1241 = (v1239 * v1240);
-                    const float v1242 = (0.0f + v1241);
-                    const bool v1243 = (0xa7c5acp-40f <= v1242);
-                    float v1272;
-                    if (v1243)
-                    {
-                        const double v1244 = static_cast<double>(input.m_attack[v1214]);
-                        const bool v1245 = (0x119799812dea11p-92 <= v1244);
-                        double v1247;
-                        if (v1245)
-                        {
-                            const double v1246 = static_cast<double>(input.m_attack[v1214]);
-                            v1247 = v1246;
-                        }
-                        else
-                        {
-                            v1247 = 0x119799812dea11p-92;
-                        }
-
-                        const bool v1248 = (v1214 < 3);
-                        size_t v1250;
-                        if (v1248)
-                        {
-                            const size_t v1249 = (static_cast<size_t>(v1214) + static_cast<size_t>(1));
-                            v1250 = v1249;
-                        }
-                        else
-                        {
-                            v1250 = 0;
-                        }
-
-                        const double v1251 = static_cast<double>(input.m_attack[v1250]);
-                        const bool v1252 = (0x119799812dea11p-92 <= v1251);
-                        double v1257;
-                        if (v1252)
-                        {
-                            const bool v1253 = (v1214 < 3);
-                            size_t v1255;
-                            if (v1253)
-                            {
-                                const size_t v1254 = (static_cast<size_t>(v1214) + static_cast<size_t>(1));
+                                const double v1248 = static_cast<double>(v1229);
+                                const double v1249 = (v1244 / v1234);
+                                const double v1250 = std::log(v1249);
+                                const double v1251 = (v1248 * v1250);
+                                const double v1252 = std::exp(v1251);
+                                const double v1253 = (v1234 * v1252);
+                                const float v1254 = static_cast<float>(v1253);
                                 v1255 = v1254;
                             }
-                            else
-                            {
-                                v1255 = 0;
-                            }
 
-                            const double v1256 = static_cast<double>(input.m_attack[v1255]);
-                            v1257 = v1256;
-                        }
-                        else
-                        {
-                            v1257 = 0x119799812dea11p-92;
+                            v1256 = v1255;
                         }
 
-                        const bool v1258 = (v1247 == v1257);
-                        const bool v1259 = (v1258 == true);
-                        float v1268;
-                        if (v1259)
-                        {
-                            const float v1260 = static_cast<float>(v1247);
-                            v1268 = v1260;
-                        }
-                        else
-                        {
-                            const double v1261 = static_cast<double>(v1213);
-                            const double v1262 = (v1257 / v1247);
-                            const double v1263 = std::log(v1262);
-                            const double v1264 = (v1261 * v1263);
-                            const double v1265 = std::exp(v1264);
-                            const double v1266 = (v1247 * v1265);
-                            const float v1267 = static_cast<float>(v1266);
-                            v1268 = v1267;
-                        }
+                        v1257 = v1256;
+                    }
 
-                        const float v1269 = (v1104 - 0.0f);
-                        const float v1270 = (v1268 * v1269);
-                        const float v1271 = (0.0f + v1270);
-                        v1272 = v1271;
+                    const float v1258 = (v1199 + 0xa00000p-20f);
+                    const float v1259 = (v1258 * v1257);
+                    const float v1260 = (v1259 * 0x800000p-21f);
+                    const float v1261 = std::floor(v1260);
+                    const double v1262 = static_cast<double>(v1261);
+                    const std::int64_t v1263 = CodegenInteger::SaturatingFromFloat(v1262);
+                    const std::int64_t v1264 = CodegenInteger::FloorMod(v1263, static_cast<std::int64_t>(4LL));
+                    const float v1265 = (v1260 - v1261);
+                    const size_t v1266 = static_cast<size_t>(v1264);
+                    const double v1267 = static_cast<double>(input.m_attack[v1266]);
+                    const bool v1268 = (0x119799812dea11p-92 <= v1267);
+                    double v1270;
+                    if (v1268)
+                    {
+                        const double v1269 = static_cast<double>(input.m_attack[v1266]);
+                        v1270 = v1269;
                     }
                     else
                     {
-                        v1272 = 0xa7c5acp-40f;
+                        v1270 = 0x119799812dea11p-92;
                     }
 
-                    const size_t v1273 = loop_v1084;
-                    const double v1274 = 0.0;
-                    std::get<0>(state.m_atoms.m_entries[v1273]) = v1103;
-                    std::get<1>(state.m_atoms.m_entries[v1273]) = v1147;
-                    std::get<2>(state.m_atoms.m_entries[v1273]) = v1104;
-                    std::get<3>(state.m_atoms.m_entries[v1273]) = v1105;
-                    std::get<0>(std::get<4>(state.m_atoms.m_entries[v1273])) = v1213;
-                    std::get<1>(std::get<4>(state.m_atoms.m_entries[v1273])) = v1214;
-                    std::get<5>(state.m_atoms.m_entries[v1273]) = v1103;
-                    std::get<6>(state.m_atoms.m_entries[v1273]) = v1272;
-                    std::get<7>(state.m_atoms.m_entries[v1273]) = v1274;
-                    const size_t v1275 = (static_cast<size_t>(loop_v1084) + static_cast<size_t>(1));
-                    v1276 = v1275;
+                    const bool v1271 = (v1266 < 3);
+                    size_t v1273;
+                    if (v1271)
+                    {
+                        const size_t v1272 = (static_cast<size_t>(v1266) + static_cast<size_t>(1));
+                        v1273 = v1272;
+                    }
+                    else
+                    {
+                        v1273 = 0;
+                    }
+
+                    const double v1274 = static_cast<double>(input.m_attack[v1273]);
+                    const bool v1275 = (0x119799812dea11p-92 <= v1274);
+                    double v1280;
+                    if (v1275)
+                    {
+                        const bool v1276 = (v1266 < 3);
+                        size_t v1278;
+                        if (v1276)
+                        {
+                            const size_t v1277 = (static_cast<size_t>(v1266) + static_cast<size_t>(1));
+                            v1278 = v1277;
+                        }
+                        else
+                        {
+                            v1278 = 0;
+                        }
+
+                        const double v1279 = static_cast<double>(input.m_attack[v1278]);
+                        v1280 = v1279;
+                    }
+                    else
+                    {
+                        v1280 = 0x119799812dea11p-92;
+                    }
+
+                    const bool v1281 = (v1270 == v1280);
+                    const bool v1282 = (v1281 == true);
+                    float v1291;
+                    if (v1282)
+                    {
+                        const float v1283 = static_cast<float>(v1270);
+                        v1291 = v1283;
+                    }
+                    else
+                    {
+                        const double v1284 = static_cast<double>(v1265);
+                        const double v1285 = (v1280 / v1270);
+                        const double v1286 = std::log(v1285);
+                        const double v1287 = (v1284 * v1286);
+                        const double v1288 = std::exp(v1287);
+                        const double v1289 = (v1270 * v1288);
+                        const float v1290 = static_cast<float>(v1289);
+                        v1291 = v1290;
+                    }
+
+                    const float v1292 = (v1148 - 0.0f);
+                    const float v1293 = (v1291 * v1292);
+                    const float v1294 = (0.0f + v1293);
+                    const bool v1295 = (0xa7c5acp-40f <= v1294);
+                    float v1324;
+                    if (v1295)
+                    {
+                        const double v1296 = static_cast<double>(input.m_attack[v1266]);
+                        const bool v1297 = (0x119799812dea11p-92 <= v1296);
+                        double v1299;
+                        if (v1297)
+                        {
+                            const double v1298 = static_cast<double>(input.m_attack[v1266]);
+                            v1299 = v1298;
+                        }
+                        else
+                        {
+                            v1299 = 0x119799812dea11p-92;
+                        }
+
+                        const bool v1300 = (v1266 < 3);
+                        size_t v1302;
+                        if (v1300)
+                        {
+                            const size_t v1301 = (static_cast<size_t>(v1266) + static_cast<size_t>(1));
+                            v1302 = v1301;
+                        }
+                        else
+                        {
+                            v1302 = 0;
+                        }
+
+                        const double v1303 = static_cast<double>(input.m_attack[v1302]);
+                        const bool v1304 = (0x119799812dea11p-92 <= v1303);
+                        double v1309;
+                        if (v1304)
+                        {
+                            const bool v1305 = (v1266 < 3);
+                            size_t v1307;
+                            if (v1305)
+                            {
+                                const size_t v1306 = (static_cast<size_t>(v1266) + static_cast<size_t>(1));
+                                v1307 = v1306;
+                            }
+                            else
+                            {
+                                v1307 = 0;
+                            }
+
+                            const double v1308 = static_cast<double>(input.m_attack[v1307]);
+                            v1309 = v1308;
+                        }
+                        else
+                        {
+                            v1309 = 0x119799812dea11p-92;
+                        }
+
+                        const bool v1310 = (v1299 == v1309);
+                        const bool v1311 = (v1310 == true);
+                        float v1320;
+                        if (v1311)
+                        {
+                            const float v1312 = static_cast<float>(v1299);
+                            v1320 = v1312;
+                        }
+                        else
+                        {
+                            const double v1313 = static_cast<double>(v1265);
+                            const double v1314 = (v1309 / v1299);
+                            const double v1315 = std::log(v1314);
+                            const double v1316 = (v1313 * v1315);
+                            const double v1317 = std::exp(v1316);
+                            const double v1318 = (v1299 * v1317);
+                            const float v1319 = static_cast<float>(v1318);
+                            v1320 = v1319;
+                        }
+
+                        const float v1321 = (v1148 - 0.0f);
+                        const float v1322 = (v1320 * v1321);
+                        const float v1323 = (0.0f + v1322);
+                        v1324 = v1323;
+                    }
+                    else
+                    {
+                        v1324 = 0xa7c5acp-40f;
+                    }
+
+                    const size_t v1325 = loop_v1124;
+                    const double v1326 = 0.0;
+                    std::get<0>(state.m_atoms.m_entries[v1325]) = v1147;
+                    std::get<1>(state.m_atoms.m_entries[v1325]) = v1199;
+                    std::get<2>(state.m_atoms.m_entries[v1325]) = v1148;
+                    std::get<3>(state.m_atoms.m_entries[v1325]) = v1149;
+                    std::get<0>(std::get<4>(state.m_atoms.m_entries[v1325])) = v1265;
+                    std::get<1>(std::get<4>(state.m_atoms.m_entries[v1325])) = v1266;
+                    std::get<5>(state.m_atoms.m_entries[v1325]) = v1147;
+                    std::get<6>(state.m_atoms.m_entries[v1325]) = v1324;
+                    std::get<7>(state.m_atoms.m_entries[v1325]) = v1326;
+                    const size_t v1327 = (static_cast<size_t>(loop_v1124) + static_cast<size_t>(1));
+                    v1328 = v1327;
                 }
                 else
                 {
-                    v1276 = loop_v1084;
+                    v1328 = loop_v1124;
                 }
 
-                v1277 = v1276;
+                v1329 = v1328;
             }
             else
             {
-                v1277 = loop_v1084;
+                v1329 = loop_v1124;
             }
 
-            loop_v1084 = v1277;
+            loop_v1124 = v1329;
         }
 
-        const size_t v1278 = (static_cast<size_t>(loop_v1084) / static_cast<size_t>(2));
-        struct loop_v1279_Type
+        const size_t v1330 = (static_cast<size_t>(loop_v1124) / static_cast<size_t>(2));
+        struct loop_v1331_Type
         {
         };
 
-        [[maybe_unused]] loop_v1279_Type loop_v1279;
-        for (std::size_t v1280 = 0; v1280 < v1278; ++v1280)
+        [[maybe_unused]] loop_v1331_Type loop_v1331;
+        for (std::size_t v1332 = 0; v1332 < v1330; ++v1332)
         {
-            const size_t v1281 = (static_cast<size_t>(v1280) + static_cast<size_t>(1));
-            const size_t v1282 = (static_cast<size_t>(v1278) - static_cast<size_t>(v1281));
-            [[maybe_unused]] size_t loop_v1283;
-            loop_v1283 = v1282;
-            for (std::size_t v1284 = 0; v1284 < 12; ++v1284)
+            const size_t v1333 = (static_cast<size_t>(v1332) + static_cast<size_t>(1));
+            const size_t v1334 = (static_cast<size_t>(v1330) - static_cast<size_t>(v1333));
+            [[maybe_unused]] size_t loop_v1335;
+            loop_v1335 = v1334;
+            for (std::size_t v1336 = 0; v1336 < 12; ++v1336)
             {
-                const size_t v1285 = (static_cast<size_t>(loop_v1283) * static_cast<size_t>(2));
-                const size_t v1286 = (static_cast<size_t>(v1285) + static_cast<size_t>(1));
-                const bool v1287 = (v1286 < loop_v1084);
-                bool v1432;
-                size_t v1433;
-                if (v1287)
+                const size_t v1337 = (static_cast<size_t>(loop_v1335) * static_cast<size_t>(2));
+                const size_t v1338 = (static_cast<size_t>(v1337) + static_cast<size_t>(1));
+                const bool v1339 = (v1338 < loop_v1124);
+                bool v1484;
+                size_t v1485;
+                if (v1339)
                 {
-                    const size_t v1288 = (static_cast<size_t>(v1286) + static_cast<size_t>(1));
-                    const bool v1289 = (v1288 < loop_v1084);
-                    bool v1430;
-                    size_t v1431;
-                    if (v1289)
+                    const size_t v1340 = (static_cast<size_t>(v1338) + static_cast<size_t>(1));
+                    const bool v1341 = (v1340 < loop_v1124);
+                    bool v1482;
+                    size_t v1483;
+                    if (v1341)
                     {
-                        const float v1298 = std::get<6>(state.m_atoms.m_entries[v1286]);
-                        const float v1308 = std::get<6>(state.m_atoms.m_entries[v1288]);
-                        const double v1310 = static_cast<double>(v1298);
-                        const bool v1311 = std::isfinite(v1310);
-                        const bool v1312 = (v1311 == true);
-                        bool v1319;
-                        if (v1312)
+                        const float v1350 = std::get<6>(state.m_atoms.m_entries[v1338]);
+                        const float v1360 = std::get<6>(state.m_atoms.m_entries[v1340]);
+                        const double v1362 = static_cast<double>(v1350);
+                        const bool v1363 = std::isfinite(v1362);
+                        const bool v1364 = (v1363 == true);
+                        bool v1371;
+                        if (v1364)
                         {
-                            const double v1313 = static_cast<double>(v1308);
-                            const bool v1314 = std::isfinite(v1313);
-                            const bool v1315 = !v1314;
-                            bool v1318;
-                            if (v1315)
+                            const double v1365 = static_cast<double>(v1360);
+                            const bool v1366 = std::isfinite(v1365);
+                            const bool v1367 = !v1366;
+                            bool v1370;
+                            if (v1367)
                             {
-                                v1318 = true;
+                                v1370 = true;
                             }
                             else
                             {
-                                const bool v1316 = (v1308 < v1298);
-                                bool v1317;
-                                if (v1316)
+                                const bool v1368 = (v1360 < v1350);
+                                bool v1369;
+                                if (v1368)
                                 {
-                                    v1317 = true;
+                                    v1369 = true;
                                 }
                                 else
                                 {
-                                    v1317 = false;
+                                    v1369 = false;
                                 }
 
-                                v1318 = v1317;
+                                v1370 = v1369;
                             }
 
-                            v1319 = v1318;
+                            v1371 = v1370;
                         }
                         else
                         {
-                            v1319 = false;
+                            v1371 = false;
                         }
 
-                        const bool v1320 = (v1319 == true);
-                        size_t v1321;
-                        if (v1320)
+                        const bool v1372 = (v1371 == true);
+                        size_t v1373;
+                        if (v1372)
                         {
-                            v1321 = v1288;
+                            v1373 = v1340;
                         }
                         else
                         {
-                            v1321 = v1286;
+                            v1373 = v1338;
                         }
 
-                        const float v1330 = std::get<6>(state.m_atoms.m_entries[loop_v1283]);
-                        const float v1340 = std::get<6>(state.m_atoms.m_entries[v1321]);
-                        const double v1342 = static_cast<double>(v1330);
-                        const bool v1343 = std::isfinite(v1342);
-                        const bool v1344 = (v1343 == true);
-                        bool v1351;
-                        if (v1344)
+                        const float v1382 = std::get<6>(state.m_atoms.m_entries[loop_v1335]);
+                        const float v1392 = std::get<6>(state.m_atoms.m_entries[v1373]);
+                        const double v1394 = static_cast<double>(v1382);
+                        const bool v1395 = std::isfinite(v1394);
+                        const bool v1396 = (v1395 == true);
+                        bool v1403;
+                        if (v1396)
                         {
-                            const double v1345 = static_cast<double>(v1340);
-                            const bool v1346 = std::isfinite(v1345);
-                            const bool v1347 = !v1346;
-                            bool v1350;
-                            if (v1347)
+                            const double v1397 = static_cast<double>(v1392);
+                            const bool v1398 = std::isfinite(v1397);
+                            const bool v1399 = !v1398;
+                            bool v1402;
+                            if (v1399)
                             {
-                                v1350 = true;
+                                v1402 = true;
                             }
                             else
                             {
-                                const bool v1348 = (v1340 < v1330);
-                                bool v1349;
-                                if (v1348)
+                                const bool v1400 = (v1392 < v1382);
+                                bool v1401;
+                                if (v1400)
                                 {
-                                    v1349 = true;
+                                    v1401 = true;
                                 }
                                 else
                                 {
-                                    v1349 = false;
+                                    v1401 = false;
                                 }
 
-                                v1350 = v1349;
+                                v1402 = v1401;
                             }
 
-                            v1351 = v1350;
+                            v1403 = v1402;
                         }
                         else
                         {
-                            v1351 = false;
+                            v1403 = false;
                         }
 
-                        const bool v1352 = (v1351 == true);
-                        bool v1374;
-                        size_t v1375;
-                        if (v1352)
+                        const bool v1404 = (v1403 == true);
+                        bool v1426;
+                        size_t v1427;
+                        if (v1404)
                         {
-                            const float v1354 = std::get<0>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1355 = std::get<1>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1356 = std::get<2>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1357 = std::get<3>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1358 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v1283]));
-                            const size_t v1359 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v1283]));
-                            const float v1360 = std::get<5>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1361 = std::get<6>(state.m_atoms.m_entries[loop_v1283]);
-                            const double v1362 = std::get<7>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1364 = std::get<0>(state.m_atoms.m_entries[v1321]);
-                            const float v1365 = std::get<1>(state.m_atoms.m_entries[v1321]);
-                            const float v1366 = std::get<2>(state.m_atoms.m_entries[v1321]);
-                            const float v1367 = std::get<3>(state.m_atoms.m_entries[v1321]);
-                            const float v1368 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v1321]));
-                            const size_t v1369 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v1321]));
-                            const float v1370 = std::get<5>(state.m_atoms.m_entries[v1321]);
-                            const float v1371 = std::get<6>(state.m_atoms.m_entries[v1321]);
-                            const double v1372 = std::get<7>(state.m_atoms.m_entries[v1321]);
-                            const size_t v1373 = loop_v1283;
-                            std::get<0>(state.m_atoms.m_entries[v1373]) = v1364;
-                            std::get<1>(state.m_atoms.m_entries[v1373]) = v1365;
-                            std::get<2>(state.m_atoms.m_entries[v1373]) = v1366;
-                            std::get<3>(state.m_atoms.m_entries[v1373]) = v1367;
-                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v1373])) = v1368;
-                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v1373])) = v1369;
-                            std::get<5>(state.m_atoms.m_entries[v1373]) = v1370;
-                            std::get<6>(state.m_atoms.m_entries[v1373]) = v1371;
-                            std::get<7>(state.m_atoms.m_entries[v1373]) = v1372;
-                            std::get<0>(state.m_atoms.m_entries[v1321]) = v1354;
-                            std::get<1>(state.m_atoms.m_entries[v1321]) = v1355;
-                            std::get<2>(state.m_atoms.m_entries[v1321]) = v1356;
-                            std::get<3>(state.m_atoms.m_entries[v1321]) = v1357;
-                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v1321])) = v1358;
-                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v1321])) = v1359;
-                            std::get<5>(state.m_atoms.m_entries[v1321]) = v1360;
-                            std::get<6>(state.m_atoms.m_entries[v1321]) = v1361;
-                            std::get<7>(state.m_atoms.m_entries[v1321]) = v1362;
-                            v1374 = false;
-                            v1375 = v1321;
+                            const float v1406 = std::get<0>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1407 = std::get<1>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1408 = std::get<2>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1409 = std::get<3>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1410 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v1335]));
+                            const size_t v1411 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v1335]));
+                            const float v1412 = std::get<5>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1413 = std::get<6>(state.m_atoms.m_entries[loop_v1335]);
+                            const double v1414 = std::get<7>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1416 = std::get<0>(state.m_atoms.m_entries[v1373]);
+                            const float v1417 = std::get<1>(state.m_atoms.m_entries[v1373]);
+                            const float v1418 = std::get<2>(state.m_atoms.m_entries[v1373]);
+                            const float v1419 = std::get<3>(state.m_atoms.m_entries[v1373]);
+                            const float v1420 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v1373]));
+                            const size_t v1421 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v1373]));
+                            const float v1422 = std::get<5>(state.m_atoms.m_entries[v1373]);
+                            const float v1423 = std::get<6>(state.m_atoms.m_entries[v1373]);
+                            const double v1424 = std::get<7>(state.m_atoms.m_entries[v1373]);
+                            const size_t v1425 = loop_v1335;
+                            std::get<0>(state.m_atoms.m_entries[v1425]) = v1416;
+                            std::get<1>(state.m_atoms.m_entries[v1425]) = v1417;
+                            std::get<2>(state.m_atoms.m_entries[v1425]) = v1418;
+                            std::get<3>(state.m_atoms.m_entries[v1425]) = v1419;
+                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v1425])) = v1420;
+                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v1425])) = v1421;
+                            std::get<5>(state.m_atoms.m_entries[v1425]) = v1422;
+                            std::get<6>(state.m_atoms.m_entries[v1425]) = v1423;
+                            std::get<7>(state.m_atoms.m_entries[v1425]) = v1424;
+                            std::get<0>(state.m_atoms.m_entries[v1373]) = v1406;
+                            std::get<1>(state.m_atoms.m_entries[v1373]) = v1407;
+                            std::get<2>(state.m_atoms.m_entries[v1373]) = v1408;
+                            std::get<3>(state.m_atoms.m_entries[v1373]) = v1409;
+                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v1373])) = v1410;
+                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v1373])) = v1411;
+                            std::get<5>(state.m_atoms.m_entries[v1373]) = v1412;
+                            std::get<6>(state.m_atoms.m_entries[v1373]) = v1413;
+                            std::get<7>(state.m_atoms.m_entries[v1373]) = v1414;
+                            v1426 = false;
+                            v1427 = v1373;
                         }
                         else
                         {
-                            v1374 = true;
-                            v1375 = loop_v1283;
+                            v1426 = true;
+                            v1427 = loop_v1335;
                         }
 
-                        v1430 = v1374;
-                        v1431 = v1375;
+                        v1482 = v1426;
+                        v1483 = v1427;
                     }
                     else
                     {
-                        const float v1384 = std::get<6>(state.m_atoms.m_entries[loop_v1283]);
-                        const float v1394 = std::get<6>(state.m_atoms.m_entries[v1286]);
-                        const double v1396 = static_cast<double>(v1384);
-                        const bool v1397 = std::isfinite(v1396);
-                        const bool v1398 = (v1397 == true);
-                        bool v1405;
-                        if (v1398)
+                        const float v1436 = std::get<6>(state.m_atoms.m_entries[loop_v1335]);
+                        const float v1446 = std::get<6>(state.m_atoms.m_entries[v1338]);
+                        const double v1448 = static_cast<double>(v1436);
+                        const bool v1449 = std::isfinite(v1448);
+                        const bool v1450 = (v1449 == true);
+                        bool v1457;
+                        if (v1450)
                         {
-                            const double v1399 = static_cast<double>(v1394);
-                            const bool v1400 = std::isfinite(v1399);
-                            const bool v1401 = !v1400;
-                            bool v1404;
-                            if (v1401)
+                            const double v1451 = static_cast<double>(v1446);
+                            const bool v1452 = std::isfinite(v1451);
+                            const bool v1453 = !v1452;
+                            bool v1456;
+                            if (v1453)
                             {
-                                v1404 = true;
+                                v1456 = true;
                             }
                             else
                             {
-                                const bool v1402 = (v1394 < v1384);
-                                bool v1403;
-                                if (v1402)
+                                const bool v1454 = (v1446 < v1436);
+                                bool v1455;
+                                if (v1454)
                                 {
-                                    v1403 = true;
+                                    v1455 = true;
                                 }
                                 else
                                 {
-                                    v1403 = false;
+                                    v1455 = false;
                                 }
 
-                                v1404 = v1403;
+                                v1456 = v1455;
                             }
 
-                            v1405 = v1404;
+                            v1457 = v1456;
                         }
                         else
                         {
-                            v1405 = false;
+                            v1457 = false;
                         }
 
-                        const bool v1406 = (v1405 == true);
-                        bool v1428;
-                        size_t v1429;
-                        if (v1406)
+                        const bool v1458 = (v1457 == true);
+                        bool v1480;
+                        size_t v1481;
+                        if (v1458)
                         {
-                            const float v1408 = std::get<0>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1409 = std::get<1>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1410 = std::get<2>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1411 = std::get<3>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1412 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v1283]));
-                            const size_t v1413 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v1283]));
-                            const float v1414 = std::get<5>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1415 = std::get<6>(state.m_atoms.m_entries[loop_v1283]);
-                            const double v1416 = std::get<7>(state.m_atoms.m_entries[loop_v1283]);
-                            const float v1418 = std::get<0>(state.m_atoms.m_entries[v1286]);
-                            const float v1419 = std::get<1>(state.m_atoms.m_entries[v1286]);
-                            const float v1420 = std::get<2>(state.m_atoms.m_entries[v1286]);
-                            const float v1421 = std::get<3>(state.m_atoms.m_entries[v1286]);
-                            const float v1422 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v1286]));
-                            const size_t v1423 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v1286]));
-                            const float v1424 = std::get<5>(state.m_atoms.m_entries[v1286]);
-                            const float v1425 = std::get<6>(state.m_atoms.m_entries[v1286]);
-                            const double v1426 = std::get<7>(state.m_atoms.m_entries[v1286]);
-                            const size_t v1427 = loop_v1283;
-                            std::get<0>(state.m_atoms.m_entries[v1427]) = v1418;
-                            std::get<1>(state.m_atoms.m_entries[v1427]) = v1419;
-                            std::get<2>(state.m_atoms.m_entries[v1427]) = v1420;
-                            std::get<3>(state.m_atoms.m_entries[v1427]) = v1421;
-                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v1427])) = v1422;
-                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v1427])) = v1423;
-                            std::get<5>(state.m_atoms.m_entries[v1427]) = v1424;
-                            std::get<6>(state.m_atoms.m_entries[v1427]) = v1425;
-                            std::get<7>(state.m_atoms.m_entries[v1427]) = v1426;
-                            std::get<0>(state.m_atoms.m_entries[v1286]) = v1408;
-                            std::get<1>(state.m_atoms.m_entries[v1286]) = v1409;
-                            std::get<2>(state.m_atoms.m_entries[v1286]) = v1410;
-                            std::get<3>(state.m_atoms.m_entries[v1286]) = v1411;
-                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v1286])) = v1412;
-                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v1286])) = v1413;
-                            std::get<5>(state.m_atoms.m_entries[v1286]) = v1414;
-                            std::get<6>(state.m_atoms.m_entries[v1286]) = v1415;
-                            std::get<7>(state.m_atoms.m_entries[v1286]) = v1416;
-                            v1428 = false;
-                            v1429 = v1286;
+                            const float v1460 = std::get<0>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1461 = std::get<1>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1462 = std::get<2>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1463 = std::get<3>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1464 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v1335]));
+                            const size_t v1465 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v1335]));
+                            const float v1466 = std::get<5>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1467 = std::get<6>(state.m_atoms.m_entries[loop_v1335]);
+                            const double v1468 = std::get<7>(state.m_atoms.m_entries[loop_v1335]);
+                            const float v1470 = std::get<0>(state.m_atoms.m_entries[v1338]);
+                            const float v1471 = std::get<1>(state.m_atoms.m_entries[v1338]);
+                            const float v1472 = std::get<2>(state.m_atoms.m_entries[v1338]);
+                            const float v1473 = std::get<3>(state.m_atoms.m_entries[v1338]);
+                            const float v1474 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v1338]));
+                            const size_t v1475 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v1338]));
+                            const float v1476 = std::get<5>(state.m_atoms.m_entries[v1338]);
+                            const float v1477 = std::get<6>(state.m_atoms.m_entries[v1338]);
+                            const double v1478 = std::get<7>(state.m_atoms.m_entries[v1338]);
+                            const size_t v1479 = loop_v1335;
+                            std::get<0>(state.m_atoms.m_entries[v1479]) = v1470;
+                            std::get<1>(state.m_atoms.m_entries[v1479]) = v1471;
+                            std::get<2>(state.m_atoms.m_entries[v1479]) = v1472;
+                            std::get<3>(state.m_atoms.m_entries[v1479]) = v1473;
+                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v1479])) = v1474;
+                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v1479])) = v1475;
+                            std::get<5>(state.m_atoms.m_entries[v1479]) = v1476;
+                            std::get<6>(state.m_atoms.m_entries[v1479]) = v1477;
+                            std::get<7>(state.m_atoms.m_entries[v1479]) = v1478;
+                            std::get<0>(state.m_atoms.m_entries[v1338]) = v1460;
+                            std::get<1>(state.m_atoms.m_entries[v1338]) = v1461;
+                            std::get<2>(state.m_atoms.m_entries[v1338]) = v1462;
+                            std::get<3>(state.m_atoms.m_entries[v1338]) = v1463;
+                            std::get<0>(std::get<4>(state.m_atoms.m_entries[v1338])) = v1464;
+                            std::get<1>(std::get<4>(state.m_atoms.m_entries[v1338])) = v1465;
+                            std::get<5>(state.m_atoms.m_entries[v1338]) = v1466;
+                            std::get<6>(state.m_atoms.m_entries[v1338]) = v1467;
+                            std::get<7>(state.m_atoms.m_entries[v1338]) = v1468;
+                            v1480 = false;
+                            v1481 = v1338;
                         }
                         else
                         {
-                            v1428 = true;
-                            v1429 = loop_v1283;
+                            v1480 = true;
+                            v1481 = loop_v1335;
                         }
 
-                        v1430 = v1428;
-                        v1431 = v1429;
+                        v1482 = v1480;
+                        v1483 = v1481;
                     }
 
-                    v1432 = v1430;
-                    v1433 = v1431;
+                    v1484 = v1482;
+                    v1485 = v1483;
                 }
                 else
                 {
-                    v1432 = true;
-                    v1433 = loop_v1283;
+                    v1484 = true;
+                    v1485 = loop_v1335;
                 }
 
-                loop_v1283 = v1433;
-                if (v1432)
+                loop_v1335 = v1485;
+                if (v1484)
                 {
                     break;
                 }
@@ -2748,323 +2748,323 @@ struct SpectralTracking32
 
         }
 
-        const size_t v1434 = loop_v1084;
-        struct loop_v1435_Type
+        const size_t v1486 = loop_v1124;
+        struct loop_v1487_Type
         {
         };
 
-        [[maybe_unused]] loop_v1435_Type loop_v1435;
-        for (std::size_t v1436 = 0; v1436 < v1434; ++v1436)
+        [[maybe_unused]] loop_v1487_Type loop_v1487;
+        for (std::size_t v1488 = 0; v1488 < v1486; ++v1488)
         {
-            const size_t v1437 = (static_cast<size_t>(v1436) + static_cast<size_t>(1));
-            const size_t v1438 = (static_cast<size_t>(loop_v1084) - static_cast<size_t>(v1437));
-            const bool v1439 = (0 < v1438);
-            if (v1439)
+            const size_t v1489 = (static_cast<size_t>(v1488) + static_cast<size_t>(1));
+            const size_t v1490 = (static_cast<size_t>(loop_v1124) - static_cast<size_t>(v1489));
+            const bool v1491 = (0 < v1490);
+            if (v1491)
             {
-                const float v1441 = std::get<0>(state.m_atoms.m_entries[0]);
-                const float v1442 = std::get<1>(state.m_atoms.m_entries[0]);
-                const float v1443 = std::get<2>(state.m_atoms.m_entries[0]);
-                const float v1444 = std::get<3>(state.m_atoms.m_entries[0]);
-                const float v1445 = std::get<0>(std::get<4>(state.m_atoms.m_entries[0]));
-                const size_t v1446 = std::get<1>(std::get<4>(state.m_atoms.m_entries[0]));
-                const float v1447 = std::get<5>(state.m_atoms.m_entries[0]);
-                const float v1448 = std::get<6>(state.m_atoms.m_entries[0]);
-                const double v1449 = std::get<7>(state.m_atoms.m_entries[0]);
-                const float v1451 = std::get<0>(state.m_atoms.m_entries[v1438]);
-                const float v1452 = std::get<1>(state.m_atoms.m_entries[v1438]);
-                const float v1453 = std::get<2>(state.m_atoms.m_entries[v1438]);
-                const float v1454 = std::get<3>(state.m_atoms.m_entries[v1438]);
-                const float v1455 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v1438]));
-                const size_t v1456 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v1438]));
-                const float v1457 = std::get<5>(state.m_atoms.m_entries[v1438]);
-                const float v1458 = std::get<6>(state.m_atoms.m_entries[v1438]);
-                const double v1459 = std::get<7>(state.m_atoms.m_entries[v1438]);
-                const size_t v1460 = 0;
-                std::get<0>(state.m_atoms.m_entries[v1460]) = v1451;
-                std::get<1>(state.m_atoms.m_entries[v1460]) = v1452;
-                std::get<2>(state.m_atoms.m_entries[v1460]) = v1453;
-                std::get<3>(state.m_atoms.m_entries[v1460]) = v1454;
-                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1460])) = v1455;
-                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1460])) = v1456;
-                std::get<5>(state.m_atoms.m_entries[v1460]) = v1457;
-                std::get<6>(state.m_atoms.m_entries[v1460]) = v1458;
-                std::get<7>(state.m_atoms.m_entries[v1460]) = v1459;
-                std::get<0>(state.m_atoms.m_entries[v1438]) = v1441;
-                std::get<1>(state.m_atoms.m_entries[v1438]) = v1442;
-                std::get<2>(state.m_atoms.m_entries[v1438]) = v1443;
-                std::get<3>(state.m_atoms.m_entries[v1438]) = v1444;
-                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1438])) = v1445;
-                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1438])) = v1446;
-                std::get<5>(state.m_atoms.m_entries[v1438]) = v1447;
-                std::get<6>(state.m_atoms.m_entries[v1438]) = v1448;
-                std::get<7>(state.m_atoms.m_entries[v1438]) = v1449;
-                [[maybe_unused]] size_t loop_v1461;
-                loop_v1461 = 0;
-                for (std::size_t v1462 = 0; v1462 < 12; ++v1462)
+                const float v1493 = std::get<0>(state.m_atoms.m_entries[0]);
+                const float v1494 = std::get<1>(state.m_atoms.m_entries[0]);
+                const float v1495 = std::get<2>(state.m_atoms.m_entries[0]);
+                const float v1496 = std::get<3>(state.m_atoms.m_entries[0]);
+                const float v1497 = std::get<0>(std::get<4>(state.m_atoms.m_entries[0]));
+                const size_t v1498 = std::get<1>(std::get<4>(state.m_atoms.m_entries[0]));
+                const float v1499 = std::get<5>(state.m_atoms.m_entries[0]);
+                const float v1500 = std::get<6>(state.m_atoms.m_entries[0]);
+                const double v1501 = std::get<7>(state.m_atoms.m_entries[0]);
+                const float v1503 = std::get<0>(state.m_atoms.m_entries[v1490]);
+                const float v1504 = std::get<1>(state.m_atoms.m_entries[v1490]);
+                const float v1505 = std::get<2>(state.m_atoms.m_entries[v1490]);
+                const float v1506 = std::get<3>(state.m_atoms.m_entries[v1490]);
+                const float v1507 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v1490]));
+                const size_t v1508 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v1490]));
+                const float v1509 = std::get<5>(state.m_atoms.m_entries[v1490]);
+                const float v1510 = std::get<6>(state.m_atoms.m_entries[v1490]);
+                const double v1511 = std::get<7>(state.m_atoms.m_entries[v1490]);
+                const size_t v1512 = 0;
+                std::get<0>(state.m_atoms.m_entries[v1512]) = v1503;
+                std::get<1>(state.m_atoms.m_entries[v1512]) = v1504;
+                std::get<2>(state.m_atoms.m_entries[v1512]) = v1505;
+                std::get<3>(state.m_atoms.m_entries[v1512]) = v1506;
+                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1512])) = v1507;
+                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1512])) = v1508;
+                std::get<5>(state.m_atoms.m_entries[v1512]) = v1509;
+                std::get<6>(state.m_atoms.m_entries[v1512]) = v1510;
+                std::get<7>(state.m_atoms.m_entries[v1512]) = v1511;
+                std::get<0>(state.m_atoms.m_entries[v1490]) = v1493;
+                std::get<1>(state.m_atoms.m_entries[v1490]) = v1494;
+                std::get<2>(state.m_atoms.m_entries[v1490]) = v1495;
+                std::get<3>(state.m_atoms.m_entries[v1490]) = v1496;
+                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1490])) = v1497;
+                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1490])) = v1498;
+                std::get<5>(state.m_atoms.m_entries[v1490]) = v1499;
+                std::get<6>(state.m_atoms.m_entries[v1490]) = v1500;
+                std::get<7>(state.m_atoms.m_entries[v1490]) = v1501;
+                [[maybe_unused]] size_t loop_v1513;
+                loop_v1513 = 0;
+                for (std::size_t v1514 = 0; v1514 < 12; ++v1514)
                 {
-                    const size_t v1463 = (static_cast<size_t>(loop_v1461) * static_cast<size_t>(2));
-                    const size_t v1464 = (static_cast<size_t>(v1463) + static_cast<size_t>(1));
-                    const bool v1465 = (v1464 < v1438);
-                    bool v1610;
-                    size_t v1611;
-                    if (v1465)
+                    const size_t v1515 = (static_cast<size_t>(loop_v1513) * static_cast<size_t>(2));
+                    const size_t v1516 = (static_cast<size_t>(v1515) + static_cast<size_t>(1));
+                    const bool v1517 = (v1516 < v1490);
+                    bool v1662;
+                    size_t v1663;
+                    if (v1517)
                     {
-                        const size_t v1466 = (static_cast<size_t>(v1464) + static_cast<size_t>(1));
-                        const bool v1467 = (v1466 < v1438);
-                        bool v1608;
-                        size_t v1609;
-                        if (v1467)
+                        const size_t v1518 = (static_cast<size_t>(v1516) + static_cast<size_t>(1));
+                        const bool v1519 = (v1518 < v1490);
+                        bool v1660;
+                        size_t v1661;
+                        if (v1519)
                         {
-                            const float v1476 = std::get<6>(state.m_atoms.m_entries[v1464]);
-                            const float v1486 = std::get<6>(state.m_atoms.m_entries[v1466]);
-                            const double v1488 = static_cast<double>(v1476);
-                            const bool v1489 = std::isfinite(v1488);
-                            const bool v1490 = (v1489 == true);
-                            bool v1497;
-                            if (v1490)
+                            const float v1528 = std::get<6>(state.m_atoms.m_entries[v1516]);
+                            const float v1538 = std::get<6>(state.m_atoms.m_entries[v1518]);
+                            const double v1540 = static_cast<double>(v1528);
+                            const bool v1541 = std::isfinite(v1540);
+                            const bool v1542 = (v1541 == true);
+                            bool v1549;
+                            if (v1542)
                             {
-                                const double v1491 = static_cast<double>(v1486);
-                                const bool v1492 = std::isfinite(v1491);
-                                const bool v1493 = !v1492;
-                                bool v1496;
-                                if (v1493)
+                                const double v1543 = static_cast<double>(v1538);
+                                const bool v1544 = std::isfinite(v1543);
+                                const bool v1545 = !v1544;
+                                bool v1548;
+                                if (v1545)
                                 {
-                                    v1496 = true;
+                                    v1548 = true;
                                 }
                                 else
                                 {
-                                    const bool v1494 = (v1486 < v1476);
-                                    bool v1495;
-                                    if (v1494)
+                                    const bool v1546 = (v1538 < v1528);
+                                    bool v1547;
+                                    if (v1546)
                                     {
-                                        v1495 = true;
+                                        v1547 = true;
                                     }
                                     else
                                     {
-                                        v1495 = false;
+                                        v1547 = false;
                                     }
 
-                                    v1496 = v1495;
+                                    v1548 = v1547;
                                 }
 
-                                v1497 = v1496;
+                                v1549 = v1548;
                             }
                             else
                             {
-                                v1497 = false;
+                                v1549 = false;
                             }
 
-                            const bool v1498 = (v1497 == true);
-                            size_t v1499;
-                            if (v1498)
+                            const bool v1550 = (v1549 == true);
+                            size_t v1551;
+                            if (v1550)
                             {
-                                v1499 = v1466;
+                                v1551 = v1518;
                             }
                             else
                             {
-                                v1499 = v1464;
+                                v1551 = v1516;
                             }
 
-                            const float v1508 = std::get<6>(state.m_atoms.m_entries[loop_v1461]);
-                            const float v1518 = std::get<6>(state.m_atoms.m_entries[v1499]);
-                            const double v1520 = static_cast<double>(v1508);
-                            const bool v1521 = std::isfinite(v1520);
-                            const bool v1522 = (v1521 == true);
-                            bool v1529;
-                            if (v1522)
+                            const float v1560 = std::get<6>(state.m_atoms.m_entries[loop_v1513]);
+                            const float v1570 = std::get<6>(state.m_atoms.m_entries[v1551]);
+                            const double v1572 = static_cast<double>(v1560);
+                            const bool v1573 = std::isfinite(v1572);
+                            const bool v1574 = (v1573 == true);
+                            bool v1581;
+                            if (v1574)
                             {
-                                const double v1523 = static_cast<double>(v1518);
-                                const bool v1524 = std::isfinite(v1523);
-                                const bool v1525 = !v1524;
-                                bool v1528;
-                                if (v1525)
+                                const double v1575 = static_cast<double>(v1570);
+                                const bool v1576 = std::isfinite(v1575);
+                                const bool v1577 = !v1576;
+                                bool v1580;
+                                if (v1577)
                                 {
-                                    v1528 = true;
+                                    v1580 = true;
                                 }
                                 else
                                 {
-                                    const bool v1526 = (v1518 < v1508);
-                                    bool v1527;
-                                    if (v1526)
+                                    const bool v1578 = (v1570 < v1560);
+                                    bool v1579;
+                                    if (v1578)
                                     {
-                                        v1527 = true;
+                                        v1579 = true;
                                     }
                                     else
                                     {
-                                        v1527 = false;
+                                        v1579 = false;
                                     }
 
-                                    v1528 = v1527;
+                                    v1580 = v1579;
                                 }
 
-                                v1529 = v1528;
+                                v1581 = v1580;
                             }
                             else
                             {
-                                v1529 = false;
+                                v1581 = false;
                             }
 
-                            const bool v1530 = (v1529 == true);
-                            bool v1552;
-                            size_t v1553;
-                            if (v1530)
+                            const bool v1582 = (v1581 == true);
+                            bool v1604;
+                            size_t v1605;
+                            if (v1582)
                             {
-                                const float v1532 = std::get<0>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1533 = std::get<1>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1534 = std::get<2>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1535 = std::get<3>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1536 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v1461]));
-                                const size_t v1537 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v1461]));
-                                const float v1538 = std::get<5>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1539 = std::get<6>(state.m_atoms.m_entries[loop_v1461]);
-                                const double v1540 = std::get<7>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1542 = std::get<0>(state.m_atoms.m_entries[v1499]);
-                                const float v1543 = std::get<1>(state.m_atoms.m_entries[v1499]);
-                                const float v1544 = std::get<2>(state.m_atoms.m_entries[v1499]);
-                                const float v1545 = std::get<3>(state.m_atoms.m_entries[v1499]);
-                                const float v1546 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v1499]));
-                                const size_t v1547 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v1499]));
-                                const float v1548 = std::get<5>(state.m_atoms.m_entries[v1499]);
-                                const float v1549 = std::get<6>(state.m_atoms.m_entries[v1499]);
-                                const double v1550 = std::get<7>(state.m_atoms.m_entries[v1499]);
-                                const size_t v1551 = loop_v1461;
-                                std::get<0>(state.m_atoms.m_entries[v1551]) = v1542;
-                                std::get<1>(state.m_atoms.m_entries[v1551]) = v1543;
-                                std::get<2>(state.m_atoms.m_entries[v1551]) = v1544;
-                                std::get<3>(state.m_atoms.m_entries[v1551]) = v1545;
-                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1551])) = v1546;
-                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1551])) = v1547;
-                                std::get<5>(state.m_atoms.m_entries[v1551]) = v1548;
-                                std::get<6>(state.m_atoms.m_entries[v1551]) = v1549;
-                                std::get<7>(state.m_atoms.m_entries[v1551]) = v1550;
-                                std::get<0>(state.m_atoms.m_entries[v1499]) = v1532;
-                                std::get<1>(state.m_atoms.m_entries[v1499]) = v1533;
-                                std::get<2>(state.m_atoms.m_entries[v1499]) = v1534;
-                                std::get<3>(state.m_atoms.m_entries[v1499]) = v1535;
-                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1499])) = v1536;
-                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1499])) = v1537;
-                                std::get<5>(state.m_atoms.m_entries[v1499]) = v1538;
-                                std::get<6>(state.m_atoms.m_entries[v1499]) = v1539;
-                                std::get<7>(state.m_atoms.m_entries[v1499]) = v1540;
-                                v1552 = false;
-                                v1553 = v1499;
+                                const float v1584 = std::get<0>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1585 = std::get<1>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1586 = std::get<2>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1587 = std::get<3>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1588 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v1513]));
+                                const size_t v1589 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v1513]));
+                                const float v1590 = std::get<5>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1591 = std::get<6>(state.m_atoms.m_entries[loop_v1513]);
+                                const double v1592 = std::get<7>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1594 = std::get<0>(state.m_atoms.m_entries[v1551]);
+                                const float v1595 = std::get<1>(state.m_atoms.m_entries[v1551]);
+                                const float v1596 = std::get<2>(state.m_atoms.m_entries[v1551]);
+                                const float v1597 = std::get<3>(state.m_atoms.m_entries[v1551]);
+                                const float v1598 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v1551]));
+                                const size_t v1599 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v1551]));
+                                const float v1600 = std::get<5>(state.m_atoms.m_entries[v1551]);
+                                const float v1601 = std::get<6>(state.m_atoms.m_entries[v1551]);
+                                const double v1602 = std::get<7>(state.m_atoms.m_entries[v1551]);
+                                const size_t v1603 = loop_v1513;
+                                std::get<0>(state.m_atoms.m_entries[v1603]) = v1594;
+                                std::get<1>(state.m_atoms.m_entries[v1603]) = v1595;
+                                std::get<2>(state.m_atoms.m_entries[v1603]) = v1596;
+                                std::get<3>(state.m_atoms.m_entries[v1603]) = v1597;
+                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1603])) = v1598;
+                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1603])) = v1599;
+                                std::get<5>(state.m_atoms.m_entries[v1603]) = v1600;
+                                std::get<6>(state.m_atoms.m_entries[v1603]) = v1601;
+                                std::get<7>(state.m_atoms.m_entries[v1603]) = v1602;
+                                std::get<0>(state.m_atoms.m_entries[v1551]) = v1584;
+                                std::get<1>(state.m_atoms.m_entries[v1551]) = v1585;
+                                std::get<2>(state.m_atoms.m_entries[v1551]) = v1586;
+                                std::get<3>(state.m_atoms.m_entries[v1551]) = v1587;
+                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1551])) = v1588;
+                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1551])) = v1589;
+                                std::get<5>(state.m_atoms.m_entries[v1551]) = v1590;
+                                std::get<6>(state.m_atoms.m_entries[v1551]) = v1591;
+                                std::get<7>(state.m_atoms.m_entries[v1551]) = v1592;
+                                v1604 = false;
+                                v1605 = v1551;
                             }
                             else
                             {
-                                v1552 = true;
-                                v1553 = loop_v1461;
+                                v1604 = true;
+                                v1605 = loop_v1513;
                             }
 
-                            v1608 = v1552;
-                            v1609 = v1553;
+                            v1660 = v1604;
+                            v1661 = v1605;
                         }
                         else
                         {
-                            const float v1562 = std::get<6>(state.m_atoms.m_entries[loop_v1461]);
-                            const float v1572 = std::get<6>(state.m_atoms.m_entries[v1464]);
-                            const double v1574 = static_cast<double>(v1562);
-                            const bool v1575 = std::isfinite(v1574);
-                            const bool v1576 = (v1575 == true);
-                            bool v1583;
-                            if (v1576)
+                            const float v1614 = std::get<6>(state.m_atoms.m_entries[loop_v1513]);
+                            const float v1624 = std::get<6>(state.m_atoms.m_entries[v1516]);
+                            const double v1626 = static_cast<double>(v1614);
+                            const bool v1627 = std::isfinite(v1626);
+                            const bool v1628 = (v1627 == true);
+                            bool v1635;
+                            if (v1628)
                             {
-                                const double v1577 = static_cast<double>(v1572);
-                                const bool v1578 = std::isfinite(v1577);
-                                const bool v1579 = !v1578;
-                                bool v1582;
-                                if (v1579)
+                                const double v1629 = static_cast<double>(v1624);
+                                const bool v1630 = std::isfinite(v1629);
+                                const bool v1631 = !v1630;
+                                bool v1634;
+                                if (v1631)
                                 {
-                                    v1582 = true;
+                                    v1634 = true;
                                 }
                                 else
                                 {
-                                    const bool v1580 = (v1572 < v1562);
-                                    bool v1581;
-                                    if (v1580)
+                                    const bool v1632 = (v1624 < v1614);
+                                    bool v1633;
+                                    if (v1632)
                                     {
-                                        v1581 = true;
+                                        v1633 = true;
                                     }
                                     else
                                     {
-                                        v1581 = false;
+                                        v1633 = false;
                                     }
 
-                                    v1582 = v1581;
+                                    v1634 = v1633;
                                 }
 
-                                v1583 = v1582;
+                                v1635 = v1634;
                             }
                             else
                             {
-                                v1583 = false;
+                                v1635 = false;
                             }
 
-                            const bool v1584 = (v1583 == true);
-                            bool v1606;
-                            size_t v1607;
-                            if (v1584)
+                            const bool v1636 = (v1635 == true);
+                            bool v1658;
+                            size_t v1659;
+                            if (v1636)
                             {
-                                const float v1586 = std::get<0>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1587 = std::get<1>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1588 = std::get<2>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1589 = std::get<3>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1590 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v1461]));
-                                const size_t v1591 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v1461]));
-                                const float v1592 = std::get<5>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1593 = std::get<6>(state.m_atoms.m_entries[loop_v1461]);
-                                const double v1594 = std::get<7>(state.m_atoms.m_entries[loop_v1461]);
-                                const float v1596 = std::get<0>(state.m_atoms.m_entries[v1464]);
-                                const float v1597 = std::get<1>(state.m_atoms.m_entries[v1464]);
-                                const float v1598 = std::get<2>(state.m_atoms.m_entries[v1464]);
-                                const float v1599 = std::get<3>(state.m_atoms.m_entries[v1464]);
-                                const float v1600 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v1464]));
-                                const size_t v1601 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v1464]));
-                                const float v1602 = std::get<5>(state.m_atoms.m_entries[v1464]);
-                                const float v1603 = std::get<6>(state.m_atoms.m_entries[v1464]);
-                                const double v1604 = std::get<7>(state.m_atoms.m_entries[v1464]);
-                                const size_t v1605 = loop_v1461;
-                                std::get<0>(state.m_atoms.m_entries[v1605]) = v1596;
-                                std::get<1>(state.m_atoms.m_entries[v1605]) = v1597;
-                                std::get<2>(state.m_atoms.m_entries[v1605]) = v1598;
-                                std::get<3>(state.m_atoms.m_entries[v1605]) = v1599;
-                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1605])) = v1600;
-                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1605])) = v1601;
-                                std::get<5>(state.m_atoms.m_entries[v1605]) = v1602;
-                                std::get<6>(state.m_atoms.m_entries[v1605]) = v1603;
-                                std::get<7>(state.m_atoms.m_entries[v1605]) = v1604;
-                                std::get<0>(state.m_atoms.m_entries[v1464]) = v1586;
-                                std::get<1>(state.m_atoms.m_entries[v1464]) = v1587;
-                                std::get<2>(state.m_atoms.m_entries[v1464]) = v1588;
-                                std::get<3>(state.m_atoms.m_entries[v1464]) = v1589;
-                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1464])) = v1590;
-                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1464])) = v1591;
-                                std::get<5>(state.m_atoms.m_entries[v1464]) = v1592;
-                                std::get<6>(state.m_atoms.m_entries[v1464]) = v1593;
-                                std::get<7>(state.m_atoms.m_entries[v1464]) = v1594;
-                                v1606 = false;
-                                v1607 = v1464;
+                                const float v1638 = std::get<0>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1639 = std::get<1>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1640 = std::get<2>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1641 = std::get<3>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1642 = std::get<0>(std::get<4>(state.m_atoms.m_entries[loop_v1513]));
+                                const size_t v1643 = std::get<1>(std::get<4>(state.m_atoms.m_entries[loop_v1513]));
+                                const float v1644 = std::get<5>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1645 = std::get<6>(state.m_atoms.m_entries[loop_v1513]);
+                                const double v1646 = std::get<7>(state.m_atoms.m_entries[loop_v1513]);
+                                const float v1648 = std::get<0>(state.m_atoms.m_entries[v1516]);
+                                const float v1649 = std::get<1>(state.m_atoms.m_entries[v1516]);
+                                const float v1650 = std::get<2>(state.m_atoms.m_entries[v1516]);
+                                const float v1651 = std::get<3>(state.m_atoms.m_entries[v1516]);
+                                const float v1652 = std::get<0>(std::get<4>(state.m_atoms.m_entries[v1516]));
+                                const size_t v1653 = std::get<1>(std::get<4>(state.m_atoms.m_entries[v1516]));
+                                const float v1654 = std::get<5>(state.m_atoms.m_entries[v1516]);
+                                const float v1655 = std::get<6>(state.m_atoms.m_entries[v1516]);
+                                const double v1656 = std::get<7>(state.m_atoms.m_entries[v1516]);
+                                const size_t v1657 = loop_v1513;
+                                std::get<0>(state.m_atoms.m_entries[v1657]) = v1648;
+                                std::get<1>(state.m_atoms.m_entries[v1657]) = v1649;
+                                std::get<2>(state.m_atoms.m_entries[v1657]) = v1650;
+                                std::get<3>(state.m_atoms.m_entries[v1657]) = v1651;
+                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1657])) = v1652;
+                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1657])) = v1653;
+                                std::get<5>(state.m_atoms.m_entries[v1657]) = v1654;
+                                std::get<6>(state.m_atoms.m_entries[v1657]) = v1655;
+                                std::get<7>(state.m_atoms.m_entries[v1657]) = v1656;
+                                std::get<0>(state.m_atoms.m_entries[v1516]) = v1638;
+                                std::get<1>(state.m_atoms.m_entries[v1516]) = v1639;
+                                std::get<2>(state.m_atoms.m_entries[v1516]) = v1640;
+                                std::get<3>(state.m_atoms.m_entries[v1516]) = v1641;
+                                std::get<0>(std::get<4>(state.m_atoms.m_entries[v1516])) = v1642;
+                                std::get<1>(std::get<4>(state.m_atoms.m_entries[v1516])) = v1643;
+                                std::get<5>(state.m_atoms.m_entries[v1516]) = v1644;
+                                std::get<6>(state.m_atoms.m_entries[v1516]) = v1645;
+                                std::get<7>(state.m_atoms.m_entries[v1516]) = v1646;
+                                v1658 = false;
+                                v1659 = v1516;
                             }
                             else
                             {
-                                v1606 = true;
-                                v1607 = loop_v1461;
+                                v1658 = true;
+                                v1659 = loop_v1513;
                             }
 
-                            v1608 = v1606;
-                            v1609 = v1607;
+                            v1660 = v1658;
+                            v1661 = v1659;
                         }
 
-                        v1610 = v1608;
-                        v1611 = v1609;
+                        v1662 = v1660;
+                        v1663 = v1661;
                     }
                     else
                     {
-                        v1610 = true;
-                        v1611 = loop_v1461;
+                        v1662 = true;
+                        v1663 = loop_v1513;
                     }
 
-                    loop_v1461 = v1611;
-                    if (v1610)
+                    loop_v1513 = v1663;
+                    if (v1662)
                     {
                         break;
                     }
@@ -3077,83 +3077,83 @@ struct SpectralTracking32
 
         }
 
-        const bool v1612 = (loop_v1084 < input.m_budget);
-        size_t v1613;
-        if (v1612)
+        const bool v1664 = (loop_v1124 < input.m_budget);
+        size_t v1665;
+        if (v1664)
         {
-            v1613 = loop_v1084;
+            v1665 = loop_v1124;
         }
         else
         {
-            v1613 = input.m_budget;
+            v1665 = input.m_budget;
         }
 
-        [[maybe_unused]] size_t loop_v1614;
-        loop_v1614 = 0;
-        for (std::size_t v1615 = 0; v1615 < v1613; ++v1615)
+        [[maybe_unused]] size_t loop_v1666;
+        loop_v1666 = 0;
+        for (std::size_t v1667 = 0; v1667 < v1665; ++v1667)
         {
-            const bool v1616 = (loop_v1614 < 256);
-            bool v1652;
-            size_t v1653;
-            if (v1616)
+            const bool v1668 = (loop_v1666 < 256);
+            bool v1708;
+            size_t v1709;
+            if (v1668)
             {
-                const float v1641 = std::get<6>(state.m_atoms.m_entries[loop_v1614]);
-                const double v1643 = static_cast<double>(v1641);
-                const bool v1644 = std::isfinite(v1643);
-                bool v1647;
-                if (v1644)
+                const float v1697 = std::get<6>(state.m_atoms.m_entries[loop_v1666]);
+                const double v1699 = static_cast<double>(v1697);
+                const bool v1700 = std::isfinite(v1699);
+                bool v1703;
+                if (v1700)
                 {
-                    const bool v1645 = (0xa7c5acp-40f <= v1641);
-                    bool v1646;
-                    if (v1645)
+                    const bool v1701 = (0xa7c5acp-40f <= v1697);
+                    bool v1702;
+                    if (v1701)
                     {
-                        v1646 = true;
+                        v1702 = true;
                     }
                     else
                     {
-                        v1646 = false;
+                        v1702 = false;
                     }
 
-                    v1647 = v1646;
+                    v1703 = v1702;
                 }
                 else
                 {
-                    v1647 = false;
+                    v1703 = false;
                 }
 
-                const bool v1648 = (v1647 == true);
-                bool v1650;
-                size_t v1651;
-                if (v1648)
+                const bool v1704 = (v1703 == true);
+                bool v1706;
+                size_t v1707;
+                if (v1704)
                 {
-                    const size_t v1649 = (static_cast<size_t>(loop_v1614) + static_cast<size_t>(1));
-                    v1650 = false;
-                    v1651 = v1649;
+                    const size_t v1705 = (static_cast<size_t>(loop_v1666) + static_cast<size_t>(1));
+                    v1706 = false;
+                    v1707 = v1705;
                 }
                 else
                 {
-                    v1650 = true;
-                    v1651 = loop_v1614;
+                    v1706 = true;
+                    v1707 = loop_v1666;
                 }
 
-                v1652 = v1650;
-                v1653 = v1651;
+                v1708 = v1706;
+                v1709 = v1707;
             }
             else
             {
-                v1652 = true;
-                v1653 = loop_v1614;
+                v1708 = true;
+                v1709 = loop_v1666;
             }
 
-            loop_v1614 = v1653;
-            if (v1652)
+            loop_v1666 = v1709;
+            if (v1708)
             {
                 break;
             }
         }
 
-        const size_t v1654 = loop_v1614;
-        state.m_count = v1654;
+        const size_t v1710 = loop_v1666;
+        state.m_count = v1710;
     }
 
 };

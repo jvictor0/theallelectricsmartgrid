@@ -24,6 +24,7 @@
 #include <complex>
 #include <cmath>
 #include <cstdint>
+#include <iterator>
 #include <vector>
 
 #include "../support/GlobalEnv.hpp"
@@ -224,13 +225,12 @@ DOCTEST_TEST_CASE("PartialMachine reduction feedback changes pitch takeover on t
     input.m_synthesisContextInput.m_bwWidth = PartialMachine::Parameter(1.0f);
     PartialMachineCore withoutFeedback;
     PartialMachineCore withFeedback;
-    PartialMachineCore::PhaseFrame phases{};
     for (auto* core : {&withoutFeedback, &withFeedback})
     {
         core->m_count = 1;
         core->m_atoms.m_entries[0] = {start, std::log2(start), 0.04f, 0.0f, {0.0f, 0}, start, 0.04f, 0.0};
         input.m_synthesisContextInput.m_reductionFeedback = PartialMachine::Parameter(core == &withFeedback ? 1.0f : 0.0f);
-        core->Render(core->m_synthesis, phases, PartialMachine::SynthesisInput(input));
+        core->Render(core->m_synthesis, PartialMachine::SynthesisInput(input));
     }
 
     auto amplitude = [](const PartialMachineCore& core) { return std::abs(core.m_synthesis.m_components[64][0]); };
@@ -475,13 +475,17 @@ DOCTEST_TEST_CASE("ResidualMachine writes bin-centered Hann residual")
     input.m_synthesisContextInput.m_azimuthFactor.m_parameters[3] = 0.375f;
     input.m_synthesisContextInput.m_azimuthOffset = 0.11;
 
+    pm.m_core.m_residualSeed = 0;
+    constexpr size_t x_bins[] = {1, 17, DFT::x_maxComponents - 1};
+    // High 24 bits from the first three SplitMix64 words at seed zero.
+    //
+    constexpr float x_phaseWords[] = {14819496.0f, 7239838.0f, 443485.0f};
     DFT expected;
-    PartialMachineCore::PhaseFrame phases{};
-    for (size_t bin : {size_t{1}, size_t{17}, DFT::x_maxComponents - 1})
+    for (size_t draw = 0; draw < std::size(x_bins); ++draw)
     {
-        constexpr float phase = 0.13f;
+        const size_t bin = x_bins[draw];
+        const float phase = x_phaseWords[draw] / 16777216.0f;
         pm.m_core.m_residual[bin] = 1.0f;
-        phases[bin - 1] = phase;
         const float frequency = static_cast<float>(bin) / DFT::x_tableSize;
         const auto lane = FrequencyDependentParameter::GetIndexForFrequency(
             frequency, input.m_spectralModelInput.m_parameterInput);
@@ -493,7 +497,8 @@ DOCTEST_TEST_CASE("ResidualMachine writes bin-centered Hann residual")
 
     DFT dft;
     dft.m_components[0] = DFT::ComplexVector(std::complex<float>(1.0f, 1.0f));
-    pm.m_core.Render(dft, phases, PartialMachine::SynthesisInput(input));
+    pm.m_core.Render(dft, PartialMachine::SynthesisInput(input));
+    DOCTEST_CHECK(pm.m_core.m_residualSeed == 0xdaa66d2c7ddf743full);
     for (size_t bin = 0; bin < DFT::x_maxComponents; ++bin)
     {
         DOCTEST_CAPTURE(bin);
@@ -517,9 +522,9 @@ DOCTEST_TEST_CASE("PartialMachine residual feedback writes reduced magnitude bac
 
     constexpr size_t k = 8;
     pm.m_core.m_residual[k] = 1.0f;
-    pm.m_core.Render(pm.m_core.m_synthesis, {}, PartialMachine::SynthesisInput(input));
-    pm.m_core.m_synthesis.InverseTransform(pm.m_synthesisFrame, PartialMachine::SynthesisDFT::x_maxComponents);
-    pm.m_ola.Write(pm.m_synthesisFrame);
+    pm.m_core.Render(pm.m_core.m_synthesis, PartialMachine::SynthesisInput(input));
+    pm.m_core.m_synthesis.InverseTransform(pm.m_core.m_synthesisFrame, PartialMachine::SynthesisDFT::x_maxComponents);
+    pm.m_ola.Write(pm.m_core.m_synthesisFrame);
 
     DOCTEST_CHECK(pm.m_core.m_residual[k] < 1.0f);
     DOCTEST_CHECK(pm.m_core.m_residual[k] >= 1e-5f);
@@ -531,6 +536,7 @@ DOCTEST_TEST_CASE("PartialMachine silent input stays silent across residual feed
     {
         GlobalEnv::ResetPerTest();
         PartialMachine pm;
+        const auto seed = pm.m_core.m_residualSeed;
         auto input = MakeBasicInput();
         input.m_spectralModelInput.m_slewDownAlpha = PartialMachine::Parameter(0.25f);
         input.m_synthesisContextInput.m_reductionFeedback = PartialMachine::Parameter(feedback);
@@ -549,6 +555,7 @@ DOCTEST_TEST_CASE("PartialMachine silent input stays silent across residual feed
         DOCTEST_CAPTURE(feedback);
         DOCTEST_CHECK(finite);
         DOCTEST_CHECK(peak == 0.0f);
+        DOCTEST_CHECK(pm.m_core.m_residualSeed == seed);
     }
 }
 
@@ -569,7 +576,7 @@ DOCTEST_TEST_CASE("PartialMachine residual feedback permits decay below its magn
         {
             pm.m_core.Analyze(silence, PartialMachine::TrackingInput(input.m_spectralModelInput));
             PartialMachine::SynthesisDFT dft;
-            pm.m_core.Render(dft, {}, PartialMachine::SynthesisInput(input));
+            pm.m_core.Render(dft, PartialMachine::SynthesisInput(input));
             DOCTEST_CAPTURE(feedback);
             DOCTEST_CHECK(residual[8] == doctest::Approx(expected).epsilon(1e-5).scale(0.0));
             DOCTEST_CHECK(residual[9] == 0.0f);
@@ -586,9 +593,9 @@ DOCTEST_TEST_CASE("PartialMachine residual synthesis produces finite bounded out
 
     constexpr size_t k = 32;
     pm.m_core.m_residual[k] = 0.25f;
-    pm.m_core.Render(pm.m_core.m_synthesis, {}, PartialMachine::SynthesisInput(input));
-    pm.m_core.m_synthesis.InverseTransform(pm.m_synthesisFrame, PartialMachine::SynthesisDFT::x_maxComponents);
-    pm.m_ola.Write(pm.m_synthesisFrame);
+    pm.m_core.Render(pm.m_core.m_synthesis, PartialMachine::SynthesisInput(input));
+    pm.m_core.m_synthesis.InverseTransform(pm.m_core.m_synthesisFrame, PartialMachine::SynthesisDFT::x_maxComponents);
+    pm.m_ola.Write(pm.m_core.m_synthesisFrame);
 
     std::vector<float> output(PartialMachine::x_tableSize * 4);
     for (size_t i = 0; i < PartialMachine::x_tableSize; ++i)

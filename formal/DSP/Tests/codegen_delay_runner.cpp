@@ -216,7 +216,7 @@ void CheckGangedStartup()
 {
     const GangedRandomLFO<Size> first;
     const GangedRandomLFO<Size> second;
-    assert(first.m_seed != second.m_seed);
+    assert(first.m_round.m_seed != second.m_round.m_seed);
 
     GangedRandomLFO<Size> lfo(123);
     GangedRandomLFO<Size> replay(123);
@@ -224,7 +224,7 @@ void CheckGangedStartup()
     lfo.Process(1.0, input);
     replay.Process(1.0, input);
     const auto start = lfo.GetRoundElapsedSamples();
-    const auto seed = lfo.m_seed;
+    const auto seed = lfo.m_round.m_seed;
     const auto source = lfo.m_source;
     const auto target = lfo.m_target;
     assert(start > 0 && start < 32);
@@ -232,7 +232,7 @@ void CheckGangedStartup()
     for (double elapsed = start; elapsed < 32; ++elapsed)
     {
         assert(lfo.GetRoundElapsedSamples() == elapsed);
-        assert(lfo.m_seed == seed);
+        assert(lfo.m_round.m_seed == seed);
         assert(!(lfo.GetOutput() != replay.GetOutput()));
         const auto fraction = static_cast<float>(elapsed / 32);
         for (size_t lane = 0; lane < Size; ++lane)
@@ -244,7 +244,7 @@ void CheckGangedStartup()
         replay.Process(1.0, input);
     }
 
-    assert(lfo.m_seed != seed);
+    assert(lfo.m_round.m_seed != seed);
     assert(lfo.GetRoundElapsedSamples() == 0);
     assert(!(lfo.GetOutput() != target));
 }

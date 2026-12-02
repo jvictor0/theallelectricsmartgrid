@@ -25,7 +25,7 @@ structure ExtractionInput where
   threshold : Float32
 
 structure Extraction where
-  spectrum : FourierStorage.Spectrum Float32 4096
+  transform : FourierStorage.View Float32 4096 4096
   hann : HannTable
   peaks : SortBuffer AnalysisPeak 1023
   count : Fin 1024
@@ -80,7 +80,7 @@ private def project (exactBin : Float32) :
     | none => pure acc
     | some bin =>
       let fitted := hannKernel (← get).hann (exactBin - Float32.ofNat bin.val)
-      let measured := coefficient (← get).spectrum bin
+      let measured := coefficient (← get).transform.analysis bin
       let term := ComplexValue.mul ⟨fitted.real, -fitted.imag⟩ measured
       pure (ComplexValue.add acc.1 term, acc.2 + normSquared fitted)) (⟨0, 0⟩, 0)
 
@@ -95,11 +95,11 @@ private def subtractFit (exactBin : Float32) (peak : AnalysisPeak) :
       let kernel := hannKernel (← get).hann (exactBin - Float32.ofNat bin.val)
       let correction := ComplexValue.mul cancellation kernel
       modify fun state =>
-        let real := state.spectrum.real.set bin (state.spectrum.real.get bin + correction.real)
-        { state with spectrum := { state.spectrum with real } }
+        let real := state.transform.analysis.real.set bin (state.transform.analysis.real.get bin + correction.real)
+        { state with transform := { state.transform with analysis := { state.transform.analysis with real } } }
       modify fun state =>
-        let imag := state.spectrum.imag.set bin (state.spectrum.imag.get bin + correction.imag)
-        { state with spectrum := { state.spectrum with imag } }) PUnit.unit
+        let imag := state.transform.analysis.imag.set bin (state.transform.analysis.imag.get bin + correction.imag)
+        { state with transform := { state.transform with analysis := { state.transform.analysis with imag } } }) PUnit.unit
 
 def peakOffset (low middle high : Float32) : Float32 :=
   let alpha := log32 (max low 1e-20)
@@ -113,7 +113,7 @@ def peakOffset (low middle high : Float32) : Float32 :=
     cancellation observe the complex spectrum left by the preceding fit. -/
 def extract (input : ExtractionInput) : StateM Extraction PUnit := do
   modify fun state => { state with count := 0 }
-  let before := (← get).spectrum
+  let before := (← get).transform.analysis
   let originals := Codegen.Scratch.ofFn 2048 2048 (by decide) (fun bin => magnitude (coefficient before bin))
   Fin.foldlM 2045 (fun _ i => do
     have bound := i.isLt

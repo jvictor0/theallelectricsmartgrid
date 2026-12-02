@@ -1,8 +1,12 @@
 #pragma once
 
 #include "SnapshotUIState.hpp"
-#include "Filter.hpp"
-#include "DeepVocoderAnalysis32.hpp"
+#include "DeepVocoderFrame32.hpp"
+#include "DeepVocoderFrameHost32.hpp"
+#include "DeepVocoderNote32.hpp"
+#include "DeepVocoderThreshold32.hpp"
+#include "PartialMachineCapture32.hpp"
+#include "PartialMachineCaptureHost32.hpp"
 #include "SpectralTrackerCore.hpp"
 #include "PhaseUtils.hpp"
 #include "SampleTimer.hpp"
@@ -10,7 +14,8 @@
 #include "TheNonagon.hpp"
 #include <algorithm>
 #include <atomic>
-#include <limits>
+#include <array>
+#include <type_traits>
 #include <optional>
 
 // Analysis runs at the host rate: the engine-rate input is decimated inside,
@@ -21,10 +26,15 @@ struct DeepVocoder
 {
     static constexpr size_t x_oversample = SampleTimer::x_oversample;
     using InputDecimator = DownsamplerGeneric<float, 1, 8, x_oversample>;
-    using Tracker = SpectralTrackerCore<decltype(DeepVocoderAnalysis32::State::m_model)>;
+    using GeneratedTracker = decltype(DeepVocoderNote32::State::m_tracker);
+    using Tracker = SpectralTrackerCore<decltype(GeneratedTracker::m_model)>;
     using Atom = Tracker::Atom;
-    using AnalysisInput = DeepVocoderAnalysis32::Input;
-    using AtomPositions = decltype(DeepVocoderAnalysis32::State::m_previousToCurrent);
+    using AtomPositions = decltype(GeneratedTracker::m_previousToCurrent);
+    using VoiceStates = decltype(DeepVocoderNote32::State::m_voices);
+    using Controls = decltype(DeepVocoderNote32::Input::m_controls);
+    using Capture = SpectralCaptureStorage::Capture;
+    using CaptureHost = std::conditional_t<x_oversample == 4, PartialMachineCapture32, PartialMachineCaptureHost32>;
+    using FrameHop = std::conditional_t<x_oversample == 4, DeepVocoderFrame32<float, 1>, DeepVocoderFrameHost32<float, 1>>;
     static constexpr size_t x_tableSize = Tracker::x_tableSize;
     static constexpr size_t x_maxComponents = Tracker::x_maxComponents;
     static constexpr size_t x_H = Tracker::x_H;
@@ -33,12 +43,7 @@ struct DeepVocoder
 
     static float MagnitudeThreshold(float omegaCenter, float omegaTest, float slopeUp, float slopeDown, float gainThreshold)
     {
-        float omegaRatioUp = omegaTest / omegaCenter;
-        float omegaRatioDown = omegaCenter / omegaTest;
-        float omegaRatio = std::max(omegaRatioUp, omegaRatioDown);
-        float slope = omegaRatioUp > omegaRatioDown ? slopeUp : slopeDown;
-        float factor = std::powf(omegaRatio, slope);
-        return gainThreshold * factor;
+        return DeepVocoderThreshold32::Evaluate(DeepVocoderThreshold32::Input{omegaCenter, omegaTest, slopeUp, slopeDown, gainThreshold});
     }
 
     struct VoiceInput
@@ -60,6 +65,10 @@ struct DeepVocoder
         {
         }
     };
+
+    static_assert(x_numVoices == std::tuple_size_v<VoiceStates>);
+    using VoiceControls = decltype(FrameHop::Input::m_controls);
+    using TrackingInput = decltype(FrameHop::Input::m_tracking);
 
     struct Input
     {
@@ -83,13 +92,9 @@ struct DeepVocoder
             m_slewDown.Update(slewDownKnob);
         }
 
-        AnalysisInput MakeSpectralInput() const
+        TrackingInput Tracking() const
         {
-            const float attack = OPLowPassFilter::AlphaFromNatFreqApprox(
-                1.0f / (2.0f * static_cast<float>(M_PI) * m_slewUp.m_expParam))[0];
-            const float decay = OPLowPassFilter::AlphaFromNatFreqApprox(
-                1.0f / (2.0f * static_cast<float>(M_PI) * m_slewDown.m_expParam))[0];
-            return {{1e-4f}, {std::min(m_numAtoms, Tracker::x_maxAtoms), attack, decay}};
+            return {std::min(m_numAtoms, Tracker::x_maxAtoms), m_slewUp.m_expParam, m_slewDown.m_expParam};
         }
     };
 
@@ -98,6 +103,17 @@ struct DeepVocoder
         Tracker::TrackerView m_model;
         AtomPositions& m_previousToCurrent;
     };
+
+    struct StateView
+    {
+        TrackerView m_tracker;
+        VoiceStates& m_voices;
+    };
+
+    StateView BorrowVocoder(AtomPositions& positions)
+    {
+        return {{m_tracker.BorrowTracker(), positions}, m_voiceState};
+    }
 
     static float AtomFrequency(const Atom& atom)
     {
@@ -109,145 +125,52 @@ struct DeepVocoder
         return std::get<6>(atom);
     }
 
-    static float EngineOmega(const Atom& atom)
+    static Controls ReadControls(const VoiceInput& input)
     {
-        return AtomFrequency(atom) / static_cast<float>(x_oversample);
+        return {input.m_gainThreshold.m_expParam, input.m_slopeUp.m_expParam, input.m_slopeDown.m_expParam,
+            input.m_pitchRatioPre.m_expParam, input.m_pitchCenter, input.m_pitchRatioPost};
+    }
+
+    static VoiceControls ReadVoiceControls(const Input& input)
+    {
+        VoiceControls controls;
+        for (size_t voice = 0; voice < x_numVoices; ++voice)
+        {
+            const auto values = ReadControls(input.m_voiceInput[voice]);
+            controls[voice] = {values.m_gainThreshold, values.m_slopeUp, values.m_slopeDown,
+                values.m_pitchPre, values.m_pitchCenter, values.m_pitchPost};
+        }
+
+        return controls;
     }
 
     void Process(float inputSample, const Input& input)
     {
-        m_inputDecimator.Process(InputDecimator::Vector::Splat(inputSample));
-        ++m_inputSubSample;
-        if (m_inputSubSample == x_oversample)
+        const float filtered = m_inputDecimator.Process(InputDecimator::Vector::Splat(inputSample))[0];
+        if (CaptureHost::Process(m_capture, CaptureHost::Input{filtered}))
         {
-            m_inputSubSample = 0;
-            ProcessHostFrame(m_inputDecimator.GetOutput()[0], input);
-        }
-    }
-
-    void ProcessHostFrame(float inputSample, const Input& input)
-    {
-        m_buffer[m_index % x_tableSize] = inputSample;
-        ++m_index;
-        if (m_index % x_H == 0)
-        {
-            Tracker::Window buffer;
-            for (size_t i = 0; i < x_tableSize; ++i)
+            struct FrameView
             {
-                buffer.m_table[i] = m_buffer[(m_index + i) % x_tableSize] * Math4096::Hann(i);
-            }
+                const Capture& m_capture;
+                SpectralCaptureStorage::HannWindow m_hann;
+                StateView m_vocoder;
+            };
 
-            m_tracker.m_analysis.Transform(buffer, m_tracker.m_workspace);
-            AtomPositions previousToCurrent;
-            TrackerView view{m_tracker.BorrowTracker(), previousToCurrent};
-            DeepVocoderAnalysis32::Process(view, input.MakeSpectralInput());
-            UpdateTrackedVoices(input, previousToCurrent);
+            AtomPositions positions;
+            FrameView state{m_capture, {}, BorrowVocoder(positions)};
+            FrameHop::Process(state, FrameHop::Input{ReadVoiceControls(input), input.Tracking()});
         }
-    }
-
-    void UpdateTrackedVoices(const Input& input, const AtomPositions& previousToCurrent)
-    {
-        for (size_t i = 0; i < x_numVoices; ++i)
-        {
-            auto& voice = m_voiceState[i];
-            voice.SetInput(input.m_voiceInput[i]);
-            if (voice.m_atomIndex != x_noAtom)
-            {
-                voice.m_atomIndex = previousToCurrent[voice.m_atomIndex];
-            }
-
-            voice.m_atomicRatio = AtomicRatio(i);
-        }
-    }
-
-    float AtomicRatio(size_t index) const
-    {
-        const auto& voice = m_voiceState[index];
-        if (voice.m_atomIndex == x_noAtom)
-        {
-            return 1.0f;
-        }
-
-        const auto& atom = m_tracker.m_atoms.m_entries[voice.m_atomIndex];
-        float threshold = MagnitudeThreshold(voice.m_pitchCenter * voice.m_pitchRatioPre,
-            EngineOmega(atom), voice.m_slopeUp, voice.m_slopeDown, voice.m_gainThreshold);
-        return std::max(1.0f, AtomMagnitude(atom) / threshold);
     }
 
     std::optional<float> TransformNote(size_t index, const Input& input)
     {
-        // A triggered note must use its current inputs, independently of FFT analysis cadence.
-        //
-        auto& voice = m_voiceState[index];
-        voice.SetInput(input.m_voiceInput[index]);
-        voice.m_atomIndex = x_noAtom;
-        if (!input.m_enabled)
-        {
-            return voice.m_pitchCenter * voice.m_pitchRatioPost;
-        }
-
-        float targetOmega = voice.m_pitchCenter * voice.m_pitchRatioPre;
-        float bestScore = std::numeric_limits<float>::min();
-        for (size_t i = 0; i < m_tracker.m_count; ++i)
-        {
-            const auto& atom = m_tracker.m_atoms.m_entries[i];
-            float threshold = MagnitudeThreshold(targetOmega, EngineOmega(atom),
-                voice.m_slopeUp, voice.m_slopeDown, voice.m_gainThreshold);
-            float magnitude = AtomMagnitude(atom);
-            if (magnitude < threshold)
-            {
-                continue;
-            }
-
-            float score = magnitude / threshold;
-            if (bestScore < score)
-            {
-                bestScore = score;
-                voice.m_atomIndex = i;
-            }
-        }
-
-        if (voice.m_atomIndex == x_noAtom)
-        {
-            return std::nullopt;
-        }
-
-        return EngineOmega(m_tracker.m_atoms.m_entries[voice.m_atomIndex]) * voice.m_pitchRatioPost;
+        assert(index < x_numVoices);
+        AtomPositions positions;
+        auto state = BorrowVocoder(positions);
+        const auto pitch = DeepVocoderNote32::Process(state, DeepVocoderNote32::Input{
+            index, ReadControls(input.m_voiceInput[index]), input.m_enabled, static_cast<float>(x_oversample)});
+        return pitch.m_present ? std::optional<float>{pitch.m_value} : std::nullopt;
     }
-
-    struct VoiceState
-    {
-        float m_gainThreshold;
-        float m_slopeUp;
-        float m_slopeDown;
-        float m_pitchCenter;
-        float m_pitchRatioPre;
-        float m_pitchRatioPost;
-        float m_atomicRatio;
-        size_t m_atomIndex;
-
-        VoiceState()
-            : m_gainThreshold(0.0f)
-            , m_slopeUp(1.0f)
-            , m_slopeDown(1.0f)
-            , m_pitchCenter(0.0f)
-            , m_pitchRatioPre(1.0f)
-            , m_pitchRatioPost(1.0f)
-            , m_atomicRatio(1.0f)
-            , m_atomIndex(x_noAtom)
-        {
-        }
-
-        void SetInput(const VoiceInput& input)
-        {
-            m_gainThreshold = input.m_gainThreshold.m_expParam;
-            m_slopeUp = input.m_slopeUp.m_expParam;
-            m_slopeDown = input.m_slopeDown.m_expParam;
-            m_pitchCenter = input.m_pitchCenter;
-            m_pitchRatioPre = input.m_pitchRatioPre.m_expParam;
-            m_pitchRatioPost = input.m_pitchRatioPost;
-        }
-    };
 
     struct UISnapshot
     {
@@ -345,14 +268,16 @@ struct DeepVocoder
     {
         for (size_t i = 0; i < x_numVoices; ++i)
         {
-            uiState->m_voiceUIState[i].m_threshold.store(m_voiceState[i].m_gainThreshold);
-            uiState->m_voiceUIState[i].m_slopeUp.store(m_voiceState[i].m_slopeUp);
-            uiState->m_voiceUIState[i].m_slopeDown.store(m_voiceState[i].m_slopeDown);
-            uiState->m_voiceUIState[i].m_pitchCenter.store(m_voiceState[i].m_pitchCenter * m_voiceState[i].m_pitchRatioPre * static_cast<float>(x_oversample));
-            
-            if (m_voiceState[i].m_atomIndex != x_noAtom)
+            const auto& [controls, atomIndex] = m_voiceState[i];
+            const auto& [gain, slopeUp, slopeDown, pitchPre, pitchCenter, pitchPost] = controls;
+            uiState->m_voiceUIState[i].m_threshold.store(gain);
+            uiState->m_voiceUIState[i].m_slopeUp.store(slopeUp);
+            uiState->m_voiceUIState[i].m_slopeDown.store(slopeDown);
+            uiState->m_voiceUIState[i].m_pitchCenter.store(pitchCenter * pitchPre * static_cast<float>(x_oversample));
+
+            if (atomIndex != x_noAtom)
             {
-                const auto& atom = m_tracker.m_atoms.m_entries[m_voiceState[i].m_atomIndex];
+                const auto& atom = m_tracker.m_atoms.m_entries[atomIndex];
                 uiState->m_voiceUIState[i].m_usedOmega.store(AtomFrequency(atom));
                 uiState->m_voiceUIState[i].m_atomMagnitude.store(AtomMagnitude(atom));
             }
@@ -378,8 +303,15 @@ struct DeepVocoder
 
     Tracker m_tracker;
     InputDecimator m_inputDecimator;
-    size_t m_inputSubSample = 0;
-    float m_buffer[x_tableSize]{};
-    size_t m_index = 0;
-    VoiceState m_voiceState[x_numVoices];
+    Capture m_capture;
+    VoiceStates m_voiceState = []
+    {
+        VoiceStates voices;
+        for (auto& voice : voices)
+        {
+            voice = {std::tuple{0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f}, x_noAtom};
+        }
+
+        return voices;
+    }();
 };

@@ -49,9 +49,8 @@ void MeasureResynthesis(double seconds, std::ostream& report)
         }
     }
 
-    auto synth = std::make_unique<Synth>();
+    auto synth = std::make_unique<Synth>(17);
     auto frame = std::make_unique<typename Synth::SynthesisFrame>();
-    RGen::s_gen.seed(17);
     for (size_t grain = 0; grain < x_warmGrains; ++grain)
     {
         const size_t fixture = grain % x_fixtures;

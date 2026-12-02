@@ -1,6 +1,6 @@
 #pragma once
 
-// Generated from DSP.TunedDecayComb.Runtime.requestParams. Do not edit.
+// Generated from DSP.TunedDecayComb.Runtime.setParams. Do not edit.
 // This backend is validated by tests; it is not a verified compiler.
 //
 // Compile with strict floating-point arithmetic and implicit contraction disabled.
@@ -13,6 +13,7 @@
 #include "CodegenInteger.hpp"
 #include <tuple>
 #include "CircularBuffer.hpp"
+#include "TunedDecayCombAcceptFirst.hpp"
 #include "MultiChannelNumber.hpp"
 #include <type_traits>
 
@@ -27,7 +28,7 @@ struct TunedDecayCombSetParams
     static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
 
     template<typename State>
-    static bool Process(State& state, WideVector input_m_frequency, WideVector input_m_decay, WideVector input_m_damp, double input_m_sampleRate)
+    static void Process(State& state, WideVector input_m_frequency, WideVector input_m_decay, WideVector input_m_damp, double input_m_sampleRate)
     {
         const WideVector v0 = WideVector::IfLess(input_m_decay, WideVector::Splat(0.0), WideVector::Splat(0.0), input_m_decay);
         const WideVector v1 = WideVector::IfLess(input_m_decay, WideVector::Splat(0.0), WideVector::Splat(0.0), input_m_decay);
@@ -131,7 +132,15 @@ struct TunedDecayCombSetParams
         state.m_controller.m_requested.m_dampOctaves = v22;
         state.m_controller.m_requested.m_sampleRate = v28;
         state.m_controller.m_pending = v41;
-        return v29;
+        const bool v42 = (v29 == true);
+        if (v42)
+        {
+            TunedDecayCombAcceptFirst<Number, Size>::Process(state);
+        }
+        else
+        {
+        }
+
     }
 
 };

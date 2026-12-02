@@ -6,7 +6,7 @@ While a traditional vocoder imposes the amplitude envelope of an analysis signal
 
 ## Spectral Analysis
 
-The Deep Vocoder runs at the host rate inside. It decimates its engine-rate input with an order-8 Butterworth `DownsamplerGeneric` and maintains a rolling buffer of host-rate audio. Every hop (`x_H` host samples), it runs peak extraction and tracking through the shared Lean-generated spectral model. Atom frequencies are in cycles per host sample; `EngineOmega` divides them by `SampleTimer::x_oversample` wherever they meet voice pitches, which are in cycles per engine sample.
+The Deep Vocoder filters its engine-rate input with an order-8 Butterworth `DownsamplerGeneric`. The Lean capture clock samples the filtered signal at the host rate and maintains the rolling audio buffer. Every 1,024 host samples, the Lean hop builds the Hann window, invokes the native FFT, extracts and tracks atoms, and updates held voice associations. Atom frequencies are in cycles per host sample. The Lean note transform converts them to cycles per engine sample for comparison with voice pitches.
 - It extracts a set of "atoms" (spectral partials/peaks) representing the prominent frequencies and magnitudes present in the input signal at that moment.
 - There is no attempt to perform traditional pitch tracking or identify a single fundamental frequency. Instead, *any* sufficiently prominent partial is considered a valid target.
 
@@ -22,7 +22,7 @@ analysis, not which note is transformed. When disabled, the vocoder preserves
 the trigger and passes the current pitch through with its post ratio; it never
 substitutes the preceding note's cached pitch.
 
-The vocoder then searches the currently active spectral atoms to find the "best" match. It does this using a **V-shaped thresholding function** (`MagnitudeThreshold`):
+The generated note transform searches active spectral atoms using a **V-shaped threshold** shared with the visualizer.
 - For a given target frequency and a candidate atom frequency, it calculates an amplitude threshold.
 - The threshold is lowest exactly at the target frequency (determined by `m_gainThreshold`).
 - As the candidate frequency moves further away from the target frequency (either up or down), the required threshold increases exponentially.

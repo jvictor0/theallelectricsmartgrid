@@ -1,6 +1,6 @@
 #pragma once
 
-// Generated from DSP.PhysicalModeling.processFrame. Do not edit.
+// Generated from DSP.PhysicalModeling.process. Do not edit.
 // This backend is validated by tests; it is not a verified compiler.
 //
 // Compile with strict floating-point arithmetic and implicit contraction disabled.
@@ -15,6 +15,7 @@
 #include "Math.hpp"
 
 #include "CircularBuffer.hpp"
+#include "TunedDecayCombStartRetune.hpp"
 #include "MultiChannelNumber.hpp"
 #include <type_traits>
 
@@ -341,155 +342,179 @@ struct PhysicalModelingProcess
         const Vector v110 = (v98 * state.m_outputFilter.m_gain);
         state.m_outputFilter.m_core.m_ic1 = v103;
         state.m_outputFilter.m_core.m_ic2 = v105;
-        const MultiChannelNumber<std::uint32_t, Size> v135 = state.m_comb.m_controller.m_first.m_ages;
+        const bool v154 = state.m_comb.m_controller.m_pending;
         const bool v155 = state.m_comb.m_controller.m_active;
-        [[maybe_unused]] const auto v156 = state.m_comb.m_ring.ReadAgeOffsets(v135, std::array<std::uint64_t, 1>{{static_cast<std::uint64_t>(0ULL)}});
-        const WideVector v157 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass);
-        const WideVector v158 = v156[0].template Convert<double>();
-        const WideVector v159 = (v158 * state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain);
-        const WideVector v160 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a * v159);
-        const WideVector v161 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b * v157);
-        const WideVector v162 = (v160 + v161);
-        const WideVector v163 = v156[0].template Convert<double>();
-        const WideVector v164 = (v163 * state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain);
-        const WideVector v165 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b * v164);
-        const WideVector v166 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a * v157);
-        const WideVector v167 = (v165 - v166);
-        const WideVector v168 = v110.template Convert<double>();
-        const WideVector v169 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_sign * v162);
-        const WideVector v170 = (v168 + v169);
-        const WideVector v171 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1);
-        const WideVector v172 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2);
-        const WideVector v173 = (v170 - v172);
-        const WideVector v174 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g * v173);
-        const WideVector v175 = (v171 + v174);
-        const WideVector v176 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_h * v175);
-        const WideVector v177 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g * v176);
-        const WideVector v178 = (v172 + v177);
-        const WideVector v179 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-        const WideVector v180 = (v176 * WideVector::Splat(0x10000000000000p-51));
-        const WideVector v181 = (v180 - v171);
-        const WideVector v182 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v179, v181, WideVector::Splat(0.0));
-        const WideVector v183 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-        const WideVector v184 = (v178 * WideVector::Splat(0x10000000000000p-51));
-        const WideVector v185 = (v184 - v172);
-        const WideVector v186 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v183, v185, WideVector::Splat(0.0));
-        const WideVector v187 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-        const WideVector v188 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_gain * v178);
-        const WideVector v189 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v187, v188, v170);
-        state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass = v167;
-        state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1 = v182;
-        state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2 = v186;
-        const bool v190 = (v155 == true);
-        Vector v345;
-        if (v190)
+        const bool v156 = (v155 == true);
+        bool v159;
+        if (v156)
         {
-            const MultiChannelNumber<std::uint32_t, Size> v230 = state.m_comb.m_controller.m_second.m_ages;
-            [[maybe_unused]] const auto v236 = state.m_comb.m_ring.ReadAgeOffsets(v230, std::array<std::uint64_t, 1>{{static_cast<std::uint64_t>(0ULL)}});
-            const WideVector v237 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass);
-            const WideVector v238 = v236[0].template Convert<double>();
-            const WideVector v239 = (v238 * state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain);
-            const WideVector v240 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a * v239);
-            const WideVector v241 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b * v237);
-            const WideVector v242 = (v240 + v241);
-            const WideVector v243 = v236[0].template Convert<double>();
-            const WideVector v244 = (v243 * state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain);
-            const WideVector v245 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b * v244);
-            const WideVector v246 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a * v237);
-            const WideVector v247 = (v245 - v246);
-            const WideVector v248 = v110.template Convert<double>();
-            const WideVector v249 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_sign * v242);
-            const WideVector v250 = (v248 + v249);
-            const WideVector v251 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1);
-            const WideVector v252 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2);
-            const WideVector v253 = (v250 - v252);
-            const WideVector v254 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g * v253);
-            const WideVector v255 = (v251 + v254);
-            const WideVector v256 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_h * v255);
-            const WideVector v257 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g * v256);
-            const WideVector v258 = (v252 + v257);
-            const WideVector v259 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-            const WideVector v260 = (v256 * WideVector::Splat(0x10000000000000p-51));
-            const WideVector v261 = (v260 - v251);
-            const WideVector v262 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v259, v261, WideVector::Splat(0.0));
-            const WideVector v263 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-            const WideVector v264 = (v258 * WideVector::Splat(0x10000000000000p-51));
-            const WideVector v265 = (v264 - v252);
-            const WideVector v266 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v263, v265, WideVector::Splat(0.0));
-            const WideVector v267 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-            const WideVector v268 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_gain * v258);
-            const WideVector v269 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v267, v268, v250);
-            state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass = v247;
-            state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1 = v262;
-            state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2 = v266;
-            const double v310 = state.m_comb.m_controller.m_mix;
-            const double v311 = state.m_comb.m_controller.m_increment;
-            const WideVector v315 = (v269 - v189);
-            const WideVector v316 = WideVector::Splat(v310);
-            const WideVector v317 = (v315 * v316);
-            const WideVector v318 = (v189 + v317);
-            const double v319 = (v310 + v311);
-            const WideVector v320 = WideVector::Splat(v319);
-            const WideVector v321 = WideVector::Splat(1.0);
-            const WideVector v322 = WideVector::IfLess(v320, v321, WideVector::Splat(1.0), WideVector::Splat(0.0));
-            const bool v323 = (v322 != WideVector::Splat(0.0));
-            const bool v324 = !v323;
-            const bool v325 = (v324 == true);
-            if (v325)
-            {
-                const WideVector v326 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delay;
-                const WideVector v327 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a;
-                const WideVector v328 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b;
-                const WideVector v329 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r;
-                const WideVector v330 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain;
-                const WideVector v331 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g;
-                const WideVector v332 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_k;
-                const WideVector v333 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_h;
-                const WideVector v334 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_gain;
-                const WideVector v335 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_sign;
-                const WideVector v336 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass;
-                const WideVector v337 = state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass;
-                const WideVector v338 = state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1;
-                const WideVector v339 = state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2;
-                const MultiChannelNumber<std::uint32_t, Size> v340 = state.m_comb.m_controller.m_second.m_ages;
-                const double v341 = 0.0;
-                const bool v342 = false;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delay = v326;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a = v327;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b = v328;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r = v329;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain = v330;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g = v331;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_k = v332;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_h = v333;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_gain = v334;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_sign = v335;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass = v336;
-                state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass = v337;
-                state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1 = v338;
-                state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2 = v339;
-                state.m_comb.m_controller.m_first.m_ages = v340;
-                state.m_comb.m_controller.m_mix = v341;
-                state.m_comb.m_controller.m_active = v342;
-            }
-            else
-            {
-                state.m_comb.m_controller.m_mix = v319;
-            }
-
-            const Vector v343 = v318.template Convert<Number>();
-            state.m_comb.m_ring.Push(v343);
-            v345 = v343;
+            v159 = true;
         }
         else
         {
-            const Vector v344 = v189.template Convert<Number>();
-            state.m_comb.m_ring.Push(v344);
-            v345 = v344;
+            const bool v157 = (v154 == true);
+            bool v158;
+            if (v157)
+            {
+                TunedDecayCombStartRetune<Number, Size>::Process(state.m_comb);
+                v158 = true;
+            }
+            else
+            {
+                v158 = false;
+            }
+
+            v159 = v158;
+        }
+
+        const MultiChannelNumber<std::uint32_t, Size> v184 = state.m_comb.m_controller.m_first.m_ages;
+        [[maybe_unused]] const auto v205 = state.m_comb.m_ring.ReadAgeOffsets(v184, std::array<std::uint64_t, 1>{{static_cast<std::uint64_t>(0ULL)}});
+        const WideVector v206 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass);
+        const WideVector v207 = v205[0].template Convert<double>();
+        const WideVector v208 = (v207 * state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain);
+        const WideVector v209 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a * v208);
+        const WideVector v210 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b * v206);
+        const WideVector v211 = (v209 + v210);
+        const WideVector v212 = v205[0].template Convert<double>();
+        const WideVector v213 = (v212 * state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain);
+        const WideVector v214 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b * v213);
+        const WideVector v215 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a * v206);
+        const WideVector v216 = (v214 - v215);
+        const WideVector v217 = v110.template Convert<double>();
+        const WideVector v218 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_sign * v211);
+        const WideVector v219 = (v217 + v218);
+        const WideVector v220 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1);
+        const WideVector v221 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2);
+        const WideVector v222 = (v219 - v221);
+        const WideVector v223 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g * v222);
+        const WideVector v224 = (v220 + v223);
+        const WideVector v225 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_h * v224);
+        const WideVector v226 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g * v225);
+        const WideVector v227 = (v221 + v226);
+        const WideVector v228 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+        const WideVector v229 = (v225 * WideVector::Splat(0x10000000000000p-51));
+        const WideVector v230 = (v229 - v220);
+        const WideVector v231 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v228, v230, WideVector::Splat(0.0));
+        const WideVector v232 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+        const WideVector v233 = (v227 * WideVector::Splat(0x10000000000000p-51));
+        const WideVector v234 = (v233 - v221);
+        const WideVector v235 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v232, v234, WideVector::Splat(0.0));
+        const WideVector v236 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+        const WideVector v237 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_gain * v227);
+        const WideVector v238 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v236, v237, v219);
+        state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass = v216;
+        state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1 = v231;
+        state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2 = v235;
+        const bool v239 = (v159 == true);
+        Vector v394;
+        if (v239)
+        {
+            const MultiChannelNumber<std::uint32_t, Size> v279 = state.m_comb.m_controller.m_second.m_ages;
+            [[maybe_unused]] const auto v285 = state.m_comb.m_ring.ReadAgeOffsets(v279, std::array<std::uint64_t, 1>{{static_cast<std::uint64_t>(0ULL)}});
+            const WideVector v286 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass);
+            const WideVector v287 = v285[0].template Convert<double>();
+            const WideVector v288 = (v287 * state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain);
+            const WideVector v289 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a * v288);
+            const WideVector v290 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b * v286);
+            const WideVector v291 = (v289 + v290);
+            const WideVector v292 = v285[0].template Convert<double>();
+            const WideVector v293 = (v292 * state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain);
+            const WideVector v294 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b * v293);
+            const WideVector v295 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a * v286);
+            const WideVector v296 = (v294 - v295);
+            const WideVector v297 = v110.template Convert<double>();
+            const WideVector v298 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_sign * v291);
+            const WideVector v299 = (v297 + v298);
+            const WideVector v300 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1);
+            const WideVector v301 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2);
+            const WideVector v302 = (v299 - v301);
+            const WideVector v303 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g * v302);
+            const WideVector v304 = (v300 + v303);
+            const WideVector v305 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_h * v304);
+            const WideVector v306 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g * v305);
+            const WideVector v307 = (v301 + v306);
+            const WideVector v308 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+            const WideVector v309 = (v305 * WideVector::Splat(0x10000000000000p-51));
+            const WideVector v310 = (v309 - v300);
+            const WideVector v311 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v308, v310, WideVector::Splat(0.0));
+            const WideVector v312 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+            const WideVector v313 = (v307 * WideVector::Splat(0x10000000000000p-51));
+            const WideVector v314 = (v313 - v301);
+            const WideVector v315 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v312, v314, WideVector::Splat(0.0));
+            const WideVector v316 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+            const WideVector v317 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_gain * v307);
+            const WideVector v318 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v316, v317, v299);
+            state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass = v296;
+            state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1 = v311;
+            state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2 = v315;
+            const double v359 = state.m_comb.m_controller.m_mix;
+            const double v360 = state.m_comb.m_controller.m_increment;
+            const WideVector v364 = (v318 - v238);
+            const WideVector v365 = WideVector::Splat(v359);
+            const WideVector v366 = (v364 * v365);
+            const WideVector v367 = (v238 + v366);
+            const double v368 = (v359 + v360);
+            const WideVector v369 = WideVector::Splat(v368);
+            const WideVector v370 = WideVector::Splat(1.0);
+            const WideVector v371 = WideVector::IfLess(v369, v370, WideVector::Splat(1.0), WideVector::Splat(0.0));
+            const bool v372 = (v371 != WideVector::Splat(0.0));
+            const bool v373 = !v372;
+            const bool v374 = (v373 == true);
+            if (v374)
+            {
+                const WideVector v375 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delay;
+                const WideVector v376 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a;
+                const WideVector v377 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b;
+                const WideVector v378 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r;
+                const WideVector v379 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain;
+                const WideVector v380 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g;
+                const WideVector v381 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_k;
+                const WideVector v382 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_h;
+                const WideVector v383 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_gain;
+                const WideVector v384 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_sign;
+                const WideVector v385 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass;
+                const WideVector v386 = state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass;
+                const WideVector v387 = state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1;
+                const WideVector v388 = state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2;
+                const MultiChannelNumber<std::uint32_t, Size> v389 = state.m_comb.m_controller.m_second.m_ages;
+                const double v390 = 0.0;
+                const bool v391 = false;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delay = v375;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a = v376;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b = v377;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r = v378;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain = v379;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g = v380;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_k = v381;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_h = v382;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_gain = v383;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_sign = v384;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass = v385;
+                state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass = v386;
+                state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1 = v387;
+                state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2 = v388;
+                state.m_comb.m_controller.m_first.m_ages = v389;
+                state.m_comb.m_controller.m_mix = v390;
+                state.m_comb.m_controller.m_active = v391;
+            }
+            else
+            {
+                state.m_comb.m_controller.m_mix = v368;
+            }
+
+            const Vector v392 = v367.template Convert<Number>();
+            state.m_comb.m_ring.Push(v392);
+            v394 = v392;
+        }
+        else
+        {
+            const Vector v393 = v238.template Convert<Number>();
+            state.m_comb.m_ring.Push(v393);
+            v394 = v393;
         }
 
         Output output;
-        output.m_sample = v345;
+        output.m_sample = v394;
         output.m_noiseModulation = v93;
         output.m_envelopeModulation = input.m_envelope;
         return output;

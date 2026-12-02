@@ -46,7 +46,7 @@ private theorem finishOne_run (state : Scene ℝ ℝ)
       input gates graph (state.spectrum.phases 0 osc)
     let dft := synthesizeSpectrum math control input.omega mag phases graph
     let actual := renderOne state
-    exactChannel actual = ⟨gates, mag, phases⟩ ∧ actual.rng = state.rng ∧
+    exactChannel actual = ⟨gates, mag, phases⟩ ∧ actual.rng.get 0 = state.rng.get 0 ∧
       ∀ sample : FrameIndex, actual.frame 0 sample =
         (DSP.Resynthesis.ifft (m := 16384) dft).sample sample.val * state.window sample := by
   have hs := SpectrumStorage.synthesize_one_lane_eq state.spectrum bound flattened
@@ -221,7 +221,7 @@ private theorem finishOne_with_graph (state analyzed : Scene ℝ ℝ)
     let tracked := {installGraphResult analyzed 0 result with traversal := scratch}
     let actual := renderOne tracked
     let expected := synthesisFromGraph state input magnitude result
-    exactChannel actual = expected.1.1 ∧ actual.rng = expected.2 ∧
+    exactChannel actual = expected.1.1 ∧ actual.rng.get 0 = expected.2 ∧
       ∀ sample : FrameIndex, actual.frame 0 sample =
         (DSP.Resynthesis.ifft (m := 16384) expected.1.2).sample sample.val * state.window sample := by
   simp only [downstreamFields, Prod.mk.injEq] at fields
@@ -239,8 +239,14 @@ private theorem finishOne_with_graph (state analyzed : Scene ℝ ℝ)
       (((installGraphResult analyzed 0 result).spectrum.graph 0).link.get root).root = root := by
     simpa only [installGraphResult, Function.update_self] using flattened
   have finished := finishOne_run tracked hBound hFlattened inverseTracked
-  simpa only [tracked, installGraphResult, Function.update_self, hMath, math, hControls, hInput, hMagnitude,
-    hPhases, hWindow, synthesisFromGraph, exactChannel] using finished
+  have seedInstalled : ((analyzed.rng.set 0 result.2).get 0) = result.2 := by
+    change (analyzed.rng.set 0 result.2)[0] = result.2
+    exact Vector.getElem_set_self (by decide)
+  refine ⟨?_, finished.2.1.trans seedInstalled, ?_⟩
+  · simpa only [tracked, installGraphResult, Function.update_self, hMath, math, hControls, hInput, hMagnitude,
+      hPhases, synthesisFromGraph, exactChannel] using finished.1
+  · simpa only [tracked, installGraphResult, Function.update_self, hMath, math, hControls, hInput, hMagnitude,
+      hPhases, hWindow, synthesisFromGraph, exactChannel] using finished.2.2
 
 private def modelAnalysis (s : Scene ℝ ℝ) : PVDRInput ℝ ℝ 4096 :=
   analysisInput exactMath (s.forward true 0) (s.forward false 0)
@@ -250,7 +256,7 @@ private def modelMagnitude (s : Scene ℝ ℝ) : BinTable ℝ 4096 :=
     (modelAnalysis s).magnitude
 
 private def modelGraph (s : Scene ℝ ℝ) : GraphResult :=
-  exactGraphResult exactQueue s.draw (exactChannel s).gates (modelAnalysis s) s.rng
+  exactGraphResult exactQueue s.draw (exactChannel s).gates (modelAnalysis s) (s.rng.get 0)
 
 private abbrev modelSynthesis (s : Scene ℝ ℝ) (g : GraphResult) : SpectralResult :=
   synthesisFromGraph s (modelAnalysis s) (modelMagnitude s) g
@@ -258,17 +264,17 @@ private abbrev modelSynthesis (s : Scene ℝ ℝ) (g : GraphResult) : SpectralRe
 /-- The mathematical spectral step for the active lane. -/
 def processOneSpectrum (s : Scene ℝ ℝ) : SpectralResult :=
   (processSpectrum exactMath exactQueue s.draw (exactChannel s) (s.spectrum.controls 0)
-    (s.forward true 0) (s.forward false 0)).run s.rng
+    (s.forward true 0) (s.forward false 0)).run (s.rng.get 0)
 
 private def observeFrame (s : Scene ℝ ℝ) : MonoObservation :=
-  (exactChannel s, s.rng, s.frame 0)
+  (exactChannel s, s.rng.get 0, s.frame 0)
 
 private def observeSpectrum (s : Scene ℝ ℝ) (r : SpectralResult) : MonoObservation :=
   (r.1.1, r.2, fun sample =>
     (DSP.Resynthesis.ifft (m := 16384) r.1.2).sample sample.val * s.window sample)
 
 private theorem observe_eq (before after : Scene ℝ ℝ) (r : SpectralResult)
-    (h : exactChannel after = r.1.1 ∧ after.rng = r.2 ∧
+    (h : exactChannel after = r.1.1 ∧ after.rng.get 0 = r.2 ∧
       ∀ sample : FrameIndex, after.frame 0 sample =
         (DSP.Resynthesis.ifft (m := 16384) r.1.2).sample sample.val * before.window sample) :
     observeFrame after = observeSpectrum before r :=
@@ -304,7 +310,7 @@ private theorem frameGraph (state analyzed : Scene ℝ ℝ)
   have hop : exactMath.natPhase 1024 = (1024 : ℝ) := by norm_num [exactMath]
   have widen : exactMath.widen = @id ℝ := rfl
   have transfer : exactGraphResult exactQueue analyzed.draw (analyzed.spectrum.gates 0)
-      (analyzed.spectrum.input 0) analyzed.rng = modelGraph state := by
+      (analyzed.spectrum.input 0) (analyzed.rng.get 0) = modelGraph state := by
     unfold modelGraph exactChannel
     rw [hDraw, hRng, hGates, input]
   dsimp only at step ⊢
@@ -333,13 +339,12 @@ private theorem frameRender (state analyzed : Scene ℝ ℝ)
     (finishOne_with_graph state analyzed scratch _ _ graph math fields hInput hMagnitude bound flatOnly inverse)
 
 private theorem frameGraphFacts (state : Scene ℝ ℝ) :
-    let graph := (modelGraph state).1.2
-    graph.order.length ≤ 2047 ∧ ∀ bin ∈ graph.order,
-      let root := (graph.link.get bin).root
-      root ∈ graph.order ∧ (graph.link.get root).root = root := by
-  unfold modelGraph
-  exact exactGraph_bounds_and_roots exactQueue graphQueueMembership state.draw (exactChannel state).gates
-    (modelAnalysis state) state.rng
+    graphBoundsAndRoots (modelGraph state).1.2 := by
+  rw [modelGraph]
+  generalize state.rng.get 0 = rng
+  have facts := @exactGraph_bounds_and_roots Nat (GraphHeap ℝ)
+    exactQueue graphQueueMembership state.draw (exactChannel state).gates (modelAnalysis state) rng
+  exact facts
 
 private theorem frame_observations (state : Scene ℝ ℝ) (math : state.spectrum.math = exactMath)
     (empty : traversalHeap state = #[])
@@ -368,7 +373,7 @@ private theorem frame_observations (state : Scene ℝ ℝ) (math : state.spectru
 
 private theorem observeComponents (before after : Scene ℝ ℝ) (result : SpectralResult)
     (related : observeFrame after = observeSpectrum before result) :
-    exactChannel after = result.1.1 ∧ after.rng = result.2 ∧
+    exactChannel after = result.1.1 ∧ after.rng.get 0 = result.2 ∧
     ∀ sample : FrameIndex, after.frame 0 sample =
       (DSP.Resynthesis.ifft (m := 16384) result.1.2).sample sample.val * before.window sample :=
   ⟨congrArg Prod.fst related, congrArg (fun o : MonoObservation => o.2.1) related,
@@ -384,7 +389,7 @@ theorem processOne_refines (state : Scene ℝ ℝ) (math : state.spectrum.math =
       fun sample => (DSP.Resynthesis.ifft (m := 16384) (spectra 0)).sample sample.val) :
     let result := processOneSpectrum state
     let actual := ((processOne state).run state).2
-    exactChannel actual = result.1.1 ∧ actual.rng = result.2 ∧
+    exactChannel actual = result.1.1 ∧ actual.rng.get 0 = result.2 ∧
     ∀ sample : FrameIndex, actual.frame 0 sample =
       (DSP.Resynthesis.ifft (m := 16384) result.1.2).sample sample.val * state.window sample :=
   observeComponents state ((processOne state).run state).2 (processOneSpectrum state)
@@ -404,7 +409,7 @@ theorem processOne_fresh_refines (state : Scene ℝ ℝ) (math : state.spectrum.
     let fresh : Scene ℝ ℝ := { state with traversal := none }
     let result := processOneSpectrum state
     let actual := ((processOne fresh).run fresh).2
-    exactChannel actual = result.1.1 ∧ actual.rng = result.2 ∧
+    exactChannel actual = result.1.1 ∧ actual.rng.get 0 = result.2 ∧
     ∀ sample : FrameIndex, actual.frame 0 sample =
       (DSP.Resynthesis.ifft (m := 16384) result.1.2).sample sample.val * state.window sample := by
   dsimp only

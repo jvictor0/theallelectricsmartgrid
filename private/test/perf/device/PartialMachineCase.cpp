@@ -40,6 +40,7 @@ void MeasurePartialMachine(size_t callbacks, const Workload& workload, std::ostr
     }
 
     auto partialMachine = std::make_unique<PartialMachine>();
+    partialMachine->m_core.m_residualSeed = 17;
     PartialMachine::Input input;
     if (workload.m_residualOnly)
     {
@@ -60,7 +61,6 @@ void MeasurePartialMachine(size_t callbacks, const Workload& workload, std::ostr
     knobs.m_reductionFeedback = QuadFloat::Splat(0.5f);
     knobs.m_unison = QuadFloat::Splat(1.0f);
     knobs.m_pitchShiftDepth = QuadFloat::Splat(0.5f);
-    RGen::s_gen.seed(17);
 
     std::vector<double> cpuMicros;
     std::vector<double> wallMicros;

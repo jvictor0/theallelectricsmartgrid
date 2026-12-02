@@ -404,10 +404,12 @@ DOCTEST_TEST_CASE("Rate boundaries: the partial machine analyzes decimated mono 
     const size_t numSamples = 4096 * x_ratio + 3;
     for (size_t n = 0; n < numSamples; ++n)
     {
+        DOCTEST_REQUIRE(partialMachine->NextProcessDoesAnalysis() == ((n + 1) % (1024 * x_ratio) == 0));
         partialMachine->Process(QuadFloat::Splat(0.0f), input);
     }
 
-    DOCTEST_CHECK(partialMachine->m_index == numSamples / x_ratio);
+    DOCTEST_CHECK(partialMachine->m_capture.m_clock.m_hostIndex == (numSamples / x_ratio) % PartialMachine::x_tableSize);
+    DOCTEST_CHECK(partialMachine->m_capture.m_clock.m_subSample == numSamples % x_ratio);
 }
 
 DOCTEST_TEST_CASE("Rate boundaries: partial-machine tones keep pitch, gain and continuity")
@@ -457,7 +459,8 @@ DOCTEST_TEST_CASE("Rate boundaries: the deep vocoder analyzes at the host rate a
         vocoder->Process(tone, input);
     }
 
-    DOCTEST_CHECK(vocoder->m_index == numSamples / x_ratio);
+    DOCTEST_CHECK(vocoder->m_capture.m_clock.m_hostIndex == (numSamples / x_ratio) % DeepVocoder::x_tableSize);
+    DOCTEST_CHECK(vocoder->m_capture.m_clock.m_subSample == numSamples % x_ratio);
     DOCTEST_REQUIRE(vocoder->m_tracker.m_count != 0);
 
     DeepVocoder::VoiceInput& voice = input.m_voiceInput[0];

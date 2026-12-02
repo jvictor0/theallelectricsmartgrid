@@ -12,7 +12,8 @@
 #include "Math.hpp"
 #include "Array.hpp"
 #include "MultiChannelComplex.hpp"
-#include "NormGen.hpp"
+#include "RandomSeed.hpp"
+#include "ResynthesisPhaseIncrement.hpp"
 #include "PriorityQueue.hpp"
 #include "SampleTimer.hpp"
 #include <cassert>
@@ -362,7 +363,6 @@ struct ResynthesizerGeneric
         const Vector* m_drive = nullptr;
     };
 
-    template<typename Draw>
     struct FrameStorage : SpectrumStorage
     {
         using SpectrumStorage::m_owner;
@@ -389,7 +389,6 @@ struct ResynthesizerGeneric
         };
 
         FramePorts m_ports;
-        Draw& m_draw;
         PriorityQueue<typename PVDR::Entry, 2 * x_maxComponents> m_queue;
 
         void FFT(bool previous)
@@ -531,9 +530,9 @@ struct ResynthesizerGeneric
             return {true, {static_cast<size_t>(entry.m_bin) - 1, entry.m_isPrev, entry.m_magnitude}};
         }
 
-        Number NextPhase()
+        Number NextPhase(size_t lane)
         {
-            return m_draw();
+            return static_cast<Number>(ResynthesisPhaseIncrement::Process(m_owner.m_phaseRandom[lane]));
         }
 
         template<typename Table>
@@ -623,8 +622,7 @@ struct ResynthesizerGeneric
         double m_fixedFloor = 0.0;
     };
 
-    template<typename Draw>
-    void RunFrame(FrameStage stage, FramePorts ports, FrameOptions options, Draw& draw)
+    void RunFrame(FrameStage stage, FramePorts ports, FrameOptions options)
     {
         struct FrameInput
         {
@@ -656,19 +654,11 @@ struct ResynthesizerGeneric
 
         using Kernel = std::conditional_t<std::is_same_v<Number, float>, ResynthesisFrame32, ResynthesisFrame64>;
         auto& output = ports.m_output ? *ports.m_output : m_synthDft;
-        FrameStorage<Draw> storage{{*this, ports.m_controls, output, ports.m_trackers, ports.m_drive},
-            ports, draw, {}};
+        FrameStorage storage{{*this, ports.m_controls, output, ports.m_trackers, ports.m_drive}, ports, {}};
         Kernel::Process(storage, InputView{
             {static_cast<unsigned>(stage), Size, x_synthesisFrameSize, options.m_lane, options.m_bin},
             {ports.m_controls}, options.m_oscillator, options.m_schmitt, options.m_fixedFloor});
         assert(storage.m_queue.IsEmpty());
-    }
-
-    void RunFrame(FrameStage stage, FramePorts ports, FrameOptions options)
-    {
-        RGen random;
-        auto draw = [&random]() { return random.UniGenRange(-0.5f, 0.5f); };
-        RunFrame(stage, ports, options, draw);
     }
 
     void ClearChannel(size_t channel)
@@ -682,8 +672,18 @@ struct ResynthesizerGeneric
     }
 
     ResynthesizerGeneric()
+        : ResynthesizerGeneric(NextRandomSeed())
+    {
+    }
+
+    explicit ResynthesizerGeneric(uint64_t seed)
         : m_oscillators{Oscillator(this), Oscillator(this), Oscillator(this)}
     {
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            m_phaseRandom[lane].m_seed = seed + lane;
+        }
+
         Clear();
     }
 
@@ -750,15 +750,7 @@ struct ResynthesizerGeneric
 
     void Process(Buffer& previousWaveTable, Buffer& buffer, SynthesisFrame& frame, Input* input)
     {
-        RGen random;
-        const auto draw = [&random]() { return random.UniGenRange(-0.5f, 0.5f); };
-        Process(previousWaveTable, buffer, frame, input, draw);
-    }
-
-    template<typename Draw>
-    void Process(Buffer& previousWaveTable, Buffer& buffer, SynthesisFrame& frame, Input* input, Draw& draw)
-    {
-        RunFrame(FrameStage::Process, {&previousWaveTable, &buffer, &m_analysisDft, &frame, input, m_pvdr}, {}, draw);
+        RunFrame(FrameStage::Process, {&previousWaveTable, &buffer, &m_analysisDft, &frame, input, m_pvdr}, {});
     }
 
     void PrintTopStuff()
@@ -837,6 +829,9 @@ struct ResynthesizerGeneric
     // Shared by the analysis transform and the larger synthesis transform.
     //
     ComplexVector m_workspace[x_synthesisFrameSize];
+    // Keep RNG state after the transform buffers so it cannot shift their SIMD alignment.
+    //
+    std::array<ResynthesisPhaseIncrement::State, Size> m_phaseRandom;
 };
 
 using Resynthesizer = ResynthesizerGeneric<float, 1>;

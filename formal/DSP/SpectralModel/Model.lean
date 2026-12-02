@@ -240,7 +240,7 @@ def smoothResidual (input : TrackingInput) : StateM (Model Float) PUnit :=
   Fin.foldlM 2048 (fun _ bin => do
     let logFrequency := (← get).binLogFrequencies.get bin
     let lane := laneAt input.linearFrequency logFrequency
-    let measured := magnitude (coefficient (← get).extraction.spectrum bin)
+    let measured := magnitude (coefficient (← get).extraction.transform.analysis bin)
     let value := envelope (positiveParameter input.attack lane) (positiveParameter input.decay lane)
       ((← get).residual.get bin) measured
     modify fun state => { state with residual := state.residual.set bin value }) PUnit.unit

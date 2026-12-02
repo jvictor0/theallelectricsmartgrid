@@ -22,10 +22,9 @@ void Track(DeepVocoder& vocoder, const DeepVocoder::Input& input,
     tracker.m_peakCount = peaks.size();
     std::copy(peaks.begin(), peaks.end(), tracker.m_peaks.m_entries.begin());
     DeepVocoder::AtomPositions previousToCurrent;
-    DeepVocoder::TrackerView view{tracker.BorrowTracker(), previousToCurrent};
-    const auto tracking = input.MakeSpectralInput().m_tracking;
-    DeepVocoderTracking32::Process(view, {tracking.m_budget, tracking.m_attack, tracking.m_decay});
-    vocoder.UpdateTrackedVoices(input, previousToCurrent);
+    auto view = vocoder.BorrowVocoder(previousToCurrent);
+    DeepVocoderTracking32::Process(view, DeepVocoder::FrameHop::Input{
+        DeepVocoder::ReadVoiceControls(input), input.Tracking()});
 }
 
 }
@@ -39,12 +38,12 @@ DOCTEST_TEST_CASE("DeepVocoder follows a partial within its one-semitone matchin
         float frequency = 440.0f / 48000.0f;
         float nextFrequency = frequency * std::exp2f(cents / 1200.0f);
         AddAtom(*vocoder, frequency, 0.25f);
-        vocoder->m_voiceState[0].m_atomIndex = 0;
+        std::get<1>(vocoder->m_voiceState[0]) = 0;
 
         Track(*vocoder, input, {{nextFrequency, 0.25f, 0.0f}});
 
         DOCTEST_REQUIRE(vocoder->m_tracker.m_count == 1);
-        DOCTEST_CHECK(vocoder->m_voiceState[0].m_atomIndex == 0);
+        DOCTEST_CHECK(std::get<1>(vocoder->m_voiceState[0]) == 0);
         const auto& atom = vocoder->m_tracker.m_atoms.m_entries[0];
         DOCTEST_CHECK(DeepVocoder::AtomFrequency(atom) == doctest::Approx(nextFrequency));
         DOCTEST_CHECK(DeepVocoder::AtomMagnitude(atom) == doctest::Approx(0.25f));
@@ -60,12 +59,12 @@ DOCTEST_TEST_CASE("DeepVocoder starts a new partial beyond its one-semitone matc
         float frequency = 440.0f / 48000.0f;
         float nextFrequency = frequency * std::exp2f(cents / 1200.0f);
         AddAtom(*vocoder, frequency, 0.25f);
-        vocoder->m_voiceState[0].m_atomIndex = 0;
+        std::get<1>(vocoder->m_voiceState[0]) = 0;
 
         Track(*vocoder, input, {{nextFrequency, 0.25f, 0.0f}});
 
         DOCTEST_REQUIRE(vocoder->m_tracker.m_count == 2);
-        DOCTEST_REQUIRE(vocoder->m_voiceState[0].m_atomIndex == 0);
+        DOCTEST_REQUIRE(std::get<1>(vocoder->m_voiceState[0]) == 0);
         DOCTEST_CHECK(DeepVocoder::AtomFrequency(vocoder->m_tracker.m_atoms.m_entries[0]) == doctest::Approx(frequency));
         DOCTEST_CHECK(DeepVocoder::AtomFrequency(vocoder->m_tracker.m_atoms.m_entries[1]) == doctest::Approx(nextFrequency));
     }
@@ -94,9 +93,9 @@ DOCTEST_TEST_CASE("DeepVocoder keeps voice associations through reordering and c
     }
 
     Track(*vocoder, input, {{low, 0.25f, 0.0f}, {high, 0.5f, 0.0f}});
-    DOCTEST_REQUIRE(vocoder->m_voiceState[0].m_atomIndex == 1);
-    DOCTEST_REQUIRE(vocoder->m_voiceState[1].m_atomIndex == 0);
-    DOCTEST_REQUIRE(vocoder->m_voiceState[2].m_atomIndex == 1);
+    DOCTEST_REQUIRE(std::get<1>(vocoder->m_voiceState[0]) == 1);
+    DOCTEST_REQUIRE(std::get<1>(vocoder->m_voiceState[1]) == 0);
+    DOCTEST_REQUIRE(std::get<1>(vocoder->m_voiceState[2]) == 1);
     vocoder->PopulateUIState(ui.get());
     DOCTEST_CHECK(ui->GetUsedOmega(0) == doctest::Approx(low));
     DOCTEST_CHECK(ui->GetUsedOmega(1) == doctest::Approx(high));

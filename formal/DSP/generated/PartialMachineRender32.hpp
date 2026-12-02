@@ -1,6 +1,6 @@
 #pragma once
 
-// Generated from DSP.SpectralModel.render. Do not edit.
+// Generated from DSP.SpectralModel.render32. Do not edit.
 // This backend is validated by tests; it is not a verified compiler.
 //
 // Compile with strict floating-point arithmetic and implicit contraction disabled.
@@ -58,1150 +58,1150 @@ struct PartialMachineRender32
         for (std::size_t v1 = 0; v1 < 2048; ++v1)
         {
             const Vector v2 = Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0));
-            state.m_output.m_real[v1] = v2;
+            state.m_transform.m_synthesis.m_real[v1] = v2;
             const Vector v3 = Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0));
-            state.m_output.m_imag[v1] = v3;
+            state.m_transform.m_synthesis.m_imag[v1] = v3;
         }
 
-        const size_t v17 = state.m_model.m_count;
-        struct loop_v24_Type
+        const size_t v21 = state.m_model.m_count;
+        struct loop_v32_Type
         {
         };
 
-        [[maybe_unused]] loop_v24_Type loop_v24;
-        for (std::size_t v25 = 0; v25 < v17; ++v25)
+        [[maybe_unused]] loop_v32_Type loop_v32;
+        for (std::size_t v33 = 0; v33 < v21; ++v33)
         {
-            const float v46 = std::get<0>(state.m_model.m_atoms.m_entries[v25]);
-            const float v47 = std::get<1>(state.m_model.m_atoms.m_entries[v25]);
-            const float v48 = std::get<2>(state.m_model.m_atoms.m_entries[v25]);
-            const float v49 = std::get<3>(state.m_model.m_atoms.m_entries[v25]);
-            const float v50 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v25]));
-            const size_t v51 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v25]));
-            const float v52 = std::get<5>(state.m_model.m_atoms.m_entries[v25]);
-            const float v53 = std::get<6>(state.m_model.m_atoms.m_entries[v25]);
-            const double v54 = std::get<7>(state.m_model.m_atoms.m_entries[v25]);
-            const double v55 = static_cast<double>(input.m_controls.m_pitchDepth[v51]);
-            const bool v56 = (0x119799812dea11p-92 <= v55);
-            double v58;
-            if (v56)
+            const float v62 = std::get<0>(state.m_model.m_atoms.m_entries[v33]);
+            const float v63 = std::get<1>(state.m_model.m_atoms.m_entries[v33]);
+            const float v64 = std::get<2>(state.m_model.m_atoms.m_entries[v33]);
+            const float v65 = std::get<3>(state.m_model.m_atoms.m_entries[v33]);
+            const float v66 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v33]));
+            const size_t v67 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v33]));
+            const float v68 = std::get<5>(state.m_model.m_atoms.m_entries[v33]);
+            const float v69 = std::get<6>(state.m_model.m_atoms.m_entries[v33]);
+            const double v70 = std::get<7>(state.m_model.m_atoms.m_entries[v33]);
+            const double v71 = static_cast<double>(input.m_controls.m_pitchDepth[v67]);
+            const bool v72 = (0x119799812dea11p-92 <= v71);
+            double v74;
+            if (v72)
             {
-                const double v57 = static_cast<double>(input.m_controls.m_pitchDepth[v51]);
-                v58 = v57;
+                const double v73 = static_cast<double>(input.m_controls.m_pitchDepth[v67]);
+                v74 = v73;
             }
             else
             {
-                v58 = 0x119799812dea11p-92;
+                v74 = 0x119799812dea11p-92;
             }
 
-            const bool v59 = (v51 < 3);
-            size_t v61;
-            if (v59)
+            const bool v75 = (v67 < 3);
+            size_t v77;
+            if (v75)
             {
-                const size_t v60 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                v61 = v60;
+                const size_t v76 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                v77 = v76;
             }
             else
             {
-                v61 = 0;
+                v77 = 0;
             }
 
-            const double v62 = static_cast<double>(input.m_controls.m_pitchDepth[v61]);
-            const bool v63 = (0x119799812dea11p-92 <= v62);
-            double v68;
-            if (v63)
+            const double v78 = static_cast<double>(input.m_controls.m_pitchDepth[v77]);
+            const bool v79 = (0x119799812dea11p-92 <= v78);
+            double v84;
+            if (v79)
             {
-                const bool v64 = (v51 < 3);
-                size_t v66;
-                if (v64)
+                const bool v80 = (v67 < 3);
+                size_t v82;
+                if (v80)
                 {
-                    const size_t v65 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                    v66 = v65;
+                    const size_t v81 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                    v82 = v81;
                 }
                 else
                 {
-                    v66 = 0;
+                    v82 = 0;
                 }
 
-                const double v67 = static_cast<double>(input.m_controls.m_pitchDepth[v66]);
-                v68 = v67;
-            }
-            else
-            {
-                v68 = 0x119799812dea11p-92;
-            }
-
-            const bool v69 = (v58 == v68);
-            const bool v70 = (v69 == true);
-            float v79;
-            if (v70)
-            {
-                const float v71 = static_cast<float>(v58);
-                v79 = v71;
-            }
-            else
-            {
-                const double v72 = static_cast<double>(v50);
-                const double v73 = (v68 / v58);
-                const double v74 = std::log(v73);
-                const double v75 = (v72 * v74);
-                const double v76 = std::exp(v75);
-                const double v77 = (v58 * v76);
-                const float v78 = static_cast<float>(v77);
-                v79 = v78;
-            }
-
-            const double v80 = static_cast<double>(v79);
-            const double v81 = std::log(v80);
-            const bool v82 = (v51 < 3);
-            size_t v84;
-            if (v82)
-            {
-                const size_t v83 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
+                const double v83 = static_cast<double>(input.m_controls.m_pitchDepth[v82]);
                 v84 = v83;
             }
             else
             {
-                v84 = 0;
+                v84 = 0x119799812dea11p-92;
             }
 
-            const float v85 = (input.m_controls.m_pitch[v84] - input.m_controls.m_pitch[v51]);
-            const float v86 = (v85 * v50);
-            const float v87 = (input.m_controls.m_pitch[v51] + v86);
-            const double v88 = static_cast<double>(v87);
-            const double v89 = (v81 * v88);
-            const double v90 = std::exp(v89);
-            const float v91 = static_cast<float>(v90);
-            const float v92 = (v52 * v91);
-            const double v93 = static_cast<double>(input.m_controls.m_base[v51]);
-            const bool v94 = (0x119799812dea11p-92 <= v93);
-            double v96;
-            if (v94)
+            const bool v85 = (v74 == v84);
+            const bool v86 = (v85 == true);
+            float v95;
+            if (v86)
             {
-                const double v95 = static_cast<double>(input.m_controls.m_base[v51]);
-                v96 = v95;
+                const float v87 = static_cast<float>(v74);
+                v95 = v87;
             }
             else
             {
-                v96 = 0x119799812dea11p-92;
+                const double v88 = static_cast<double>(v66);
+                const double v89 = (v84 / v74);
+                const double v90 = std::log(v89);
+                const double v91 = (v88 * v90);
+                const double v92 = std::exp(v91);
+                const double v93 = (v74 * v92);
+                const float v94 = static_cast<float>(v93);
+                v95 = v94;
             }
 
-            const bool v97 = (v51 < 3);
-            size_t v99;
-            if (v97)
+            const double v96 = static_cast<double>(v95);
+            const double v97 = std::log(v96);
+            const bool v98 = (v67 < 3);
+            size_t v100;
+            if (v98)
             {
-                const size_t v98 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                v99 = v98;
+                const size_t v99 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                v100 = v99;
             }
             else
             {
-                v99 = 0;
+                v100 = 0;
             }
 
-            const double v100 = static_cast<double>(input.m_controls.m_base[v99]);
-            const bool v101 = (0x119799812dea11p-92 <= v100);
-            double v106;
-            if (v101)
+            const float v101 = (input.m_controls.m_pitch[v100] - input.m_controls.m_pitch[v67]);
+            const float v102 = (v101 * v66);
+            const float v103 = (input.m_controls.m_pitch[v67] + v102);
+            const double v104 = static_cast<double>(v103);
+            const double v105 = (v97 * v104);
+            const double v106 = std::exp(v105);
+            const float v107 = static_cast<float>(v106);
+            const float v108 = (v68 * v107);
+            const double v109 = static_cast<double>(input.m_controls.m_base[v67]);
+            const bool v110 = (0x119799812dea11p-92 <= v109);
+            double v112;
+            if (v110)
             {
-                const bool v102 = (v51 < 3);
-                size_t v104;
-                if (v102)
+                const double v111 = static_cast<double>(input.m_controls.m_base[v67]);
+                v112 = v111;
+            }
+            else
+            {
+                v112 = 0x119799812dea11p-92;
+            }
+
+            const bool v113 = (v67 < 3);
+            size_t v115;
+            if (v113)
+            {
+                const size_t v114 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                v115 = v114;
+            }
+            else
+            {
+                v115 = 0;
+            }
+
+            const double v116 = static_cast<double>(input.m_controls.m_base[v115]);
+            const bool v117 = (0x119799812dea11p-92 <= v116);
+            double v122;
+            if (v117)
+            {
+                const bool v118 = (v67 < 3);
+                size_t v120;
+                if (v118)
                 {
-                    const size_t v103 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                    v104 = v103;
+                    const size_t v119 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                    v120 = v119;
                 }
                 else
                 {
-                    v104 = 0;
+                    v120 = 0;
                 }
 
-                const double v105 = static_cast<double>(input.m_controls.m_base[v104]);
-                v106 = v105;
+                const double v121 = static_cast<double>(input.m_controls.m_base[v120]);
+                v122 = v121;
             }
             else
             {
-                v106 = 0x119799812dea11p-92;
+                v122 = 0x119799812dea11p-92;
             }
 
-            const bool v107 = (v96 == v106);
-            const bool v108 = (v107 == true);
-            float v117;
-            if (v108)
+            const bool v123 = (v112 == v122);
+            const bool v124 = (v123 == true);
+            float v133;
+            if (v124)
             {
-                const float v109 = static_cast<float>(v96);
-                v117 = v109;
+                const float v125 = static_cast<float>(v112);
+                v133 = v125;
             }
             else
             {
-                const double v110 = static_cast<double>(v50);
-                const double v111 = (v106 / v96);
-                const double v112 = std::log(v111);
-                const double v113 = (v110 * v112);
-                const double v114 = std::exp(v113);
-                const double v115 = (v96 * v114);
-                const float v116 = static_cast<float>(v115);
-                v117 = v116;
+                const double v126 = static_cast<double>(v66);
+                const double v127 = (v122 / v112);
+                const double v128 = std::log(v127);
+                const double v129 = (v126 * v128);
+                const double v130 = std::exp(v129);
+                const double v131 = (v112 * v130);
+                const float v132 = static_cast<float>(v131);
+                v133 = v132;
             }
 
-            const double v118 = static_cast<double>(input.m_controls.m_width[v51]);
-            const bool v119 = (0x119799812dea11p-92 <= v118);
-            double v121;
-            if (v119)
+            const double v134 = static_cast<double>(input.m_controls.m_width[v67]);
+            const bool v135 = (0x119799812dea11p-92 <= v134);
+            double v137;
+            if (v135)
             {
-                const double v120 = static_cast<double>(input.m_controls.m_width[v51]);
-                v121 = v120;
+                const double v136 = static_cast<double>(input.m_controls.m_width[v67]);
+                v137 = v136;
             }
             else
             {
-                v121 = 0x119799812dea11p-92;
+                v137 = 0x119799812dea11p-92;
             }
 
-            const bool v122 = (v51 < 3);
-            size_t v124;
-            if (v122)
+            const bool v138 = (v67 < 3);
+            size_t v140;
+            if (v138)
             {
-                const size_t v123 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                v124 = v123;
+                const size_t v139 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                v140 = v139;
             }
             else
             {
-                v124 = 0;
+                v140 = 0;
             }
 
-            const double v125 = static_cast<double>(input.m_controls.m_width[v124]);
-            const bool v126 = (0x119799812dea11p-92 <= v125);
-            double v131;
-            if (v126)
+            const double v141 = static_cast<double>(input.m_controls.m_width[v140]);
+            const bool v142 = (0x119799812dea11p-92 <= v141);
+            double v147;
+            if (v142)
             {
-                const bool v127 = (v51 < 3);
-                size_t v129;
-                if (v127)
+                const bool v143 = (v67 < 3);
+                size_t v145;
+                if (v143)
                 {
-                    const size_t v128 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                    v129 = v128;
+                    const size_t v144 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                    v145 = v144;
                 }
                 else
                 {
-                    v129 = 0;
+                    v145 = 0;
                 }
 
-                const double v130 = static_cast<double>(input.m_controls.m_width[v129]);
-                v131 = v130;
+                const double v146 = static_cast<double>(input.m_controls.m_width[v145]);
+                v147 = v146;
             }
             else
             {
-                v131 = 0x119799812dea11p-92;
+                v147 = 0x119799812dea11p-92;
             }
 
-            const bool v132 = (v121 == v131);
-            const bool v133 = (v132 == true);
-            float v142;
-            if (v133)
-            {
-                const float v134 = static_cast<float>(v121);
-                v142 = v134;
-            }
-            else
-            {
-                const double v135 = static_cast<double>(v50);
-                const double v136 = (v131 / v121);
-                const double v137 = std::log(v136);
-                const double v138 = (v135 * v137);
-                const double v139 = std::exp(v138);
-                const double v140 = (v121 * v139);
-                const float v141 = static_cast<float>(v140);
-                v142 = v141;
-            }
-
-            const float v143 = (v117 * v142);
-            const bool v144 = (v52 < v117);
+            const bool v148 = (v137 == v147);
+            const bool v149 = (v148 == true);
             float v158;
-            if (v144)
+            if (v149)
             {
-                const double v145 = static_cast<double>(0xa00000p-20f);
-                const double v146 = std::log(v145);
-                const float v147 = (-0xc00000p-20f);
-                const float v148 = (v117 / v52);
-                const double v149 = static_cast<double>(v148);
-                const double v150 = std::log2(v149);
-                const float v151 = static_cast<float>(v150);
-                const float v152 = (v147 * v151);
-                const float v153 = (v152 / 0xa00000p-19f);
-                const double v154 = static_cast<double>(v153);
-                const double v155 = (v146 * v154);
-                const double v156 = std::exp(v155);
+                const float v150 = static_cast<float>(v137);
+                v158 = v150;
+            }
+            else
+            {
+                const double v151 = static_cast<double>(v66);
+                const double v152 = (v147 / v137);
+                const double v153 = std::log(v152);
+                const double v154 = (v151 * v153);
+                const double v155 = std::exp(v154);
+                const double v156 = (v137 * v155);
                 const float v157 = static_cast<float>(v156);
                 v158 = v157;
             }
-            else
-            {
-                v158 = 1.0f;
-            }
 
-            const bool v159 = (v143 < v52);
-            float v173;
-            if (v159)
+            const float v159 = (v133 * v158);
+            const bool v160 = (v68 < v133);
+            float v174;
+            if (v160)
             {
-                const double v160 = static_cast<double>(0xa00000p-20f);
-                const double v161 = std::log(v160);
-                const float v162 = (-0xc00000p-20f);
-                const float v163 = (v52 / v143);
-                const double v164 = static_cast<double>(v163);
-                const double v165 = std::log2(v164);
-                const float v166 = static_cast<float>(v165);
-                const float v167 = (v162 * v166);
-                const float v168 = (v167 / 0xa00000p-19f);
-                const double v169 = static_cast<double>(v168);
-                const double v170 = (v161 * v169);
-                const double v171 = std::exp(v170);
-                const float v172 = static_cast<float>(v171);
-                v173 = v172;
+                const double v161 = static_cast<double>(0xa00000p-20f);
+                const double v162 = std::log(v161);
+                const float v163 = (-0xc00000p-20f);
+                const float v164 = (v133 / v68);
+                const double v165 = static_cast<double>(v164);
+                const double v166 = std::log2(v165);
+                const float v167 = static_cast<float>(v166);
+                const float v168 = (v163 * v167);
+                const float v169 = (v168 / 0xa00000p-19f);
+                const double v170 = static_cast<double>(v169);
+                const double v171 = (v162 * v170);
+                const double v172 = std::exp(v171);
+                const float v173 = static_cast<float>(v172);
+                v174 = v173;
             }
             else
             {
-                v173 = 1.0f;
+                v174 = 1.0f;
             }
 
-            const float v174 = (v158 * v173);
-            const double v175 = static_cast<double>(input.m_controls.m_volume[v51]);
-            const bool v176 = (0x119799812dea11p-92 <= v175);
-            double v178;
-            if (v176)
+            const bool v175 = (v159 < v68);
+            float v189;
+            if (v175)
             {
-                const double v177 = static_cast<double>(input.m_controls.m_volume[v51]);
-                v178 = v177;
+                const double v176 = static_cast<double>(0xa00000p-20f);
+                const double v177 = std::log(v176);
+                const float v178 = (-0xc00000p-20f);
+                const float v179 = (v68 / v159);
+                const double v180 = static_cast<double>(v179);
+                const double v181 = std::log2(v180);
+                const float v182 = static_cast<float>(v181);
+                const float v183 = (v178 * v182);
+                const float v184 = (v183 / 0xa00000p-19f);
+                const double v185 = static_cast<double>(v184);
+                const double v186 = (v177 * v185);
+                const double v187 = std::exp(v186);
+                const float v188 = static_cast<float>(v187);
+                v189 = v188;
             }
             else
             {
-                v178 = 0x119799812dea11p-92;
+                v189 = 1.0f;
             }
 
-            const bool v179 = (v51 < 3);
-            size_t v181;
-            if (v179)
+            const float v190 = (v174 * v189);
+            const double v191 = static_cast<double>(input.m_controls.m_volume[v67]);
+            const bool v192 = (0x119799812dea11p-92 <= v191);
+            double v194;
+            if (v192)
             {
-                const size_t v180 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                v181 = v180;
+                const double v193 = static_cast<double>(input.m_controls.m_volume[v67]);
+                v194 = v193;
             }
             else
             {
-                v181 = 0;
+                v194 = 0x119799812dea11p-92;
             }
 
-            const double v182 = static_cast<double>(input.m_controls.m_volume[v181]);
-            const bool v183 = (0x119799812dea11p-92 <= v182);
-            double v188;
-            if (v183)
+            const bool v195 = (v67 < 3);
+            size_t v197;
+            if (v195)
             {
-                const bool v184 = (v51 < 3);
-                size_t v186;
-                if (v184)
+                const size_t v196 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                v197 = v196;
+            }
+            else
+            {
+                v197 = 0;
+            }
+
+            const double v198 = static_cast<double>(input.m_controls.m_volume[v197]);
+            const bool v199 = (0x119799812dea11p-92 <= v198);
+            double v204;
+            if (v199)
+            {
+                const bool v200 = (v67 < 3);
+                size_t v202;
+                if (v200)
                 {
-                    const size_t v185 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                    v186 = v185;
+                    const size_t v201 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                    v202 = v201;
                 }
                 else
                 {
-                    v186 = 0;
+                    v202 = 0;
                 }
 
-                const double v187 = static_cast<double>(input.m_controls.m_volume[v186]);
-                v188 = v187;
+                const double v203 = static_cast<double>(input.m_controls.m_volume[v202]);
+                v204 = v203;
             }
             else
             {
-                v188 = 0x119799812dea11p-92;
+                v204 = 0x119799812dea11p-92;
             }
 
-            const bool v189 = (v178 == v188);
-            const bool v190 = (v189 == true);
-            float v199;
-            if (v190)
-            {
-                const float v191 = static_cast<float>(v178);
-                v199 = v191;
-            }
-            else
-            {
-                const double v192 = static_cast<double>(v50);
-                const double v193 = (v188 / v178);
-                const double v194 = std::log(v193);
-                const double v195 = (v192 * v194);
-                const double v196 = std::exp(v195);
-                const double v197 = (v178 * v196);
-                const float v198 = static_cast<float>(v197);
-                v199 = v198;
-            }
-
-            const float v200 = (v174 * v199);
-            const float v201 = (v53 * v200);
-            const double v202 = static_cast<double>(input.m_controls.m_bassCutoff[v51]);
-            const bool v203 = (0x119799812dea11p-92 <= v202);
-            double v205;
-            if (v203)
-            {
-                const double v204 = static_cast<double>(input.m_controls.m_bassCutoff[v51]);
-                v205 = v204;
-            }
-            else
-            {
-                v205 = 0x119799812dea11p-92;
-            }
-
-            const bool v206 = (v51 < 3);
-            size_t v208;
+            const bool v205 = (v194 == v204);
+            const bool v206 = (v205 == true);
+            float v215;
             if (v206)
             {
-                const size_t v207 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                v208 = v207;
+                const float v207 = static_cast<float>(v194);
+                v215 = v207;
             }
             else
             {
-                v208 = 0;
-            }
-
-            const double v209 = static_cast<double>(input.m_controls.m_bassCutoff[v208]);
-            const bool v210 = (0x119799812dea11p-92 <= v209);
-            double v215;
-            if (v210)
-            {
-                const bool v211 = (v51 < 3);
-                size_t v213;
-                if (v211)
-                {
-                    const size_t v212 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                    v213 = v212;
-                }
-                else
-                {
-                    v213 = 0;
-                }
-
-                const double v214 = static_cast<double>(input.m_controls.m_bassCutoff[v213]);
+                const double v208 = static_cast<double>(v66);
+                const double v209 = (v204 / v194);
+                const double v210 = std::log(v209);
+                const double v211 = (v208 * v210);
+                const double v212 = std::exp(v211);
+                const double v213 = (v194 * v212);
+                const float v214 = static_cast<float>(v213);
                 v215 = v214;
             }
+
+            const float v216 = (v190 * v215);
+            const float v217 = (v69 * v216);
+            const double v218 = static_cast<double>(input.m_controls.m_bassCutoff[v67]);
+            const bool v219 = (0x119799812dea11p-92 <= v218);
+            double v221;
+            if (v219)
+            {
+                const double v220 = static_cast<double>(input.m_controls.m_bassCutoff[v67]);
+                v221 = v220;
+            }
             else
             {
-                v215 = 0x119799812dea11p-92;
+                v221 = 0x119799812dea11p-92;
             }
 
-            const bool v216 = (v205 == v215);
-            const bool v217 = (v216 == true);
-            float v226;
-            if (v217)
+            const bool v222 = (v67 < 3);
+            size_t v224;
+            if (v222)
             {
-                const float v218 = static_cast<float>(v205);
-                v226 = v218;
+                const size_t v223 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                v224 = v223;
             }
             else
             {
-                const double v219 = static_cast<double>(v50);
-                const double v220 = (v215 / v205);
-                const double v221 = std::log(v220);
-                const double v222 = (v219 * v221);
-                const double v223 = std::exp(v222);
-                const double v224 = (v205 * v223);
-                const float v225 = static_cast<float>(v224);
-                v226 = v225;
+                v224 = 0;
             }
 
-            const bool v227 = (v52 < v226);
-            float v236;
-            if (v227)
+            const double v225 = static_cast<double>(input.m_controls.m_bassCutoff[v224]);
+            const bool v226 = (0x119799812dea11p-92 <= v225);
+            double v231;
+            if (v226)
             {
-                v236 = 0.0f;
-            }
-            else
-            {
-                const float v228 = (v226 * 0x800000p-20f);
-                const bool v229 = (v228 < v52);
-                float v235;
-                if (v229)
+                const bool v227 = (v67 < 3);
+                size_t v229;
+                if (v227)
                 {
-                    v235 = 1.0f;
+                    const size_t v228 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                    v229 = v228;
                 }
                 else
                 {
-                    const float v230 = (v52 / v226);
-                    const double v231 = static_cast<double>(v230);
-                    const double v232 = std::log2(v231);
-                    const float v233 = static_cast<float>(v232);
-                    const float v234 = (v233 / 0xc00000p-22f);
-                    v235 = v234;
+                    v229 = 0;
                 }
 
-                v236 = v235;
-            }
-
-            const double v237 = static_cast<double>(input.m_controls.m_azimuthFactor[v51]);
-            const bool v238 = (0x119799812dea11p-92 <= v237);
-            double v240;
-            if (v238)
-            {
-                const double v239 = static_cast<double>(input.m_controls.m_azimuthFactor[v51]);
-                v240 = v239;
+                const double v230 = static_cast<double>(input.m_controls.m_bassCutoff[v229]);
+                v231 = v230;
             }
             else
             {
-                v240 = 0x119799812dea11p-92;
+                v231 = 0x119799812dea11p-92;
             }
 
-            const bool v241 = (v51 < 3);
-            size_t v243;
-            if (v241)
+            const bool v232 = (v221 == v231);
+            const bool v233 = (v232 == true);
+            float v242;
+            if (v233)
             {
-                const size_t v242 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                v243 = v242;
+                const float v234 = static_cast<float>(v221);
+                v242 = v234;
             }
             else
             {
-                v243 = 0;
+                const double v235 = static_cast<double>(v66);
+                const double v236 = (v231 / v221);
+                const double v237 = std::log(v236);
+                const double v238 = (v235 * v237);
+                const double v239 = std::exp(v238);
+                const double v240 = (v221 * v239);
+                const float v241 = static_cast<float>(v240);
+                v242 = v241;
             }
 
-            const double v244 = static_cast<double>(input.m_controls.m_azimuthFactor[v243]);
-            const bool v245 = (0x119799812dea11p-92 <= v244);
-            double v250;
-            if (v245)
+            const bool v243 = (v68 < v242);
+            float v252;
+            if (v243)
             {
-                const bool v246 = (v51 < 3);
-                size_t v248;
-                if (v246)
+                v252 = 0.0f;
+            }
+            else
+            {
+                const float v244 = (v242 * 0x800000p-20f);
+                const bool v245 = (v244 < v68);
+                float v251;
+                if (v245)
                 {
-                    const size_t v247 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                    v248 = v247;
+                    v251 = 1.0f;
                 }
                 else
                 {
-                    v248 = 0;
+                    const float v246 = (v68 / v242);
+                    const double v247 = static_cast<double>(v246);
+                    const double v248 = std::log2(v247);
+                    const float v249 = static_cast<float>(v248);
+                    const float v250 = (v249 / 0xc00000p-22f);
+                    v251 = v250;
                 }
 
-                const double v249 = static_cast<double>(input.m_controls.m_azimuthFactor[v248]);
-                v250 = v249;
+                v252 = v251;
+            }
+
+            const double v253 = static_cast<double>(input.m_controls.m_azimuthFactor[v67]);
+            const bool v254 = (0x119799812dea11p-92 <= v253);
+            double v256;
+            if (v254)
+            {
+                const double v255 = static_cast<double>(input.m_controls.m_azimuthFactor[v67]);
+                v256 = v255;
             }
             else
             {
-                v250 = 0x119799812dea11p-92;
+                v256 = 0x119799812dea11p-92;
             }
 
-            const bool v251 = (v240 == v250);
-            const bool v252 = (v251 == true);
-            float v261;
-            if (v252)
+            const bool v257 = (v67 < 3);
+            size_t v259;
+            if (v257)
             {
-                const float v253 = static_cast<float>(v240);
-                v261 = v253;
+                const size_t v258 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                v259 = v258;
             }
             else
             {
-                const double v254 = static_cast<double>(v50);
-                const double v255 = (v250 / v240);
-                const double v256 = std::log(v255);
-                const double v257 = (v254 * v256);
-                const double v258 = std::exp(v257);
-                const double v259 = (v240 * v258);
-                const float v260 = static_cast<float>(v259);
-                v261 = v260;
+                v259 = 0;
             }
 
-            const double v262 = static_cast<double>(v261);
-            const double v263 = static_cast<double>(v52);
-            const double v264 = std::log2(v263);
-            const float v265 = static_cast<float>(v264);
-            const float v266 = (v265 + 0xa00000p-20f);
-            const double v267 = static_cast<double>(v266);
-            const double v268 = (v262 * v267);
-            const double v269 = (v268 + input.m_controls.m_azimuthOffset);
-            const double v270 = std::floor(v269);
-            const double v271 = (v269 - v270);
-            const float v272 = static_cast<float>(v271);
-            const bool v273 = (v51 < 3);
-            size_t v275;
-            if (v273)
+            const double v260 = static_cast<double>(input.m_controls.m_azimuthFactor[v259]);
+            const bool v261 = (0x119799812dea11p-92 <= v260);
+            double v266;
+            if (v261)
             {
-                const size_t v274 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                v275 = v274;
+                const bool v262 = (v67 < 3);
+                size_t v264;
+                if (v262)
+                {
+                    const size_t v263 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                    v264 = v263;
+                }
+                else
+                {
+                    v264 = 0;
+                }
+
+                const double v265 = static_cast<double>(input.m_controls.m_azimuthFactor[v264]);
+                v266 = v265;
             }
             else
             {
-                v275 = 0;
+                v266 = 0x119799812dea11p-92;
             }
 
-            const float v276 = (input.m_controls.m_unison[v275] - input.m_controls.m_unison[v51]);
-            const float v277 = (v276 * v50);
-            const float v278 = (input.m_controls.m_unison[v51] + v277);
-            const float v279 = (0x800000p-22f * v278);
-            const bool v280 = (1.0f <= v279);
-            float v282;
-            if (v280)
+            const bool v267 = (v256 == v266);
+            const bool v268 = (v267 == true);
+            float v277;
+            if (v268)
             {
-                v282 = 1.0f;
+                const float v269 = static_cast<float>(v256);
+                v277 = v269;
             }
             else
             {
-                const float v281 = (0x800000p-22f * v278);
-                v282 = v281;
+                const double v270 = static_cast<double>(v66);
+                const double v271 = (v266 / v256);
+                const double v272 = std::log(v271);
+                const double v273 = (v270 * v272);
+                const double v274 = std::exp(v273);
+                const double v275 = (v256 * v274);
+                const float v276 = static_cast<float>(v275);
+                v277 = v276;
             }
 
-            const bool v283 = (1.0f <= v278);
-            float v284;
-            if (v283)
+            const double v278 = static_cast<double>(v277);
+            const double v279 = static_cast<double>(v68);
+            const double v280 = std::log2(v279);
+            const float v281 = static_cast<float>(v280);
+            const float v282 = (v281 + 0xa00000p-20f);
+            const double v283 = static_cast<double>(v282);
+            const double v284 = (v278 * v283);
+            const double v285 = (v284 + input.m_controls.m_azimuthOffset);
+            const double v286 = std::floor(v285);
+            const double v287 = (v285 - v286);
+            const float v288 = static_cast<float>(v287);
+            const bool v289 = (v67 < 3);
+            size_t v291;
+            if (v289)
             {
-                v284 = 1.0f;
+                const size_t v290 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                v291 = v290;
             }
             else
             {
-                v284 = v278;
+                v291 = 0;
             }
 
-            const float v285 = (v282 * 0x800000p-22f);
-            const float v286 = MultiChannelNumber<float, 1>::Splat(v285).Exp2()[0];
-            const float v287 = (v286 - 1.0f);
-            const float v288 = (v287 / 0xc00000p-22f);
-            const float v289 = (v284 * 0x800000p-22f);
-            const float v290 = MultiChannelNumber<float, 1>::Splat(v289).Exp2()[0];
-            const float v291 = (v290 - 1.0f);
-            const float v292 = (v291 / 0xc00000p-22f);
-            const float v293 = (v288 * v288);
-            const float v294 = (1.0f + v293);
-            const float v295 = (v288 * v288);
-            const float v296 = (v294 + v295);
-            const float v297 = (v292 * v292);
-            const float v298 = (v296 + v297);
-            const float v299 = (v292 * v292);
-            const float v300 = (v298 + v299);
-            const float v301 = std::sqrt(v300);
-            struct loop_v302_Type
+            const float v292 = (input.m_controls.m_unison[v291] - input.m_controls.m_unison[v67]);
+            const float v293 = (v292 * v66);
+            const float v294 = (input.m_controls.m_unison[v67] + v293);
+            const float v295 = (0x800000p-22f * v294);
+            const bool v296 = (1.0f <= v295);
+            float v298;
+            if (v296)
+            {
+                v298 = 1.0f;
+            }
+            else
+            {
+                const float v297 = (0x800000p-22f * v294);
+                v298 = v297;
+            }
+
+            const bool v299 = (1.0f <= v294);
+            float v300;
+            if (v299)
+            {
+                v300 = 1.0f;
+            }
+            else
+            {
+                v300 = v294;
+            }
+
+            const float v301 = (v298 * 0x800000p-22f);
+            const float v302 = MultiChannelNumber<float, 1>::Splat(v301).Exp2()[0];
+            const float v303 = (v302 - 1.0f);
+            const float v304 = (v303 / 0xc00000p-22f);
+            const float v305 = (v300 * 0x800000p-22f);
+            const float v306 = MultiChannelNumber<float, 1>::Splat(v305).Exp2()[0];
+            const float v307 = (v306 - 1.0f);
+            const float v308 = (v307 / 0xc00000p-22f);
+            const float v309 = (v304 * v304);
+            const float v310 = (1.0f + v309);
+            const float v311 = (v304 * v304);
+            const float v312 = (v310 + v311);
+            const float v313 = (v308 * v308);
+            const float v314 = (v312 + v313);
+            const float v315 = (v308 * v308);
+            const float v316 = (v314 + v315);
+            const float v317 = std::sqrt(v316);
+            struct loop_v318_Type
             {
             };
 
-            [[maybe_unused]] loop_v302_Type loop_v302;
-            for (std::size_t v303 = 0; v303 < 5; ++v303)
+            [[maybe_unused]] loop_v318_Type loop_v318;
+            for (std::size_t v319 = 0; v319 < 5; ++v319)
             {
-                const bool v304 = (v303 == 0);
-                bool v305;
-                if (v304)
+                const bool v320 = (v319 == 0);
+                bool v321;
+                if (v320)
                 {
-                    v305 = true;
+                    v321 = true;
                 }
                 else
                 {
-                    v305 = false;
+                    v321 = false;
                 }
 
-                const bool v306 = (v305 == true);
-                float v309;
-                if (v306)
+                const bool v322 = (v321 == true);
+                float v325;
+                if (v322)
                 {
-                    v309 = 1.0f;
+                    v325 = 1.0f;
                 }
                 else
                 {
-                    const bool v307 = (v303 <= 2);
-                    float v308;
-                    if (v307)
+                    const bool v323 = (v319 <= 2);
+                    float v324;
+                    if (v323)
                     {
-                        v308 = v288;
+                        v324 = v304;
                     }
                     else
                     {
-                        v308 = v292;
+                        v324 = v308;
                     }
 
-                    v309 = v308;
+                    v325 = v324;
                 }
 
-                const bool v310 = (v309 == 0.0f);
-                const bool v311 = !v310;
-                const bool v312 = (v311 == true);
-                if (v312)
+                const bool v326 = (v325 == 0.0f);
+                const bool v327 = !v326;
+                const bool v328 = (v327 == true);
+                if (v328)
                 {
-                    const bool v313 = (v303 == 0);
-                    bool v314;
-                    if (v313)
+                    const bool v329 = (v319 == 0);
+                    bool v330;
+                    if (v329)
                     {
-                        v314 = true;
+                        v330 = true;
                     }
                     else
                     {
-                        v314 = false;
+                        v330 = false;
                     }
 
-                    const bool v315 = (v314 == true);
-                    float v318;
-                    if (v315)
+                    const bool v331 = (v330 == true);
+                    float v334;
+                    if (v331)
                     {
-                        v318 = 0.0f;
+                        v334 = 0.0f;
                     }
                     else
                     {
-                        const bool v316 = (v303 <= 2);
-                        float v317;
-                        if (v316)
+                        const bool v332 = (v319 <= 2);
+                        float v333;
+                        if (v332)
                         {
-                            v317 = v282;
+                            v333 = v298;
                         }
                         else
                         {
-                            v317 = v284;
+                            v333 = v300;
                         }
 
-                        v318 = v317;
+                        v334 = v333;
                     }
 
-                    const bool v319 = (v303 == 1);
-                    bool v320;
-                    if (v319)
+                    const bool v335 = (v319 == 1);
+                    bool v336;
+                    if (v335)
                     {
-                        v320 = true;
+                        v336 = true;
                     }
                     else
                     {
-                        v320 = false;
+                        v336 = false;
                     }
 
-                    bool v323;
-                    if (v320)
+                    bool v339;
+                    if (v336)
                     {
-                        v323 = true;
+                        v339 = true;
                     }
                     else
                     {
-                        const bool v321 = (v303 == 3);
-                        bool v322;
-                        if (v321)
+                        const bool v337 = (v319 == 3);
+                        bool v338;
+                        if (v337)
                         {
-                            v322 = true;
+                            v338 = true;
                         }
                         else
                         {
-                            v322 = false;
+                            v338 = false;
                         }
 
-                        v323 = v322;
+                        v339 = v338;
                     }
 
-                    const bool v324 = (v323 == true);
-                    float v326;
-                    if (v324)
+                    const bool v340 = (v339 == true);
+                    float v342;
+                    if (v340)
                     {
-                        const float v325 = (-v318);
-                        v326 = v325;
+                        const float v341 = (-v334);
+                        v342 = v341;
                     }
                     else
                     {
-                        v326 = v318;
+                        v342 = v334;
                     }
 
-                    const bool v327 = (v303 <= 2);
-                    float v328;
-                    if (v327)
+                    const bool v343 = (v319 <= 2);
+                    float v344;
+                    if (v343)
                     {
-                        v328 = 0x800000p-20f;
+                        v344 = 0x800000p-20f;
                     }
                     else
                     {
-                        v328 = 0x800000p-21f;
+                        v344 = 0x800000p-21f;
                     }
 
-                    const float v329 = (v326 / v328);
-                    const double v330 = static_cast<double>(0x87ae14p-23f);
-                    const double v331 = std::log(v330);
-                    const double v332 = static_cast<double>(v326);
-                    const double v333 = (v331 * v332);
-                    const double v334 = std::exp(v333);
-                    const float v335 = static_cast<float>(v334);
-                    const double v336 = static_cast<double>(v335);
-                    const double v337 = (v54 * v336);
-                    const double v338 = static_cast<double>(v91);
-                    const double v339 = (v337 * v338);
-                    const float v340 = static_cast<float>(v339);
-                    const float v341 = (v272 + v329);
-                    const float v342 = (v272 + v329);
-                    const float v343 = std::floor(v342);
-                    const float v344 = (v341 - v343);
-                    const float v345 = (0x800000p-22f * v236);
-                    const float v346 = Math4096::Cos2pi(MultiChannelNumber<float, 1>::Splat(v344))[0];
-                    const float v347 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v344))[0];
-                    const float v348 = (v345 * v346);
-                    const float v349 = (v345 * v347);
-                    const float v350 = (v348 * v348);
-                    const float v351 = (v350 + 0xd80000p-19f);
-                    const float v352 = (v348 * v351);
-                    const float v353 = (v348 * 0x900000p-20f);
-                    const float v354 = std::fma(v353, v348, 0xd80000p-19f);
-                    const float v355 = (v352 / v354);
-                    const float v356 = (-1.0f);
-                    const bool v357 = (v356 < v355);
-                    float v359;
-                    if (v357)
+                    const float v345 = (v342 / v344);
+                    const double v346 = static_cast<double>(0x87ae14p-23f);
+                    const double v347 = std::log(v346);
+                    const double v348 = static_cast<double>(v342);
+                    const double v349 = (v347 * v348);
+                    const double v350 = std::exp(v349);
+                    const float v351 = static_cast<float>(v350);
+                    const double v352 = static_cast<double>(v351);
+                    const double v353 = (v70 * v352);
+                    const double v354 = static_cast<double>(v107);
+                    const double v355 = (v353 * v354);
+                    const float v356 = static_cast<float>(v355);
+                    const float v357 = (v288 + v345);
+                    const float v358 = (v288 + v345);
+                    const float v359 = std::floor(v358);
+                    const float v360 = (v357 - v359);
+                    const float v361 = (0x800000p-22f * v252);
+                    const float v362 = Math4096::Cos2pi(MultiChannelNumber<float, 1>::Splat(v360))[0];
+                    const float v363 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v360))[0];
+                    const float v364 = (v361 * v362);
+                    const float v365 = (v361 * v363);
+                    const float v366 = (v364 * v364);
+                    const float v367 = (v366 + 0xd80000p-19f);
+                    const float v368 = (v364 * v367);
+                    const float v369 = (v364 * 0x900000p-20f);
+                    const float v370 = std::fma(v369, v364, 0xd80000p-19f);
+                    const float v371 = (v368 / v370);
+                    const float v372 = (-1.0f);
+                    const bool v373 = (v372 < v371);
+                    float v375;
+                    if (v373)
                     {
-                        v359 = v355;
+                        v375 = v371;
                     }
                     else
                     {
-                        const float v358 = (-1.0f);
-                        v359 = v358;
+                        const float v374 = (-1.0f);
+                        v375 = v374;
                     }
 
-                    const bool v360 = (v359 < 1.0f);
-                    float v365;
-                    if (v360)
+                    const bool v376 = (v375 < 1.0f);
+                    float v381;
+                    if (v376)
                     {
-                        const float v361 = (-1.0f);
-                        const bool v362 = (v361 < v355);
-                        float v364;
-                        if (v362)
+                        const float v377 = (-1.0f);
+                        const bool v378 = (v377 < v371);
+                        float v380;
+                        if (v378)
                         {
-                            v364 = v355;
+                            v380 = v371;
                         }
                         else
                         {
-                            const float v363 = (-1.0f);
-                            v364 = v363;
+                            const float v379 = (-1.0f);
+                            v380 = v379;
                         }
 
-                        v365 = v364;
+                        v381 = v380;
                     }
                     else
                     {
-                        v365 = 1.0f;
+                        v381 = 1.0f;
                     }
 
-                    const float v366 = (0x800000p-24f * v365);
-                    const float v367 = (0x800000p-24f + v366);
-                    const float v368 = (v349 * v349);
-                    const float v369 = (v368 + 0xd80000p-19f);
-                    const float v370 = (v349 * v369);
-                    const float v371 = (v349 * 0x900000p-20f);
-                    const float v372 = std::fma(v371, v349, 0xd80000p-19f);
-                    const float v373 = (v370 / v372);
-                    const float v374 = (-1.0f);
-                    const bool v375 = (v374 < v373);
-                    float v377;
-                    if (v375)
+                    const float v382 = (0x800000p-24f * v381);
+                    const float v383 = (0x800000p-24f + v382);
+                    const float v384 = (v365 * v365);
+                    const float v385 = (v384 + 0xd80000p-19f);
+                    const float v386 = (v365 * v385);
+                    const float v387 = (v365 * 0x900000p-20f);
+                    const float v388 = std::fma(v387, v365, 0xd80000p-19f);
+                    const float v389 = (v386 / v388);
+                    const float v390 = (-1.0f);
+                    const bool v391 = (v390 < v389);
+                    float v393;
+                    if (v391)
                     {
-                        v377 = v373;
+                        v393 = v389;
                     }
                     else
                     {
-                        const float v376 = (-1.0f);
-                        v377 = v376;
+                        const float v392 = (-1.0f);
+                        v393 = v392;
                     }
 
-                    const bool v378 = (v377 < 1.0f);
-                    float v383;
-                    if (v378)
+                    const bool v394 = (v393 < 1.0f);
+                    float v399;
+                    if (v394)
                     {
-                        const float v379 = (-1.0f);
-                        const bool v380 = (v379 < v373);
-                        float v382;
-                        if (v380)
+                        const float v395 = (-1.0f);
+                        const bool v396 = (v395 < v389);
+                        float v398;
+                        if (v396)
                         {
-                            v382 = v373;
+                            v398 = v389;
                         }
                         else
                         {
-                            const float v381 = (-1.0f);
-                            v382 = v381;
+                            const float v397 = (-1.0f);
+                            v398 = v397;
                         }
 
-                        v383 = v382;
+                        v399 = v398;
                     }
                     else
                     {
-                        v383 = 1.0f;
+                        v399 = 1.0f;
                     }
 
-                    const float v384 = (0x800000p-24f * v383);
-                    const float v385 = (0x800000p-24f + v384);
-                    const float v386 = (1.0f - v367);
-                    const float v387 = (1.0f - v385);
-                    const float v388 = (v386 * v385);
-                    const float v389 = (v388 / 0x800000p-21f);
-                    const float v390 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v389))[0];
-                    const float v391 = (v367 * v385);
-                    const float v392 = (v391 / 0x800000p-21f);
-                    const float v393 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v392))[0];
-                    const float v394 = (v367 * v387);
-                    const float v395 = (v394 / 0x800000p-21f);
-                    const float v396 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v395))[0];
-                    const float v397 = (v386 * v387);
-                    const float v398 = (v397 / 0x800000p-21f);
-                    const float v399 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v398))[0];
+                    const float v400 = (0x800000p-24f * v399);
+                    const float v401 = (0x800000p-24f + v400);
+                    const float v402 = (1.0f - v383);
+                    const float v403 = (1.0f - v401);
+                    const float v404 = (v402 * v401);
+                    const float v405 = (v404 / 0x800000p-21f);
+                    const float v406 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v405))[0];
+                    const float v407 = (v383 * v401);
+                    const float v408 = (v407 / 0x800000p-21f);
+                    const float v409 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v408))[0];
+                    const float v410 = (v383 * v403);
+                    const float v411 = (v410 / 0x800000p-21f);
+                    const float v412 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v411))[0];
+                    const float v413 = (v402 * v403);
+                    const float v414 = (v413 / 0x800000p-21f);
+                    const float v415 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v414))[0];
                     static_assert(Size == 4);
-                    Vector v400{};
-                    for (std::size_t v401 = 0; v401 < 4; ++v401)
+                    Vector v416{};
+                    for (std::size_t v417 = 0; v417 < 4; ++v417)
                     {
-                        const bool v402 = (v401 == 0);
-                        bool v403;
-                        if (v402)
+                        const bool v418 = (v417 == 0);
+                        bool v419;
+                        if (v418)
                         {
-                            v403 = true;
+                            v419 = true;
                         }
                         else
                         {
-                            v403 = false;
+                            v419 = false;
                         }
 
-                        const bool v404 = (v403 == true);
-                        float v413;
-                        if (v404)
+                        const bool v420 = (v419 == true);
+                        float v429;
+                        if (v420)
                         {
-                            v413 = v390;
+                            v429 = v406;
                         }
                         else
                         {
-                            const bool v405 = (v401 == 1);
-                            bool v406;
-                            if (v405)
+                            const bool v421 = (v417 == 1);
+                            bool v422;
+                            if (v421)
                             {
-                                v406 = true;
+                                v422 = true;
                             }
                             else
                             {
-                                v406 = false;
+                                v422 = false;
                             }
 
-                            const bool v407 = (v406 == true);
-                            float v412;
-                            if (v407)
+                            const bool v423 = (v422 == true);
+                            float v428;
+                            if (v423)
                             {
-                                v412 = v393;
+                                v428 = v409;
                             }
                             else
                             {
-                                const bool v408 = (v401 == 2);
-                                bool v409;
-                                if (v408)
+                                const bool v424 = (v417 == 2);
+                                bool v425;
+                                if (v424)
                                 {
-                                    v409 = true;
+                                    v425 = true;
                                 }
                                 else
                                 {
-                                    v409 = false;
+                                    v425 = false;
                                 }
 
-                                const bool v410 = (v409 == true);
-                                float v411;
-                                if (v410)
+                                const bool v426 = (v425 == true);
+                                float v427;
+                                if (v426)
                                 {
-                                    v411 = v396;
+                                    v427 = v412;
                                 }
                                 else
                                 {
-                                    v411 = v399;
+                                    v427 = v415;
                                 }
 
-                                v412 = v411;
+                                v428 = v427;
                             }
 
-                            v413 = v412;
+                            v429 = v428;
                         }
 
                         static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-                        v400[v401] = v413;
+                        v416[v417] = v429;
                     }
 
-                    const float v414 = (v92 * v335);
-                    const float v415 = (v414 * 0x800000p-11f);
-                    const float v416 = std::floor(v415);
-                    const double v417 = static_cast<double>(v416);
-                    const std::int64_t v418 = CodegenInteger::SaturatingFromFloat(v417);
-                    const float v419 = (v309 / v301);
-                    const float v420 = (v201 * v419);
-                    const float v421 = Math4096::Cos2pi(MultiChannelNumber<float, 1>::Splat(v340))[0];
-                    const float v422 = (v420 * v421);
-                    const float v423 = (v309 / v301);
-                    const float v424 = (v201 * v423);
-                    const float v425 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v340))[0];
-                    const float v426 = (v424 * v425);
-                    struct loop_v427_Type
+                    const float v430 = (v108 * v351);
+                    const float v431 = (v430 * 0x800000p-11f);
+                    const float v432 = std::floor(v431);
+                    const double v433 = static_cast<double>(v432);
+                    const std::int64_t v434 = CodegenInteger::SaturatingFromFloat(v433);
+                    const float v435 = (v325 / v317);
+                    const float v436 = (v217 * v435);
+                    const float v437 = Math4096::Cos2pi(MultiChannelNumber<float, 1>::Splat(v356))[0];
+                    const float v438 = (v436 * v437);
+                    const float v439 = (v325 / v317);
+                    const float v440 = (v217 * v439);
+                    const float v441 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v356))[0];
+                    const float v442 = (v440 * v441);
+                    struct loop_v443_Type
                     {
                     };
 
-                    [[maybe_unused]] loop_v427_Type loop_v427;
-                    for (std::size_t v428 = 0; v428 < 17; ++v428)
+                    [[maybe_unused]] loop_v443_Type loop_v443;
+                    for (std::size_t v444 = 0; v444 < 17; ++v444)
                     {
-                        const bool v429 = (static_cast<std::int64_t>(-8LL) <= v418);
-                        bool v430;
-                        if (v429)
-                        {
-                            v430 = true;
-                        }
-                        else
-                        {
-                            v430 = false;
-                        }
-
-                        bool v445;
-                        size_t v446;
-                        if (v430)
-                        {
-                            const bool v431 = (v418 <= static_cast<std::int64_t>(2055LL));
-                            bool v432;
-                            if (v431)
-                            {
-                                v432 = true;
-                            }
-                            else
-                            {
-                                v432 = false;
-                            }
-
-                            bool v443;
-                            size_t v444;
-                            if (v432)
-                            {
-                                const std::int64_t v433 = static_cast<std::int64_t>(v428);
-                                const std::int64_t v434 = (static_cast<std::int64_t>(v418) + static_cast<std::int64_t>(v433));
-                                const std::int64_t v435 = (static_cast<std::int64_t>(v434) - static_cast<std::int64_t>(static_cast<std::int64_t>(8LL)));
-                                const bool v436 = (static_cast<std::int64_t>(0LL) < v435);
-                                bool v441;
-                                size_t v442;
-                                if (v436)
-                                {
-                                    const bool v437 = (v435 < static_cast<std::int64_t>(2048LL));
-                                    bool v439;
-                                    size_t v440;
-                                    if (v437)
-                                    {
-                                        const size_t v438 = static_cast<size_t>(v435);
-                                        v439 = true;
-                                        v440 = v438;
-                                    }
-                                    else
-                                    {
-                                        v439 = false;
-                                        v440 = size_t{};
-                                    }
-
-                                    v441 = v439;
-                                    v442 = v440;
-                                }
-                                else
-                                {
-                                    v441 = false;
-                                    v442 = size_t{};
-                                }
-
-                                v443 = v441;
-                                v444 = v442;
-                            }
-                            else
-                            {
-                                v443 = false;
-                                v444 = size_t{};
-                            }
-
-                            v445 = v443;
-                            v446 = v444;
-                        }
-                        else
-                        {
-                            v445 = false;
-                            v446 = size_t{};
-                        }
-
+                        const bool v445 = (static_cast<std::int64_t>(-8LL) <= v434);
+                        bool v446;
                         if (v445)
                         {
-                            const float v467 = static_cast<float>(v446);
-                            const float v468 = (v415 - v467);
-                            const float v469 = (v468 + 0x800000p-20f);
-                            const float v470 = (v469 * 0x800000p-11f);
-                            const float v471 = (v470 / 0x880000p-19f);
-                            const double v472 = static_cast<double>(v471);
-                            const std::int64_t v473 = CodegenInteger::SaturatingFromFloat(v472);
-                            const bool v474 = (v471 <= 0.0f);
-                            float v503;
-                            float v504;
-                            if (v474)
+                            v446 = true;
+                        }
+                        else
+                        {
+                            v446 = false;
+                        }
+
+                        bool v461;
+                        size_t v462;
+                        if (v446)
+                        {
+                            const bool v447 = (v434 <= static_cast<std::int64_t>(2055LL));
+                            bool v448;
+                            if (v447)
                             {
-                                const float v475 = state.m_model.m_extraction.m_hann.m_real[0];
-                                const float v476 = state.m_model.m_extraction.m_hann.m_imag[0];
-                                v503 = v475;
-                                v504 = v476;
+                                v448 = true;
                             }
                             else
                             {
-                                const bool v477 = (static_cast<std::int64_t>(0LL) <= v473);
-                                float v501;
-                                float v502;
-                                if (v477)
+                                v448 = false;
+                            }
+
+                            bool v459;
+                            size_t v460;
+                            if (v448)
+                            {
+                                const std::int64_t v449 = static_cast<std::int64_t>(v444);
+                                const std::int64_t v450 = (static_cast<std::int64_t>(v434) + static_cast<std::int64_t>(v449));
+                                const std::int64_t v451 = (static_cast<std::int64_t>(v450) - static_cast<std::int64_t>(static_cast<std::int64_t>(8LL)));
+                                const bool v452 = (static_cast<std::int64_t>(0LL) < v451);
+                                bool v457;
+                                size_t v458;
+                                if (v452)
                                 {
-                                    const size_t v478 = static_cast<size_t>(v473);
-                                    const bool v479 = (v478 < 4096);
-                                    float v497;
-                                    float v498;
-                                    if (v479)
+                                    const bool v453 = (v451 < static_cast<std::int64_t>(2048LL));
+                                    bool v455;
+                                    size_t v456;
+                                    if (v453)
                                     {
-                                        const size_t v480 = (static_cast<size_t>(v478) + static_cast<size_t>(1));
-                                        const float v481 = static_cast<float>(v478);
-                                        const float v482 = (v471 - v481);
-                                        const float v483 = state.m_model.m_extraction.m_hann.m_real[v478];
-                                        const float v484 = (1.0f - v482);
-                                        const float v485 = (v483 * v484);
-                                        const float v486 = state.m_model.m_extraction.m_hann.m_real[v480];
-                                        const float v487 = (v486 * v482);
-                                        const float v488 = (v485 + v487);
-                                        const float v489 = state.m_model.m_extraction.m_hann.m_imag[v478];
-                                        const float v490 = (1.0f - v482);
-                                        const float v491 = (v489 * v490);
-                                        const float v492 = state.m_model.m_extraction.m_hann.m_imag[v480];
-                                        const float v493 = (v492 * v482);
-                                        const float v494 = (v491 + v493);
-                                        v497 = v488;
-                                        v498 = v494;
+                                        const size_t v454 = static_cast<size_t>(v451);
+                                        v455 = true;
+                                        v456 = v454;
                                     }
                                     else
                                     {
-                                        const float v495 = state.m_model.m_extraction.m_hann.m_real[4096];
-                                        const float v496 = state.m_model.m_extraction.m_hann.m_imag[4096];
-                                        v497 = v495;
-                                        v498 = v496;
+                                        v455 = false;
+                                        v456 = size_t{};
                                     }
 
-                                    v501 = v497;
-                                    v502 = v498;
+                                    v457 = v455;
+                                    v458 = v456;
                                 }
                                 else
                                 {
-                                    const float v499 = state.m_model.m_extraction.m_hann.m_real[0];
-                                    const float v500 = state.m_model.m_extraction.m_hann.m_imag[0];
-                                    v501 = v499;
-                                    v502 = v500;
+                                    v457 = false;
+                                    v458 = size_t{};
                                 }
 
-                                v503 = v501;
-                                v504 = v502;
+                                v459 = v457;
+                                v460 = v458;
+                            }
+                            else
+                            {
+                                v459 = false;
+                                v460 = size_t{};
+                            }
+
+                            v461 = v459;
+                            v462 = v460;
+                        }
+                        else
+                        {
+                            v461 = false;
+                            v462 = size_t{};
+                        }
+
+                        if (v461)
+                        {
+                            const float v491 = static_cast<float>(v462);
+                            const float v492 = (v431 - v491);
+                            const float v493 = (v492 + 0x800000p-20f);
+                            const float v494 = (v493 * 0x800000p-11f);
+                            const float v495 = (v494 / 0x880000p-19f);
+                            const double v496 = static_cast<double>(v495);
+                            const std::int64_t v497 = CodegenInteger::SaturatingFromFloat(v496);
+                            const bool v498 = (v495 <= 0.0f);
+                            float v527;
+                            float v528;
+                            if (v498)
+                            {
+                                const float v499 = state.m_model.m_extraction.m_hann.m_real[0];
+                                const float v500 = state.m_model.m_extraction.m_hann.m_imag[0];
+                                v527 = v499;
+                                v528 = v500;
+                            }
+                            else
+                            {
+                                const bool v501 = (static_cast<std::int64_t>(0LL) <= v497);
+                                float v525;
+                                float v526;
+                                if (v501)
+                                {
+                                    const size_t v502 = static_cast<size_t>(v497);
+                                    const bool v503 = (v502 < 4096);
+                                    float v521;
+                                    float v522;
+                                    if (v503)
+                                    {
+                                        const size_t v504 = (static_cast<size_t>(v502) + static_cast<size_t>(1));
+                                        const float v505 = static_cast<float>(v502);
+                                        const float v506 = (v495 - v505);
+                                        const float v507 = state.m_model.m_extraction.m_hann.m_real[v502];
+                                        const float v508 = (1.0f - v506);
+                                        const float v509 = (v507 * v508);
+                                        const float v510 = state.m_model.m_extraction.m_hann.m_real[v504];
+                                        const float v511 = (v510 * v506);
+                                        const float v512 = (v509 + v511);
+                                        const float v513 = state.m_model.m_extraction.m_hann.m_imag[v502];
+                                        const float v514 = (1.0f - v506);
+                                        const float v515 = (v513 * v514);
+                                        const float v516 = state.m_model.m_extraction.m_hann.m_imag[v504];
+                                        const float v517 = (v516 * v506);
+                                        const float v518 = (v515 + v517);
+                                        v521 = v512;
+                                        v522 = v518;
+                                    }
+                                    else
+                                    {
+                                        const float v519 = state.m_model.m_extraction.m_hann.m_real[4096];
+                                        const float v520 = state.m_model.m_extraction.m_hann.m_imag[4096];
+                                        v521 = v519;
+                                        v522 = v520;
+                                    }
+
+                                    v525 = v521;
+                                    v526 = v522;
+                                }
+                                else
+                                {
+                                    const float v523 = state.m_model.m_extraction.m_hann.m_real[0];
+                                    const float v524 = state.m_model.m_extraction.m_hann.m_imag[0];
+                                    v525 = v523;
+                                    v526 = v524;
+                                }
+
+                                v527 = v525;
+                                v528 = v526;
                             }
 
                             static_assert(Size == 4);
-                            Vector v505{};
-                            for (std::size_t v506 = 0; v506 < 4; ++v506)
+                            Vector v529{};
+                            for (std::size_t v530 = 0; v530 < 4; ++v530)
                             {
-                                const float v507 = (v422 * v503);
-                                const float v508 = (v426 * v504);
-                                const float v509 = (v507 - v508);
+                                const float v531 = (v438 * v527);
+                                const float v532 = (v442 * v528);
+                                const float v533 = (v531 - v532);
                                 static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-                                v505[v506] = v509;
+                                v529[v530] = v533;
                             }
 
                             static_assert(Size == 4);
-                            Vector v510{};
-                            for (std::size_t v511 = 0; v511 < 4; ++v511)
+                            Vector v534{};
+                            for (std::size_t v535 = 0; v535 < 4; ++v535)
                             {
-                                const float v512 = (v422 * v504);
-                                const float v513 = (v426 * v503);
-                                const float v514 = (v512 + v513);
+                                const float v536 = (v438 * v528);
+                                const float v537 = (v442 * v527);
+                                const float v538 = (v536 + v537);
                                 static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-                                v510[v511] = v514;
+                                v534[v535] = v538;
                             }
 
-                            const Vector v515 = (v505 * v400);
-                            const Vector v516 = (v510 * v400);
-                            const Vector v517 = (state.m_output.m_real[v446] + v515);
-                            state.m_output.m_real[v446] = v517;
-                            const Vector v518 = (state.m_output.m_imag[v446] + v516);
-                            state.m_output.m_imag[v446] = v518;
+                            const Vector v539 = (v529 * v416);
+                            const Vector v540 = (v534 * v416);
+                            const Vector v541 = (state.m_transform.m_synthesis.m_real[v462] + v539);
+                            state.m_transform.m_synthesis.m_real[v462] = v541;
+                            const Vector v542 = (state.m_transform.m_synthesis.m_imag[v462] + v540);
+                            state.m_transform.m_synthesis.m_imag[v462] = v542;
                         }
                         else
                         {
@@ -1216,903 +1216,916 @@ struct PartialMachineRender32
 
             }
 
-            const bool v519 = (v51 < 3);
-            size_t v521;
-            if (v519)
+            const bool v543 = (v67 < 3);
+            size_t v545;
+            if (v543)
             {
-                const size_t v520 = (static_cast<size_t>(v51) + static_cast<size_t>(1));
-                v521 = v520;
+                const size_t v544 = (static_cast<size_t>(v67) + static_cast<size_t>(1));
+                v545 = v544;
             }
             else
             {
-                v521 = 0;
+                v545 = 0;
             }
 
-            const float v522 = (input.m_controls.m_feedback[v521] - input.m_controls.m_feedback[v51]);
-            const float v523 = (v522 * v50);
-            const float v524 = (input.m_controls.m_feedback[v51] + v523);
-            const bool v525 = (0xa7c5acp-40f <= v201);
-            float v526;
-            if (v525)
+            const float v546 = (input.m_controls.m_feedback[v545] - input.m_controls.m_feedback[v67]);
+            const float v547 = (v546 * v66);
+            const float v548 = (input.m_controls.m_feedback[v67] + v547);
+            const bool v549 = (0xa7c5acp-40f <= v217);
+            float v550;
+            if (v549)
             {
-                v526 = v201;
+                v550 = v217;
             }
             else
             {
-                v526 = 0xa7c5acp-40f;
+                v550 = 0xa7c5acp-40f;
             }
 
-            const float v527 = (v526 / v53);
-            const double v528 = static_cast<double>(v527);
-            const double v529 = std::log2(v528);
-            const float v530 = static_cast<float>(v529);
-            const float v531 = (v524 * v530);
-            const float v532 = MultiChannelNumber<float, 1>::Splat(v531).Exp2()[0];
-            const float v533 = (v53 * v532);
-            const float v534 = (0x800000p-13f * v52);
-            const double v535 = static_cast<double>(v534);
-            const double v536 = (v54 + v535);
-            std::get<0>(state.m_model.m_atoms.m_entries[v25]) = v46;
-            std::get<1>(state.m_model.m_atoms.m_entries[v25]) = v47;
-            std::get<2>(state.m_model.m_atoms.m_entries[v25]) = v48;
-            std::get<3>(state.m_model.m_atoms.m_entries[v25]) = v49;
-            std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v25])) = v50;
-            std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v25])) = v51;
-            std::get<5>(state.m_model.m_atoms.m_entries[v25]) = v52;
-            std::get<6>(state.m_model.m_atoms.m_entries[v25]) = v533;
-            std::get<7>(state.m_model.m_atoms.m_entries[v25]) = v536;
+            const float v551 = (v550 / v69);
+            const double v552 = static_cast<double>(v551);
+            const double v553 = std::log2(v552);
+            const float v554 = static_cast<float>(v553);
+            const float v555 = (v548 * v554);
+            const float v556 = MultiChannelNumber<float, 1>::Splat(v555).Exp2()[0];
+            const float v557 = (v69 * v556);
+            const float v558 = (0x800000p-13f * v68);
+            const double v559 = static_cast<double>(v558);
+            const double v560 = (v70 + v559);
+            std::get<0>(state.m_model.m_atoms.m_entries[v33]) = v62;
+            std::get<1>(state.m_model.m_atoms.m_entries[v33]) = v63;
+            std::get<2>(state.m_model.m_atoms.m_entries[v33]) = v64;
+            std::get<3>(state.m_model.m_atoms.m_entries[v33]) = v65;
+            std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v33])) = v66;
+            std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v33])) = v67;
+            std::get<5>(state.m_model.m_atoms.m_entries[v33]) = v68;
+            std::get<6>(state.m_model.m_atoms.m_entries[v33]) = v557;
+            std::get<7>(state.m_model.m_atoms.m_entries[v33]) = v560;
         }
 
-        struct loop_v537_Type
+        struct loop_v561_Type
         {
         };
 
-        [[maybe_unused]] loop_v537_Type loop_v537;
-        for (std::size_t v538 = 0; v538 < 2047; ++v538)
+        [[maybe_unused]] loop_v561_Type loop_v561;
+        for (std::size_t v562 = 0; v562 < 2047; ++v562)
         {
-            const size_t v539 = (static_cast<size_t>(v538) + static_cast<size_t>(1));
-            const float v560 = state.m_model.m_residual[v539];
-            const bool v561 = (0.0f < v560);
-            if (v561)
+            const size_t v563 = (static_cast<size_t>(v562) + static_cast<size_t>(1));
+            const float v592 = state.m_model.m_residual[v563];
+            const bool v593 = (0.0f < v592);
+            if (v593)
             {
-                const float v562 = static_cast<float>(v539);
-                const float v563 = (v562 / 0x800000p-11f);
-                const float v584 = state.m_model.m_binLogFrequencies[v539];
-                const bool v585 = (v584 <= 0.0f);
-                float v634;
-                if (v585)
+                const float v594 = static_cast<float>(v563);
+                const float v595 = (v594 / 0x800000p-11f);
+                const float v624 = state.m_model.m_binLogFrequencies[v563];
+                const bool v625 = (v624 <= 0.0f);
+                float v674;
+                if (v625)
                 {
-                    const double v586 = static_cast<double>(input.m_linearFrequency[0]);
-                    const bool v587 = (0x119799812dea11p-92 <= v586);
-                    double v589;
-                    if (v587)
+                    const double v626 = static_cast<double>(input.m_linearFrequency[0]);
+                    const bool v627 = (0x119799812dea11p-92 <= v626);
+                    double v629;
+                    if (v627)
                     {
-                        const double v588 = static_cast<double>(input.m_linearFrequency[0]);
-                        v589 = v588;
+                        const double v628 = static_cast<double>(input.m_linearFrequency[0]);
+                        v629 = v628;
                     }
                     else
                     {
-                        v589 = 0x119799812dea11p-92;
+                        v629 = 0x119799812dea11p-92;
                     }
 
-                    const float v590 = static_cast<float>(v589);
-                    v634 = v590;
+                    const float v630 = static_cast<float>(v629);
+                    v674 = v630;
                 }
                 else
                 {
-                    const bool v591 = (0xc00000p-21f < v584);
-                    float v633;
-                    if (v591)
+                    const bool v631 = (0xc00000p-21f < v624);
+                    float v673;
+                    if (v631)
                     {
-                        const double v592 = static_cast<double>(input.m_linearFrequency[3]);
-                        const bool v593 = (0x119799812dea11p-92 <= v592);
-                        double v595;
-                        if (v593)
+                        const double v632 = static_cast<double>(input.m_linearFrequency[3]);
+                        const bool v633 = (0x119799812dea11p-92 <= v632);
+                        double v635;
+                        if (v633)
                         {
-                            const double v594 = static_cast<double>(input.m_linearFrequency[3]);
-                            v595 = v594;
+                            const double v634 = static_cast<double>(input.m_linearFrequency[3]);
+                            v635 = v634;
                         }
                         else
                         {
-                            v595 = 0x119799812dea11p-92;
+                            v635 = 0x119799812dea11p-92;
                         }
 
-                        const float v596 = static_cast<float>(v595);
-                        v633 = v596;
+                        const float v636 = static_cast<float>(v635);
+                        v673 = v636;
                     }
                     else
                     {
-                        const bool v597 = (v584 <= 0x800000p-22f);
-                        float v606;
-                        size_t v607;
-                        if (v597)
+                        const bool v637 = (v624 <= 0x800000p-22f);
+                        float v646;
+                        size_t v647;
+                        if (v637)
                         {
-                            const float v598 = (v584 / 0x800000p-22f);
-                            v606 = v598;
-                            v607 = 0;
+                            const float v638 = (v624 / 0x800000p-22f);
+                            v646 = v638;
+                            v647 = 0;
                         }
                         else
                         {
-                            const bool v599 = (v584 <= 0x800000p-21f);
-                            float v604;
-                            size_t v605;
-                            if (v599)
+                            const bool v639 = (v624 <= 0x800000p-21f);
+                            float v644;
+                            size_t v645;
+                            if (v639)
                             {
-                                const float v600 = (v584 - 0x800000p-22f);
-                                const float v601 = (v600 / 0x800000p-22f);
-                                v604 = v601;
-                                v605 = 1;
+                                const float v640 = (v624 - 0x800000p-22f);
+                                const float v641 = (v640 / 0x800000p-22f);
+                                v644 = v641;
+                                v645 = 1;
                             }
                             else
                             {
-                                const float v602 = (v584 - 0x800000p-21f);
-                                const float v603 = (v602 / 0x800000p-22f);
-                                v604 = v603;
-                                v605 = 2;
+                                const float v642 = (v624 - 0x800000p-21f);
+                                const float v643 = (v642 / 0x800000p-22f);
+                                v644 = v643;
+                                v645 = 2;
                             }
 
-                            v606 = v604;
-                            v607 = v605;
+                            v646 = v644;
+                            v647 = v645;
                         }
 
-                        const double v608 = static_cast<double>(input.m_linearFrequency[v607]);
-                        const bool v609 = (0x119799812dea11p-92 <= v608);
-                        double v611;
-                        if (v609)
+                        const double v648 = static_cast<double>(input.m_linearFrequency[v647]);
+                        const bool v649 = (0x119799812dea11p-92 <= v648);
+                        double v651;
+                        if (v649)
                         {
-                            const double v610 = static_cast<double>(input.m_linearFrequency[v607]);
-                            v611 = v610;
+                            const double v650 = static_cast<double>(input.m_linearFrequency[v647]);
+                            v651 = v650;
                         }
                         else
                         {
-                            v611 = 0x119799812dea11p-92;
+                            v651 = 0x119799812dea11p-92;
                         }
 
-                        const bool v612 = (v607 < 3);
-                        size_t v614;
-                        if (v612)
+                        const bool v652 = (v647 < 3);
+                        size_t v654;
+                        if (v652)
                         {
-                            const size_t v613 = (static_cast<size_t>(v607) + static_cast<size_t>(1));
-                            v614 = v613;
+                            const size_t v653 = (static_cast<size_t>(v647) + static_cast<size_t>(1));
+                            v654 = v653;
                         }
                         else
                         {
-                            v614 = 0;
+                            v654 = 0;
                         }
 
-                        const double v615 = static_cast<double>(input.m_linearFrequency[v614]);
-                        const bool v616 = (0x119799812dea11p-92 <= v615);
-                        double v621;
-                        if (v616)
+                        const double v655 = static_cast<double>(input.m_linearFrequency[v654]);
+                        const bool v656 = (0x119799812dea11p-92 <= v655);
+                        double v661;
+                        if (v656)
                         {
-                            const bool v617 = (v607 < 3);
-                            size_t v619;
-                            if (v617)
+                            const bool v657 = (v647 < 3);
+                            size_t v659;
+                            if (v657)
                             {
-                                const size_t v618 = (static_cast<size_t>(v607) + static_cast<size_t>(1));
-                                v619 = v618;
+                                const size_t v658 = (static_cast<size_t>(v647) + static_cast<size_t>(1));
+                                v659 = v658;
                             }
                             else
                             {
-                                v619 = 0;
+                                v659 = 0;
                             }
 
-                            const double v620 = static_cast<double>(input.m_linearFrequency[v619]);
-                            v621 = v620;
+                            const double v660 = static_cast<double>(input.m_linearFrequency[v659]);
+                            v661 = v660;
                         }
                         else
                         {
-                            v621 = 0x119799812dea11p-92;
+                            v661 = 0x119799812dea11p-92;
                         }
 
-                        const bool v622 = (v611 == v621);
-                        const bool v623 = (v622 == true);
-                        float v632;
-                        if (v623)
+                        const bool v662 = (v651 == v661);
+                        const bool v663 = (v662 == true);
+                        float v672;
+                        if (v663)
                         {
-                            const float v624 = static_cast<float>(v611);
-                            v632 = v624;
+                            const float v664 = static_cast<float>(v651);
+                            v672 = v664;
                         }
                         else
                         {
-                            const double v625 = static_cast<double>(v606);
-                            const double v626 = (v621 / v611);
-                            const double v627 = std::log(v626);
-                            const double v628 = (v625 * v627);
-                            const double v629 = std::exp(v628);
-                            const double v630 = (v611 * v629);
-                            const float v631 = static_cast<float>(v630);
-                            v632 = v631;
+                            const double v665 = static_cast<double>(v646);
+                            const double v666 = (v661 / v651);
+                            const double v667 = std::log(v666);
+                            const double v668 = (v665 * v667);
+                            const double v669 = std::exp(v668);
+                            const double v670 = (v651 * v669);
+                            const float v671 = static_cast<float>(v670);
+                            v672 = v671;
                         }
 
-                        v633 = v632;
+                        v673 = v672;
                     }
 
-                    v634 = v633;
-                }
-
-                const float v635 = (v584 * v634);
-                const float v636 = (v635 * 0x800000p-21f);
-                const float v637 = std::floor(v636);
-                const double v638 = static_cast<double>(v637);
-                const std::int64_t v639 = CodegenInteger::SaturatingFromFloat(v638);
-                const std::int64_t v640 = CodegenInteger::FloorMod(v639, static_cast<std::int64_t>(4LL));
-                const float v641 = (v636 - v637);
-                const size_t v642 = static_cast<size_t>(v640);
-                const double v643 = static_cast<double>(input.m_controls.m_base[v642]);
-                const bool v644 = (0x119799812dea11p-92 <= v643);
-                double v646;
-                if (v644)
-                {
-                    const double v645 = static_cast<double>(input.m_controls.m_base[v642]);
-                    v646 = v645;
-                }
-                else
-                {
-                    v646 = 0x119799812dea11p-92;
-                }
-
-                const bool v647 = (v642 < 3);
-                size_t v649;
-                if (v647)
-                {
-                    const size_t v648 = (static_cast<size_t>(v642) + static_cast<size_t>(1));
-                    v649 = v648;
-                }
-                else
-                {
-                    v649 = 0;
-                }
-
-                const double v650 = static_cast<double>(input.m_controls.m_base[v649]);
-                const bool v651 = (0x119799812dea11p-92 <= v650);
-                double v656;
-                if (v651)
-                {
-                    const bool v652 = (v642 < 3);
-                    size_t v654;
-                    if (v652)
-                    {
-                        const size_t v653 = (static_cast<size_t>(v642) + static_cast<size_t>(1));
-                        v654 = v653;
-                    }
-                    else
-                    {
-                        v654 = 0;
-                    }
-
-                    const double v655 = static_cast<double>(input.m_controls.m_base[v654]);
-                    v656 = v655;
-                }
-                else
-                {
-                    v656 = 0x119799812dea11p-92;
-                }
-
-                const bool v657 = (v646 == v656);
-                const bool v658 = (v657 == true);
-                float v667;
-                if (v658)
-                {
-                    const float v659 = static_cast<float>(v646);
-                    v667 = v659;
-                }
-                else
-                {
-                    const double v660 = static_cast<double>(v641);
-                    const double v661 = (v656 / v646);
-                    const double v662 = std::log(v661);
-                    const double v663 = (v660 * v662);
-                    const double v664 = std::exp(v663);
-                    const double v665 = (v646 * v664);
-                    const float v666 = static_cast<float>(v665);
-                    v667 = v666;
-                }
-
-                const double v668 = static_cast<double>(input.m_controls.m_width[v642]);
-                const bool v669 = (0x119799812dea11p-92 <= v668);
-                double v671;
-                if (v669)
-                {
-                    const double v670 = static_cast<double>(input.m_controls.m_width[v642]);
-                    v671 = v670;
-                }
-                else
-                {
-                    v671 = 0x119799812dea11p-92;
-                }
-
-                const bool v672 = (v642 < 3);
-                size_t v674;
-                if (v672)
-                {
-                    const size_t v673 = (static_cast<size_t>(v642) + static_cast<size_t>(1));
                     v674 = v673;
                 }
+
+                const float v675 = (v624 * v674);
+                const float v676 = (v675 * 0x800000p-21f);
+                const float v677 = std::floor(v676);
+                const double v678 = static_cast<double>(v677);
+                const std::int64_t v679 = CodegenInteger::SaturatingFromFloat(v678);
+                const std::int64_t v680 = CodegenInteger::FloorMod(v679, static_cast<std::int64_t>(4LL));
+                const float v681 = (v676 - v677);
+                const size_t v682 = static_cast<size_t>(v680);
+                const double v683 = static_cast<double>(input.m_controls.m_base[v682]);
+                const bool v684 = (0x119799812dea11p-92 <= v683);
+                double v686;
+                if (v684)
+                {
+                    const double v685 = static_cast<double>(input.m_controls.m_base[v682]);
+                    v686 = v685;
+                }
                 else
                 {
-                    v674 = 0;
+                    v686 = 0x119799812dea11p-92;
                 }
 
-                const double v675 = static_cast<double>(input.m_controls.m_width[v674]);
-                const bool v676 = (0x119799812dea11p-92 <= v675);
-                double v681;
-                if (v676)
+                const bool v687 = (v682 < 3);
+                size_t v689;
+                if (v687)
                 {
-                    const bool v677 = (v642 < 3);
-                    size_t v679;
-                    if (v677)
+                    const size_t v688 = (static_cast<size_t>(v682) + static_cast<size_t>(1));
+                    v689 = v688;
+                }
+                else
+                {
+                    v689 = 0;
+                }
+
+                const double v690 = static_cast<double>(input.m_controls.m_base[v689]);
+                const bool v691 = (0x119799812dea11p-92 <= v690);
+                double v696;
+                if (v691)
+                {
+                    const bool v692 = (v682 < 3);
+                    size_t v694;
+                    if (v692)
                     {
-                        const size_t v678 = (static_cast<size_t>(v642) + static_cast<size_t>(1));
-                        v679 = v678;
+                        const size_t v693 = (static_cast<size_t>(v682) + static_cast<size_t>(1));
+                        v694 = v693;
                     }
                     else
                     {
-                        v679 = 0;
+                        v694 = 0;
                     }
 
-                    const double v680 = static_cast<double>(input.m_controls.m_width[v679]);
-                    v681 = v680;
+                    const double v695 = static_cast<double>(input.m_controls.m_base[v694]);
+                    v696 = v695;
                 }
                 else
                 {
-                    v681 = 0x119799812dea11p-92;
+                    v696 = 0x119799812dea11p-92;
                 }
 
-                const bool v682 = (v671 == v681);
-                const bool v683 = (v682 == true);
-                float v692;
-                if (v683)
+                const bool v697 = (v686 == v696);
+                const bool v698 = (v697 == true);
+                float v707;
+                if (v698)
                 {
-                    const float v684 = static_cast<float>(v671);
-                    v692 = v684;
+                    const float v699 = static_cast<float>(v686);
+                    v707 = v699;
                 }
                 else
                 {
-                    const double v685 = static_cast<double>(v641);
-                    const double v686 = (v681 / v671);
-                    const double v687 = std::log(v686);
-                    const double v688 = (v685 * v687);
-                    const double v689 = std::exp(v688);
-                    const double v690 = (v671 * v689);
-                    const float v691 = static_cast<float>(v690);
-                    v692 = v691;
+                    const double v700 = static_cast<double>(v681);
+                    const double v701 = (v696 / v686);
+                    const double v702 = std::log(v701);
+                    const double v703 = (v700 * v702);
+                    const double v704 = std::exp(v703);
+                    const double v705 = (v686 * v704);
+                    const float v706 = static_cast<float>(v705);
+                    v707 = v706;
                 }
 
-                const float v693 = (v667 * v692);
-                const bool v694 = (v563 < v667);
-                float v708;
-                if (v694)
-                {
-                    const double v695 = static_cast<double>(0xa00000p-20f);
-                    const double v696 = std::log(v695);
-                    const float v697 = (-0xc00000p-20f);
-                    const float v698 = (v667 / v563);
-                    const double v699 = static_cast<double>(v698);
-                    const double v700 = std::log2(v699);
-                    const float v701 = static_cast<float>(v700);
-                    const float v702 = (v697 * v701);
-                    const float v703 = (v702 / 0xa00000p-19f);
-                    const double v704 = static_cast<double>(v703);
-                    const double v705 = (v696 * v704);
-                    const double v706 = std::exp(v705);
-                    const float v707 = static_cast<float>(v706);
-                    v708 = v707;
-                }
-                else
-                {
-                    v708 = 1.0f;
-                }
-
-                const bool v709 = (v693 < v563);
-                float v723;
+                const double v708 = static_cast<double>(input.m_controls.m_width[v682]);
+                const bool v709 = (0x119799812dea11p-92 <= v708);
+                double v711;
                 if (v709)
                 {
-                    const double v710 = static_cast<double>(0xa00000p-20f);
-                    const double v711 = std::log(v710);
-                    const float v712 = (-0xc00000p-20f);
-                    const float v713 = (v563 / v693);
-                    const double v714 = static_cast<double>(v713);
-                    const double v715 = std::log2(v714);
-                    const float v716 = static_cast<float>(v715);
-                    const float v717 = (v712 * v716);
-                    const float v718 = (v717 / 0xa00000p-19f);
-                    const double v719 = static_cast<double>(v718);
-                    const double v720 = (v711 * v719);
-                    const double v721 = std::exp(v720);
-                    const float v722 = static_cast<float>(v721);
-                    v723 = v722;
+                    const double v710 = static_cast<double>(input.m_controls.m_width[v682]);
+                    v711 = v710;
                 }
                 else
                 {
-                    v723 = 1.0f;
+                    v711 = 0x119799812dea11p-92;
                 }
 
-                const float v724 = (v708 * v723);
-                const double v725 = static_cast<double>(input.m_controls.m_volume[v642]);
-                const bool v726 = (0x119799812dea11p-92 <= v725);
-                double v728;
-                if (v726)
+                const bool v712 = (v682 < 3);
+                size_t v714;
+                if (v712)
                 {
-                    const double v727 = static_cast<double>(input.m_controls.m_volume[v642]);
-                    v728 = v727;
+                    const size_t v713 = (static_cast<size_t>(v682) + static_cast<size_t>(1));
+                    v714 = v713;
                 }
                 else
                 {
-                    v728 = 0x119799812dea11p-92;
+                    v714 = 0;
                 }
 
-                const bool v729 = (v642 < 3);
-                size_t v731;
-                if (v729)
+                const double v715 = static_cast<double>(input.m_controls.m_width[v714]);
+                const bool v716 = (0x119799812dea11p-92 <= v715);
+                double v721;
+                if (v716)
                 {
-                    const size_t v730 = (static_cast<size_t>(v642) + static_cast<size_t>(1));
-                    v731 = v730;
-                }
-                else
-                {
-                    v731 = 0;
-                }
-
-                const double v732 = static_cast<double>(input.m_controls.m_volume[v731]);
-                const bool v733 = (0x119799812dea11p-92 <= v732);
-                double v738;
-                if (v733)
-                {
-                    const bool v734 = (v642 < 3);
-                    size_t v736;
-                    if (v734)
+                    const bool v717 = (v682 < 3);
+                    size_t v719;
+                    if (v717)
                     {
-                        const size_t v735 = (static_cast<size_t>(v642) + static_cast<size_t>(1));
-                        v736 = v735;
+                        const size_t v718 = (static_cast<size_t>(v682) + static_cast<size_t>(1));
+                        v719 = v718;
                     }
                     else
                     {
-                        v736 = 0;
+                        v719 = 0;
                     }
 
-                    const double v737 = static_cast<double>(input.m_controls.m_volume[v736]);
-                    v738 = v737;
+                    const double v720 = static_cast<double>(input.m_controls.m_width[v719]);
+                    v721 = v720;
                 }
                 else
                 {
-                    v738 = 0x119799812dea11p-92;
+                    v721 = 0x119799812dea11p-92;
                 }
 
-                const bool v739 = (v728 == v738);
-                const bool v740 = (v739 == true);
-                float v749;
-                if (v740)
+                const bool v722 = (v711 == v721);
+                const bool v723 = (v722 == true);
+                float v732;
+                if (v723)
                 {
-                    const float v741 = static_cast<float>(v728);
-                    v749 = v741;
+                    const float v724 = static_cast<float>(v711);
+                    v732 = v724;
                 }
                 else
                 {
-                    const double v742 = static_cast<double>(v641);
-                    const double v743 = (v738 / v728);
-                    const double v744 = std::log(v743);
-                    const double v745 = (v742 * v744);
+                    const double v725 = static_cast<double>(v681);
+                    const double v726 = (v721 / v711);
+                    const double v727 = std::log(v726);
+                    const double v728 = (v725 * v727);
+                    const double v729 = std::exp(v728);
+                    const double v730 = (v711 * v729);
+                    const float v731 = static_cast<float>(v730);
+                    v732 = v731;
+                }
+
+                const float v733 = (v707 * v732);
+                const bool v734 = (v595 < v707);
+                float v748;
+                if (v734)
+                {
+                    const double v735 = static_cast<double>(0xa00000p-20f);
+                    const double v736 = std::log(v735);
+                    const float v737 = (-0xc00000p-20f);
+                    const float v738 = (v707 / v595);
+                    const double v739 = static_cast<double>(v738);
+                    const double v740 = std::log2(v739);
+                    const float v741 = static_cast<float>(v740);
+                    const float v742 = (v737 * v741);
+                    const float v743 = (v742 / 0xa00000p-19f);
+                    const double v744 = static_cast<double>(v743);
+                    const double v745 = (v736 * v744);
                     const double v746 = std::exp(v745);
-                    const double v747 = (v728 * v746);
-                    const float v748 = static_cast<float>(v747);
-                    v749 = v748;
-                }
-
-                const float v750 = (v724 * v749);
-                const float v751 = (v560 * v750);
-                const double v752 = static_cast<double>(input.m_controls.m_azimuthFactor[v642]);
-                const bool v753 = (0x119799812dea11p-92 <= v752);
-                double v755;
-                if (v753)
-                {
-                    const double v754 = static_cast<double>(input.m_controls.m_azimuthFactor[v642]);
-                    v755 = v754;
+                    const float v747 = static_cast<float>(v746);
+                    v748 = v747;
                 }
                 else
                 {
-                    v755 = 0x119799812dea11p-92;
+                    v748 = 1.0f;
                 }
 
-                const bool v756 = (v642 < 3);
-                size_t v758;
-                if (v756)
+                const bool v749 = (v733 < v595);
+                float v763;
+                if (v749)
                 {
-                    const size_t v757 = (static_cast<size_t>(v642) + static_cast<size_t>(1));
-                    v758 = v757;
+                    const double v750 = static_cast<double>(0xa00000p-20f);
+                    const double v751 = std::log(v750);
+                    const float v752 = (-0xc00000p-20f);
+                    const float v753 = (v595 / v733);
+                    const double v754 = static_cast<double>(v753);
+                    const double v755 = std::log2(v754);
+                    const float v756 = static_cast<float>(v755);
+                    const float v757 = (v752 * v756);
+                    const float v758 = (v757 / 0xa00000p-19f);
+                    const double v759 = static_cast<double>(v758);
+                    const double v760 = (v751 * v759);
+                    const double v761 = std::exp(v760);
+                    const float v762 = static_cast<float>(v761);
+                    v763 = v762;
                 }
                 else
                 {
-                    v758 = 0;
+                    v763 = 1.0f;
                 }
 
-                const double v759 = static_cast<double>(input.m_controls.m_azimuthFactor[v758]);
-                const bool v760 = (0x119799812dea11p-92 <= v759);
-                double v765;
-                if (v760)
+                const float v764 = (v748 * v763);
+                const double v765 = static_cast<double>(input.m_controls.m_volume[v682]);
+                const bool v766 = (0x119799812dea11p-92 <= v765);
+                double v768;
+                if (v766)
                 {
-                    const bool v761 = (v642 < 3);
-                    size_t v763;
-                    if (v761)
+                    const double v767 = static_cast<double>(input.m_controls.m_volume[v682]);
+                    v768 = v767;
+                }
+                else
+                {
+                    v768 = 0x119799812dea11p-92;
+                }
+
+                const bool v769 = (v682 < 3);
+                size_t v771;
+                if (v769)
+                {
+                    const size_t v770 = (static_cast<size_t>(v682) + static_cast<size_t>(1));
+                    v771 = v770;
+                }
+                else
+                {
+                    v771 = 0;
+                }
+
+                const double v772 = static_cast<double>(input.m_controls.m_volume[v771]);
+                const bool v773 = (0x119799812dea11p-92 <= v772);
+                double v778;
+                if (v773)
+                {
+                    const bool v774 = (v682 < 3);
+                    size_t v776;
+                    if (v774)
                     {
-                        const size_t v762 = (static_cast<size_t>(v642) + static_cast<size_t>(1));
-                        v763 = v762;
+                        const size_t v775 = (static_cast<size_t>(v682) + static_cast<size_t>(1));
+                        v776 = v775;
                     }
                     else
                     {
-                        v763 = 0;
+                        v776 = 0;
                     }
 
-                    const double v764 = static_cast<double>(input.m_controls.m_azimuthFactor[v763]);
-                    v765 = v764;
+                    const double v777 = static_cast<double>(input.m_controls.m_volume[v776]);
+                    v778 = v777;
                 }
                 else
                 {
-                    v765 = 0x119799812dea11p-92;
+                    v778 = 0x119799812dea11p-92;
                 }
 
-                const bool v766 = (v755 == v765);
-                const bool v767 = (v766 == true);
-                float v776;
-                if (v767)
+                const bool v779 = (v768 == v778);
+                const bool v780 = (v779 == true);
+                float v789;
+                if (v780)
                 {
-                    const float v768 = static_cast<float>(v755);
-                    v776 = v768;
+                    const float v781 = static_cast<float>(v768);
+                    v789 = v781;
                 }
                 else
                 {
-                    const double v769 = static_cast<double>(v641);
-                    const double v770 = (v765 / v755);
-                    const double v771 = std::log(v770);
-                    const double v772 = (v769 * v771);
-                    const double v773 = std::exp(v772);
-                    const double v774 = (v755 * v773);
-                    const float v775 = static_cast<float>(v774);
-                    v776 = v775;
+                    const double v782 = static_cast<double>(v681);
+                    const double v783 = (v778 / v768);
+                    const double v784 = std::log(v783);
+                    const double v785 = (v782 * v784);
+                    const double v786 = std::exp(v785);
+                    const double v787 = (v768 * v786);
+                    const float v788 = static_cast<float>(v787);
+                    v789 = v788;
                 }
 
-                const double v777 = static_cast<double>(v776);
-                const double v778 = static_cast<double>(v584);
-                const double v779 = (v777 * v778);
-                const double v780 = (v779 + input.m_controls.m_azimuthOffset);
-                const double v781 = std::floor(v780);
-                const double v782 = (v780 - v781);
-                const float v783 = static_cast<float>(v782);
-                const double v784 = static_cast<double>(input.m_controls.m_bassCutoff[v642]);
-                const bool v785 = (0x119799812dea11p-92 <= v784);
-                double v787;
-                if (v785)
+                const float v790 = (v764 * v789);
+                const float v791 = (v592 * v790);
+                const double v792 = static_cast<double>(input.m_controls.m_azimuthFactor[v682]);
+                const bool v793 = (0x119799812dea11p-92 <= v792);
+                double v795;
+                if (v793)
                 {
-                    const double v786 = static_cast<double>(input.m_controls.m_bassCutoff[v642]);
-                    v787 = v786;
+                    const double v794 = static_cast<double>(input.m_controls.m_azimuthFactor[v682]);
+                    v795 = v794;
                 }
                 else
                 {
-                    v787 = 0x119799812dea11p-92;
+                    v795 = 0x119799812dea11p-92;
                 }
 
-                const bool v788 = (v642 < 3);
-                size_t v790;
-                if (v788)
+                const bool v796 = (v682 < 3);
+                size_t v798;
+                if (v796)
                 {
-                    const size_t v789 = (static_cast<size_t>(v642) + static_cast<size_t>(1));
-                    v790 = v789;
+                    const size_t v797 = (static_cast<size_t>(v682) + static_cast<size_t>(1));
+                    v798 = v797;
                 }
                 else
                 {
-                    v790 = 0;
+                    v798 = 0;
                 }
 
-                const double v791 = static_cast<double>(input.m_controls.m_bassCutoff[v790]);
-                const bool v792 = (0x119799812dea11p-92 <= v791);
-                double v797;
-                if (v792)
+                const double v799 = static_cast<double>(input.m_controls.m_azimuthFactor[v798]);
+                const bool v800 = (0x119799812dea11p-92 <= v799);
+                double v805;
+                if (v800)
                 {
-                    const bool v793 = (v642 < 3);
-                    size_t v795;
-                    if (v793)
+                    const bool v801 = (v682 < 3);
+                    size_t v803;
+                    if (v801)
                     {
-                        const size_t v794 = (static_cast<size_t>(v642) + static_cast<size_t>(1));
-                        v795 = v794;
+                        const size_t v802 = (static_cast<size_t>(v682) + static_cast<size_t>(1));
+                        v803 = v802;
                     }
                     else
                     {
-                        v795 = 0;
+                        v803 = 0;
                     }
 
-                    const double v796 = static_cast<double>(input.m_controls.m_bassCutoff[v795]);
-                    v797 = v796;
+                    const double v804 = static_cast<double>(input.m_controls.m_azimuthFactor[v803]);
+                    v805 = v804;
                 }
                 else
                 {
-                    v797 = 0x119799812dea11p-92;
+                    v805 = 0x119799812dea11p-92;
                 }
 
-                const bool v798 = (v787 == v797);
-                const bool v799 = (v798 == true);
-                float v808;
-                if (v799)
+                const bool v806 = (v795 == v805);
+                const bool v807 = (v806 == true);
+                float v816;
+                if (v807)
                 {
-                    const float v800 = static_cast<float>(v787);
-                    v808 = v800;
+                    const float v808 = static_cast<float>(v795);
+                    v816 = v808;
                 }
                 else
                 {
-                    const double v801 = static_cast<double>(v641);
-                    const double v802 = (v797 / v787);
-                    const double v803 = std::log(v802);
-                    const double v804 = (v801 * v803);
-                    const double v805 = std::exp(v804);
-                    const double v806 = (v787 * v805);
-                    const float v807 = static_cast<float>(v806);
-                    v808 = v807;
+                    const double v809 = static_cast<double>(v681);
+                    const double v810 = (v805 / v795);
+                    const double v811 = std::log(v810);
+                    const double v812 = (v809 * v811);
+                    const double v813 = std::exp(v812);
+                    const double v814 = (v795 * v813);
+                    const float v815 = static_cast<float>(v814);
+                    v816 = v815;
                 }
 
-                const bool v809 = (v563 < v808);
-                float v818;
-                if (v809)
+                const double v817 = static_cast<double>(v816);
+                const double v818 = static_cast<double>(v624);
+                const double v819 = (v817 * v818);
+                const double v820 = (v819 + input.m_controls.m_azimuthOffset);
+                const double v821 = std::floor(v820);
+                const double v822 = (v820 - v821);
+                const float v823 = static_cast<float>(v822);
+                const double v824 = static_cast<double>(input.m_controls.m_bassCutoff[v682]);
+                const bool v825 = (0x119799812dea11p-92 <= v824);
+                double v827;
+                if (v825)
                 {
-                    v818 = 0.0f;
+                    const double v826 = static_cast<double>(input.m_controls.m_bassCutoff[v682]);
+                    v827 = v826;
                 }
                 else
                 {
-                    const float v810 = (v808 * 0x800000p-20f);
-                    const bool v811 = (v810 < v563);
-                    float v817;
-                    if (v811)
+                    v827 = 0x119799812dea11p-92;
+                }
+
+                const bool v828 = (v682 < 3);
+                size_t v830;
+                if (v828)
+                {
+                    const size_t v829 = (static_cast<size_t>(v682) + static_cast<size_t>(1));
+                    v830 = v829;
+                }
+                else
+                {
+                    v830 = 0;
+                }
+
+                const double v831 = static_cast<double>(input.m_controls.m_bassCutoff[v830]);
+                const bool v832 = (0x119799812dea11p-92 <= v831);
+                double v837;
+                if (v832)
+                {
+                    const bool v833 = (v682 < 3);
+                    size_t v835;
+                    if (v833)
                     {
-                        v817 = 1.0f;
+                        const size_t v834 = (static_cast<size_t>(v682) + static_cast<size_t>(1));
+                        v835 = v834;
                     }
                     else
                     {
-                        const float v812 = (v563 / v808);
-                        const double v813 = static_cast<double>(v812);
-                        const double v814 = std::log2(v813);
-                        const float v815 = static_cast<float>(v814);
-                        const float v816 = (v815 / 0xc00000p-22f);
-                        v817 = v816;
+                        v835 = 0;
                     }
 
-                    v818 = v817;
-                }
-
-                const float v819 = (0x800000p-22f * v818);
-                const float v820 = Math4096::Cos2pi(MultiChannelNumber<float, 1>::Splat(v783))[0];
-                const float v821 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v783))[0];
-                const float v822 = (v819 * v820);
-                const float v823 = (v819 * v821);
-                const float v824 = (v822 * v822);
-                const float v825 = (v824 + 0xd80000p-19f);
-                const float v826 = (v822 * v825);
-                const float v827 = (v822 * 0x900000p-20f);
-                const float v828 = std::fma(v827, v822, 0xd80000p-19f);
-                const float v829 = (v826 / v828);
-                const float v830 = (-1.0f);
-                const bool v831 = (v830 < v829);
-                float v833;
-                if (v831)
-                {
-                    v833 = v829;
+                    const double v836 = static_cast<double>(input.m_controls.m_bassCutoff[v835]);
+                    v837 = v836;
                 }
                 else
                 {
-                    const float v832 = (-1.0f);
-                    v833 = v832;
+                    v837 = 0x119799812dea11p-92;
                 }
 
-                const bool v834 = (v833 < 1.0f);
-                float v839;
-                if (v834)
+                const bool v838 = (v827 == v837);
+                const bool v839 = (v838 == true);
+                float v848;
+                if (v839)
                 {
-                    const float v835 = (-1.0f);
-                    const bool v836 = (v835 < v829);
-                    float v838;
-                    if (v836)
-                    {
-                        v838 = v829;
-                    }
-                    else
-                    {
-                        const float v837 = (-1.0f);
-                        v838 = v837;
-                    }
-
-                    v839 = v838;
+                    const float v840 = static_cast<float>(v827);
+                    v848 = v840;
                 }
                 else
                 {
-                    v839 = 1.0f;
+                    const double v841 = static_cast<double>(v681);
+                    const double v842 = (v837 / v827);
+                    const double v843 = std::log(v842);
+                    const double v844 = (v841 * v843);
+                    const double v845 = std::exp(v844);
+                    const double v846 = (v827 * v845);
+                    const float v847 = static_cast<float>(v846);
+                    v848 = v847;
                 }
 
-                const float v840 = (0x800000p-24f * v839);
-                const float v841 = (0x800000p-24f + v840);
-                const float v842 = (v823 * v823);
-                const float v843 = (v842 + 0xd80000p-19f);
-                const float v844 = (v823 * v843);
-                const float v845 = (v823 * 0x900000p-20f);
-                const float v846 = std::fma(v845, v823, 0xd80000p-19f);
-                const float v847 = (v844 / v846);
-                const float v848 = (-1.0f);
-                const bool v849 = (v848 < v847);
-                float v851;
+                const bool v849 = (v595 < v848);
+                float v858;
                 if (v849)
                 {
-                    v851 = v847;
+                    v858 = 0.0f;
                 }
                 else
                 {
-                    const float v850 = (-1.0f);
-                    v851 = v850;
-                }
-
-                const bool v852 = (v851 < 1.0f);
-                float v857;
-                if (v852)
-                {
-                    const float v853 = (-1.0f);
-                    const bool v854 = (v853 < v847);
-                    float v856;
-                    if (v854)
+                    const float v850 = (v848 * 0x800000p-20f);
+                    const bool v851 = (v850 < v595);
+                    float v857;
+                    if (v851)
                     {
-                        v856 = v847;
+                        v857 = 1.0f;
                     }
                     else
                     {
-                        const float v855 = (-1.0f);
-                        v856 = v855;
+                        const float v852 = (v595 / v848);
+                        const double v853 = static_cast<double>(v852);
+                        const double v854 = std::log2(v853);
+                        const float v855 = static_cast<float>(v854);
+                        const float v856 = (v855 / 0xc00000p-22f);
+                        v857 = v856;
                     }
 
-                    v857 = v856;
+                    v858 = v857;
+                }
+
+                const float v859 = (0x800000p-22f * v858);
+                const float v860 = Math4096::Cos2pi(MultiChannelNumber<float, 1>::Splat(v823))[0];
+                const float v861 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v823))[0];
+                const float v862 = (v859 * v860);
+                const float v863 = (v859 * v861);
+                const float v864 = (v862 * v862);
+                const float v865 = (v864 + 0xd80000p-19f);
+                const float v866 = (v862 * v865);
+                const float v867 = (v862 * 0x900000p-20f);
+                const float v868 = std::fma(v867, v862, 0xd80000p-19f);
+                const float v869 = (v866 / v868);
+                const float v870 = (-1.0f);
+                const bool v871 = (v870 < v869);
+                float v873;
+                if (v871)
+                {
+                    v873 = v869;
                 }
                 else
                 {
-                    v857 = 1.0f;
+                    const float v872 = (-1.0f);
+                    v873 = v872;
                 }
 
-                const float v858 = (0x800000p-24f * v857);
-                const float v859 = (0x800000p-24f + v858);
-                const float v860 = (1.0f - v841);
-                const float v861 = (1.0f - v859);
-                const float v862 = (v860 * v859);
-                const float v863 = (v862 / 0x800000p-21f);
-                const float v864 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v863))[0];
-                const float v865 = (v841 * v859);
-                const float v866 = (v865 / 0x800000p-21f);
-                const float v867 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v866))[0];
-                const float v868 = (v841 * v861);
-                const float v869 = (v868 / 0x800000p-21f);
-                const float v870 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v869))[0];
-                const float v871 = (v860 * v861);
-                const float v872 = (v871 / 0x800000p-21f);
-                const float v873 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v872))[0];
-                static_assert(Size == 4);
-                Vector v874{};
-                for (std::size_t v875 = 0; v875 < 4; ++v875)
+                const bool v874 = (v873 < 1.0f);
+                float v879;
+                if (v874)
                 {
-                    const bool v876 = (v875 == 0);
-                    bool v877;
+                    const float v875 = (-1.0f);
+                    const bool v876 = (v875 < v869);
+                    float v878;
                     if (v876)
                     {
-                        v877 = true;
+                        v878 = v869;
                     }
                     else
                     {
-                        v877 = false;
+                        const float v877 = (-1.0f);
+                        v878 = v877;
                     }
 
-                    const bool v878 = (v877 == true);
-                    float v887;
-                    if (v878)
-                    {
-                        v887 = v864;
-                    }
-                    else
-                    {
-                        const bool v879 = (v875 == 1);
-                        bool v880;
-                        if (v879)
-                        {
-                            v880 = true;
-                        }
-                        else
-                        {
-                            v880 = false;
-                        }
-
-                        const bool v881 = (v880 == true);
-                        float v886;
-                        if (v881)
-                        {
-                            v886 = v867;
-                        }
-                        else
-                        {
-                            const bool v882 = (v875 == 2);
-                            bool v883;
-                            if (v882)
-                            {
-                                v883 = true;
-                            }
-                            else
-                            {
-                                v883 = false;
-                            }
-
-                            const bool v884 = (v883 == true);
-                            float v885;
-                            if (v884)
-                            {
-                                v885 = v870;
-                            }
-                            else
-                            {
-                                v885 = v873;
-                            }
-
-                            v886 = v885;
-                        }
-
-                        v887 = v886;
-                    }
-
-                    static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-                    v874[v875] = v887;
+                    v879 = v878;
+                }
+                else
+                {
+                    v879 = 1.0f;
                 }
 
-                const float v908 = state.m_phases[v538];
-                const float v909 = Math4096::Cos2pi(MultiChannelNumber<float, 1>::Splat(v908))[0];
-                const float v910 = (v751 * v909);
-                const float v911 = state.m_phases[v538];
-                const float v912 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v911))[0];
-                const float v913 = (v751 * v912);
+                const float v880 = (0x800000p-24f * v879);
+                const float v881 = (0x800000p-24f + v880);
+                const float v882 = (v863 * v863);
+                const float v883 = (v882 + 0xd80000p-19f);
+                const float v884 = (v863 * v883);
+                const float v885 = (v863 * 0x900000p-20f);
+                const float v886 = std::fma(v885, v863, 0xd80000p-19f);
+                const float v887 = (v884 / v886);
+                const float v888 = (-1.0f);
+                const bool v889 = (v888 < v887);
+                float v891;
+                if (v889)
+                {
+                    v891 = v887;
+                }
+                else
+                {
+                    const float v890 = (-1.0f);
+                    v891 = v890;
+                }
+
+                const bool v892 = (v891 < 1.0f);
+                float v897;
+                if (v892)
+                {
+                    const float v893 = (-1.0f);
+                    const bool v894 = (v893 < v887);
+                    float v896;
+                    if (v894)
+                    {
+                        v896 = v887;
+                    }
+                    else
+                    {
+                        const float v895 = (-1.0f);
+                        v896 = v895;
+                    }
+
+                    v897 = v896;
+                }
+                else
+                {
+                    v897 = 1.0f;
+                }
+
+                const float v898 = (0x800000p-24f * v897);
+                const float v899 = (0x800000p-24f + v898);
+                const float v900 = (1.0f - v881);
+                const float v901 = (1.0f - v899);
+                const float v902 = (v900 * v899);
+                const float v903 = (v902 / 0x800000p-21f);
+                const float v904 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v903))[0];
+                const float v905 = (v881 * v899);
+                const float v906 = (v905 / 0x800000p-21f);
+                const float v907 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v906))[0];
+                const float v908 = (v881 * v901);
+                const float v909 = (v908 / 0x800000p-21f);
+                const float v910 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v909))[0];
+                const float v911 = (v900 * v901);
+                const float v912 = (v911 / 0x800000p-21f);
+                const float v913 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v912))[0];
                 static_assert(Size == 4);
                 Vector v914{};
                 for (std::size_t v915 = 0; v915 < 4; ++v915)
                 {
+                    const bool v916 = (v915 == 0);
+                    bool v917;
+                    if (v916)
+                    {
+                        v917 = true;
+                    }
+                    else
+                    {
+                        v917 = false;
+                    }
+
+                    const bool v918 = (v917 == true);
+                    float v927;
+                    if (v918)
+                    {
+                        v927 = v904;
+                    }
+                    else
+                    {
+                        const bool v919 = (v915 == 1);
+                        bool v920;
+                        if (v919)
+                        {
+                            v920 = true;
+                        }
+                        else
+                        {
+                            v920 = false;
+                        }
+
+                        const bool v921 = (v920 == true);
+                        float v926;
+                        if (v921)
+                        {
+                            v926 = v907;
+                        }
+                        else
+                        {
+                            const bool v922 = (v915 == 2);
+                            bool v923;
+                            if (v922)
+                            {
+                                v923 = true;
+                            }
+                            else
+                            {
+                                v923 = false;
+                            }
+
+                            const bool v924 = (v923 == true);
+                            float v925;
+                            if (v924)
+                            {
+                                v925 = v910;
+                            }
+                            else
+                            {
+                                v925 = v913;
+                            }
+
+                            v926 = v925;
+                        }
+
+                        v927 = v926;
+                    }
+
                     static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-                    v914[v915] = v910;
+                    v914[v915] = v927;
+                }
+
+                const std::uint64_t v928 = (state.m_residualSeed + static_cast<std::uint64_t>(11400714819323198485ULL));
+                const std::uint64_t v929 = (v928 >> (static_cast<std::uint64_t>(30ULL) & 63ULL));
+                const std::uint64_t v930 = (v928 ^ v929);
+                const std::uint64_t v931 = (v930 * static_cast<std::uint64_t>(13787848793156543929ULL));
+                const std::uint64_t v932 = (v931 >> (static_cast<std::uint64_t>(27ULL) & 63ULL));
+                const std::uint64_t v933 = (v931 ^ v932);
+                const std::uint64_t v934 = (v933 * static_cast<std::uint64_t>(10723151780598845931ULL));
+                const std::uint64_t v935 = (v934 >> (static_cast<std::uint64_t>(31ULL) & 63ULL));
+                const std::uint64_t v936 = (v934 ^ v935);
+                const std::uint64_t v937 = (v936 >> (static_cast<std::uint64_t>(40ULL) & 63ULL));
+                const double v938 = static_cast<double>(v937);
+                const float v939 = static_cast<float>(v938);
+                const float v940 = (1.0f / 0x800000p1f);
+                const float v941 = (v939 * v940);
+                state.m_residualSeed = v928;
+                const float v942 = Math4096::Cos2pi(MultiChannelNumber<float, 1>::Splat(v941))[0];
+                const float v943 = (v791 * v942);
+                const float v944 = Math4096::Sin2pi(MultiChannelNumber<float, 1>::Splat(v941))[0];
+                const float v945 = (v791 * v944);
+                static_assert(Size == 4);
+                Vector v946{};
+                for (std::size_t v947 = 0; v947 < 4; ++v947)
+                {
+                    static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
+                    v946[v947] = v943;
                 }
 
                 static_assert(Size == 4);
-                Vector v916{};
-                for (std::size_t v917 = 0; v917 < 4; ++v917)
+                Vector v948{};
+                for (std::size_t v949 = 0; v949 < 4; ++v949)
                 {
                     static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-                    v916[v917] = v913;
+                    v948[v949] = v945;
                 }
 
-                const Vector v918 = (v914 * v874);
-                const Vector v919 = (v916 * v874);
-                const Vector v920 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)) * v918);
-                const Vector v921 = (state.m_output.m_real[v539] + v920);
-                state.m_output.m_real[v539] = v921;
-                const Vector v922 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)) * v919);
-                const Vector v923 = (state.m_output.m_imag[v539] + v922);
-                state.m_output.m_imag[v539] = v923;
-                const Vector v925 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? -0x800000p-25f : -0x10000000000000p-54)) * v918);
-                const Vector v927 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? -0x800000p-25f : -0x10000000000000p-54)) * v919);
-                const bool v928 = (1 < v539);
-                if (v928)
+                const Vector v950 = (v946 * v914);
+                const Vector v951 = (v948 * v914);
+                const Vector v952 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)) * v950);
+                const Vector v953 = (state.m_transform.m_synthesis.m_real[v563] + v952);
+                state.m_transform.m_synthesis.m_real[v563] = v953;
+                const Vector v954 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)) * v951);
+                const Vector v955 = (state.m_transform.m_synthesis.m_imag[v563] + v954);
+                state.m_transform.m_synthesis.m_imag[v563] = v955;
+                const Vector v957 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? -0x800000p-25f : -0x10000000000000p-54)) * v950);
+                const Vector v959 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? -0x800000p-25f : -0x10000000000000p-54)) * v951);
+                const bool v960 = (1 < v563);
+                if (v960)
                 {
-                    const size_t v929 = (static_cast<size_t>(v539) - static_cast<size_t>(1));
-                    const size_t v930 = (static_cast<size_t>(v539) - static_cast<size_t>(1));
-                    const Vector v931 = (state.m_output.m_real[v930] + v925);
-                    state.m_output.m_real[v929] = v931;
-                    const size_t v932 = (static_cast<size_t>(v539) - static_cast<size_t>(1));
-                    const size_t v933 = (static_cast<size_t>(v539) - static_cast<size_t>(1));
-                    const Vector v934 = (state.m_output.m_imag[v933] + v927);
-                    state.m_output.m_imag[v932] = v934;
-                    const bool v935 = (v539 < 2047);
-                    if (v935)
+                    const size_t v961 = (static_cast<size_t>(v563) - static_cast<size_t>(1));
+                    const size_t v962 = (static_cast<size_t>(v563) - static_cast<size_t>(1));
+                    const Vector v963 = (state.m_transform.m_synthesis.m_real[v962] + v957);
+                    state.m_transform.m_synthesis.m_real[v961] = v963;
+                    const size_t v964 = (static_cast<size_t>(v563) - static_cast<size_t>(1));
+                    const size_t v965 = (static_cast<size_t>(v563) - static_cast<size_t>(1));
+                    const Vector v966 = (state.m_transform.m_synthesis.m_imag[v965] + v959);
+                    state.m_transform.m_synthesis.m_imag[v964] = v966;
+                    const bool v967 = (v563 < 2047);
+                    if (v967)
                     {
-                        const size_t v936 = (static_cast<size_t>(v539) + static_cast<size_t>(1));
-                        const size_t v937 = (static_cast<size_t>(v539) + static_cast<size_t>(1));
-                        const Vector v938 = (state.m_output.m_real[v937] + v925);
-                        state.m_output.m_real[v936] = v938;
-                        const size_t v939 = (static_cast<size_t>(v539) + static_cast<size_t>(1));
-                        const size_t v940 = (static_cast<size_t>(v539) + static_cast<size_t>(1));
-                        const Vector v941 = (state.m_output.m_imag[v940] + v927);
-                        state.m_output.m_imag[v939] = v941;
+                        const size_t v968 = (static_cast<size_t>(v563) + static_cast<size_t>(1));
+                        const size_t v969 = (static_cast<size_t>(v563) + static_cast<size_t>(1));
+                        const Vector v970 = (state.m_transform.m_synthesis.m_real[v969] + v957);
+                        state.m_transform.m_synthesis.m_real[v968] = v970;
+                        const size_t v971 = (static_cast<size_t>(v563) + static_cast<size_t>(1));
+                        const size_t v972 = (static_cast<size_t>(v563) + static_cast<size_t>(1));
+                        const Vector v973 = (state.m_transform.m_synthesis.m_imag[v972] + v959);
+                        state.m_transform.m_synthesis.m_imag[v971] = v973;
                     }
                     else
                     {
@@ -2121,17 +2134,17 @@ struct PartialMachineRender32
                 }
                 else
                 {
-                    const bool v942 = (v539 < 2047);
-                    if (v942)
+                    const bool v974 = (v563 < 2047);
+                    if (v974)
                     {
-                        const size_t v943 = (static_cast<size_t>(v539) + static_cast<size_t>(1));
-                        const size_t v944 = (static_cast<size_t>(v539) + static_cast<size_t>(1));
-                        const Vector v945 = (state.m_output.m_real[v944] + v925);
-                        state.m_output.m_real[v943] = v945;
-                        const size_t v946 = (static_cast<size_t>(v539) + static_cast<size_t>(1));
-                        const size_t v947 = (static_cast<size_t>(v539) + static_cast<size_t>(1));
-                        const Vector v948 = (state.m_output.m_imag[v947] + v927);
-                        state.m_output.m_imag[v946] = v948;
+                        const size_t v975 = (static_cast<size_t>(v563) + static_cast<size_t>(1));
+                        const size_t v976 = (static_cast<size_t>(v563) + static_cast<size_t>(1));
+                        const Vector v977 = (state.m_transform.m_synthesis.m_real[v976] + v957);
+                        state.m_transform.m_synthesis.m_real[v975] = v977;
+                        const size_t v978 = (static_cast<size_t>(v563) + static_cast<size_t>(1));
+                        const size_t v979 = (static_cast<size_t>(v563) + static_cast<size_t>(1));
+                        const Vector v980 = (state.m_transform.m_synthesis.m_imag[v979] + v959);
+                        state.m_transform.m_synthesis.m_imag[v978] = v980;
                     }
                     else
                     {
@@ -2139,51 +2152,51 @@ struct PartialMachineRender32
 
                 }
 
-                const bool v949 = (0xa7c5acp-40f <= v560);
-                float v950;
-                if (v949)
+                const bool v981 = (0xa7c5acp-40f <= v592);
+                float v982;
+                if (v981)
                 {
-                    v950 = 0xa7c5acp-40f;
+                    v982 = 0xa7c5acp-40f;
                 }
                 else
                 {
-                    v950 = v560;
+                    v982 = v592;
                 }
 
-                const bool v951 = (v642 < 3);
-                size_t v953;
-                if (v951)
+                const bool v983 = (v682 < 3);
+                size_t v985;
+                if (v983)
                 {
-                    const size_t v952 = (static_cast<size_t>(v642) + static_cast<size_t>(1));
-                    v953 = v952;
+                    const size_t v984 = (static_cast<size_t>(v682) + static_cast<size_t>(1));
+                    v985 = v984;
                 }
                 else
                 {
-                    v953 = 0;
+                    v985 = 0;
                 }
 
-                const float v954 = (input.m_controls.m_feedback[v953] - input.m_controls.m_feedback[v642]);
-                const float v955 = (v954 * v641);
-                const float v956 = (input.m_controls.m_feedback[v642] + v955);
-                const bool v957 = (v950 <= v751);
-                float v958;
-                if (v957)
+                const float v986 = (input.m_controls.m_feedback[v985] - input.m_controls.m_feedback[v682]);
+                const float v987 = (v986 * v681);
+                const float v988 = (input.m_controls.m_feedback[v682] + v987);
+                const bool v989 = (v982 <= v791);
+                float v990;
+                if (v989)
                 {
-                    v958 = v751;
+                    v990 = v791;
                 }
                 else
                 {
-                    v958 = v950;
+                    v990 = v982;
                 }
 
-                const float v959 = (v958 / v560);
-                const double v960 = static_cast<double>(v959);
-                const double v961 = std::log2(v960);
-                const float v962 = static_cast<float>(v961);
-                const float v963 = (v956 * v962);
-                const float v964 = MultiChannelNumber<float, 1>::Splat(v963).Exp2()[0];
-                const float v965 = (v560 * v964);
-                state.m_model.m_residual[v539] = v965;
+                const float v991 = (v990 / v592);
+                const double v992 = static_cast<double>(v991);
+                const double v993 = std::log2(v992);
+                const float v994 = static_cast<float>(v993);
+                const float v995 = (v988 * v994);
+                const float v996 = MultiChannelNumber<float, 1>::Splat(v995).Exp2()[0];
+                const float v997 = (v592 * v996);
+                state.m_model.m_residual[v563] = v997;
             }
             else
             {

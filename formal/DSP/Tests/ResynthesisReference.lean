@@ -1,4 +1,5 @@
 import DSP.Resynthesis.Grain
+import DSP.Random
 
 open DSP DSP.Resynthesis
 
@@ -24,8 +25,7 @@ private def math : GrainMath Float32 Float where
   slewCoefficient cutoff := (1 - (-(tau * min 0.499 cutoff.toFloat)).exp).toFloat32
   hann {_} buffer := buffer
 
-private def draw : StateM Nat Float32 := fun count =>
-  ((Float32.ofNat (count % 8) - 4) / 8, count + 1)
+private def draw := Random.phaseIncrement ⟨⟩
 
 private def readSpectra (stream : IO.FS.Stream) (width grain lane : Nat) :
     IO (DFT Float32 4096 × DFT Float32 4096) := do
@@ -58,16 +58,17 @@ private def controls (lane : Nat) : Controls Float32 :=
 
 private def run (stream : IO.FS.Stream) (width : Nat) (widthBound : width ≤ 4) : IO Unit := do
   let mut states : Vector (ChannelState Float32 Float 4096) width := Vector.ofFn fun _ => .clear
-  let mut cursor := 0
+  let mut rngs : Vector Random.Stream width := Vector.ofFn fun lane => ⟨UInt64.ofNat lane.val⟩
   for grain in [1:6] do
     let mut rows := #[]
     for lane in List.finRange width do
       let (previous, current) ← readSpectra stream width grain lane.val
       let queue := PVDR.binaryQueue (n := 4096) (fun (a b : Float32) => decide (a < b))
+      let cursor := rngs[lane]
       let ((st, out), next) := (processSpectrum math queue draw states[lane] (controls lane.val)
         previous current).run cursor
       states := states.set lane st
-      cursor := next
+      rngs := rngs.set lane next
       let center : ActiveBin 4096 := ⟨32 + 8 * lane.val - 1, by
         have h := lane.isLt
         omega⟩
@@ -83,9 +84,9 @@ private def run (stream : IO.FS.Stream) (width : Nat) (widthBound : width ≤ 4)
         row := row ++ s!" {z.real.toBits} {z.imag.toBits}"
       for i in [:16] do
         row := row ++ s!" {(renderSample out (i * 1024)).toBits}"
-      rows := rows.push (lane.val, row)
-    for (lane, row) in rows do
-      IO.println s!"{width} {grain} {lane} {cursor} {row}"
+      rows := rows.push (lane.val, next.seed.toNat, row)
+    for (lane, seed, row) in rows do
+      IO.println s!"{width} {grain} {lane} {seed} {row}"
 
 def main : IO Unit := do
   let stream ← IO.getStdin

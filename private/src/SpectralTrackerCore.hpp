@@ -3,6 +3,7 @@
 #include "DiscreteFourierTransform.hpp"
 #include "SpectralMatcher32.hpp"
 
+#include <array>
 #include <tuple>
 
 template<typename GeneratedModel>
@@ -56,9 +57,22 @@ struct SpectralTrackerCore
         }
     };
 
+    struct AnalysisTransform
+    {
+        Window& m_input;
+        MonoSpectrumView m_analysis;
+        MonoDFT& m_dft;
+        MonoDFT::ComplexVector (&m_workspace)[MonoDFT::x_tableSize];
+
+        void FFT()
+        {
+            m_dft.Transform(m_input, m_workspace);
+        }
+    };
+
     struct ExtractionView
     {
-        MonoSpectrumView m_spectrum;
+        AnalysisTransform m_transform;
         HannView m_hann;
         decltype(GeneratedExtraction::m_peaks)& m_peaks;
         size_t& m_count;
@@ -75,10 +89,12 @@ struct SpectralTrackerCore
 
     TrackerView BorrowTracker()
     {
-        return {{MonoSpectrumView(m_analysis), {}, m_peaks, m_peakCount}, m_matcher,
+        return {{{m_window, MonoSpectrumView(m_analysis), m_analysis, m_workspace}, {}, m_peaks, m_peakCount},
+            m_matcher,
             m_atoms, m_count, m_claimed};
     }
 
+    Window m_window;
     MonoDFT m_analysis;
     MonoDFT::ComplexVector m_workspace[MonoDFT::x_tableSize];
     decltype(GeneratedExtraction::m_peaks) m_peaks;
@@ -87,4 +103,27 @@ struct SpectralTrackerCore
     decltype(GeneratedModel::m_atoms) m_atoms;
     size_t m_count = 0;
     decltype(GeneratedModel::m_claimed) m_claimed;
+};
+
+struct SpectralCaptureStorage
+{
+    struct Clock
+    {
+        size_t m_hostIndex = 0;
+        size_t m_subSample = 0;
+    };
+
+    struct Capture
+    {
+        Clock m_clock;
+        std::array<float, 4096> m_history{};
+    };
+
+    struct HannWindow
+    {
+        float operator[](size_t index) const
+        {
+            return Math4096::Hann(index);
+        }
+    };
 };

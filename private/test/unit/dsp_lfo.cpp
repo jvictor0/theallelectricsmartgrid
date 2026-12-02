@@ -121,7 +121,7 @@ DOCTEST_TEST_CASE("GangedRandomLFO shares its timing and target centers across l
     DOCTEST_CHECK(lfo.m_source[0] != lfo.m_target[0]);
     for (size_t lane = 1; lane < 4; ++lane)
     {
-        DOCTEST_CHECK(lfo.m_waitingIncrement[lane] == lfo.m_waitingIncrement[0]);
+        DOCTEST_CHECK(lfo.m_round.m_waitingIncrement[lane] == lfo.m_round.m_waitingIncrement[0]);
         DOCTEST_CHECK(lfo.m_movingIncrement[lane] == lfo.m_movingIncrement[0]);
         DOCTEST_CHECK(lfo.m_source[lane] == lfo.m_source[0]);
         DOCTEST_CHECK(lfo.m_target[lane] == lfo.m_target[0]);
@@ -137,7 +137,7 @@ DOCTEST_TEST_CASE("GangedRandomLFO forecasts one round and redraws only on 32-sa
     input.m_targetInternalSigma = 0.2f;
 
     lfo.Process(1.0, input);
-    const auto seedAfterInitialRound = lfo.m_seed;
+    const auto seedAfterInitialRound = lfo.m_round.m_seed;
     const auto source = lfo.m_source;
     const auto target = lfo.m_target;
     const auto start = static_cast<size_t>(lfo.GetRoundElapsedSamples());
@@ -149,7 +149,7 @@ DOCTEST_TEST_CASE("GangedRandomLFO forecasts one round and redraws only on 32-sa
     for (size_t sample = start; sample < 32; ++sample)
     {
         DOCTEST_CHECK(lfo.GetRoundElapsedSamples() == static_cast<double>(sample));
-        DOCTEST_CHECK(lfo.m_seed == seedAfterInitialRound);
+        DOCTEST_CHECK(lfo.m_round.m_seed == seedAfterInitialRound);
         for (size_t lane = 0; lane < 2; ++lane)
         {
             const float fraction = static_cast<float>(sample) / 32;
@@ -159,7 +159,7 @@ DOCTEST_TEST_CASE("GangedRandomLFO forecasts one round and redraws only on 32-sa
         lfo.Process(1.0, input);
     }
 
-    DOCTEST_CHECK(lfo.m_seed != seedAfterInitialRound);
+    DOCTEST_CHECK(lfo.m_round.m_seed != seedAfterInitialRound);
     DOCTEST_CHECK(lfo.GetRoundElapsedSamples() == 0.0);
     DOCTEST_CHECK_FALSE(lfo.GetOutput() != target);
 }
@@ -199,7 +199,7 @@ DOCTEST_TEST_CASE("GangedRandomLFO installs the correct frame at any shared star
             lfo.Process(1.0, input);
             reference.Process(1.0, input);
             DOCTEST_CHECK(lfo.GetRoundElapsedSamples() == static_cast<double>(elapsed));
-            DOCTEST_CHECK(lfo.m_seed == 123u);
+            DOCTEST_CHECK(lfo.m_round.m_seed == 123u);
             for (size_t voice = 0; voice < 2; ++voice)
             {
                 DOCTEST_CHECK(lfo.Output(voice) == doctest::Approx(reference.Output(voice)));
@@ -235,7 +235,7 @@ DOCTEST_TEST_CASE("GangedRandomLFO installs the correct frame at any shared star
         DOCTEST_CHECK(lfo.GetRoundElapsedSamples() == 0.0);
         DOCTEST_CHECK(lfo.Output(0) == round.m_target[0]);
         DOCTEST_CHECK(lfo.Output(1) == round.m_target[1]);
-        DOCTEST_CHECK(lfo.m_seed != 123u);
+        DOCTEST_CHECK(lfo.m_round.m_seed != 123u);
         DOCTEST_CHECK(history.m_count.load() == 2);
         DOCTEST_REQUIRE(history.GetRound(0, SampleTimer::GetSample(), SampleTimer::GetSample(), value, start, end));
         DOCTEST_CHECK(start == static_cast<double>(256 - initialElapsed));
@@ -250,7 +250,7 @@ DOCTEST_TEST_CASE("GangedRandomLFO holds completed lanes until the slowest lane'
     for (size_t lane = 0; lane < 2; ++lane)
     {
         lfo.m_target[lane] = 1.0f;
-        lfo.m_waitingIncrement[lane] = 1.0 / 16.0;
+        lfo.m_round.m_waitingIncrement[lane] = 1.0 / 16.0;
         lfo.m_movingIncrement[lane] = lane == 0 ? 1.0 / 8.0 : 1.0 / 64.0;
         lfo.m_shape[lane] = 1.0f;
     }
@@ -328,7 +328,7 @@ DOCTEST_TEST_CASE("GangedRandomLFO publishes a coherent predictive snapshot")
         DOCTEST_CHECK(snapshot.m_voices[voice].m_target == lfo.m_target[voice]);
         DOCTEST_CHECK(
             snapshot.m_voices[voice].m_waitingIncrement ==
-            lfo.m_waitingIncrement[voice]);
+            lfo.m_round.m_waitingIncrement[voice]);
     }
 
     uiState.m_revision.store(1, std::memory_order_release);
@@ -372,7 +372,7 @@ static void CheckPackedGangedRandomRound(size_t timingOffset)
         lfo.m_source[lane] = 0.1f + 0.2f * lane;
         lfo.m_target[lane] = 0.9f - 0.2f * lane;
         lfo.m_shape[lane] = static_cast<float>(timing) / 3.0f;
-        lfo.m_waitingIncrement[lane] = 1.0 / waiting[timing];
+        lfo.m_round.m_waitingIncrement[lane] = 1.0 / waiting[timing];
         lfo.m_movingIncrement[lane] = 1.0 / moving[timing];
         inputs[lane] = lfo.GetVoiceInput(lane);
         voices[lane].m_target = lfo.m_source[lane];

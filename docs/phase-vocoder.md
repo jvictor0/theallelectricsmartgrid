@@ -1,6 +1,6 @@
 # Phase Vocoder
 
-The phase-vocoder path is implemented by `ResynthesizerGeneric` (`private/src/Resynthesis.hpp`) and driven by `GrainManagerGeneric` (`private/src/DelayLine.hpp`). Quad Delay uses one packed four-channel instance; sample playback uses one packed three-channel instance per track. Channels share the grain launch schedule, transforms and overlap-add storage while retaining independent spectra, read positions and phase propagation.
+The phase-vocoder path is implemented by `ResynthesizerGeneric` (`private/src/Resynthesis.hpp`) and driven by `GrainManagerGeneric` (`private/src/DelayLine.hpp`). Quad Delay uses one packed four-channel instance; sample playback uses one packed three-channel instance per track. Channels share the grain launch schedule, transforms and overlap-add storage while retaining independent spectra, read positions and phase propagation. Each channel has its own SplitMix64 state. The Lean phase tracker draws an increment only for a low-energy bin that needs one.
 
 ## Why it is needed
 
@@ -37,7 +37,7 @@ For each launched grain:
    - `SpectrumStorage.synthesize` accumulates complex bins with shift and unison gains.
 7. **Inverse transform**
    - The packed IFFT interpolates the 4096-point spectrum into an `N * x_oversample`-sample engine-rate frame. `FrameStorage.applyWindow` multiplies it by the synthesis Hann window.
-   - `GrainManager` overlap-adds the frame into an `OLAGeneric` ring and reads one sample per engine sample, divided by 1.5 (four quarter-window shifts of Hann squared sum to 1.5).
+   - `GrainManager` reads one sample per engine tick from the generated OLA before adding any new grain, then divides the sample by 1.5 (four quarter-window shifts of Hann squared sum to 1.5).
    - Quad Delay selects a 6H ring with H nominal output latency, where H is the engine-rate synthesis hop. It reads each channel at `clock - H + PM` using Catmull-Rom cubic interpolation, with PM bounded to `[-H + 2, H - 2]` engine samples. A fixed cleanup position retires old samples independently of the moving read head. Sample playback retains its 4H ring and existing timing.
 
 This is the "phase vocoder done right" principle in practice: phase propagation is controlled by measured inter-frame phase advance, not by naive phase reuse.

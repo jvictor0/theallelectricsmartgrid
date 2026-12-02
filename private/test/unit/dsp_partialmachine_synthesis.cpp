@@ -28,7 +28,6 @@ PartialMachine::AnalysisDFT RenderAtom(int sourceBin, float ratio, float unison 
     PartialMachine::Input input;
     input.m_synthesisContextInput = SynthesisInput(ratio);
     input.m_synthesisContextInput.m_unison = PartialMachine::Parameter(unison);
-    PartialMachineCore::PhaseFrame phases{};
     PartialMachine::SynthesisOLA ola;
     PartialMachine::SynthesisOLA::Frame frame;
     PartialMachine::AnalysisWindow buffer;
@@ -43,7 +42,7 @@ PartialMachine::AnalysisDFT RenderAtom(int sourceBin, float ratio, float unison 
     {
         if (sample % hop == 0)
         {
-            core.Render(core.m_synthesis, phases, PartialMachine::SynthesisInput(input));
+            core.Render(core.m_synthesis, PartialMachine::SynthesisInput(input));
             core.m_synthesis.InverseTransform(frame, PartialMachine::SynthesisDFT::x_maxComponents);
             ola.Write(frame);
         }
@@ -111,7 +110,6 @@ DOCTEST_TEST_CASE("PartialMachine pitch ratio scales emitted phase while the acc
     std::get<5>(atom) = 18.0f / 4096.0f;
     std::get<6>(atom) = 0.1f;
     std::get<7>(atom) = 0.125;
-    PartialMachineCore::PhaseFrame phaseFrame{};
     const float ratios[] = {1.0f, 2.0f, 0.5f, 1.0f};
     const int bins[] = {18, 36, 9, 18};
     const double phases[] = {0.125, 0.25, -0.4375, -0.375};
@@ -120,7 +118,7 @@ DOCTEST_TEST_CASE("PartialMachine pitch ratio scales emitted phase while the acc
     {
         PartialMachine::Input input;
         input.m_synthesisContextInput = SynthesisInput(ratios[frame]);
-        core.Render(core.m_synthesis, phaseFrame, PartialMachine::SynthesisInput(input));
+        core.Render(core.m_synthesis, PartialMachine::SynthesisInput(input));
         DOCTEST_CHECK(std::get<7>(atom) == doctest::Approx(accumulatedPhases[frame]));
         auto component = core.m_synthesis.m_components[bins[frame]][0];
         DOCTEST_REQUIRE(std::abs(component) > 0.01f);

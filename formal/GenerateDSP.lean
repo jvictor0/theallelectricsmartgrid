@@ -4,7 +4,10 @@ import DSP.Resynthesis.Runtime
 import DSP.Resynthesis.PVDRStorage
 import DSP.Resynthesis.SpectrumStorage
 import DSP.Resynthesis.FrameStorage
-import DSP.SpectralModel.Synthesis
+import DSP.Random
+import DSP.SpectralModel.Streaming
+import DSP.SpectralModel.DeepVocoder
+import DSP.OverlapAdd
 import DSP.Filters.DelayKernels.Runtime
 import DSP.Filters.TunedDecayComb.Runtime
 import DSP.PhysicalModeling
@@ -46,7 +49,6 @@ set_option dsp.codegen.requireDirectTabulation true
 #generate_cpp_state_generic DSP.AdaptiveWaveTable.read as MorphingWaveTableRead to "build/lean/generated/MorphingWaveTableRead.hpp"
 #generate_cpp_state_generic DSP.AdaptiveWaveTable.buildNext as AdaptiveWaveTableBuildLevel to "build/lean/generated/AdaptiveWaveTableBuildLevel.hpp"
 #generate_cpp_state_generic DSP.VectorPhaseShaper.step as VectorPhaseShaperStep to "build/lean/generated/VectorPhaseShaperStep.hpp"
-#generate_cpp_state_generic DSP.DualWaveShapingVCO.step as DualWaveShapingVCOStep to "build/lean/generated/DualWaveShapingVCOStep.hpp"
 #generate_cpp_state_generic DSP.BitRateReducer.setAmount owning as BitRateReducerSetAmount to "build/lean/generated/BitRateReducerSetAmount.hpp"
 #generate_cpp_state_generic DSP.BitRateReducer.process as BitRateReducerProcess to "build/lean/generated/BitRateReducerProcess.hpp"
 
@@ -131,8 +133,9 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_state DSP.GangedRandomLFO.prepareRound owning as GangedRandomLFORound to "build/lean/generated/GangedRandomLFORound.hpp"
 #generate_cpp_state DSP.GangedRandomLFO.measureRound as GangedRandomLFORoundBounds to "build/lean/generated/GangedRandomLFORoundBounds.hpp"
 #generate_cpp_state_generic DSP.GangedRandomLFO.tick owning as GangedRandomLFOPlayback to "build/lean/generated/GangedRandomLFOPlayback.hpp"
-#generate_cpp_state_generic DSP.GangedRandomLFO.renewFrame as GangedRandomLFOFrame to "build/lean/generated/GangedRandomLFOFrame.hpp"
 #generate_cpp_state_generic DSP.GangedRandomLFO.install as GangedRandomLFOInstall to "build/lean/generated/GangedRandomLFOInstall.hpp"
+#generate_cpp_state_generic DSP.GangedRandomLFO.process as GangedRandomLFOProcess to "build/lean/generated/GangedRandomLFOProcess.hpp"
+#generate_cpp_state_generic DSP.DualWaveShapingVCO.process as DualWaveShapingVCOStep to "build/lean/generated/DualWaveShapingVCOStep.hpp"
 #generate_cpp_view_callable DSP.GangedRandomLFO.forecastFloat as GangedRandomLFOForecast to "build/lean/generated/GangedRandomLFOForecast.hpp"
 #generate_cpp_view_callable DSP.GangedRandomLFO.evaluateHistoryFloat as GangedRandomLFOHistorySample to "build/lean/generated/GangedRandomLFOHistorySample.hpp"
 
@@ -141,17 +144,44 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeFramed as SquiggleBoyQuadReverbInitFramed to "build/lean/generated/SquiggleBoyQuadReverbInitFramed.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeSample as SquiggleBoyQuadReverbInitEverySample to "build/lean/generated/SquiggleBoyQuadReverbInitEverySample.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.tuneFramed as SquiggleBoyQuadReverbTuning to "build/lean/generated/SquiggleBoyQuadReverbTuning.hpp"
+#generate_cpp_state DSP.Random.phaseIncrement owning as ResynthesisPhaseIncrement to "build/lean/generated/ResynthesisPhaseIncrement.hpp"
 #generate_cpp_effect DSP.Resynthesis.FrameStorage.run32 as ResynthesisFrame32 to "build/lean/generated/ResynthesisFrame32.hpp"
 #generate_cpp_effect DSP.Resynthesis.FrameStorage.run64 as ResynthesisFrame64 to "build/lean/generated/ResynthesisFrame64.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.readPlain as OverlapAddRead to "build/lean/generated/OverlapAddRead.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.writePlain as OverlapAddWrite to "build/lean/generated/OverlapAddWrite.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.clearPlain as OverlapAddClear to "build/lean/generated/OverlapAddClear.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.readDelayed as OverlapAddReadPhase to "build/lean/generated/OverlapAddReadPhase.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.writeDelayed as OverlapAddWriteDelayed to "build/lean/generated/OverlapAddWriteDelayed.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.clearDelayed as OverlapAddClearDelayed to "build/lean/generated/OverlapAddClearDelayed.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.readPlainSmall as OverlapAddReadSmall to "build/lean/generated/OverlapAddReadSmall.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.writePlainSmall as OverlapAddWriteSmall to "build/lean/generated/OverlapAddWriteSmall.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.clearPlainSmall as OverlapAddClearSmall to "build/lean/generated/OverlapAddClearSmall.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.readDelayedSmall as OverlapAddReadPhaseSmall to "build/lean/generated/OverlapAddReadPhaseSmall.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.writeDelayedSmall as OverlapAddWriteDelayedSmall to "build/lean/generated/OverlapAddWriteDelayedSmall.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.clearDelayedSmall as OverlapAddClearDelayedSmall to "build/lean/generated/OverlapAddClearDelayedSmall.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.readPlainHost as OverlapAddReadHost to "build/lean/generated/OverlapAddReadHost.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.writePlainHost as OverlapAddWriteHost to "build/lean/generated/OverlapAddWriteHost.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.clearPlainHost as OverlapAddClearHost to "build/lean/generated/OverlapAddClearHost.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.readDelayedHost as OverlapAddReadPhaseHost to "build/lean/generated/OverlapAddReadPhaseHost.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.writeDelayedHost as OverlapAddWriteDelayedHost to "build/lean/generated/OverlapAddWriteDelayedHost.hpp"
+#generate_cpp_state_generic DSP.OverlapAdd.clearDelayedHost as OverlapAddClearDelayedHost to "build/lean/generated/OverlapAddClearDelayedHost.hpp"
 #generate_cpp_state DSP.SpectralModel.assign32 owning as SpectralMatcher32 to "build/lean/generated/SpectralMatcher32.hpp"
 #generate_cpp_state DSP.SpectralModel.prepareBinLogs owning as SpectralBinLogs32 to "build/lean/generated/SpectralBinLogs32.hpp"
 #generate_cpp_state DSP.SpectralModel.analyze owning as SpectralModel32 to "build/lean/generated/SpectralModel32.hpp"
-#generate_cpp_state_generic DSP.SpectralModel.render as PartialMachineRender32 to "build/lean/generated/PartialMachineRender32.hpp"
-#generate_cpp_state_generic DSP.SpectralModel.hop as PartialMachineHop32 to "build/lean/generated/PartialMachineHop32.hpp"
+#generate_cpp_state_generic DSP.SpectralModel.render32 as PartialMachineRender32 to "build/lean/generated/PartialMachineRender32.hpp"
+#generate_cpp_view DSP.SpectralModel.willAnalyze4 as PartialMachineClock32 to "build/lean/generated/PartialMachineClock32.hpp"
+#generate_cpp_view DSP.SpectralModel.willAnalyze1 as PartialMachineClockHost32 to "build/lean/generated/PartialMachineClockHost32.hpp"
+#generate_cpp_state DSP.SpectralModel.capture4 as PartialMachineCapture32 to "build/lean/generated/PartialMachineCapture32.hpp"
+#generate_cpp_state DSP.SpectralModel.capture1 as PartialMachineCaptureHost32 to "build/lean/generated/PartialMachineCaptureHost32.hpp"
+#generate_cpp_state_generic DSP.SpectralModel.frame4 as PartialMachineFrame32 to "build/lean/generated/PartialMachineFrame32.hpp"
+#generate_cpp_state_generic DSP.SpectralModel.frame1 as PartialMachineFrameHost32 to "build/lean/generated/PartialMachineFrameHost32.hpp"
 #generate_cpp_view DSP.SpectralModel.geometry as PartialMachineGeometry32 to "build/lean/generated/PartialMachineGeometry32.hpp"
 #generate_cpp_view DSP.SpectralModel.panView as PartialMachinePan32 to "build/lean/generated/PartialMachinePan32.hpp"
-#generate_cpp_state DSP.SpectralModel.analyzeVocoder owning as DeepVocoderAnalysis32 to "build/lean/generated/DeepVocoderAnalysis32.hpp"
-#generate_cpp_state DSP.SpectralModel.trackVocoder as DeepVocoderTracking32 to "build/lean/generated/DeepVocoderTracking32.hpp"
+#generate_cpp_state DSP.SpectralModel.DeepVocoder.note owning as DeepVocoderNote32 to "build/lean/generated/DeepVocoderNote32.hpp"
+#generate_cpp_view_callable DSP.SpectralModel.DeepVocoder.threshold32 as DeepVocoderThreshold32 to "build/lean/generated/DeepVocoderThreshold32.hpp"
+#generate_cpp_state DSP.SpectralModel.DeepVocoder.track borrow_input as DeepVocoderTracking32 to "build/lean/generated/DeepVocoderTracking32.hpp"
+#generate_cpp_state_generic DSP.SpectralModel.DeepVocoder.analyze4 as DeepVocoderFrame32 to "build/lean/generated/DeepVocoderFrame32.hpp"
+#generate_cpp_state_generic DSP.SpectralModel.DeepVocoder.analyze1 as DeepVocoderFrameHost32 to "build/lean/generated/DeepVocoderFrameHost32.hpp"
 #generate_cpp_state DSP.SpectralModel.track as SpectralTracking32 to "build/lean/generated/SpectralTracking32.hpp"
 #generate_cpp_view DSP.Resynthesis.Runtime.oscillatorControl32 as GrainControl32 to "build/lean/generated/GrainControl32.hpp"
 #generate_cpp_view DSP.Resynthesis.Runtime.unisonBase32 as UnisonBase32 to "build/lean/generated/UnisonBase32.hpp"
@@ -161,30 +191,29 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_preparation_generic DSP.DelayKernels.Runtime.prepareCoefficients as TunedDecayCombTuningGeneric to "build/lean/generated/TunedDecayCombTuningGeneric.hpp"
 #generate_cpp_generic DSP.DelayKernels.response as TunedDecayCombResponseGeneric to "build/lean/generated/TunedDecayCombResponseGeneric.hpp"
 
-#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.processFrame owning
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.startRetune outlined
+  as TunedDecayCombStartRetune to "build/lean/generated/TunedDecayCombStartRetune.hpp"
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.acceptFirst outlined
+  as TunedDecayCombAcceptFirst to "build/lean/generated/TunedDecayCombAcceptFirst.hpp"
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.processFrame outlined scalar_inputs
+  as TunedDecayCombFrame to "build/lean/generated/TunedDecayCombFrame.hpp"
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.process owning
   as TunedDecayCombProcess to "build/lean/generated/TunedDecayCombProcess.hpp"
 #generate_cpp_state_generic DSP.TunedDecayComb.Runtime.init
   as TunedDecayCombInitialize to "build/lean/generated/TunedDecayCombInitialize.hpp"
-#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.needsRetune
-  as TunedDecayCombNeedsRetune to "build/lean/generated/TunedDecayCombNeedsRetune.hpp"
-
--- Pass setter inputs directly and keep coefficient preparation out of both hot paths.
+-- Pass setter inputs directly without building a native control record.
 open Lean Elab Command in
 run_cmd do
-  for (action, target, directInputs) in #[
-    (``DSP.TunedDecayComb.Runtime.requestParams, "TunedDecayCombSetParams", true),
-    (``DSP.TunedDecayComb.Runtime.acceptFirst, "TunedDecayCombAcceptFirst", false),
-    (``DSP.TunedDecayComb.Runtime.startRetune, "TunedDecayCombStartRetune", false)] do
-    let code ← liftTermElabM <| DSP.Codegen.generateEffect action target
-      (ownRecord := true) (generic := true) («outlined» := !directInputs) (scalarInputs := directInputs)
-    IO.FS.writeFile s!"build/lean/generated/{target}.hpp" code
+  let code ← liftTermElabM <| DSP.Codegen.generateEffect ``DSP.TunedDecayComb.Runtime.setParams
+    "TunedDecayCombSetParams" (ownRecord := true) (generic := true) (scalarInputs := true)
+  IO.FS.writeFile "build/lean/generated/TunedDecayCombSetParams.hpp" code
 #generate_cpp_state_generic DSP.TunedDecayComb.Runtime.reset
   as TunedDecayCombReset to "build/lean/generated/TunedDecayCombReset.hpp"
 #generate_cpp_state_generic DSP.TunedDecayComb.Runtime.snapshot
   as TunedDecayCombSnapshot to "build/lean/generated/TunedDecayCombSnapshot.hpp"
 #generate_cpp_state_generic DSP.TunedDecayComb.Runtime.resonance
   as TunedDecayCombResonance to "build/lean/generated/TunedDecayCombResonance.hpp"
-#generate_cpp_state_generic DSP.PhysicalModeling.processFrame owning
+#generate_cpp_state_generic DSP.PhysicalModeling.process owning
   as PhysicalModelingProcess to "build/lean/generated/PhysicalModelingProcess.hpp"
 #generate_cpp_state_generic DSP.PhysicalModeling.init
   as PhysicalModelingInitialize to "build/lean/generated/PhysicalModelingInitialize.hpp"
@@ -309,6 +338,14 @@ run_cmd do
   preparedBank DSP.MultibandSaturator.Runtime.install4Band prepareWith DSP.LinkwitzRileySplitter.prepareSection
   [DSP.MultibandSaturator.magnitudeSquared4Band as MagnitudeSquared]
   as MultibandSaturator4BandCoreGeneric to "build/lean/generated/MultibandSaturator4BandCoreGeneric.hpp"
+#generate_cpp_state_generic DSP.MultibandSaturator.Runtime.prepareSharedCutoffs owning
+  as MultibandSaturatorCutoffs to "build/lean/generated/MultibandSaturatorCutoffs.hpp"
+#generate_cpp_state_generic DSP.MultibandSaturator.Runtime.tuneShared as MultibandSaturatorTuning to "build/lean/generated/MultibandSaturatorTuning.hpp"
+open Lean Elab Command in
+run_cmd do
+  let code ← liftTermElabM <| DSP.Codegen.generateEffect ``DSP.MultibandSaturator.Runtime.tunePacked
+    "MultibandSaturatorPackedTuning" (ownRecord := true) (generic := true) (scalarInputs := true)
+  IO.FS.writeFile "build/lean/generated/MultibandSaturatorPackedTuning.hpp" code
 
 #generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processLowPassFloat DSP.TPTSVF.Runtime.prepareCoefficientsFloat
   prepared DSP.TPTSVF.Runtime.prepareFromSnapshotFloat

@@ -2,16 +2,13 @@
 
 #include "MultiChannelNumber.hpp"
 #include "SampledTransferFunction.hpp"
-#include "TunedDecayCombAcceptFirst.hpp"
 #include "TunedDecayCombInitialize.hpp"
-#include "TunedDecayCombNeedsRetune.hpp"
 #include "TunedDecayCombProcess.hpp"
 #include "TunedDecayCombReset.hpp"
 #include "TunedDecayCombResonance.hpp"
 #include "TunedDecayCombResponseGeneric.hpp"
 #include "TunedDecayCombSetParams.hpp"
 #include "TunedDecayCombSnapshot.hpp"
-#include "TunedDecayCombStartRetune.hpp"
 #include "TunedDecayCombTuningGeneric.hpp"
 #include <cassert>
 #include <cstddef>
@@ -238,10 +235,7 @@ struct TunedDecayCombGeneric : TunedDecayCombBase
     static void SetParams(State& state, const DoubleVector& normalizedFrequency,
         const DoubleVector& decay, const DoubleVector& damp, double sampleRate)
     {
-        if (TunedDecayCombSetParams<float, Size>::Process(state, normalizedFrequency, decay, damp, sampleRate))
-        {
-            TunedDecayCombAcceptFirst<float, Size>::Process(state);
-        }
+        TunedDecayCombSetParams<float, Size>::Process(state, normalizedFrequency, decay, damp, sampleRate);
     }
 
     void SetParams(const DoubleVector& normalizedFrequency, const DoubleVector& decay,
@@ -252,17 +246,7 @@ struct TunedDecayCombGeneric : TunedDecayCombBase
 
     Vector Process(const Vector& input)
     {
-        PrepareFrame(m_state);
         return Kernel::Process(m_state, input);
-    }
-
-    template<typename State>
-    static void PrepareFrame(State& state)
-    {
-        if (TunedDecayCombNeedsRetune<float, Size>::Process(state))
-        {
-            TunedDecayCombStartRetune<float, Size>::Process(state);
-        }
     }
 
     void Reset()

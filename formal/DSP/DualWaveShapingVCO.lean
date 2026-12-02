@@ -1,4 +1,5 @@
 import DSP.BitRateReducer
+import DSP.GangedRandomLFO
 import DSP.VectorPhaseShaper.Processor
 
 namespace DSP.DualWaveShapingVCO
@@ -59,7 +60,7 @@ def harmonicLimit {R : Type} [OfNat R 0] [IfLess R] [BinaryLog R]
 
 variable {R : Type} {lanes : Nat} [LaneOps R] [Widening R] [ReadLane lanes R]
   [DelayBuffer.SampleAges lanes R] [IndexValues lanes R]
-  [GatherScalars lanes R (ScalarType R)] [OfNat (ScalarType R) 0]
+  [gatherSample : GatherScalars lanes R (ScalarType R)] [OfNat (ScalarType R) 0]
   [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 4] [OfNat R 17]
   [OfNat R 512] [OfNat R 513] [OfNat R 1024]
   [OfScientific R] [Add R] [Sub R] [Mul R] [Div R] [Neg R] [IfLess R] [FMA R] [Trig R]
@@ -96,5 +97,47 @@ theorem step_feedback (input : Input R) (state : State R lanes) :
     next.first.phaseMod = input.first.crossModIndex * state.second.sample ∧
       next.second.phaseMod = state.first.sample * input.second.crossModIndex :=
   ⟨rfl, rfl⟩
+
+structure ProcessorState (R : Type) (lanes : Nat) [Widening R] [OfNat R 0] where
+  core : State R lanes
+  firstMorph : GangedRandomLFO.ProcessorState R
+  secondMorph : GangedRandomLFO.ProcessorState R
+
+structure OscillatorControls (R : Type) where
+  knobs : VectorPhaseShaper.Knobs R
+  harmonics : R
+  crossModIndex : R
+
+structure ProcessorInput (R : Type) where
+  first : OscillatorControls R
+  second : OscillatorControls R
+  baseFreq : R
+  offsetFreqFactor : R
+  detune : R
+  fade : R
+  bitCrushAmount : R
+  maxFreq : R
+  scalePerFrequency : R
+  bands : AdaptiveWaveTable.Bands
+  period : Float
+  count : Fin 5
+
+private def morphTiming : GangedRandomLFO.Parameters :=
+  ⟨⟨6, 0.3 * 6, 0.2 / 6⟩, ⟨6 / 2, 0.15 * 6, 0.4 / 6⟩, 0.1⟩
+
+variable [LaneOps (WideType R)] [Sub (WideType R)] [Mul (WideType R)]
+  [GatherScalars lanes R Float32] [GatherScalars lanes (WideType R) Float]
+
+def process (input : ProcessorInput R) : StateM (ProcessorState R lanes) (Output R) := do
+  let timing := ⟨morphTiming, input.period, input.count⟩
+  let first ← focus ProcessorState.firstMorph (fun s firstMorph => { s with firstMorph })
+    (GangedRandomLFO.nextValue (lanes := lanes) timing)
+  let second ← focus ProcessorState.secondMorph (fun s secondMorph => { s with secondMorph })
+    (GangedRandomLFO.nextValue (lanes := lanes) timing)
+  focus ProcessorState.core (fun s core => { s with core }) (step (gatherSample := gatherSample)
+    ⟨⟨input.first.knobs, input.first.harmonics, input.first.crossModIndex, first⟩,
+      ⟨input.second.knobs, input.second.harmonics, input.second.crossModIndex, second⟩,
+      input.baseFreq, input.offsetFreqFactor, input.detune, input.fade, input.bitCrushAmount,
+      input.maxFreq, input.scalePerFrequency, input.bands⟩)
 
 end DSP.DualWaveShapingVCO

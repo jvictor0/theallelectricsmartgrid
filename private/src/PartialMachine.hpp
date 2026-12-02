@@ -2,6 +2,12 @@
 
 #include "Filter.hpp"
 #include "PartialMachineCore.hpp"
+#include "PartialMachineClock32.hpp"
+#include "PartialMachineClockHost32.hpp"
+#include "PartialMachineCapture32.hpp"
+#include "PartialMachineCaptureHost32.hpp"
+#include "PartialMachineFrame32.hpp"
+#include "PartialMachineFrameHost32.hpp"
 #include "PartialMachineGeometry32.hpp"
 #include "PartialMachinePan32.hpp"
 #include "OLA.hpp"
@@ -35,6 +41,8 @@ struct PartialMachine
     static constexpr size_t x_H = PartialMachineCore::x_H;
     using SynthesisDFT = PartialMachineCore::QuadDFT;
     using SynthesisOLA = OLAGeneric<float, 4, x_synthesisBits>;
+    static_assert(x_oversample == 1 || x_oversample == 4);
+    static_assert(SynthesisOLA::x_frameSize == PartialMachineCore::x_engineFrameSize);
     using InputDecimator = DownsamplerGeneric<float, 1, 8, x_oversample>;
     using Parameter = FrequencyDependentParameter::Parameter;
     using AtomicParameter = FrequencyDependentParameter::AtomicParameter;
@@ -282,41 +290,32 @@ struct PartialMachine
         }
     };
 
-    PartialMachine()
-        : m_index(0)
-        , m_inputSubSample(0)
+    using Capture = SpectralCaptureStorage::Capture;
+    using HannWindow = SpectralCaptureStorage::HannWindow;
+
+    struct FrameView
     {
-    }
+        const Capture& m_capture;
+        HannWindow m_hann;
+        PartialMachineCore::StateView m_machine;
+        SynthesisOLA& m_ola;
+    };
 
-    void ProcessHostFrame(float hostInput, Input& input)
-    {
-        m_buffer.m_table[m_index % x_tableSize] = hostInput;
-        ++m_index;
-
-        if (m_index % x_H == 0)
-        {
-            AnalysisWindow buffer;
-            for (size_t i = 0; i < x_tableSize; ++i)
-            {
-                buffer.m_table[i] = m_buffer.m_table[(m_index + i) % x_tableSize] * Math4096::Hann(i);
-            }
-
-            m_core.Process(buffer, TrackingInput(input.m_spectralModelInput), SynthesisInput(input));
-            m_core.m_synthesis.InverseTransform(m_synthesisFrame, SynthesisDFT::x_maxComponents, m_synthesisWorkspace);
-            m_ola.Write(m_synthesisFrame);
-        }
-    }
+    using ClockQuery = std::conditional_t<x_oversample == 4, PartialMachineClock32, PartialMachineClockHost32>;
+    using CaptureHost = std::conditional_t<x_oversample == 4, PartialMachineCapture32, PartialMachineCaptureHost32>;
+    using FrameHop = std::conditional_t<x_oversample == 4,
+        PartialMachineFrame32<float, 4>, PartialMachineFrameHost32<float, 4>>;
 
     QuadFloat Process(QuadFloat inputSample, Input& input)
     {
-        float summedInput = inputSample.Sum();
+        const float summedInput = inputSample.Sum();
         m_scopeWriter.Write(MultiChannelNumber<float, 1>(summedInput));
-        m_inputDecimator.Process(InputDecimator::Vector::Splat(summedInput));
-        ++m_inputSubSample;
-        if (m_inputSubSample == x_oversample)
+        const float filtered = m_inputDecimator.Process(InputDecimator::Vector::Splat(summedInput))[0];
+        if (CaptureHost::Process(m_capture, CaptureHost::Input{filtered}))
         {
-            m_inputSubSample = 0;
-            ProcessHostFrame(m_inputDecimator.GetOutput()[0], input);
+            FrameView state{m_capture, {}, m_core.Borrow(m_core.m_synthesis), m_ola};
+            FrameHop::Process(state, PartialMachineCore::HopInput{
+                TrackingInput(input.m_spectralModelInput), SynthesisInput(input)});
         }
 
         return m_ola.Process();
@@ -324,7 +323,7 @@ struct PartialMachine
 
     bool NextProcessDoesAnalysis() const
     {
-        return m_inputSubSample + 1 == x_oversample && (m_index + 1) % x_H == 0;
+        return ClockQuery::Evaluate(m_capture.m_clock);
     }
 
     void SetupAudioScopeWriter(ScopeWriterInput<1>* scopeWriter)
@@ -460,13 +459,9 @@ struct PartialMachine
         uiState.CommitSnapshot();
     }        
 
-    size_t m_index;
+    Capture m_capture;
     InputDecimator m_inputDecimator;
-    size_t m_inputSubSample;
-    AnalysisWindow m_buffer;
     PartialMachineCore m_core;
     SynthesisOLA m_ola;
-    SynthesisOLA::Frame m_synthesisFrame;
-    SynthesisDFT::ComplexVector m_synthesisWorkspace[SynthesisOLA::x_frameSize];
     ScopeWriterHolder m_scopeWriter;
 };

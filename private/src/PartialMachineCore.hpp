@@ -1,27 +1,25 @@
 #pragma once
 
 #include "FourierStorage.hpp"
-#include "NormGen.hpp"
-#include "PartialMachineHop32.hpp"
 #include "PartialMachineRender32.hpp"
+#include "RandomSeed.hpp"
+#include "SampleTimer.hpp"
 #include "SpectralBinLogs32.hpp"
 #include "SpectralModel32.hpp"
 #include "SpectralTrackerCore.hpp"
 
-#include <algorithm>
-#include <array>
-#include <tuple>
+#include <cstdint>
 
 struct PartialMachineCore : SpectralTrackerCore<SpectralModel32::State>
 {
     using QuadDFT = DiscreteFourierTransformGeneric<float, 4, 12>;
-    using QuadSpectrumView = FourierStorage<float, 4, QuadDFT::x_tableSize, QuadDFT::x_tableSize>::SpectrumView;
+    static constexpr size_t x_engineFrameSize = QuadDFT::x_tableSize * SampleTimer::x_oversample;
+    using SynthesisTransform = FourierStorage<float, 4, QuadDFT::x_tableSize, x_engineFrameSize>;
     using GeneratedModel = SpectralModel32::State;
     using TrackingInput = SpectralModel32::Input;
     using Renderer = PartialMachineRender32<float, 4>;
     using SynthesisInput = Renderer::Input;
     using Controls = decltype(SynthesisInput::m_controls);
-    using PhaseFrame = std::array<float, MonoDFT::x_maxComponents - 1>;
 
     inline static const SpectralBinLogs32::State x_binLogs = []
     {
@@ -39,8 +37,8 @@ struct PartialMachineCore : SpectralTrackerCore<SpectralModel32::State>
     struct StateView
     {
         ModelView m_model;
-        QuadSpectrumView m_output;
-        const PhaseFrame& m_phases;
+        SynthesisTransform::InverseView m_transform;
+        uint64_t& m_residualSeed;
     };
 
     struct HopInput
@@ -54,9 +52,9 @@ struct PartialMachineCore : SpectralTrackerCore<SpectralModel32::State>
         return {BorrowTracker(), m_residual, x_binLogs.m_values};
     }
 
-    StateView Borrow(QuadDFT& spectrum, const PhaseFrame& phases)
+    StateView Borrow(QuadDFT& spectrum)
     {
-        return {BorrowModel(), {spectrum}, phases};
+        return {BorrowModel(), {{spectrum}, m_synthesisFrame, m_synthesisWorkspace}, m_residualSeed};
     }
 
     void Analyze(const MonoDFT::Table& window, const TrackingInput& input)
@@ -66,22 +64,15 @@ struct PartialMachineCore : SpectralTrackerCore<SpectralModel32::State>
         SpectralModel32::Process(view, input);
     }
 
-    void Process(const MonoDFT::Table& window, const TrackingInput& tracking, const SynthesisInput& synthesis)
+    void Render(QuadDFT& spectrum, const SynthesisInput& synthesis)
     {
-        m_analysis.Transform(window, m_workspace);
-        std::generate(m_phases.begin(), m_phases.end(), [this] { return m_random.UniGen(); });
-        auto view = Borrow(m_synthesis, m_phases);
-        PartialMachineHop32<float, 4>::Process(view, HopInput{tracking, synthesis});
-    }
-
-    void Render(QuadDFT& spectrum, const PhaseFrame& phases, const SynthesisInput& synthesis)
-    {
-        auto view = Borrow(spectrum, phases);
+        auto view = Borrow(spectrum);
         Renderer::Process(view, synthesis);
     }
 
     QuadDFT m_synthesis;
+    SynthesisTransform::Output m_synthesisFrame;
+    SynthesisTransform::Workspace m_synthesisWorkspace;
     decltype(GeneratedModel::m_residual) m_residual{};
-    PhaseFrame m_phases;
-    RGen m_random;
+    uint64_t m_residualSeed = NextRandomSeed();
 };

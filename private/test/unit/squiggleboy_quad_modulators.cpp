@@ -99,8 +99,7 @@ DOCTEST_TEST_CASE("Dual VCO morph generators own their six-second timing and wav
     rig.RunSamples(1);
     auto& synth = rig.Internal().m_squiggleBoy;
     auto& vco = synth.m_tracks[0].m_source.m_dualWaveShapingVCO;
-    DOCTEST_CHECK(vco.m_morphRandomInput.m_waiting.m_muSeconds == 6.0);
-    DOCTEST_CHECK(vco.m_morphRandomInput.m_targetInternalSigma == doctest::Approx(0.1f));
+    const auto morphInput = GangedRandomLFOInput::Standard(6.0, 0.1f);
     auto first = vco.m_morphRandom[0];
     auto second = vco.m_morphRandom[1];
     TrioDualWaveShapingVCO::Input input;
@@ -113,8 +112,8 @@ DOCTEST_TEST_CASE("Dual VCO morph generators own their six-second timing and wav
         }
 
         vco.Process(input);
-        DOCTEST_CHECK(vco.m_morphRandom[0].GetOutput() == first.Process(vco.m_morphRandomInput));
-        DOCTEST_CHECK(vco.m_morphRandom[1].GetOutput() == second.Process(vco.m_morphRandomInput));
+        DOCTEST_CHECK(vco.m_morphRandom[0].GetOutput() == first.Process(morphInput));
+        DOCTEST_CHECK(vco.m_morphRandom[1].GetOutput() == second.Process(morphInput));
     }
 
     for (size_t oscillator = 0; oscillator < 2; ++oscillator)
@@ -152,7 +151,7 @@ DOCTEST_TEST_CASE("Quad random LFOs publish all eight sources and each group dis
         {
             lfo.m_source[channel] = 0.1f * static_cast<float>(slot + 1);
             lfo.m_target[channel] = lfo.m_source[channel] + 0.2f;
-            lfo.m_waitingIncrement[channel] = INFINITY;
+            lfo.m_round.m_waitingIncrement[channel] = INFINITY;
             lfo.m_movingIncrement[channel] = 0.01 * static_cast<double>(channel + 1);
             lfo.m_shape[channel] = 0.0f;
         }

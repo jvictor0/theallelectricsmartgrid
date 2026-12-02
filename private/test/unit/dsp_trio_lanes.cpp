@@ -366,12 +366,12 @@ DOCTEST_TEST_CASE("Trio: dual wave shaping VCO channels match mono cores")
             auto& random = trio->m_morphRandom[j];
             random.m_source[i] = 0.3f * i;
             random.m_target[i] = 0.3f * i;
-            random.m_waitingIncrement[i] = 1.0 / 100000.0;
+            random.m_round.m_waitingIncrement[i] = 1.0 / 100000.0;
             random.m_movingIncrement[i] = 1.0 / 32.0;
             auto& monoRandom = mono[i]->m_morphRandom[j];
             monoRandom.m_source[0] = random.m_source[i];
             monoRandom.m_target[0] = random.m_target[i];
-            monoRandom.m_waitingIncrement[0] = random.m_waitingIncrement[i];
+            monoRandom.m_round.m_waitingIncrement[0] = random.m_round.m_waitingIncrement[i];
             monoRandom.m_movingIncrement[0] = random.m_movingIncrement[i];
             monoRandom.ResetRound();
         }
@@ -708,6 +708,8 @@ DOCTEST_TEST_CASE("Trio: sample source channels match mono cores with their own 
     for (size_t i = 0; i < 3; ++i)
     {
         mono[i] = std::make_unique<SampleSourceGeneric<1>>();
+        mono[i]->m_grainManager.m_resynthesizer.m_phaseRandom[0] =
+            trio->m_grainManager.m_resynthesizer.m_phaseRandom[i];
         mono[i]->SetAudioBufferBank(0, banks[i].get());
         trio->SetAudioBufferBank(i, banks[i].get());
 
@@ -725,20 +727,15 @@ DOCTEST_TEST_CASE("Trio: sample source channels match mono cores with their own 
     ChannelDifference output;
     for (size_t sample = 0; sample < 12000; ++sample)
     {
-        // Replay identical low-bin phase noise through the packed and mono
-        // paths so the comparison measures channel processing differences.
-        //
-        const auto randomBefore = RGen::s_gen;
         TrioFloat trioOutput = trio->Process(trioInput);
-        const auto randomAfter = RGen::s_gen;
-        RGen::s_gen = randomBefore;
         for (size_t i = 0; i < 3; ++i)
         {
             output.Add(i, trioOutput[i], mono[i]->Process(monoInput[i])[0]);
             DOCTEST_REQUIRE(trio->m_top.m_triggered[i] == mono[i]->m_top.m_triggered[0]);
+            DOCTEST_CHECK(trio->m_grainManager.m_resynthesizer.m_phaseRandom[i].m_seed ==
+                mono[i]->m_grainManager.m_resynthesizer.m_phaseRandom[0].m_seed);
         }
 
-        DOCTEST_CHECK(RGen::s_gen == randomAfter);
         rig.AdvanceSample();
     }
 
@@ -770,6 +767,8 @@ DOCTEST_TEST_CASE("Trio: removing a sample bank clears its audio without affecti
         trio->SetAudioBufferBank(1, bank.get());
     }
 
+    reference->m_grainManager.m_resynthesizer.m_phaseRandom[0] =
+        trio->m_grainManager.m_resynthesizer.m_phaseRandom[1];
     reference->SetAudioBufferBank(0, bank.get());
     constexpr size_t x_frame = TrioSampleSource::GrainManagerType::SynthesisOLA::x_frameSize;
     double beforeEnergy = 0;

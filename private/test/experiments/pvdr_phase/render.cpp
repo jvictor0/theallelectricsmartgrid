@@ -98,7 +98,8 @@ struct Experiment
     std::uniform_real_distribution<double> m_phaseDistribution;
 
     explicit Experiment(unsigned seed)
-        : m_initialRng(seed)
+        : m_synth(seed + 1)
+        , m_initialRng(seed)
         , m_phaseDistribution(-0.5, 0.5)
     {
         static_assert(SampleTimer::x_oversample == 1, "Neutral experiment uses the existing host-rate test configuration");
@@ -297,7 +298,6 @@ int main(int argc, char** argv)
     assert(config.m_delaySamples > static_cast<int>(Resynthesizer::x_N));
     assert(config.m_attackSamples > 0 && 2 * config.m_attackSamples <= config.m_noteSamples);
     SampleTimer::Init(512);
-    RGen::s_gen.seed(config.m_seed + 1);
     int sourceLength = config.m_pattern == "single" ? config.m_noteSamples : 7 * config.m_noteSamples;
     int samples = x_onset + sourceLength + 10 * config.m_delaySamples + static_cast<int>(Resynthesizer::x_N);
     std::vector<float> tape(samples, 0);

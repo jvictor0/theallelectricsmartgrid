@@ -95,16 +95,12 @@ def init (input : InitInput R) : StateM SourceState PUnit := do
     ⟨core, coefficients, input.gain⟩)
   focus State.comb (fun s comb => {s with comb}) (TunedDecayComb.Runtime.init ⟨⟩)
 
-def processFrame (input : Input R) : StateM SourceState (Output R) := do
+def process (input : Input R) : StateM SourceState (Output R) := do
   let driven ← focus State.exciter (fun s exciter => {s with exciter}) (excite input)
   let excitation ← focus State.outputFilter (fun s outputFilter => {s with outputFilter}) (modifyGet fun s =>
     let (core, result) := TPTSVF.Runtime.processLowPass s.core ⟨driven.sample⟩
     (result.lowPass * s.gain, {s with core}))
-  let sample ← focus State.comb (fun s comb => {s with comb}) (TunedDecayComb.Runtime.processFrame excitation)
+  let sample ← focus State.comb (fun s comb => {s with comb}) (TunedDecayComb.Runtime.processIntegrated excitation)
   pure {driven with sample}
-
-def process (input : Input R) : StateM SourceState (Output R) := do
-  focus State.comb (fun s comb => {s with comb}) (TunedDecayComb.Runtime.prepareFrame ⟨⟩)
-  processFrame input
 
 end DSP.PhysicalModeling

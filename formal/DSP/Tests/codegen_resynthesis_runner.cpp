@@ -79,7 +79,7 @@ void Run()
 {
     using Synth = ResynthesizerGeneric<float, Size>;
     using DFT = typename Synth::DFT;
-    auto synth = std::make_unique<Synth>();
+    auto synth = std::make_unique<Synth>(0);
     auto previous = std::make_unique<typename Synth::Buffer>();
     auto current = std::make_unique<typename Synth::Buffer>();
     auto output = std::make_unique<typename Synth::SynthesisFrame>();
@@ -94,14 +94,6 @@ void Run()
         input[lane].m_unisonDetune = 1.0625f;
         input[lane].m_slewUp = lane % 2 == 0 ? 0.5f : 0.0625f;
     }
-
-    size_t cursor = 0;
-    const auto nextPhase = [&]()
-    {
-        const float draw = (static_cast<float>(cursor % 8) - 4.0f) / 8.0f;
-        ++cursor;
-        return draw;
-    };
 
     for (size_t grain = 1; grain < 6; ++grain)
     {
@@ -122,7 +114,7 @@ void Run()
             std::cout << '\n';
         }
 
-        synth->Process(*previous, *current, *output, input.data(), nextPhase);
+        synth->Process(*previous, *current, *output, input.data());
         for (size_t lane = 0; lane < Size; ++lane)
         {
             const size_t center = 32 + 8 * lane;
@@ -135,7 +127,7 @@ void Run()
                 assert(tracker.m_resultIndices[link.m_parent] <= slot);
             }
 
-            std::cout << "result " << Size << ' ' << grain << ' ' << lane << ' ' << cursor << ' '
+            std::cout << "result " << Size << ' ' << grain << ' ' << lane << ' ' << synth->m_phaseRandom[lane].m_seed << ' '
                       << static_cast<unsigned>(tracker.m_gate[center]) << ' '
                       << AsBits<uint32_t>(synth->SynthesisMagnitudes()[center][lane]);
             for (const auto& oscillator : synth->m_oscillators)

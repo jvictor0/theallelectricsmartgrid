@@ -95,19 +95,14 @@ adds a prepared coefficient bank without changing the existing splitter tuner:
 4. `prepareCoefficients` returns the updated multiband state and its snapshot
    from the same prepared bank. The snapshot also retains band/master gains.
 
-`prepareSection` can itself use function-backed channels: each lane then holds
-an independent cutoff. The generated `Preparation<3>::Prepare` evaluates a packed three-cutoff
-bank with Math4096. The wrapper broadcasts those records into stereo or quad
-audio sections in a local bank and calls the shared by-value `InstallPrepared`.
-Only the packed three-cutoff preparation is cached; there is no persistent
-audio-width prepared bank duplicating the installed coefficients and gains.
-Cutoff preparation is cached while the clamped cutoffs remain unchanged.
-Installation and response capture run when
-cutoffs or gains change, preserving histories; fixed controls do not recopy the bank.
-The constant LR damping folds through the constexpr Math4096 table entry.
-Those preparation lanes are distinct from the audio lanes used by mono bass.
-The preparer, installer, audio processor, reset, snapshot and power response
-live in `MultibandSaturator4BandCoreGeneric.hpp`, using the existing generator.
+The app tunes the three crossovers together in four SIMD lanes each engine
+sample. The [Lean runtime tuner](Runtime.lean) uses the handwritten
+crossover's reflected rational approximation to `tan(π f)`, then feeds
+the warped cutoff and fixed LR damping into the shared TPTSVF preparation.
+The tuner keeps the prepared coefficients local and installs them into the
+audio state and response snapshot, preserving the integrator histories.
+Preparation lanes represent cutoffs. Audio lanes represent channels.
+The audio processor, reset and power response use the same C++ generator.
 
 ## Validation
 
@@ -117,7 +112,8 @@ Prepared coefficients and snapshots are compared with the existing LR tuner,
 including nonzero histories. Tests check reset, coefficient updates, muted
 gains, observations and the final sum against independently evaluated rational
 saturation. Additional tests cover independent audio lanes, stereo/quad mono
-bass, and packed three-cutoff preparation.
+bass, packed three-cutoff preparation, and the runtime tangent approximation
+across the app's clamped cutoff range.
 
 Small-signal execution checks independently demodulate the actual nonlinear
 Float output at four frequencies for flat, unequal and muted band gains, and

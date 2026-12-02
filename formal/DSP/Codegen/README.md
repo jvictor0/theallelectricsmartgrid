@@ -271,6 +271,10 @@ keep its code in a separate function, or add `owning` to emit the state layout
 alongside the method. These state exports take their generated `Input` record
 by const reference.
 
+`#generate_cpp_state_generic … outlined` keeps a packed state action out of line.
+A generated caller must use the same sample type, width, and arithmetic instances.
+Add `scalar_inputs` after `outlined` to pass scalar or packed sample fields by value.
+
 Use `#generate_cpp_state … borrow_input as …` when the input borrows data
 from another processor. It emits the same state action with a templated
 read-only input view and a generated `State` record.

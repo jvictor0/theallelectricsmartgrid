@@ -230,7 +230,7 @@ theorem tick_step (state : PlaybackState ℝ) (h : state.framePosition.val < fra
         output := interpolateFrame state.frameStart state.frameDelta
           ((state.framePosition.val : ℝ) * 0.03125)
         framePosition := ⟨state.framePosition.val + 1, Nat.succ_lt_succ h⟩ }) := by
-  simp only [tick, StateT.run_bind, StateT.run_get, StateT.run_set, StateT.run_pure, id_bind, id_pure,
+  simp only [tick, renderFrameSample, StateT.run_bind, StateT.run_get, StateT.run_pure, id_bind, id_pure,
     dif_pos h, Codegen.Index.addNat]
   rfl
 

@@ -49,6 +49,7 @@ inductive Value where
 structure StateExport extends RecordExport where
   borrowed : Bool := false
   scalarInputs : Bool := false
+  packed : Bool := false
 
 structure ViewExport extends RecordExport where
   parameters : Array Expr
@@ -946,7 +947,7 @@ private def checkFocusedReceiver (receiver : String) : GenM Unit := do
 
 private partial def gatherDestination : Shape → GenM Value
   | .scalar type => do
-    unless type == "Vector" || isPackedIndexType type do
+    unless type == "Vector" || type == "WideVector" || isPackedIndexType type do
       throwError "C++ codegen: gather needs packed samples or packed indices"
     let name ← fresh
     emit (s!"{type} {name}" ++ "{};")
@@ -962,9 +963,11 @@ private partial def writeGatherLane (lane : String) (target source : Value)
       if srcType != "Number" then
         emit s!"static_assert(std::is_same_v<Number, {srcType}>, \"packed lanes must match the scalar precision\");"
       emit s!"{target}[{lane}] = {source};"
+    else if scalarSource && dstType == "WideVector" && srcType == "double" then
+      emit s!"{target}[{lane}] = {source};"
     else if scalarSource && isPackedIndexType dstType && srcType == "size_t" then
       emit s!"{target}[{lane}] = static_cast<std::uint32_t>({source});"
-    else if !scalarSource && dstType == "Vector" && srcType == "Vector" then
+    else if !scalarSource && #["Vector", "WideVector"].contains dstType && srcType == dstType then
       emit s!"{target}[{lane}] = {source}[{lane}];"
     else throwError "C++ codegen: gather lane type mismatch"
   | .record targets, .record sources =>
@@ -1962,7 +1965,18 @@ partial def evaluate (expression : Expr) (locals : Locals)
         if s.stateHeaders.contains call.header then s.stateHeaders else s.stateHeaders.push call.header }
       return readValue output result
     if let some (_, call) := stateCalls.find? (·.1 == name) then
-      let values ← args.filterM fun arg => return !(← isProp (← inferType arg))
+      let emission ← get
+      let numberType := if call.packed then emission.numberType else none
+      let laneCount := if call.packed then emission.laneCount else none
+      let callee ← if call.packed then do
+        unless emission.numberType == args[0]? && emission.laneCount == args[1]? &&
+            (args.extract 2 (args.size - 2)).all (fun arg =>
+              arg.isFVar && emission.arithmetic.contains arg.fvarId!) do
+          throwError "C++ codegen: packed state call must share the caller's type, width, and arithmetic"
+        pure (call.cppName ++ "<Number, Size>")
+      else pure call.cppName
+      let values ← (if call.packed then args.extract (args.size - 2) args.size else args).filterM
+        fun arg => return !(← isProp (← inferType arg))
       unless values.size == 2 do throwError "C++ codegen: generated state call expects input and state"
       let .borrowed receiver version ← evaluate values[1]! locals
         | throwError "C++ codegen: generated state call needs the current storage"
@@ -1977,9 +1991,10 @@ partial def evaluate (expression : Expr) (locals : Locals)
           let fields ← fields.mapM fun field => return (← scalar field).2
           pure (String.intercalate ", " (receiver :: fields.toList))
         else do
-          let shape ← fieldShape inputType none
+          let shape ← fieldShape inputType numberType (laneCount := laneCount)
           let input ← fresh
-          emit s!"{call.cppName}::Input {input};"
+          let typename := if call.packed then "typename " else ""
+          emit s!"{typename}{callee}::Input {input};"
           commitValue shape value input
           pure s!"{receiver}, {input}"
       checkBorrowedVersion (← get).stateVersion (.borrowed receiver version)
@@ -1987,12 +2002,12 @@ partial def evaluate (expression : Expr) (locals : Locals)
       unless outputType.isAppOfArity ``Prod 2 do
         throwError "C++ codegen: invalid generated state call result"
       let output ← whnf outputType.getAppArgs[0]!
-      let invocation := s!"{call.cppName}::Process({arguments})"
+      let invocation := s!"{callee}::Process({arguments})"
       let result ← if output.isConstOf ``PUnit then do
         emit (invocation ++ ";")
         pure (.record #[])
       else do
-        let shape ← fieldShape output none
+        let shape ← fieldShape output numberType (laneCount := laneCount)
         let result ← fresh
         emit s!"[[maybe_unused]] const auto {result} = {invocation};"
         pure (readValue shape result)
@@ -2897,7 +2912,7 @@ def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := fal
       | _ => cppElementType outputShape
     let env ← getEnv
     let stateCalls := (stateExports.getState env).toList.toArray.filter fun (source, target) =>
-      source != function && target.borrowed == !ownRecord
+      source != function && target.borrowed == !ownRecord && (!target.packed || generic)
     let viewCalls := (viewExports.getState env).toList.toArray
     let (_, emission) ← (do
       let destination := recordState.elim Destination.value (Destination.action · "state")
@@ -3351,16 +3366,27 @@ elab "#generate_cpp_state " function:ident " borrow_input " "as " cppName:ident 
   exportStateAction function.getId cppName.getId.toString path.getString false true true
 
 private def exportPackedStateAction (function : Name) (cppName path : String)
-    (declareState : Bool) (entryContract : Bool := false) : CommandElabM Unit := do
+    (declareState : Bool) (entryContract : Bool := false) (outOfLine : Bool := false)
+    (scalarArguments : Bool := false) : CommandElabM Unit := do
   let code ← liftTermElabM <| generateEffect function cppName
     (ownRecord := true) (generic := true) (declareState := declareState) (entryContract := entryContract)
+    («outlined» := outOfLine) (scalarInputs := scalarArguments)
   let output : System.FilePath := path
+  let header ← if outOfLine then some <$> checkStateExport function cppName output else pure none
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
+  if let some header := header then
+    modifyEnv fun env => stateExports.addEntry env
+      (function, { cppName, header, packed := true, scalarInputs := scalarArguments })
   logInfo m!"Generated {output} from {function} as an in-place packed record state action"
 
 elab "#generate_cpp_state_generic " function:ident " as " cppName:ident " to " path:str : command =>
   exportPackedStateAction function.getId cppName.getId.toString path.getString false
+
+elab "#generate_cpp_state_generic " function:ident " outlined " scalarArgs:(&"scalar_inputs")?
+    "as " cppName:ident " to " path:str : command =>
+  exportPackedStateAction function.getId cppName.getId.toString path.getString false
+    (outOfLine := true) (scalarArguments := scalarArgs.isSome)
 
 elab "#generate_cpp_state_generic " function:ident " owning " contract:(&"with_contract")?
     " as " cppName:ident " to " path:str : command =>

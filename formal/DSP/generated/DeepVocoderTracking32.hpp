@@ -1,6 +1,6 @@
 #pragma once
 
-// Generated from DSP.SpectralModel.trackVocoder. Do not edit.
+// Generated from DSP.SpectralModel.DeepVocoder.track. Do not edit.
 // This backend is validated by tests; it is not a verified compiler.
 //
 // Compile with strict floating-point arithmetic and implicit contraction disabled.
@@ -20,202 +20,328 @@ struct DeepVocoderTracking32
 
     static_assert(std::numeric_limits<std::size_t>::digits >= 64);
 
-    struct Input
+    struct State
     {
-        size_t m_budget;
-        float m_attack;
-        float m_decay;
+        struct
+        {
+            struct
+            {
+                struct
+                {
+                    struct
+                    {
+                        struct
+                        {
+                            std::array<float, 4096> m_table;
+                        } m_input;
+
+                        struct
+                        {
+                            std::array<float, 2048> m_real;
+                            std::array<float, 2048> m_imag;
+                        } m_analysis;
+
+                        struct
+                        {
+                            std::array<float, 2048> m_real;
+                            std::array<float, 2048> m_imag;
+                        } m_synthesis;
+
+                        struct
+                        {
+                            std::array<float, 4096> m_table;
+                        } m_output;
+
+                    } m_transform;
+
+                    struct
+                    {
+                        std::array<float, 4097> m_real;
+                        std::array<float, 4097> m_imag;
+                    } m_hann;
+
+                    struct
+                    {
+                        std::array<std::tuple<float, float, float>, 1023> m_entries;
+                    } m_peaks;
+
+                    size_t m_count;
+                } m_extraction;
+
+                struct
+                {
+                    std::array<std::tuple<float, float, float>, 256> m_atoms;
+                    std::array<std::tuple<float, float>, 256> m_peaks;
+                    std::array<std::tuple<double, double>, 257> m_forward;
+                    std::array<std::tuple<double, double>, 257> m_backward;
+                    std::array<size_t, 256> m_assignment;
+                    std::array<std::tuple<std::tuple<size_t, size_t>, std::tuple<size_t, size_t>>, 9> m_pending;
+                } m_matcher;
+
+                struct
+                {
+                    std::array<std::tuple<float, float, float, float, std::tuple<float, size_t>, float, float, size_t>, 512> m_entries;
+                } m_atoms;
+
+                size_t m_count;
+                std::array<float, 2048> m_residual;
+                std::array<float, 2048> m_binLogFrequencies;
+                std::array<bool, 256> m_claimed;
+            } m_model;
+
+            std::array<size_t, 256> m_previousToCurrent;
+        } m_tracker;
+
+        std::array<std::tuple<std::tuple<float, float, float, float, float, float>, size_t>, 9> m_voices;
     };
 
-    template<typename State>
-    static void Process(State& state, [[maybe_unused]] const Input& input)
+    struct Input
     {
-        const size_t v13 = state.m_model.m_count;
-        struct loop_v17_Type
+        std::array<std::tuple<float, float, float, float, float, float>, 9> m_controls;
+        struct
         {
-        };
+            size_t m_budget;
+            float m_attackHops;
+            float m_decayHops;
+        } m_tracking;
 
-        [[maybe_unused]] loop_v17_Type loop_v17;
-        for (std::size_t v18 = 0; v18 < v13; ++v18)
-        {
-            std::get<7>(state.m_model.m_atoms.m_entries[v18]) = v18;
-        }
+    };
 
-        const size_t v50 = state.m_model.m_extraction.m_count;
-        const bool v62 = (v50 < input.m_budget);
-        size_t v63;
-        if (v62)
+    template<typename State, typename InputView>
+    static void Process(State& state, [[maybe_unused]] const InputView& input)
+    {
+        const double v0 = (0x10000000000000p-51 * 0x1921fb54442d18p-51);
+        const double v1 = (v0 * 0x1fef9db22d0e56p-54);
+        const double v2 = static_cast<double>(input.m_tracking.m_attackHops);
+        const double v3 = (1.0 / v2);
+        const bool v4 = (v1 <= v3);
+        double v9;
+        if (v4)
         {
-            v63 = v50;
-        }
-        else
-        {
-            v63 = input.m_budget;
-        }
-
-        const size_t v77 = state.m_model.m_count;
-        const bool v81 = (input.m_budget < v50);
-        size_t v82;
-        if (v81)
-        {
-            v82 = v50;
+            const double v5 = (0x10000000000000p-51 * 0x1921fb54442d18p-51);
+            const double v6 = (v5 * 0x1fef9db22d0e56p-54);
+            v9 = v6;
         }
         else
         {
-            v82 = 0;
+            const double v7 = static_cast<double>(input.m_tracking.m_attackHops);
+            const double v8 = (1.0 / v7);
+            v9 = v8;
         }
 
-        const size_t v83 = (static_cast<size_t>(v82) / static_cast<size_t>(2));
-        struct loop_v84_Type
+        const double v10 = (-v9);
+        const double v11 = std::exp(v10);
+        const double v12 = (1.0 - v11);
+        const float v13 = static_cast<float>(v12);
+        const double v14 = (0x10000000000000p-51 * 0x1921fb54442d18p-51);
+        const double v15 = (v14 * 0x1fef9db22d0e56p-54);
+        const double v16 = static_cast<double>(input.m_tracking.m_decayHops);
+        const double v17 = (1.0 / v16);
+        const bool v18 = (v15 <= v17);
+        double v23;
+        if (v18)
+        {
+            const double v19 = (0x10000000000000p-51 * 0x1921fb54442d18p-51);
+            const double v20 = (v19 * 0x1fef9db22d0e56p-54);
+            v23 = v20;
+        }
+        else
+        {
+            const double v21 = static_cast<double>(input.m_tracking.m_decayHops);
+            const double v22 = (1.0 / v21);
+            v23 = v22;
+        }
+
+        const double v24 = (-v23);
+        const double v25 = std::exp(v24);
+        const double v26 = (1.0 - v25);
+        const float v27 = static_cast<float>(v26);
+        const size_t v45 = state.m_tracker.m_model.m_count;
+        struct loop_v49_Type
         {
         };
 
-        [[maybe_unused]] loop_v84_Type loop_v84;
-        for (std::size_t v85 = 0; v85 < v83; ++v85)
+        [[maybe_unused]] loop_v49_Type loop_v49;
+        for (std::size_t v50 = 0; v50 < v45; ++v50)
         {
-            const size_t v86 = (static_cast<size_t>(v85) + static_cast<size_t>(1));
-            const size_t v87 = (static_cast<size_t>(v83) - static_cast<size_t>(v86));
-            [[maybe_unused]] size_t loop_v88;
-            loop_v88 = v87;
-            for (std::size_t v89 = 0; v89 < 12; ++v89)
+            std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v50]) = v50;
+        }
+
+        const size_t v90 = state.m_tracker.m_model.m_extraction.m_count;
+        const bool v102 = (v90 < input.m_tracking.m_budget);
+        size_t v103;
+        if (v102)
+        {
+            v103 = v90;
+        }
+        else
+        {
+            v103 = input.m_tracking.m_budget;
+        }
+
+        const size_t v121 = state.m_tracker.m_model.m_count;
+        const bool v125 = (input.m_tracking.m_budget < v90);
+        size_t v126;
+        if (v125)
+        {
+            v126 = v90;
+        }
+        else
+        {
+            v126 = 0;
+        }
+
+        const size_t v127 = (static_cast<size_t>(v126) / static_cast<size_t>(2));
+        struct loop_v128_Type
+        {
+        };
+
+        [[maybe_unused]] loop_v128_Type loop_v128;
+        for (std::size_t v129 = 0; v129 < v127; ++v129)
+        {
+            const size_t v130 = (static_cast<size_t>(v129) + static_cast<size_t>(1));
+            const size_t v131 = (static_cast<size_t>(v127) - static_cast<size_t>(v130));
+            [[maybe_unused]] size_t loop_v132;
+            loop_v132 = v131;
+            for (std::size_t v133 = 0; v133 < 12; ++v133)
             {
-                const size_t v90 = (static_cast<size_t>(loop_v88) * static_cast<size_t>(2));
-                const size_t v91 = (static_cast<size_t>(v90) + static_cast<size_t>(1));
-                const bool v92 = (v91 < v82);
-                bool v153;
-                size_t v154;
-                if (v92)
+                const size_t v134 = (static_cast<size_t>(loop_v132) * static_cast<size_t>(2));
+                const size_t v135 = (static_cast<size_t>(v134) + static_cast<size_t>(1));
+                const bool v136 = (v135 < v126);
+                bool v197;
+                size_t v198;
+                if (v136)
                 {
-                    const size_t v93 = (static_cast<size_t>(v91) + static_cast<size_t>(1));
-                    const bool v94 = (v93 < v82);
-                    bool v151;
-                    size_t v152;
-                    if (v94)
+                    const size_t v137 = (static_cast<size_t>(v135) + static_cast<size_t>(1));
+                    const bool v138 = (v137 < v126);
+                    bool v195;
+                    size_t v196;
+                    if (v138)
                     {
-                        const float v97 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v91]);
-                        const float v101 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v93]);
-                        const bool v103 = (v101 < v97);
-                        bool v104;
-                        if (v103)
+                        const float v141 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v135]);
+                        const float v145 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v137]);
+                        const bool v147 = (v145 < v141);
+                        bool v148;
+                        if (v147)
                         {
-                            v104 = true;
+                            v148 = true;
                         }
                         else
                         {
-                            v104 = false;
+                            v148 = false;
                         }
 
-                        const bool v105 = (v104 == true);
-                        size_t v106;
-                        if (v105)
-                        {
-                            v106 = v93;
-                        }
-                        else
-                        {
-                            v106 = v91;
-                        }
-
-                        const float v109 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v88]);
-                        const float v113 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v106]);
-                        const bool v115 = (v113 < v109);
-                        bool v116;
-                        if (v115)
-                        {
-                            v116 = true;
-                        }
-                        else
-                        {
-                            v116 = false;
-                        }
-
-                        const bool v117 = (v116 == true);
-                        bool v127;
-                        size_t v128;
-                        if (v117)
-                        {
-                            const float v119 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v88]);
-                            const float v120 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v88]);
-                            const float v121 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[loop_v88]);
-                            const float v123 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v106]);
-                            const float v124 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v106]);
-                            const float v125 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v106]);
-                            const size_t v126 = loop_v88;
-                            std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v126]) = v123;
-                            std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v126]) = v124;
-                            std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v126]) = v125;
-                            std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v106]) = v119;
-                            std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v106]) = v120;
-                            std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v106]) = v121;
-                            v127 = false;
-                            v128 = v106;
-                        }
-                        else
-                        {
-                            v127 = true;
-                            v128 = loop_v88;
-                        }
-
-                        v151 = v127;
-                        v152 = v128;
-                    }
-                    else
-                    {
-                        const float v131 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v88]);
-                        const float v135 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v91]);
-                        const bool v137 = (v135 < v131);
-                        bool v138;
-                        if (v137)
-                        {
-                            v138 = true;
-                        }
-                        else
-                        {
-                            v138 = false;
-                        }
-
-                        const bool v139 = (v138 == true);
-                        bool v149;
+                        const bool v149 = (v148 == true);
                         size_t v150;
-                        if (v139)
+                        if (v149)
                         {
-                            const float v141 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v88]);
-                            const float v142 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v88]);
-                            const float v143 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[loop_v88]);
-                            const float v145 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v91]);
-                            const float v146 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v91]);
-                            const float v147 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v91]);
-                            const size_t v148 = loop_v88;
-                            std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v148]) = v145;
-                            std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v148]) = v146;
-                            std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v148]) = v147;
-                            std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v91]) = v141;
-                            std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v91]) = v142;
-                            std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v91]) = v143;
-                            v149 = false;
-                            v150 = v91;
+                            v150 = v137;
                         }
                         else
                         {
-                            v149 = true;
-                            v150 = loop_v88;
+                            v150 = v135;
                         }
 
-                        v151 = v149;
-                        v152 = v150;
+                        const float v153 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v132]);
+                        const float v157 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v150]);
+                        const bool v159 = (v157 < v153);
+                        bool v160;
+                        if (v159)
+                        {
+                            v160 = true;
+                        }
+                        else
+                        {
+                            v160 = false;
+                        }
+
+                        const bool v161 = (v160 == true);
+                        bool v171;
+                        size_t v172;
+                        if (v161)
+                        {
+                            const float v163 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v132]);
+                            const float v164 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v132]);
+                            const float v165 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v132]);
+                            const float v167 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v150]);
+                            const float v168 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v150]);
+                            const float v169 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v150]);
+                            const size_t v170 = loop_v132;
+                            std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v170]) = v167;
+                            std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v170]) = v168;
+                            std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v170]) = v169;
+                            std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v150]) = v163;
+                            std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v150]) = v164;
+                            std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v150]) = v165;
+                            v171 = false;
+                            v172 = v150;
+                        }
+                        else
+                        {
+                            v171 = true;
+                            v172 = loop_v132;
+                        }
+
+                        v195 = v171;
+                        v196 = v172;
+                    }
+                    else
+                    {
+                        const float v175 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v132]);
+                        const float v179 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v135]);
+                        const bool v181 = (v179 < v175);
+                        bool v182;
+                        if (v181)
+                        {
+                            v182 = true;
+                        }
+                        else
+                        {
+                            v182 = false;
+                        }
+
+                        const bool v183 = (v182 == true);
+                        bool v193;
+                        size_t v194;
+                        if (v183)
+                        {
+                            const float v185 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v132]);
+                            const float v186 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v132]);
+                            const float v187 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v132]);
+                            const float v189 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v135]);
+                            const float v190 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v135]);
+                            const float v191 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v135]);
+                            const size_t v192 = loop_v132;
+                            std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v192]) = v189;
+                            std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v192]) = v190;
+                            std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v192]) = v191;
+                            std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v135]) = v185;
+                            std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v135]) = v186;
+                            std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v135]) = v187;
+                            v193 = false;
+                            v194 = v135;
+                        }
+                        else
+                        {
+                            v193 = true;
+                            v194 = loop_v132;
+                        }
+
+                        v195 = v193;
+                        v196 = v194;
                     }
 
-                    v153 = v151;
-                    v154 = v152;
+                    v197 = v195;
+                    v198 = v196;
                 }
                 else
                 {
-                    v153 = true;
-                    v154 = loop_v88;
+                    v197 = true;
+                    v198 = loop_v132;
                 }
 
-                loop_v88 = v154;
-                if (v153)
+                loop_v132 = v198;
+                if (v197)
                 {
                     break;
                 }
@@ -223,172 +349,172 @@ struct DeepVocoderTracking32
 
         }
 
-        struct loop_v155_Type
+        struct loop_v199_Type
         {
         };
 
-        [[maybe_unused]] loop_v155_Type loop_v155;
-        for (std::size_t v156 = 0; v156 < v82; ++v156)
+        [[maybe_unused]] loop_v199_Type loop_v199;
+        for (std::size_t v200 = 0; v200 < v126; ++v200)
         {
-            const size_t v157 = (static_cast<size_t>(v156) + static_cast<size_t>(1));
-            const size_t v158 = (static_cast<size_t>(v82) - static_cast<size_t>(v157));
-            const bool v159 = (0 < v158);
-            if (v159)
+            const size_t v201 = (static_cast<size_t>(v200) + static_cast<size_t>(1));
+            const size_t v202 = (static_cast<size_t>(v126) - static_cast<size_t>(v201));
+            const bool v203 = (0 < v202);
+            if (v203)
             {
-                const float v161 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[0]);
-                const float v162 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[0]);
-                const float v163 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[0]);
-                const float v165 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v158]);
-                const float v166 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v158]);
-                const float v167 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v158]);
-                const size_t v168 = 0;
-                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v168]) = v165;
-                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v168]) = v166;
-                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v168]) = v167;
-                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v158]) = v161;
-                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v158]) = v162;
-                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v158]) = v163;
-                [[maybe_unused]] size_t loop_v169;
-                loop_v169 = 0;
-                for (std::size_t v170 = 0; v170 < 12; ++v170)
+                const float v205 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[0]);
+                const float v206 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[0]);
+                const float v207 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[0]);
+                const float v209 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v202]);
+                const float v210 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v202]);
+                const float v211 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v202]);
+                const size_t v212 = 0;
+                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v212]) = v209;
+                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v212]) = v210;
+                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v212]) = v211;
+                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v202]) = v205;
+                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v202]) = v206;
+                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v202]) = v207;
+                [[maybe_unused]] size_t loop_v213;
+                loop_v213 = 0;
+                for (std::size_t v214 = 0; v214 < 12; ++v214)
                 {
-                    const size_t v171 = (static_cast<size_t>(loop_v169) * static_cast<size_t>(2));
-                    const size_t v172 = (static_cast<size_t>(v171) + static_cast<size_t>(1));
-                    const bool v173 = (v172 < v158);
-                    bool v234;
-                    size_t v235;
-                    if (v173)
+                    const size_t v215 = (static_cast<size_t>(loop_v213) * static_cast<size_t>(2));
+                    const size_t v216 = (static_cast<size_t>(v215) + static_cast<size_t>(1));
+                    const bool v217 = (v216 < v202);
+                    bool v278;
+                    size_t v279;
+                    if (v217)
                     {
-                        const size_t v174 = (static_cast<size_t>(v172) + static_cast<size_t>(1));
-                        const bool v175 = (v174 < v158);
-                        bool v232;
-                        size_t v233;
-                        if (v175)
+                        const size_t v218 = (static_cast<size_t>(v216) + static_cast<size_t>(1));
+                        const bool v219 = (v218 < v202);
+                        bool v276;
+                        size_t v277;
+                        if (v219)
                         {
-                            const float v178 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v172]);
-                            const float v182 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v174]);
-                            const bool v184 = (v182 < v178);
-                            bool v185;
-                            if (v184)
+                            const float v222 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v216]);
+                            const float v226 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v218]);
+                            const bool v228 = (v226 < v222);
+                            bool v229;
+                            if (v228)
                             {
-                                v185 = true;
+                                v229 = true;
                             }
                             else
                             {
-                                v185 = false;
+                                v229 = false;
                             }
 
-                            const bool v186 = (v185 == true);
-                            size_t v187;
-                            if (v186)
-                            {
-                                v187 = v174;
-                            }
-                            else
-                            {
-                                v187 = v172;
-                            }
-
-                            const float v190 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v169]);
-                            const float v194 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v187]);
-                            const bool v196 = (v194 < v190);
-                            bool v197;
-                            if (v196)
-                            {
-                                v197 = true;
-                            }
-                            else
-                            {
-                                v197 = false;
-                            }
-
-                            const bool v198 = (v197 == true);
-                            bool v208;
-                            size_t v209;
-                            if (v198)
-                            {
-                                const float v200 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v169]);
-                                const float v201 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v169]);
-                                const float v202 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[loop_v169]);
-                                const float v204 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v187]);
-                                const float v205 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v187]);
-                                const float v206 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v187]);
-                                const size_t v207 = loop_v169;
-                                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v207]) = v204;
-                                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v207]) = v205;
-                                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v207]) = v206;
-                                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v187]) = v200;
-                                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v187]) = v201;
-                                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v187]) = v202;
-                                v208 = false;
-                                v209 = v187;
-                            }
-                            else
-                            {
-                                v208 = true;
-                                v209 = loop_v169;
-                            }
-
-                            v232 = v208;
-                            v233 = v209;
-                        }
-                        else
-                        {
-                            const float v212 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v169]);
-                            const float v216 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v172]);
-                            const bool v218 = (v216 < v212);
-                            bool v219;
-                            if (v218)
-                            {
-                                v219 = true;
-                            }
-                            else
-                            {
-                                v219 = false;
-                            }
-
-                            const bool v220 = (v219 == true);
-                            bool v230;
+                            const bool v230 = (v229 == true);
                             size_t v231;
-                            if (v220)
+                            if (v230)
                             {
-                                const float v222 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v169]);
-                                const float v223 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v169]);
-                                const float v224 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[loop_v169]);
-                                const float v226 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v172]);
-                                const float v227 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v172]);
-                                const float v228 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v172]);
-                                const size_t v229 = loop_v169;
-                                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v229]) = v226;
-                                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v229]) = v227;
-                                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v229]) = v228;
-                                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v172]) = v222;
-                                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v172]) = v223;
-                                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v172]) = v224;
-                                v230 = false;
-                                v231 = v172;
+                                v231 = v218;
                             }
                             else
                             {
-                                v230 = true;
-                                v231 = loop_v169;
+                                v231 = v216;
                             }
 
-                            v232 = v230;
-                            v233 = v231;
+                            const float v234 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v213]);
+                            const float v238 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v231]);
+                            const bool v240 = (v238 < v234);
+                            bool v241;
+                            if (v240)
+                            {
+                                v241 = true;
+                            }
+                            else
+                            {
+                                v241 = false;
+                            }
+
+                            const bool v242 = (v241 == true);
+                            bool v252;
+                            size_t v253;
+                            if (v242)
+                            {
+                                const float v244 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v213]);
+                                const float v245 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v213]);
+                                const float v246 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v213]);
+                                const float v248 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v231]);
+                                const float v249 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v231]);
+                                const float v250 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v231]);
+                                const size_t v251 = loop_v213;
+                                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v251]) = v248;
+                                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v251]) = v249;
+                                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v251]) = v250;
+                                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v231]) = v244;
+                                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v231]) = v245;
+                                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v231]) = v246;
+                                v252 = false;
+                                v253 = v231;
+                            }
+                            else
+                            {
+                                v252 = true;
+                                v253 = loop_v213;
+                            }
+
+                            v276 = v252;
+                            v277 = v253;
+                        }
+                        else
+                        {
+                            const float v256 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v213]);
+                            const float v260 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v216]);
+                            const bool v262 = (v260 < v256);
+                            bool v263;
+                            if (v262)
+                            {
+                                v263 = true;
+                            }
+                            else
+                            {
+                                v263 = false;
+                            }
+
+                            const bool v264 = (v263 == true);
+                            bool v274;
+                            size_t v275;
+                            if (v264)
+                            {
+                                const float v266 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v213]);
+                                const float v267 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v213]);
+                                const float v268 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v213]);
+                                const float v270 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v216]);
+                                const float v271 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v216]);
+                                const float v272 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v216]);
+                                const size_t v273 = loop_v213;
+                                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v273]) = v270;
+                                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v273]) = v271;
+                                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v273]) = v272;
+                                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v216]) = v266;
+                                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v216]) = v267;
+                                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v216]) = v268;
+                                v274 = false;
+                                v275 = v216;
+                            }
+                            else
+                            {
+                                v274 = true;
+                                v275 = loop_v213;
+                            }
+
+                            v276 = v274;
+                            v277 = v275;
                         }
 
-                        v234 = v232;
-                        v235 = v233;
+                        v278 = v276;
+                        v279 = v277;
                     }
                     else
                     {
-                        v234 = true;
-                        v235 = loop_v169;
+                        v278 = true;
+                        v279 = loop_v213;
                     }
 
-                    loop_v169 = v235;
-                    if (v234)
+                    loop_v213 = v279;
+                    if (v278)
                     {
                         break;
                     }
@@ -401,157 +527,157 @@ struct DeepVocoderTracking32
 
         }
 
-        const size_t v236 = (static_cast<size_t>(v63) / static_cast<size_t>(2));
-        struct loop_v237_Type
+        const size_t v280 = (static_cast<size_t>(v103) / static_cast<size_t>(2));
+        struct loop_v281_Type
         {
         };
 
-        [[maybe_unused]] loop_v237_Type loop_v237;
-        for (std::size_t v238 = 0; v238 < v236; ++v238)
+        [[maybe_unused]] loop_v281_Type loop_v281;
+        for (std::size_t v282 = 0; v282 < v280; ++v282)
         {
-            const size_t v239 = (static_cast<size_t>(v238) + static_cast<size_t>(1));
-            const size_t v240 = (static_cast<size_t>(v236) - static_cast<size_t>(v239));
-            [[maybe_unused]] size_t loop_v241;
-            loop_v241 = v240;
-            for (std::size_t v242 = 0; v242 < 12; ++v242)
+            const size_t v283 = (static_cast<size_t>(v282) + static_cast<size_t>(1));
+            const size_t v284 = (static_cast<size_t>(v280) - static_cast<size_t>(v283));
+            [[maybe_unused]] size_t loop_v285;
+            loop_v285 = v284;
+            for (std::size_t v286 = 0; v286 < 12; ++v286)
             {
-                const size_t v243 = (static_cast<size_t>(loop_v241) * static_cast<size_t>(2));
-                const size_t v244 = (static_cast<size_t>(v243) + static_cast<size_t>(1));
-                const bool v245 = (v244 < v63);
-                bool v306;
-                size_t v307;
-                if (v245)
+                const size_t v287 = (static_cast<size_t>(loop_v285) * static_cast<size_t>(2));
+                const size_t v288 = (static_cast<size_t>(v287) + static_cast<size_t>(1));
+                const bool v289 = (v288 < v103);
+                bool v350;
+                size_t v351;
+                if (v289)
                 {
-                    const size_t v246 = (static_cast<size_t>(v244) + static_cast<size_t>(1));
-                    const bool v247 = (v246 < v63);
-                    bool v304;
-                    size_t v305;
-                    if (v247)
+                    const size_t v290 = (static_cast<size_t>(v288) + static_cast<size_t>(1));
+                    const bool v291 = (v290 < v103);
+                    bool v348;
+                    size_t v349;
+                    if (v291)
                     {
-                        const float v249 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v244]);
-                        const float v253 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v246]);
-                        const bool v256 = (v249 < v253);
-                        bool v257;
-                        if (v256)
+                        const float v293 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v288]);
+                        const float v297 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v290]);
+                        const bool v300 = (v293 < v297);
+                        bool v301;
+                        if (v300)
                         {
-                            v257 = true;
+                            v301 = true;
                         }
                         else
                         {
-                            v257 = false;
+                            v301 = false;
                         }
 
-                        const bool v258 = (v257 == true);
-                        size_t v259;
-                        if (v258)
+                        const bool v302 = (v301 == true);
+                        size_t v303;
+                        if (v302)
                         {
-                            v259 = v246;
+                            v303 = v290;
                         }
                         else
                         {
-                            v259 = v244;
+                            v303 = v288;
                         }
 
-                        const float v261 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v241]);
-                        const float v265 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v259]);
-                        const bool v268 = (v261 < v265);
-                        bool v269;
-                        if (v268)
+                        const float v305 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v285]);
+                        const float v309 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v303]);
+                        const bool v312 = (v305 < v309);
+                        bool v313;
+                        if (v312)
                         {
-                            v269 = true;
+                            v313 = true;
                         }
                         else
                         {
-                            v269 = false;
+                            v313 = false;
                         }
 
-                        const bool v270 = (v269 == true);
-                        bool v280;
-                        size_t v281;
-                        if (v270)
+                        const bool v314 = (v313 == true);
+                        bool v324;
+                        size_t v325;
+                        if (v314)
                         {
-                            const float v272 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v241]);
-                            const float v273 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v241]);
-                            const float v274 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[loop_v241]);
-                            const float v276 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v259]);
-                            const float v277 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v259]);
-                            const float v278 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v259]);
-                            const size_t v279 = loop_v241;
-                            std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v279]) = v276;
-                            std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v279]) = v277;
-                            std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v279]) = v278;
-                            std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v259]) = v272;
-                            std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v259]) = v273;
-                            std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v259]) = v274;
-                            v280 = false;
-                            v281 = v259;
+                            const float v316 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v285]);
+                            const float v317 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v285]);
+                            const float v318 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v285]);
+                            const float v320 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v303]);
+                            const float v321 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v303]);
+                            const float v322 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v303]);
+                            const size_t v323 = loop_v285;
+                            std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v323]) = v320;
+                            std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v323]) = v321;
+                            std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v323]) = v322;
+                            std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v303]) = v316;
+                            std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v303]) = v317;
+                            std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v303]) = v318;
+                            v324 = false;
+                            v325 = v303;
                         }
                         else
                         {
-                            v280 = true;
-                            v281 = loop_v241;
+                            v324 = true;
+                            v325 = loop_v285;
                         }
 
-                        v304 = v280;
-                        v305 = v281;
+                        v348 = v324;
+                        v349 = v325;
                     }
                     else
                     {
-                        const float v283 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v241]);
-                        const float v287 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v244]);
-                        const bool v290 = (v283 < v287);
-                        bool v291;
-                        if (v290)
+                        const float v327 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v285]);
+                        const float v331 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v288]);
+                        const bool v334 = (v327 < v331);
+                        bool v335;
+                        if (v334)
                         {
-                            v291 = true;
+                            v335 = true;
                         }
                         else
                         {
-                            v291 = false;
+                            v335 = false;
                         }
 
-                        const bool v292 = (v291 == true);
-                        bool v302;
-                        size_t v303;
-                        if (v292)
+                        const bool v336 = (v335 == true);
+                        bool v346;
+                        size_t v347;
+                        if (v336)
                         {
-                            const float v294 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v241]);
-                            const float v295 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v241]);
-                            const float v296 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[loop_v241]);
-                            const float v298 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v244]);
-                            const float v299 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v244]);
-                            const float v300 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v244]);
-                            const size_t v301 = loop_v241;
-                            std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v301]) = v298;
-                            std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v301]) = v299;
-                            std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v301]) = v300;
-                            std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v244]) = v294;
-                            std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v244]) = v295;
-                            std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v244]) = v296;
-                            v302 = false;
-                            v303 = v244;
+                            const float v338 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v285]);
+                            const float v339 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v285]);
+                            const float v340 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v285]);
+                            const float v342 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v288]);
+                            const float v343 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v288]);
+                            const float v344 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v288]);
+                            const size_t v345 = loop_v285;
+                            std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v345]) = v342;
+                            std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v345]) = v343;
+                            std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v345]) = v344;
+                            std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v288]) = v338;
+                            std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v288]) = v339;
+                            std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v288]) = v340;
+                            v346 = false;
+                            v347 = v288;
                         }
                         else
                         {
-                            v302 = true;
-                            v303 = loop_v241;
+                            v346 = true;
+                            v347 = loop_v285;
                         }
 
-                        v304 = v302;
-                        v305 = v303;
+                        v348 = v346;
+                        v349 = v347;
                     }
 
-                    v306 = v304;
-                    v307 = v305;
+                    v350 = v348;
+                    v351 = v349;
                 }
                 else
                 {
-                    v306 = true;
-                    v307 = loop_v241;
+                    v350 = true;
+                    v351 = loop_v285;
                 }
 
-                loop_v241 = v307;
-                if (v306)
+                loop_v285 = v351;
+                if (v350)
                 {
                     break;
                 }
@@ -559,172 +685,172 @@ struct DeepVocoderTracking32
 
         }
 
-        struct loop_v308_Type
+        struct loop_v352_Type
         {
         };
 
-        [[maybe_unused]] loop_v308_Type loop_v308;
-        for (std::size_t v309 = 0; v309 < v63; ++v309)
+        [[maybe_unused]] loop_v352_Type loop_v352;
+        for (std::size_t v353 = 0; v353 < v103; ++v353)
         {
-            const size_t v310 = (static_cast<size_t>(v309) + static_cast<size_t>(1));
-            const size_t v311 = (static_cast<size_t>(v63) - static_cast<size_t>(v310));
-            const bool v312 = (0 < v311);
-            if (v312)
+            const size_t v354 = (static_cast<size_t>(v353) + static_cast<size_t>(1));
+            const size_t v355 = (static_cast<size_t>(v103) - static_cast<size_t>(v354));
+            const bool v356 = (0 < v355);
+            if (v356)
             {
-                const float v314 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[0]);
-                const float v315 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[0]);
-                const float v316 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[0]);
-                const float v318 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v311]);
-                const float v319 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v311]);
-                const float v320 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v311]);
-                const size_t v321 = 0;
-                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v321]) = v318;
-                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v321]) = v319;
-                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v321]) = v320;
-                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v311]) = v314;
-                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v311]) = v315;
-                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v311]) = v316;
-                [[maybe_unused]] size_t loop_v322;
-                loop_v322 = 0;
-                for (std::size_t v323 = 0; v323 < 12; ++v323)
+                const float v358 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[0]);
+                const float v359 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[0]);
+                const float v360 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[0]);
+                const float v362 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v355]);
+                const float v363 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v355]);
+                const float v364 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v355]);
+                const size_t v365 = 0;
+                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v365]) = v362;
+                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v365]) = v363;
+                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v365]) = v364;
+                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v355]) = v358;
+                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v355]) = v359;
+                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v355]) = v360;
+                [[maybe_unused]] size_t loop_v366;
+                loop_v366 = 0;
+                for (std::size_t v367 = 0; v367 < 12; ++v367)
                 {
-                    const size_t v324 = (static_cast<size_t>(loop_v322) * static_cast<size_t>(2));
-                    const size_t v325 = (static_cast<size_t>(v324) + static_cast<size_t>(1));
-                    const bool v326 = (v325 < v311);
-                    bool v387;
-                    size_t v388;
-                    if (v326)
+                    const size_t v368 = (static_cast<size_t>(loop_v366) * static_cast<size_t>(2));
+                    const size_t v369 = (static_cast<size_t>(v368) + static_cast<size_t>(1));
+                    const bool v370 = (v369 < v355);
+                    bool v431;
+                    size_t v432;
+                    if (v370)
                     {
-                        const size_t v327 = (static_cast<size_t>(v325) + static_cast<size_t>(1));
-                        const bool v328 = (v327 < v311);
-                        bool v385;
-                        size_t v386;
-                        if (v328)
+                        const size_t v371 = (static_cast<size_t>(v369) + static_cast<size_t>(1));
+                        const bool v372 = (v371 < v355);
+                        bool v429;
+                        size_t v430;
+                        if (v372)
                         {
-                            const float v330 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v325]);
-                            const float v334 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v327]);
-                            const bool v337 = (v330 < v334);
-                            bool v338;
-                            if (v337)
+                            const float v374 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v369]);
+                            const float v378 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v371]);
+                            const bool v381 = (v374 < v378);
+                            bool v382;
+                            if (v381)
                             {
-                                v338 = true;
+                                v382 = true;
                             }
                             else
                             {
-                                v338 = false;
+                                v382 = false;
                             }
 
-                            const bool v339 = (v338 == true);
-                            size_t v340;
-                            if (v339)
+                            const bool v383 = (v382 == true);
+                            size_t v384;
+                            if (v383)
                             {
-                                v340 = v327;
+                                v384 = v371;
                             }
                             else
                             {
-                                v340 = v325;
+                                v384 = v369;
                             }
 
-                            const float v342 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v322]);
-                            const float v346 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v340]);
-                            const bool v349 = (v342 < v346);
-                            bool v350;
-                            if (v349)
+                            const float v386 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v366]);
+                            const float v390 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v384]);
+                            const bool v393 = (v386 < v390);
+                            bool v394;
+                            if (v393)
                             {
-                                v350 = true;
+                                v394 = true;
                             }
                             else
                             {
-                                v350 = false;
+                                v394 = false;
                             }
 
-                            const bool v351 = (v350 == true);
-                            bool v361;
-                            size_t v362;
-                            if (v351)
+                            const bool v395 = (v394 == true);
+                            bool v405;
+                            size_t v406;
+                            if (v395)
                             {
-                                const float v353 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v322]);
-                                const float v354 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v322]);
-                                const float v355 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[loop_v322]);
-                                const float v357 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v340]);
-                                const float v358 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v340]);
-                                const float v359 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v340]);
-                                const size_t v360 = loop_v322;
-                                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v360]) = v357;
-                                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v360]) = v358;
-                                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v360]) = v359;
-                                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v340]) = v353;
-                                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v340]) = v354;
-                                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v340]) = v355;
-                                v361 = false;
-                                v362 = v340;
+                                const float v397 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v366]);
+                                const float v398 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v366]);
+                                const float v399 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v366]);
+                                const float v401 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v384]);
+                                const float v402 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v384]);
+                                const float v403 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v384]);
+                                const size_t v404 = loop_v366;
+                                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v404]) = v401;
+                                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v404]) = v402;
+                                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v404]) = v403;
+                                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v384]) = v397;
+                                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v384]) = v398;
+                                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v384]) = v399;
+                                v405 = false;
+                                v406 = v384;
                             }
                             else
                             {
-                                v361 = true;
-                                v362 = loop_v322;
+                                v405 = true;
+                                v406 = loop_v366;
                             }
 
-                            v385 = v361;
-                            v386 = v362;
+                            v429 = v405;
+                            v430 = v406;
                         }
                         else
                         {
-                            const float v364 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v322]);
-                            const float v368 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v325]);
-                            const bool v371 = (v364 < v368);
-                            bool v372;
-                            if (v371)
+                            const float v408 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v366]);
+                            const float v412 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v369]);
+                            const bool v415 = (v408 < v412);
+                            bool v416;
+                            if (v415)
                             {
-                                v372 = true;
+                                v416 = true;
                             }
                             else
                             {
-                                v372 = false;
+                                v416 = false;
                             }
 
-                            const bool v373 = (v372 == true);
-                            bool v383;
-                            size_t v384;
-                            if (v373)
+                            const bool v417 = (v416 == true);
+                            bool v427;
+                            size_t v428;
+                            if (v417)
                             {
-                                const float v375 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[loop_v322]);
-                                const float v376 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[loop_v322]);
-                                const float v377 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[loop_v322]);
-                                const float v379 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v325]);
-                                const float v380 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v325]);
-                                const float v381 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v325]);
-                                const size_t v382 = loop_v322;
-                                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v382]) = v379;
-                                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v382]) = v380;
-                                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v382]) = v381;
-                                std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v325]) = v375;
-                                std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v325]) = v376;
-                                std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v325]) = v377;
-                                v383 = false;
-                                v384 = v325;
+                                const float v419 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v366]);
+                                const float v420 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v366]);
+                                const float v421 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[loop_v366]);
+                                const float v423 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v369]);
+                                const float v424 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v369]);
+                                const float v425 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v369]);
+                                const size_t v426 = loop_v366;
+                                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v426]) = v423;
+                                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v426]) = v424;
+                                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v426]) = v425;
+                                std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v369]) = v419;
+                                std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v369]) = v420;
+                                std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v369]) = v421;
+                                v427 = false;
+                                v428 = v369;
                             }
                             else
                             {
-                                v383 = true;
-                                v384 = loop_v322;
+                                v427 = true;
+                                v428 = loop_v366;
                             }
 
-                            v385 = v383;
-                            v386 = v384;
+                            v429 = v427;
+                            v430 = v428;
                         }
 
-                        v387 = v385;
-                        v388 = v386;
+                        v431 = v429;
+                        v432 = v430;
                     }
                     else
                     {
-                        v387 = true;
-                        v388 = loop_v322;
+                        v431 = true;
+                        v432 = loop_v366;
                     }
 
-                    loop_v322 = v388;
-                    if (v387)
+                    loop_v366 = v432;
+                    if (v431)
                     {
                         break;
                     }
@@ -737,205 +863,205 @@ struct DeepVocoderTracking32
 
         }
 
-        const size_t v389 = (static_cast<size_t>(v77) / static_cast<size_t>(2));
-        struct loop_v390_Type
+        const size_t v433 = (static_cast<size_t>(v121) / static_cast<size_t>(2));
+        struct loop_v434_Type
         {
         };
 
-        [[maybe_unused]] loop_v390_Type loop_v390;
-        for (std::size_t v391 = 0; v391 < v389; ++v391)
+        [[maybe_unused]] loop_v434_Type loop_v434;
+        for (std::size_t v435 = 0; v435 < v433; ++v435)
         {
-            const size_t v392 = (static_cast<size_t>(v391) + static_cast<size_t>(1));
-            const size_t v393 = (static_cast<size_t>(v389) - static_cast<size_t>(v392));
-            [[maybe_unused]] size_t loop_v394;
-            loop_v394 = v393;
-            for (std::size_t v395 = 0; v395 < 12; ++v395)
+            const size_t v436 = (static_cast<size_t>(v435) + static_cast<size_t>(1));
+            const size_t v437 = (static_cast<size_t>(v433) - static_cast<size_t>(v436));
+            [[maybe_unused]] size_t loop_v438;
+            loop_v438 = v437;
+            for (std::size_t v439 = 0; v439 < 12; ++v439)
             {
-                const size_t v396 = (static_cast<size_t>(loop_v394) * static_cast<size_t>(2));
-                const size_t v397 = (static_cast<size_t>(v396) + static_cast<size_t>(1));
-                const bool v398 = (v397 < v77);
-                bool v519;
-                size_t v520;
-                if (v398)
+                const size_t v440 = (static_cast<size_t>(loop_v438) * static_cast<size_t>(2));
+                const size_t v441 = (static_cast<size_t>(v440) + static_cast<size_t>(1));
+                const bool v442 = (v441 < v121);
+                bool v563;
+                size_t v564;
+                if (v442)
                 {
-                    const size_t v399 = (static_cast<size_t>(v397) + static_cast<size_t>(1));
-                    const bool v400 = (v399 < v77);
-                    bool v517;
-                    size_t v518;
-                    if (v400)
+                    const size_t v443 = (static_cast<size_t>(v441) + static_cast<size_t>(1));
+                    const bool v444 = (v443 < v121);
+                    bool v561;
+                    size_t v562;
+                    if (v444)
                     {
-                        const float v403 = std::get<1>(state.m_model.m_atoms.m_entries[v397]);
-                        const float v413 = std::get<1>(state.m_model.m_atoms.m_entries[v399]);
-                        const bool v421 = (v403 < v413);
-                        bool v422;
-                        if (v421)
+                        const float v447 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v441]);
+                        const float v457 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v443]);
+                        const bool v465 = (v447 < v457);
+                        bool v466;
+                        if (v465)
                         {
-                            v422 = true;
+                            v466 = true;
                         }
                         else
                         {
-                            v422 = false;
+                            v466 = false;
                         }
 
-                        const bool v423 = (v422 == true);
-                        size_t v424;
-                        if (v423)
+                        const bool v467 = (v466 == true);
+                        size_t v468;
+                        if (v467)
                         {
-                            v424 = v399;
+                            v468 = v443;
                         }
                         else
                         {
-                            v424 = v397;
+                            v468 = v441;
                         }
 
-                        const float v427 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v394]);
-                        const float v437 = std::get<1>(state.m_model.m_atoms.m_entries[v424]);
-                        const bool v445 = (v427 < v437);
-                        bool v446;
-                        if (v445)
+                        const float v471 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                        const float v481 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v468]);
+                        const bool v489 = (v471 < v481);
+                        bool v490;
+                        if (v489)
                         {
-                            v446 = true;
+                            v490 = true;
                         }
                         else
                         {
-                            v446 = false;
+                            v490 = false;
                         }
 
-                        const bool v447 = (v446 == true);
-                        bool v469;
-                        size_t v470;
-                        if (v447)
-                        {
-                            const float v449 = std::get<0>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v450 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v451 = std::get<2>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v452 = std::get<3>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v453 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v394]));
-                            const size_t v454 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v394]));
-                            const float v455 = std::get<5>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v456 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const size_t v457 = std::get<7>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v459 = std::get<0>(state.m_model.m_atoms.m_entries[v424]);
-                            const float v460 = std::get<1>(state.m_model.m_atoms.m_entries[v424]);
-                            const float v461 = std::get<2>(state.m_model.m_atoms.m_entries[v424]);
-                            const float v462 = std::get<3>(state.m_model.m_atoms.m_entries[v424]);
-                            const float v463 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v424]));
-                            const size_t v464 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v424]));
-                            const float v465 = std::get<5>(state.m_model.m_atoms.m_entries[v424]);
-                            const float v466 = std::get<6>(state.m_model.m_atoms.m_entries[v424]);
-                            const size_t v467 = std::get<7>(state.m_model.m_atoms.m_entries[v424]);
-                            const size_t v468 = loop_v394;
-                            std::get<0>(state.m_model.m_atoms.m_entries[v468]) = v459;
-                            std::get<1>(state.m_model.m_atoms.m_entries[v468]) = v460;
-                            std::get<2>(state.m_model.m_atoms.m_entries[v468]) = v461;
-                            std::get<3>(state.m_model.m_atoms.m_entries[v468]) = v462;
-                            std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v468])) = v463;
-                            std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v468])) = v464;
-                            std::get<5>(state.m_model.m_atoms.m_entries[v468]) = v465;
-                            std::get<6>(state.m_model.m_atoms.m_entries[v468]) = v466;
-                            std::get<7>(state.m_model.m_atoms.m_entries[v468]) = v467;
-                            std::get<0>(state.m_model.m_atoms.m_entries[v424]) = v449;
-                            std::get<1>(state.m_model.m_atoms.m_entries[v424]) = v450;
-                            std::get<2>(state.m_model.m_atoms.m_entries[v424]) = v451;
-                            std::get<3>(state.m_model.m_atoms.m_entries[v424]) = v452;
-                            std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v424])) = v453;
-                            std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v424])) = v454;
-                            std::get<5>(state.m_model.m_atoms.m_entries[v424]) = v455;
-                            std::get<6>(state.m_model.m_atoms.m_entries[v424]) = v456;
-                            std::get<7>(state.m_model.m_atoms.m_entries[v424]) = v457;
-                            v469 = false;
-                            v470 = v424;
-                        }
-                        else
-                        {
-                            v469 = true;
-                            v470 = loop_v394;
-                        }
-
-                        v517 = v469;
-                        v518 = v470;
-                    }
-                    else
-                    {
-                        const float v473 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v394]);
-                        const float v483 = std::get<1>(state.m_model.m_atoms.m_entries[v397]);
-                        const bool v491 = (v473 < v483);
-                        bool v492;
+                        const bool v491 = (v490 == true);
+                        bool v513;
+                        size_t v514;
                         if (v491)
                         {
-                            v492 = true;
+                            const float v493 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v494 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v495 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v496 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v497 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]));
+                            const size_t v498 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]));
+                            const float v499 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v500 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const size_t v501 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v503 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v468]);
+                            const float v504 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v468]);
+                            const float v505 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v468]);
+                            const float v506 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v468]);
+                            const float v507 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v468]));
+                            const size_t v508 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v468]));
+                            const float v509 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v468]);
+                            const float v510 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v468]);
+                            const size_t v511 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v468]);
+                            const size_t v512 = loop_v438;
+                            std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v512]) = v503;
+                            std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v512]) = v504;
+                            std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v512]) = v505;
+                            std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v512]) = v506;
+                            std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v512])) = v507;
+                            std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v512])) = v508;
+                            std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v512]) = v509;
+                            std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v512]) = v510;
+                            std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v512]) = v511;
+                            std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v468]) = v493;
+                            std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v468]) = v494;
+                            std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v468]) = v495;
+                            std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v468]) = v496;
+                            std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v468])) = v497;
+                            std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v468])) = v498;
+                            std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v468]) = v499;
+                            std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v468]) = v500;
+                            std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v468]) = v501;
+                            v513 = false;
+                            v514 = v468;
                         }
                         else
                         {
-                            v492 = false;
+                            v513 = true;
+                            v514 = loop_v438;
                         }
 
-                        const bool v493 = (v492 == true);
-                        bool v515;
-                        size_t v516;
-                        if (v493)
+                        v561 = v513;
+                        v562 = v514;
+                    }
+                    else
+                    {
+                        const float v517 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                        const float v527 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v441]);
+                        const bool v535 = (v517 < v527);
+                        bool v536;
+                        if (v535)
                         {
-                            const float v495 = std::get<0>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v496 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v497 = std::get<2>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v498 = std::get<3>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v499 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v394]));
-                            const size_t v500 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v394]));
-                            const float v501 = std::get<5>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v502 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const size_t v503 = std::get<7>(state.m_model.m_atoms.m_entries[loop_v394]);
-                            const float v505 = std::get<0>(state.m_model.m_atoms.m_entries[v397]);
-                            const float v506 = std::get<1>(state.m_model.m_atoms.m_entries[v397]);
-                            const float v507 = std::get<2>(state.m_model.m_atoms.m_entries[v397]);
-                            const float v508 = std::get<3>(state.m_model.m_atoms.m_entries[v397]);
-                            const float v509 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v397]));
-                            const size_t v510 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v397]));
-                            const float v511 = std::get<5>(state.m_model.m_atoms.m_entries[v397]);
-                            const float v512 = std::get<6>(state.m_model.m_atoms.m_entries[v397]);
-                            const size_t v513 = std::get<7>(state.m_model.m_atoms.m_entries[v397]);
-                            const size_t v514 = loop_v394;
-                            std::get<0>(state.m_model.m_atoms.m_entries[v514]) = v505;
-                            std::get<1>(state.m_model.m_atoms.m_entries[v514]) = v506;
-                            std::get<2>(state.m_model.m_atoms.m_entries[v514]) = v507;
-                            std::get<3>(state.m_model.m_atoms.m_entries[v514]) = v508;
-                            std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v514])) = v509;
-                            std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v514])) = v510;
-                            std::get<5>(state.m_model.m_atoms.m_entries[v514]) = v511;
-                            std::get<6>(state.m_model.m_atoms.m_entries[v514]) = v512;
-                            std::get<7>(state.m_model.m_atoms.m_entries[v514]) = v513;
-                            std::get<0>(state.m_model.m_atoms.m_entries[v397]) = v495;
-                            std::get<1>(state.m_model.m_atoms.m_entries[v397]) = v496;
-                            std::get<2>(state.m_model.m_atoms.m_entries[v397]) = v497;
-                            std::get<3>(state.m_model.m_atoms.m_entries[v397]) = v498;
-                            std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v397])) = v499;
-                            std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v397])) = v500;
-                            std::get<5>(state.m_model.m_atoms.m_entries[v397]) = v501;
-                            std::get<6>(state.m_model.m_atoms.m_entries[v397]) = v502;
-                            std::get<7>(state.m_model.m_atoms.m_entries[v397]) = v503;
-                            v515 = false;
-                            v516 = v397;
+                            v536 = true;
                         }
                         else
                         {
-                            v515 = true;
-                            v516 = loop_v394;
+                            v536 = false;
                         }
 
-                        v517 = v515;
-                        v518 = v516;
+                        const bool v537 = (v536 == true);
+                        bool v559;
+                        size_t v560;
+                        if (v537)
+                        {
+                            const float v539 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v540 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v541 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v542 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v543 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]));
+                            const size_t v544 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]));
+                            const float v545 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v546 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const size_t v547 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[loop_v438]);
+                            const float v549 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v441]);
+                            const float v550 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v441]);
+                            const float v551 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v441]);
+                            const float v552 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v441]);
+                            const float v553 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v441]));
+                            const size_t v554 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v441]));
+                            const float v555 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v441]);
+                            const float v556 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v441]);
+                            const size_t v557 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v441]);
+                            const size_t v558 = loop_v438;
+                            std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v558]) = v549;
+                            std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v558]) = v550;
+                            std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v558]) = v551;
+                            std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v558]) = v552;
+                            std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v558])) = v553;
+                            std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v558])) = v554;
+                            std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v558]) = v555;
+                            std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v558]) = v556;
+                            std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v558]) = v557;
+                            std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v441]) = v539;
+                            std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v441]) = v540;
+                            std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v441]) = v541;
+                            std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v441]) = v542;
+                            std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v441])) = v543;
+                            std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v441])) = v544;
+                            std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v441]) = v545;
+                            std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v441]) = v546;
+                            std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v441]) = v547;
+                            v559 = false;
+                            v560 = v441;
+                        }
+                        else
+                        {
+                            v559 = true;
+                            v560 = loop_v438;
+                        }
+
+                        v561 = v559;
+                        v562 = v560;
                     }
 
-                    v519 = v517;
-                    v520 = v518;
+                    v563 = v561;
+                    v564 = v562;
                 }
                 else
                 {
-                    v519 = true;
-                    v520 = loop_v394;
+                    v563 = true;
+                    v564 = loop_v438;
                 }
 
-                loop_v394 = v520;
-                if (v519)
+                loop_v438 = v564;
+                if (v563)
                 {
                     break;
                 }
@@ -943,244 +1069,244 @@ struct DeepVocoderTracking32
 
         }
 
-        struct loop_v521_Type
+        struct loop_v565_Type
         {
         };
 
-        [[maybe_unused]] loop_v521_Type loop_v521;
-        for (std::size_t v522 = 0; v522 < v77; ++v522)
+        [[maybe_unused]] loop_v565_Type loop_v565;
+        for (std::size_t v566 = 0; v566 < v121; ++v566)
         {
-            const size_t v523 = (static_cast<size_t>(v522) + static_cast<size_t>(1));
-            const size_t v524 = (static_cast<size_t>(v77) - static_cast<size_t>(v523));
-            const bool v525 = (0 < v524);
-            if (v525)
+            const size_t v567 = (static_cast<size_t>(v566) + static_cast<size_t>(1));
+            const size_t v568 = (static_cast<size_t>(v121) - static_cast<size_t>(v567));
+            const bool v569 = (0 < v568);
+            if (v569)
             {
-                const float v527 = std::get<0>(state.m_model.m_atoms.m_entries[0]);
-                const float v528 = std::get<1>(state.m_model.m_atoms.m_entries[0]);
-                const float v529 = std::get<2>(state.m_model.m_atoms.m_entries[0]);
-                const float v530 = std::get<3>(state.m_model.m_atoms.m_entries[0]);
-                const float v531 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[0]));
-                const size_t v532 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[0]));
-                const float v533 = std::get<5>(state.m_model.m_atoms.m_entries[0]);
-                const float v534 = std::get<6>(state.m_model.m_atoms.m_entries[0]);
-                const size_t v535 = std::get<7>(state.m_model.m_atoms.m_entries[0]);
-                const float v537 = std::get<0>(state.m_model.m_atoms.m_entries[v524]);
-                const float v538 = std::get<1>(state.m_model.m_atoms.m_entries[v524]);
-                const float v539 = std::get<2>(state.m_model.m_atoms.m_entries[v524]);
-                const float v540 = std::get<3>(state.m_model.m_atoms.m_entries[v524]);
-                const float v541 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v524]));
-                const size_t v542 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v524]));
-                const float v543 = std::get<5>(state.m_model.m_atoms.m_entries[v524]);
-                const float v544 = std::get<6>(state.m_model.m_atoms.m_entries[v524]);
-                const size_t v545 = std::get<7>(state.m_model.m_atoms.m_entries[v524]);
-                const size_t v546 = 0;
-                std::get<0>(state.m_model.m_atoms.m_entries[v546]) = v537;
-                std::get<1>(state.m_model.m_atoms.m_entries[v546]) = v538;
-                std::get<2>(state.m_model.m_atoms.m_entries[v546]) = v539;
-                std::get<3>(state.m_model.m_atoms.m_entries[v546]) = v540;
-                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v546])) = v541;
-                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v546])) = v542;
-                std::get<5>(state.m_model.m_atoms.m_entries[v546]) = v543;
-                std::get<6>(state.m_model.m_atoms.m_entries[v546]) = v544;
-                std::get<7>(state.m_model.m_atoms.m_entries[v546]) = v545;
-                std::get<0>(state.m_model.m_atoms.m_entries[v524]) = v527;
-                std::get<1>(state.m_model.m_atoms.m_entries[v524]) = v528;
-                std::get<2>(state.m_model.m_atoms.m_entries[v524]) = v529;
-                std::get<3>(state.m_model.m_atoms.m_entries[v524]) = v530;
-                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v524])) = v531;
-                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v524])) = v532;
-                std::get<5>(state.m_model.m_atoms.m_entries[v524]) = v533;
-                std::get<6>(state.m_model.m_atoms.m_entries[v524]) = v534;
-                std::get<7>(state.m_model.m_atoms.m_entries[v524]) = v535;
-                [[maybe_unused]] size_t loop_v547;
-                loop_v547 = 0;
-                for (std::size_t v548 = 0; v548 < 12; ++v548)
+                const float v571 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v572 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v573 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v574 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v575 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[0]));
+                const size_t v576 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[0]));
+                const float v577 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v578 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const size_t v579 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v581 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v568]);
+                const float v582 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v568]);
+                const float v583 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v568]);
+                const float v584 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v568]);
+                const float v585 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v568]));
+                const size_t v586 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v568]));
+                const float v587 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v568]);
+                const float v588 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v568]);
+                const size_t v589 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v568]);
+                const size_t v590 = 0;
+                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v590]) = v581;
+                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v590]) = v582;
+                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v590]) = v583;
+                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v590]) = v584;
+                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v590])) = v585;
+                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v590])) = v586;
+                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v590]) = v587;
+                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v590]) = v588;
+                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v590]) = v589;
+                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v568]) = v571;
+                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v568]) = v572;
+                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v568]) = v573;
+                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v568]) = v574;
+                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v568])) = v575;
+                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v568])) = v576;
+                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v568]) = v577;
+                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v568]) = v578;
+                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v568]) = v579;
+                [[maybe_unused]] size_t loop_v591;
+                loop_v591 = 0;
+                for (std::size_t v592 = 0; v592 < 12; ++v592)
                 {
-                    const size_t v549 = (static_cast<size_t>(loop_v547) * static_cast<size_t>(2));
-                    const size_t v550 = (static_cast<size_t>(v549) + static_cast<size_t>(1));
-                    const bool v551 = (v550 < v524);
-                    bool v672;
-                    size_t v673;
-                    if (v551)
+                    const size_t v593 = (static_cast<size_t>(loop_v591) * static_cast<size_t>(2));
+                    const size_t v594 = (static_cast<size_t>(v593) + static_cast<size_t>(1));
+                    const bool v595 = (v594 < v568);
+                    bool v716;
+                    size_t v717;
+                    if (v595)
                     {
-                        const size_t v552 = (static_cast<size_t>(v550) + static_cast<size_t>(1));
-                        const bool v553 = (v552 < v524);
-                        bool v670;
-                        size_t v671;
-                        if (v553)
+                        const size_t v596 = (static_cast<size_t>(v594) + static_cast<size_t>(1));
+                        const bool v597 = (v596 < v568);
+                        bool v714;
+                        size_t v715;
+                        if (v597)
                         {
-                            const float v556 = std::get<1>(state.m_model.m_atoms.m_entries[v550]);
-                            const float v566 = std::get<1>(state.m_model.m_atoms.m_entries[v552]);
-                            const bool v574 = (v556 < v566);
-                            bool v575;
-                            if (v574)
+                            const float v600 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v594]);
+                            const float v610 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v596]);
+                            const bool v618 = (v600 < v610);
+                            bool v619;
+                            if (v618)
                             {
-                                v575 = true;
+                                v619 = true;
                             }
                             else
                             {
-                                v575 = false;
+                                v619 = false;
                             }
 
-                            const bool v576 = (v575 == true);
-                            size_t v577;
-                            if (v576)
+                            const bool v620 = (v619 == true);
+                            size_t v621;
+                            if (v620)
                             {
-                                v577 = v552;
+                                v621 = v596;
                             }
                             else
                             {
-                                v577 = v550;
+                                v621 = v594;
                             }
 
-                            const float v580 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v547]);
-                            const float v590 = std::get<1>(state.m_model.m_atoms.m_entries[v577]);
-                            const bool v598 = (v580 < v590);
-                            bool v599;
-                            if (v598)
+                            const float v624 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                            const float v634 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v621]);
+                            const bool v642 = (v624 < v634);
+                            bool v643;
+                            if (v642)
                             {
-                                v599 = true;
+                                v643 = true;
                             }
                             else
                             {
-                                v599 = false;
+                                v643 = false;
                             }
 
-                            const bool v600 = (v599 == true);
-                            bool v622;
-                            size_t v623;
-                            if (v600)
+                            const bool v644 = (v643 == true);
+                            bool v666;
+                            size_t v667;
+                            if (v644)
                             {
-                                const float v602 = std::get<0>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v603 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v604 = std::get<2>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v605 = std::get<3>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v606 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v547]));
-                                const size_t v607 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v547]));
-                                const float v608 = std::get<5>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v609 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const size_t v610 = std::get<7>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v612 = std::get<0>(state.m_model.m_atoms.m_entries[v577]);
-                                const float v613 = std::get<1>(state.m_model.m_atoms.m_entries[v577]);
-                                const float v614 = std::get<2>(state.m_model.m_atoms.m_entries[v577]);
-                                const float v615 = std::get<3>(state.m_model.m_atoms.m_entries[v577]);
-                                const float v616 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v577]));
-                                const size_t v617 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v577]));
-                                const float v618 = std::get<5>(state.m_model.m_atoms.m_entries[v577]);
-                                const float v619 = std::get<6>(state.m_model.m_atoms.m_entries[v577]);
-                                const size_t v620 = std::get<7>(state.m_model.m_atoms.m_entries[v577]);
-                                const size_t v621 = loop_v547;
-                                std::get<0>(state.m_model.m_atoms.m_entries[v621]) = v612;
-                                std::get<1>(state.m_model.m_atoms.m_entries[v621]) = v613;
-                                std::get<2>(state.m_model.m_atoms.m_entries[v621]) = v614;
-                                std::get<3>(state.m_model.m_atoms.m_entries[v621]) = v615;
-                                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v621])) = v616;
-                                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v621])) = v617;
-                                std::get<5>(state.m_model.m_atoms.m_entries[v621]) = v618;
-                                std::get<6>(state.m_model.m_atoms.m_entries[v621]) = v619;
-                                std::get<7>(state.m_model.m_atoms.m_entries[v621]) = v620;
-                                std::get<0>(state.m_model.m_atoms.m_entries[v577]) = v602;
-                                std::get<1>(state.m_model.m_atoms.m_entries[v577]) = v603;
-                                std::get<2>(state.m_model.m_atoms.m_entries[v577]) = v604;
-                                std::get<3>(state.m_model.m_atoms.m_entries[v577]) = v605;
-                                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v577])) = v606;
-                                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v577])) = v607;
-                                std::get<5>(state.m_model.m_atoms.m_entries[v577]) = v608;
-                                std::get<6>(state.m_model.m_atoms.m_entries[v577]) = v609;
-                                std::get<7>(state.m_model.m_atoms.m_entries[v577]) = v610;
-                                v622 = false;
-                                v623 = v577;
+                                const float v646 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v647 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v648 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v649 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v650 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]));
+                                const size_t v651 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]));
+                                const float v652 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v653 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const size_t v654 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v656 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v621]);
+                                const float v657 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v621]);
+                                const float v658 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v621]);
+                                const float v659 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v621]);
+                                const float v660 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v621]));
+                                const size_t v661 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v621]));
+                                const float v662 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v621]);
+                                const float v663 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v621]);
+                                const size_t v664 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v621]);
+                                const size_t v665 = loop_v591;
+                                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v665]) = v656;
+                                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v665]) = v657;
+                                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v665]) = v658;
+                                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v665]) = v659;
+                                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v665])) = v660;
+                                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v665])) = v661;
+                                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v665]) = v662;
+                                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v665]) = v663;
+                                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v665]) = v664;
+                                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v621]) = v646;
+                                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v621]) = v647;
+                                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v621]) = v648;
+                                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v621]) = v649;
+                                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v621])) = v650;
+                                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v621])) = v651;
+                                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v621]) = v652;
+                                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v621]) = v653;
+                                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v621]) = v654;
+                                v666 = false;
+                                v667 = v621;
                             }
                             else
                             {
-                                v622 = true;
-                                v623 = loop_v547;
+                                v666 = true;
+                                v667 = loop_v591;
                             }
 
-                            v670 = v622;
-                            v671 = v623;
+                            v714 = v666;
+                            v715 = v667;
                         }
                         else
                         {
-                            const float v626 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v547]);
-                            const float v636 = std::get<1>(state.m_model.m_atoms.m_entries[v550]);
-                            const bool v644 = (v626 < v636);
-                            bool v645;
-                            if (v644)
+                            const float v670 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                            const float v680 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v594]);
+                            const bool v688 = (v670 < v680);
+                            bool v689;
+                            if (v688)
                             {
-                                v645 = true;
+                                v689 = true;
                             }
                             else
                             {
-                                v645 = false;
+                                v689 = false;
                             }
 
-                            const bool v646 = (v645 == true);
-                            bool v668;
-                            size_t v669;
-                            if (v646)
+                            const bool v690 = (v689 == true);
+                            bool v712;
+                            size_t v713;
+                            if (v690)
                             {
-                                const float v648 = std::get<0>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v649 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v650 = std::get<2>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v651 = std::get<3>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v652 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v547]));
-                                const size_t v653 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v547]));
-                                const float v654 = std::get<5>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v655 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const size_t v656 = std::get<7>(state.m_model.m_atoms.m_entries[loop_v547]);
-                                const float v658 = std::get<0>(state.m_model.m_atoms.m_entries[v550]);
-                                const float v659 = std::get<1>(state.m_model.m_atoms.m_entries[v550]);
-                                const float v660 = std::get<2>(state.m_model.m_atoms.m_entries[v550]);
-                                const float v661 = std::get<3>(state.m_model.m_atoms.m_entries[v550]);
-                                const float v662 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v550]));
-                                const size_t v663 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v550]));
-                                const float v664 = std::get<5>(state.m_model.m_atoms.m_entries[v550]);
-                                const float v665 = std::get<6>(state.m_model.m_atoms.m_entries[v550]);
-                                const size_t v666 = std::get<7>(state.m_model.m_atoms.m_entries[v550]);
-                                const size_t v667 = loop_v547;
-                                std::get<0>(state.m_model.m_atoms.m_entries[v667]) = v658;
-                                std::get<1>(state.m_model.m_atoms.m_entries[v667]) = v659;
-                                std::get<2>(state.m_model.m_atoms.m_entries[v667]) = v660;
-                                std::get<3>(state.m_model.m_atoms.m_entries[v667]) = v661;
-                                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v667])) = v662;
-                                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v667])) = v663;
-                                std::get<5>(state.m_model.m_atoms.m_entries[v667]) = v664;
-                                std::get<6>(state.m_model.m_atoms.m_entries[v667]) = v665;
-                                std::get<7>(state.m_model.m_atoms.m_entries[v667]) = v666;
-                                std::get<0>(state.m_model.m_atoms.m_entries[v550]) = v648;
-                                std::get<1>(state.m_model.m_atoms.m_entries[v550]) = v649;
-                                std::get<2>(state.m_model.m_atoms.m_entries[v550]) = v650;
-                                std::get<3>(state.m_model.m_atoms.m_entries[v550]) = v651;
-                                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v550])) = v652;
-                                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v550])) = v653;
-                                std::get<5>(state.m_model.m_atoms.m_entries[v550]) = v654;
-                                std::get<6>(state.m_model.m_atoms.m_entries[v550]) = v655;
-                                std::get<7>(state.m_model.m_atoms.m_entries[v550]) = v656;
-                                v668 = false;
-                                v669 = v550;
+                                const float v692 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v693 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v694 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v695 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v696 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]));
+                                const size_t v697 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]));
+                                const float v698 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v699 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const size_t v700 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[loop_v591]);
+                                const float v702 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v594]);
+                                const float v703 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v594]);
+                                const float v704 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v594]);
+                                const float v705 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v594]);
+                                const float v706 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v594]));
+                                const size_t v707 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v594]));
+                                const float v708 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v594]);
+                                const float v709 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v594]);
+                                const size_t v710 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v594]);
+                                const size_t v711 = loop_v591;
+                                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v711]) = v702;
+                                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v711]) = v703;
+                                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v711]) = v704;
+                                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v711]) = v705;
+                                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v711])) = v706;
+                                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v711])) = v707;
+                                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v711]) = v708;
+                                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v711]) = v709;
+                                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v711]) = v710;
+                                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v594]) = v692;
+                                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v594]) = v693;
+                                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v594]) = v694;
+                                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v594]) = v695;
+                                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v594])) = v696;
+                                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v594])) = v697;
+                                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v594]) = v698;
+                                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v594]) = v699;
+                                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v594]) = v700;
+                                v712 = false;
+                                v713 = v594;
                             }
                             else
                             {
-                                v668 = true;
-                                v669 = loop_v547;
+                                v712 = true;
+                                v713 = loop_v591;
                             }
 
-                            v670 = v668;
-                            v671 = v669;
+                            v714 = v712;
+                            v715 = v713;
                         }
 
-                        v672 = v670;
-                        v673 = v671;
+                        v716 = v714;
+                        v717 = v715;
                     }
                     else
                     {
-                        v672 = true;
-                        v673 = loop_v547;
+                        v716 = true;
+                        v717 = loop_v591;
                     }
 
-                    loop_v547 = v673;
-                    if (v672)
+                    loop_v591 = v717;
+                    if (v716)
                     {
                         break;
                     }
@@ -1193,665 +1319,665 @@ struct DeepVocoderTracking32
 
         }
 
-        struct loop_v674_Type
+        struct loop_v718_Type
         {
         };
 
-        [[maybe_unused]] loop_v674_Type loop_v674;
-        for (std::size_t v675 = 0; v675 < v77; ++v675)
+        [[maybe_unused]] loop_v718_Type loop_v718;
+        for (std::size_t v719 = 0; v719 < v121; ++v719)
         {
-            const float v694 = std::get<1>(state.m_model.m_atoms.m_entries[v675]);
-            const float v700 = std::get<6>(state.m_model.m_atoms.m_entries[v675]);
-            const float v702 = (1.0f / 0xc00000p-20f);
-            std::get<0>(state.m_model.m_matcher.m_atoms[v675]) = v694;
-            std::get<1>(state.m_model.m_matcher.m_atoms[v675]) = v700;
-            std::get<2>(state.m_model.m_matcher.m_atoms[v675]) = v702;
+            const float v742 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v719]);
+            const float v748 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v719]);
+            const float v750 = (1.0f / 0xc00000p-20f);
+            std::get<0>(state.m_tracker.m_model.m_matcher.m_atoms[v719]) = v742;
+            std::get<1>(state.m_tracker.m_model.m_matcher.m_atoms[v719]) = v748;
+            std::get<2>(state.m_tracker.m_model.m_matcher.m_atoms[v719]) = v750;
         }
 
-        struct loop_v703_Type
+        struct loop_v751_Type
         {
         };
 
-        [[maybe_unused]] loop_v703_Type loop_v703;
-        for (std::size_t v704 = 0; v704 < v63; ++v704)
+        [[maybe_unused]] loop_v751_Type loop_v751;
+        for (std::size_t v752 = 0; v752 < v103; ++v752)
         {
-            const float v722 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v704]);
-            const float v723 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v704]);
-            const double v725 = static_cast<double>(v722);
-            const double v726 = std::log2(v725);
-            const float v727 = static_cast<float>(v726);
-            std::get<0>(state.m_model.m_matcher.m_peaks[v704]) = v727;
-            std::get<1>(state.m_model.m_matcher.m_peaks[v704]) = v723;
-            const bool v728 = false;
-            state.m_model.m_claimed[v704] = v728;
+            const float v774 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v752]);
+            const float v775 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v752]);
+            const double v777 = static_cast<double>(v774);
+            const double v778 = std::log2(v777);
+            const float v779 = static_cast<float>(v778);
+            std::get<0>(state.m_tracker.m_model.m_matcher.m_peaks[v752]) = v779;
+            std::get<1>(state.m_tracker.m_model.m_matcher.m_peaks[v752]) = v775;
+            const bool v780 = false;
+            state.m_tracker.m_model.m_claimed[v752] = v780;
         }
 
-        SpectralMatcher32::Input v729;
-        v729.m_atoms = v77;
-        v729.m_peaks = v63;
-        SpectralMatcher32::Process(state.m_model.m_matcher, v729);
-        struct loop_v730_Type
+        SpectralMatcher32::Input v781;
+        v781.m_atoms = v121;
+        v781.m_peaks = v103;
+        SpectralMatcher32::Process(state.m_tracker.m_model.m_matcher, v781);
+        struct loop_v782_Type
         {
         };
 
-        [[maybe_unused]] loop_v730_Type loop_v730;
-        for (std::size_t v731 = 0; v731 < v77; ++v731)
+        [[maybe_unused]] loop_v782_Type loop_v782;
+        for (std::size_t v783 = 0; v783 < v121; ++v783)
         {
-            const float v749 = std::get<0>(state.m_model.m_atoms.m_entries[v731]);
-            const float v750 = std::get<1>(state.m_model.m_atoms.m_entries[v731]);
-            const float v752 = std::get<3>(state.m_model.m_atoms.m_entries[v731]);
-            const float v753 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v731]));
-            const size_t v754 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v731]));
-            const float v755 = std::get<5>(state.m_model.m_atoms.m_entries[v731]);
-            const float v756 = std::get<6>(state.m_model.m_atoms.m_entries[v731]);
-            const size_t v757 = std::get<7>(state.m_model.m_atoms.m_entries[v731]);
-            const size_t v775 = state.m_model.m_matcher.m_assignment[v731];
-            const bool v776 = (v775 < v63);
-            if (v776)
+            const float v805 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v783]);
+            const float v806 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v783]);
+            const float v808 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v783]);
+            const float v809 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v783]));
+            const size_t v810 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v783]));
+            const float v811 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v783]);
+            const float v812 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v783]);
+            const size_t v813 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v783]);
+            const size_t v835 = state.m_tracker.m_model.m_matcher.m_assignment[v783];
+            const bool v836 = (v835 < v103);
+            if (v836)
             {
-                const float v794 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v775]);
-                const float v795 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v775]);
-                const float v796 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v775]);
-                const float v814 = std::get<0>(state.m_model.m_matcher.m_peaks[v775]);
-                const bool v816 = true;
-                state.m_model.m_claimed[v775] = v816;
-                const bool v817 = (v756 <= v795);
-                float v818;
-                float v819;
-                float v820;
-                float v821;
-                size_t v822;
-                if (v817)
+                const float v858 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v835]);
+                const float v859 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v835]);
+                const float v860 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v835]);
+                const float v882 = std::get<0>(state.m_tracker.m_model.m_matcher.m_peaks[v835]);
+                const bool v884 = true;
+                state.m_tracker.m_model.m_claimed[v835] = v884;
+                const bool v885 = (v812 <= v859);
+                float v886;
+                float v887;
+                float v888;
+                float v889;
+                size_t v890;
+                if (v885)
                 {
-                    v818 = v794;
-                    v819 = v814;
-                    v820 = v796;
-                    v821 = 0.0f;
-                    v822 = 0;
+                    v886 = v858;
+                    v887 = v882;
+                    v888 = v860;
+                    v889 = 0.0f;
+                    v890 = 0;
                 }
                 else
                 {
-                    v818 = v749;
-                    v819 = v750;
-                    v820 = v752;
-                    v821 = v753;
-                    v822 = v754;
+                    v886 = v805;
+                    v887 = v806;
+                    v888 = v808;
+                    v889 = v809;
+                    v890 = v810;
                 }
 
-                const float v823 = (v818 - v755);
-                const float v824 = (1.0f * v823);
-                const float v825 = (v755 + v824);
-                const bool v826 = (v756 < v795);
-                float v827;
-                if (v826)
+                const float v891 = (v886 - v811);
+                const float v892 = (1.0f * v891);
+                const float v893 = (v811 + v892);
+                const bool v894 = (v812 < v859);
+                float v895;
+                if (v894)
                 {
-                    v827 = input.m_attack;
+                    v895 = v13;
                 }
                 else
                 {
-                    v827 = input.m_decay;
+                    v895 = v27;
                 }
 
-                const float v828 = (v795 - v756);
-                const float v829 = (v827 * v828);
-                const float v830 = (v756 + v829);
-                std::get<0>(state.m_model.m_atoms.m_entries[v731]) = v818;
-                std::get<1>(state.m_model.m_atoms.m_entries[v731]) = v819;
-                std::get<2>(state.m_model.m_atoms.m_entries[v731]) = v795;
-                std::get<3>(state.m_model.m_atoms.m_entries[v731]) = v820;
-                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v731])) = v821;
-                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v731])) = v822;
-                std::get<5>(state.m_model.m_atoms.m_entries[v731]) = v825;
-                std::get<6>(state.m_model.m_atoms.m_entries[v731]) = v830;
-                std::get<7>(state.m_model.m_atoms.m_entries[v731]) = v757;
+                const float v896 = (v859 - v812);
+                const float v897 = (v895 * v896);
+                const float v898 = (v812 + v897);
+                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v886;
+                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v887;
+                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v859;
+                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v888;
+                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v783])) = v889;
+                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v783])) = v890;
+                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v893;
+                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v898;
+                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v813;
             }
             else
             {
-                const float v850 = std::get<2>(state.m_model.m_matcher.m_atoms[v731]);
-                const float v851 = (v750 + v850);
-                struct loop_v852_Type
+                const float v922 = std::get<2>(state.m_tracker.m_model.m_matcher.m_atoms[v783]);
+                const float v923 = (v806 + v922);
+                struct loop_v924_Type
                 {
                     bool m_fst;
                     size_t m_snd;
                 };
 
-                [[maybe_unused]] loop_v852_Type loop_v852;
-                loop_v852.m_fst = false;
-                loop_v852.m_snd = 0;
-                for (std::size_t v853 = 0; v853 < v63; ++v853)
+                [[maybe_unused]] loop_v924_Type loop_v924;
+                loop_v924.m_fst = false;
+                loop_v924.m_snd = 0;
+                for (std::size_t v925 = 0; v925 < v103; ++v925)
                 {
-                    const bool v854 = (loop_v852.m_snd < 256);
-                    bool v901;
-                    bool v902;
-                    size_t v903;
-                    if (v854)
+                    const bool v926 = (loop_v924.m_snd < 256);
+                    bool v977;
+                    bool v978;
+                    size_t v979;
+                    if (v926)
                     {
-                        const float v872 = std::get<0>(state.m_model.m_matcher.m_peaks[loop_v852.m_snd]);
-                        const float v873 = std::get<1>(state.m_model.m_matcher.m_peaks[loop_v852.m_snd]);
-                        const bool v874 = (v851 < v872);
-                        bool v898;
-                        bool v899;
-                        size_t v900;
-                        if (v874)
+                        const float v948 = std::get<0>(state.m_tracker.m_model.m_matcher.m_peaks[loop_v924.m_snd]);
+                        const float v949 = std::get<1>(state.m_tracker.m_model.m_matcher.m_peaks[loop_v924.m_snd]);
+                        const bool v950 = (v923 < v948);
+                        bool v974;
+                        bool v975;
+                        size_t v976;
+                        if (v950)
                         {
-                            v898 = true;
-                            v899 = false;
-                            v900 = loop_v852.m_snd;
+                            v974 = true;
+                            v975 = false;
+                            v976 = loop_v924.m_snd;
                         }
                         else
                         {
-                            const float v875 = (v872 - v750);
-                            const bool v876 = (v875 < 0.0f);
-                            float v878;
-                            if (v876)
+                            const float v951 = (v948 - v806);
+                            const bool v952 = (v951 < 0.0f);
+                            float v954;
+                            if (v952)
                             {
-                                const float v877 = (-v875);
-                                v878 = v877;
+                                const float v953 = (-v951);
+                                v954 = v953;
                             }
                             else
                             {
-                                v878 = v875;
+                                v954 = v951;
                             }
 
-                            const bool v879 = (v850 < v878);
-                            bool v880;
-                            if (v879)
+                            const bool v955 = (v922 < v954);
+                            bool v956;
+                            if (v955)
                             {
-                                v880 = true;
+                                v956 = true;
                             }
                             else
                             {
-                                v880 = false;
+                                v956 = false;
                             }
 
-                            bool v884;
-                            if (v880)
+                            bool v960;
+                            if (v956)
                             {
-                                v884 = true;
+                                v960 = true;
                             }
                             else
                             {
-                                const float v881 = (v873 / v756);
-                                const bool v882 = (v881 < 0x83126fp-33f);
-                                bool v883;
-                                if (v882)
+                                const float v957 = (v949 / v812);
+                                const bool v958 = (v957 < 0x83126fp-33f);
+                                bool v959;
+                                if (v958)
                                 {
-                                    v883 = true;
+                                    v959 = true;
                                 }
                                 else
                                 {
-                                    v883 = false;
+                                    v959 = false;
                                 }
 
-                                v884 = v883;
+                                v960 = v959;
                             }
 
-                            const bool v885 = (v884 == true);
-                            float v892;
-                            if (v885)
+                            const bool v961 = (v960 == true);
+                            float v968;
+                            if (v961)
                             {
-                                const float v886 = (-1.0f);
-                                v892 = v886;
+                                const float v962 = (-1.0f);
+                                v968 = v962;
                             }
                             else
                             {
-                                const bool v887 = (v850 <= 0.0f);
-                                float v891;
-                                if (v887)
+                                const bool v963 = (v922 <= 0.0f);
+                                float v967;
+                                if (v963)
                                 {
-                                    v891 = v873;
+                                    v967 = v949;
                                 }
                                 else
                                 {
-                                    const float v888 = (v878 / v850);
-                                    const float v889 = (1.0f - v888);
-                                    const float v890 = (v873 * v889);
-                                    v891 = v890;
+                                    const float v964 = (v954 / v922);
+                                    const float v965 = (1.0f - v964);
+                                    const float v966 = (v949 * v965);
+                                    v967 = v966;
                                 }
 
-                                v892 = v891;
+                                v968 = v967;
                             }
 
-                            const bool v893 = (v756 < v892);
-                            bool v895;
-                            bool v896;
-                            size_t v897;
-                            if (v893)
+                            const bool v969 = (v812 < v968);
+                            bool v971;
+                            bool v972;
+                            size_t v973;
+                            if (v969)
                             {
-                                v895 = true;
-                                v896 = true;
-                                v897 = loop_v852.m_snd;
+                                v971 = true;
+                                v972 = true;
+                                v973 = loop_v924.m_snd;
                             }
                             else
                             {
-                                const size_t v894 = (static_cast<size_t>(loop_v852.m_snd) + static_cast<size_t>(1));
-                                v895 = false;
-                                v896 = false;
-                                v897 = v894;
+                                const size_t v970 = (static_cast<size_t>(loop_v924.m_snd) + static_cast<size_t>(1));
+                                v971 = false;
+                                v972 = false;
+                                v973 = v970;
                             }
 
-                            v898 = v895;
-                            v899 = v896;
-                            v900 = v897;
+                            v974 = v971;
+                            v975 = v972;
+                            v976 = v973;
                         }
 
-                        v901 = v898;
-                        v902 = v899;
-                        v903 = v900;
+                        v977 = v974;
+                        v978 = v975;
+                        v979 = v976;
                     }
                     else
                     {
-                        v901 = true;
-                        v902 = false;
-                        v903 = loop_v852.m_snd;
+                        v977 = true;
+                        v978 = false;
+                        v979 = loop_v924.m_snd;
                     }
 
-                    loop_v852.m_fst = v902;
-                    loop_v852.m_snd = v903;
-                    if (v901)
+                    loop_v924.m_fst = v978;
+                    loop_v924.m_snd = v979;
+                    if (v977)
                     {
                         break;
                     }
                 }
 
-                const bool v904 = (loop_v852.m_fst == true);
-                float v911;
-                float v912;
-                if (v904)
+                const bool v980 = (loop_v924.m_fst == true);
+                float v987;
+                float v988;
+                if (v980)
                 {
-                    v911 = v755;
-                    v912 = 0.0f;
+                    v987 = v811;
+                    v988 = 0.0f;
                 }
                 else
                 {
-                    const float v905 = (v749 - v755);
-                    const float v906 = (1.0f * v905);
-                    const float v907 = (v755 + v906);
-                    const float v908 = (0.0f - v756);
-                    const float v909 = (input.m_decay * v908);
-                    const float v910 = (v756 + v909);
-                    v911 = v907;
-                    v912 = v910;
+                    const float v981 = (v805 - v811);
+                    const float v982 = (1.0f * v981);
+                    const float v983 = (v811 + v982);
+                    const float v984 = (0.0f - v812);
+                    const float v985 = (v27 * v984);
+                    const float v986 = (v812 + v985);
+                    v987 = v983;
+                    v988 = v986;
                 }
 
-                const float v913 = 0.0f;
-                std::get<0>(state.m_model.m_atoms.m_entries[v731]) = v749;
-                std::get<1>(state.m_model.m_atoms.m_entries[v731]) = v750;
-                std::get<2>(state.m_model.m_atoms.m_entries[v731]) = v913;
-                std::get<3>(state.m_model.m_atoms.m_entries[v731]) = v752;
-                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v731])) = v753;
-                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v731])) = v754;
-                std::get<5>(state.m_model.m_atoms.m_entries[v731]) = v911;
-                std::get<6>(state.m_model.m_atoms.m_entries[v731]) = v912;
-                std::get<7>(state.m_model.m_atoms.m_entries[v731]) = v757;
+                const float v989 = 0.0f;
+                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v805;
+                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v806;
+                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v989;
+                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v808;
+                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v783])) = v809;
+                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v783])) = v810;
+                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v987;
+                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v988;
+                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v783]) = v813;
             }
 
         }
 
-        [[maybe_unused]] size_t loop_v914;
-        loop_v914 = v77;
-        for (std::size_t v915 = 0; v915 < v63; ++v915)
+        [[maybe_unused]] size_t loop_v990;
+        loop_v990 = v121;
+        for (std::size_t v991 = 0; v991 < v103; ++v991)
         {
-            const float v933 = std::get<0>(state.m_model.m_extraction.m_peaks.m_entries[v915]);
-            const float v934 = std::get<1>(state.m_model.m_extraction.m_peaks.m_entries[v915]);
-            const float v935 = std::get<2>(state.m_model.m_extraction.m_peaks.m_entries[v915]);
-            const bool v953 = state.m_model.m_claimed[v915];
-            const bool v954 = !v953;
-            bool v957;
-            if (v954)
+            const float v1013 = std::get<0>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v991]);
+            const float v1014 = std::get<1>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v991]);
+            const float v1015 = std::get<2>(state.m_tracker.m_model.m_extraction.m_peaks.m_entries[v991]);
+            const bool v1037 = state.m_tracker.m_model.m_claimed[v991];
+            const bool v1038 = !v1037;
+            bool v1041;
+            if (v1038)
             {
-                const bool v955 = (0xa7c5acp-40f <= v934);
-                bool v956;
-                if (v955)
+                const bool v1039 = (0xa7c5acp-40f <= v1014);
+                bool v1040;
+                if (v1039)
                 {
-                    v956 = true;
+                    v1040 = true;
                 }
                 else
                 {
-                    v956 = false;
+                    v1040 = false;
                 }
 
-                v957 = v956;
+                v1041 = v1040;
             }
             else
             {
-                v957 = false;
+                v1041 = false;
             }
 
-            const bool v958 = (v957 == true);
-            size_t v993;
-            if (v958)
+            const bool v1042 = (v1041 == true);
+            size_t v1081;
+            if (v1042)
             {
-                const bool v959 = (loop_v914 < 512);
-                size_t v992;
-                if (v959)
+                const bool v1043 = (loop_v990 < 512);
+                size_t v1080;
+                if (v1043)
                 {
-                    const float v977 = std::get<0>(state.m_model.m_matcher.m_peaks[v915]);
-                    const float v979 = (v934 - 0.0f);
-                    const float v980 = (input.m_attack * v979);
-                    const float v981 = (0.0f + v980);
-                    const bool v982 = (0xa7c5acp-40f <= v981);
-                    float v986;
-                    if (v982)
+                    const float v1065 = std::get<0>(state.m_tracker.m_model.m_matcher.m_peaks[v991]);
+                    const float v1067 = (v1014 - 0.0f);
+                    const float v1068 = (v13 * v1067);
+                    const float v1069 = (0.0f + v1068);
+                    const bool v1070 = (0xa7c5acp-40f <= v1069);
+                    float v1074;
+                    if (v1070)
                     {
-                        const float v983 = (v934 - 0.0f);
-                        const float v984 = (input.m_attack * v983);
-                        const float v985 = (0.0f + v984);
-                        v986 = v985;
+                        const float v1071 = (v1014 - 0.0f);
+                        const float v1072 = (v13 * v1071);
+                        const float v1073 = (0.0f + v1072);
+                        v1074 = v1073;
                     }
                     else
                     {
-                        v986 = 0xa7c5acp-40f;
+                        v1074 = 0xa7c5acp-40f;
                     }
 
-                    const size_t v987 = loop_v914;
-                    const float v988 = 0.0f;
-                    const size_t v989 = 0;
-                    const size_t v990 = 256;
-                    std::get<0>(state.m_model.m_atoms.m_entries[v987]) = v933;
-                    std::get<1>(state.m_model.m_atoms.m_entries[v987]) = v977;
-                    std::get<2>(state.m_model.m_atoms.m_entries[v987]) = v934;
-                    std::get<3>(state.m_model.m_atoms.m_entries[v987]) = v935;
-                    std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v987])) = v988;
-                    std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v987])) = v989;
-                    std::get<5>(state.m_model.m_atoms.m_entries[v987]) = v933;
-                    std::get<6>(state.m_model.m_atoms.m_entries[v987]) = v986;
-                    std::get<7>(state.m_model.m_atoms.m_entries[v987]) = v990;
-                    const size_t v991 = (static_cast<size_t>(loop_v914) + static_cast<size_t>(1));
-                    v992 = v991;
+                    const size_t v1075 = loop_v990;
+                    const float v1076 = 0.0f;
+                    const size_t v1077 = 0;
+                    const size_t v1078 = 256;
+                    std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1075]) = v1013;
+                    std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1075]) = v1065;
+                    std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1075]) = v1014;
+                    std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1075]) = v1015;
+                    std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1075])) = v1076;
+                    std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1075])) = v1077;
+                    std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1075]) = v1013;
+                    std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1075]) = v1074;
+                    std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1075]) = v1078;
+                    const size_t v1079 = (static_cast<size_t>(loop_v990) + static_cast<size_t>(1));
+                    v1080 = v1079;
                 }
                 else
                 {
-                    v992 = loop_v914;
+                    v1080 = loop_v990;
                 }
 
-                v993 = v992;
+                v1081 = v1080;
             }
             else
             {
-                v993 = loop_v914;
+                v1081 = loop_v990;
             }
 
-            loop_v914 = v993;
+            loop_v990 = v1081;
         }
 
-        const size_t v994 = (static_cast<size_t>(loop_v914) / static_cast<size_t>(2));
-        struct loop_v995_Type
+        const size_t v1082 = (static_cast<size_t>(loop_v990) / static_cast<size_t>(2));
+        struct loop_v1083_Type
         {
         };
 
-        [[maybe_unused]] loop_v995_Type loop_v995;
-        for (std::size_t v996 = 0; v996 < v994; ++v996)
+        [[maybe_unused]] loop_v1083_Type loop_v1083;
+        for (std::size_t v1084 = 0; v1084 < v1082; ++v1084)
         {
-            const size_t v997 = (static_cast<size_t>(v996) + static_cast<size_t>(1));
-            const size_t v998 = (static_cast<size_t>(v994) - static_cast<size_t>(v997));
-            [[maybe_unused]] size_t loop_v999;
-            loop_v999 = v998;
-            for (std::size_t v1000 = 0; v1000 < 12; ++v1000)
+            const size_t v1085 = (static_cast<size_t>(v1084) + static_cast<size_t>(1));
+            const size_t v1086 = (static_cast<size_t>(v1082) - static_cast<size_t>(v1085));
+            [[maybe_unused]] size_t loop_v1087;
+            loop_v1087 = v1086;
+            for (std::size_t v1088 = 0; v1088 < 12; ++v1088)
             {
-                const size_t v1001 = (static_cast<size_t>(loop_v999) * static_cast<size_t>(2));
-                const size_t v1002 = (static_cast<size_t>(v1001) + static_cast<size_t>(1));
-                const bool v1003 = (v1002 < loop_v914);
-                bool v1148;
-                size_t v1149;
-                if (v1003)
+                const size_t v1089 = (static_cast<size_t>(loop_v1087) * static_cast<size_t>(2));
+                const size_t v1090 = (static_cast<size_t>(v1089) + static_cast<size_t>(1));
+                const bool v1091 = (v1090 < loop_v990);
+                bool v1236;
+                size_t v1237;
+                if (v1091)
                 {
-                    const size_t v1004 = (static_cast<size_t>(v1002) + static_cast<size_t>(1));
-                    const bool v1005 = (v1004 < loop_v914);
-                    bool v1146;
-                    size_t v1147;
-                    if (v1005)
+                    const size_t v1092 = (static_cast<size_t>(v1090) + static_cast<size_t>(1));
+                    const bool v1093 = (v1092 < loop_v990);
+                    bool v1234;
+                    size_t v1235;
+                    if (v1093)
                     {
-                        const float v1014 = std::get<6>(state.m_model.m_atoms.m_entries[v1002]);
-                        const float v1024 = std::get<6>(state.m_model.m_atoms.m_entries[v1004]);
-                        const double v1026 = static_cast<double>(v1014);
-                        const bool v1027 = std::isfinite(v1026);
-                        const bool v1028 = (v1027 == true);
-                        bool v1035;
-                        if (v1028)
+                        const float v1102 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1090]);
+                        const float v1112 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1092]);
+                        const double v1114 = static_cast<double>(v1102);
+                        const bool v1115 = std::isfinite(v1114);
+                        const bool v1116 = (v1115 == true);
+                        bool v1123;
+                        if (v1116)
                         {
-                            const double v1029 = static_cast<double>(v1024);
-                            const bool v1030 = std::isfinite(v1029);
-                            const bool v1031 = !v1030;
-                            bool v1034;
-                            if (v1031)
+                            const double v1117 = static_cast<double>(v1112);
+                            const bool v1118 = std::isfinite(v1117);
+                            const bool v1119 = !v1118;
+                            bool v1122;
+                            if (v1119)
                             {
-                                v1034 = true;
+                                v1122 = true;
                             }
                             else
                             {
-                                const bool v1032 = (v1024 < v1014);
-                                bool v1033;
-                                if (v1032)
+                                const bool v1120 = (v1112 < v1102);
+                                bool v1121;
+                                if (v1120)
                                 {
-                                    v1033 = true;
+                                    v1121 = true;
                                 }
                                 else
                                 {
-                                    v1033 = false;
+                                    v1121 = false;
                                 }
 
-                                v1034 = v1033;
+                                v1122 = v1121;
                             }
 
-                            v1035 = v1034;
+                            v1123 = v1122;
                         }
                         else
                         {
-                            v1035 = false;
+                            v1123 = false;
                         }
 
-                        const bool v1036 = (v1035 == true);
-                        size_t v1037;
-                        if (v1036)
+                        const bool v1124 = (v1123 == true);
+                        size_t v1125;
+                        if (v1124)
                         {
-                            v1037 = v1004;
+                            v1125 = v1092;
                         }
                         else
                         {
-                            v1037 = v1002;
+                            v1125 = v1090;
                         }
 
-                        const float v1046 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v999]);
-                        const float v1056 = std::get<6>(state.m_model.m_atoms.m_entries[v1037]);
-                        const double v1058 = static_cast<double>(v1046);
-                        const bool v1059 = std::isfinite(v1058);
-                        const bool v1060 = (v1059 == true);
-                        bool v1067;
-                        if (v1060)
+                        const float v1134 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                        const float v1144 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1125]);
+                        const double v1146 = static_cast<double>(v1134);
+                        const bool v1147 = std::isfinite(v1146);
+                        const bool v1148 = (v1147 == true);
+                        bool v1155;
+                        if (v1148)
                         {
-                            const double v1061 = static_cast<double>(v1056);
-                            const bool v1062 = std::isfinite(v1061);
-                            const bool v1063 = !v1062;
-                            bool v1066;
-                            if (v1063)
+                            const double v1149 = static_cast<double>(v1144);
+                            const bool v1150 = std::isfinite(v1149);
+                            const bool v1151 = !v1150;
+                            bool v1154;
+                            if (v1151)
                             {
-                                v1066 = true;
+                                v1154 = true;
                             }
                             else
                             {
-                                const bool v1064 = (v1056 < v1046);
-                                bool v1065;
-                                if (v1064)
+                                const bool v1152 = (v1144 < v1134);
+                                bool v1153;
+                                if (v1152)
                                 {
-                                    v1065 = true;
+                                    v1153 = true;
                                 }
                                 else
                                 {
-                                    v1065 = false;
+                                    v1153 = false;
                                 }
 
-                                v1066 = v1065;
+                                v1154 = v1153;
                             }
 
-                            v1067 = v1066;
+                            v1155 = v1154;
                         }
                         else
                         {
-                            v1067 = false;
+                            v1155 = false;
                         }
 
-                        const bool v1068 = (v1067 == true);
-                        bool v1090;
-                        size_t v1091;
-                        if (v1068)
+                        const bool v1156 = (v1155 == true);
+                        bool v1178;
+                        size_t v1179;
+                        if (v1156)
                         {
-                            const float v1070 = std::get<0>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1071 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1072 = std::get<2>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1073 = std::get<3>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1074 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v999]));
-                            const size_t v1075 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v999]));
-                            const float v1076 = std::get<5>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1077 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const size_t v1078 = std::get<7>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1080 = std::get<0>(state.m_model.m_atoms.m_entries[v1037]);
-                            const float v1081 = std::get<1>(state.m_model.m_atoms.m_entries[v1037]);
-                            const float v1082 = std::get<2>(state.m_model.m_atoms.m_entries[v1037]);
-                            const float v1083 = std::get<3>(state.m_model.m_atoms.m_entries[v1037]);
-                            const float v1084 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1037]));
-                            const size_t v1085 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1037]));
-                            const float v1086 = std::get<5>(state.m_model.m_atoms.m_entries[v1037]);
-                            const float v1087 = std::get<6>(state.m_model.m_atoms.m_entries[v1037]);
-                            const size_t v1088 = std::get<7>(state.m_model.m_atoms.m_entries[v1037]);
-                            const size_t v1089 = loop_v999;
-                            std::get<0>(state.m_model.m_atoms.m_entries[v1089]) = v1080;
-                            std::get<1>(state.m_model.m_atoms.m_entries[v1089]) = v1081;
-                            std::get<2>(state.m_model.m_atoms.m_entries[v1089]) = v1082;
-                            std::get<3>(state.m_model.m_atoms.m_entries[v1089]) = v1083;
-                            std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1089])) = v1084;
-                            std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1089])) = v1085;
-                            std::get<5>(state.m_model.m_atoms.m_entries[v1089]) = v1086;
-                            std::get<6>(state.m_model.m_atoms.m_entries[v1089]) = v1087;
-                            std::get<7>(state.m_model.m_atoms.m_entries[v1089]) = v1088;
-                            std::get<0>(state.m_model.m_atoms.m_entries[v1037]) = v1070;
-                            std::get<1>(state.m_model.m_atoms.m_entries[v1037]) = v1071;
-                            std::get<2>(state.m_model.m_atoms.m_entries[v1037]) = v1072;
-                            std::get<3>(state.m_model.m_atoms.m_entries[v1037]) = v1073;
-                            std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1037])) = v1074;
-                            std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1037])) = v1075;
-                            std::get<5>(state.m_model.m_atoms.m_entries[v1037]) = v1076;
-                            std::get<6>(state.m_model.m_atoms.m_entries[v1037]) = v1077;
-                            std::get<7>(state.m_model.m_atoms.m_entries[v1037]) = v1078;
-                            v1090 = false;
-                            v1091 = v1037;
+                            const float v1158 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1159 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1160 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1161 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1162 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]));
+                            const size_t v1163 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]));
+                            const float v1164 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1165 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const size_t v1166 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1168 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1125]);
+                            const float v1169 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1125]);
+                            const float v1170 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1125]);
+                            const float v1171 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1125]);
+                            const float v1172 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1125]));
+                            const size_t v1173 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1125]));
+                            const float v1174 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1125]);
+                            const float v1175 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1125]);
+                            const size_t v1176 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1125]);
+                            const size_t v1177 = loop_v1087;
+                            std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1177]) = v1168;
+                            std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1177]) = v1169;
+                            std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1177]) = v1170;
+                            std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1177]) = v1171;
+                            std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1177])) = v1172;
+                            std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1177])) = v1173;
+                            std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1177]) = v1174;
+                            std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1177]) = v1175;
+                            std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1177]) = v1176;
+                            std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1125]) = v1158;
+                            std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1125]) = v1159;
+                            std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1125]) = v1160;
+                            std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1125]) = v1161;
+                            std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1125])) = v1162;
+                            std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1125])) = v1163;
+                            std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1125]) = v1164;
+                            std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1125]) = v1165;
+                            std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1125]) = v1166;
+                            v1178 = false;
+                            v1179 = v1125;
                         }
                         else
                         {
-                            v1090 = true;
-                            v1091 = loop_v999;
+                            v1178 = true;
+                            v1179 = loop_v1087;
                         }
 
-                        v1146 = v1090;
-                        v1147 = v1091;
+                        v1234 = v1178;
+                        v1235 = v1179;
                     }
                     else
                     {
-                        const float v1100 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v999]);
-                        const float v1110 = std::get<6>(state.m_model.m_atoms.m_entries[v1002]);
-                        const double v1112 = static_cast<double>(v1100);
-                        const bool v1113 = std::isfinite(v1112);
-                        const bool v1114 = (v1113 == true);
-                        bool v1121;
-                        if (v1114)
+                        const float v1188 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                        const float v1198 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1090]);
+                        const double v1200 = static_cast<double>(v1188);
+                        const bool v1201 = std::isfinite(v1200);
+                        const bool v1202 = (v1201 == true);
+                        bool v1209;
+                        if (v1202)
                         {
-                            const double v1115 = static_cast<double>(v1110);
-                            const bool v1116 = std::isfinite(v1115);
-                            const bool v1117 = !v1116;
-                            bool v1120;
-                            if (v1117)
+                            const double v1203 = static_cast<double>(v1198);
+                            const bool v1204 = std::isfinite(v1203);
+                            const bool v1205 = !v1204;
+                            bool v1208;
+                            if (v1205)
                             {
-                                v1120 = true;
+                                v1208 = true;
                             }
                             else
                             {
-                                const bool v1118 = (v1110 < v1100);
-                                bool v1119;
-                                if (v1118)
+                                const bool v1206 = (v1198 < v1188);
+                                bool v1207;
+                                if (v1206)
                                 {
-                                    v1119 = true;
+                                    v1207 = true;
                                 }
                                 else
                                 {
-                                    v1119 = false;
+                                    v1207 = false;
                                 }
 
-                                v1120 = v1119;
+                                v1208 = v1207;
                             }
 
-                            v1121 = v1120;
+                            v1209 = v1208;
                         }
                         else
                         {
-                            v1121 = false;
+                            v1209 = false;
                         }
 
-                        const bool v1122 = (v1121 == true);
-                        bool v1144;
-                        size_t v1145;
-                        if (v1122)
+                        const bool v1210 = (v1209 == true);
+                        bool v1232;
+                        size_t v1233;
+                        if (v1210)
                         {
-                            const float v1124 = std::get<0>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1125 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1126 = std::get<2>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1127 = std::get<3>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1128 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v999]));
-                            const size_t v1129 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v999]));
-                            const float v1130 = std::get<5>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1131 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const size_t v1132 = std::get<7>(state.m_model.m_atoms.m_entries[loop_v999]);
-                            const float v1134 = std::get<0>(state.m_model.m_atoms.m_entries[v1002]);
-                            const float v1135 = std::get<1>(state.m_model.m_atoms.m_entries[v1002]);
-                            const float v1136 = std::get<2>(state.m_model.m_atoms.m_entries[v1002]);
-                            const float v1137 = std::get<3>(state.m_model.m_atoms.m_entries[v1002]);
-                            const float v1138 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1002]));
-                            const size_t v1139 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1002]));
-                            const float v1140 = std::get<5>(state.m_model.m_atoms.m_entries[v1002]);
-                            const float v1141 = std::get<6>(state.m_model.m_atoms.m_entries[v1002]);
-                            const size_t v1142 = std::get<7>(state.m_model.m_atoms.m_entries[v1002]);
-                            const size_t v1143 = loop_v999;
-                            std::get<0>(state.m_model.m_atoms.m_entries[v1143]) = v1134;
-                            std::get<1>(state.m_model.m_atoms.m_entries[v1143]) = v1135;
-                            std::get<2>(state.m_model.m_atoms.m_entries[v1143]) = v1136;
-                            std::get<3>(state.m_model.m_atoms.m_entries[v1143]) = v1137;
-                            std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1143])) = v1138;
-                            std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1143])) = v1139;
-                            std::get<5>(state.m_model.m_atoms.m_entries[v1143]) = v1140;
-                            std::get<6>(state.m_model.m_atoms.m_entries[v1143]) = v1141;
-                            std::get<7>(state.m_model.m_atoms.m_entries[v1143]) = v1142;
-                            std::get<0>(state.m_model.m_atoms.m_entries[v1002]) = v1124;
-                            std::get<1>(state.m_model.m_atoms.m_entries[v1002]) = v1125;
-                            std::get<2>(state.m_model.m_atoms.m_entries[v1002]) = v1126;
-                            std::get<3>(state.m_model.m_atoms.m_entries[v1002]) = v1127;
-                            std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1002])) = v1128;
-                            std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1002])) = v1129;
-                            std::get<5>(state.m_model.m_atoms.m_entries[v1002]) = v1130;
-                            std::get<6>(state.m_model.m_atoms.m_entries[v1002]) = v1131;
-                            std::get<7>(state.m_model.m_atoms.m_entries[v1002]) = v1132;
-                            v1144 = false;
-                            v1145 = v1002;
+                            const float v1212 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1213 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1214 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1215 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1216 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]));
+                            const size_t v1217 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]));
+                            const float v1218 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1219 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const size_t v1220 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1087]);
+                            const float v1222 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1090]);
+                            const float v1223 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1090]);
+                            const float v1224 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1090]);
+                            const float v1225 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1090]);
+                            const float v1226 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1090]));
+                            const size_t v1227 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1090]));
+                            const float v1228 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1090]);
+                            const float v1229 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1090]);
+                            const size_t v1230 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1090]);
+                            const size_t v1231 = loop_v1087;
+                            std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1231]) = v1222;
+                            std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1231]) = v1223;
+                            std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1231]) = v1224;
+                            std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1231]) = v1225;
+                            std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1231])) = v1226;
+                            std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1231])) = v1227;
+                            std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1231]) = v1228;
+                            std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1231]) = v1229;
+                            std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1231]) = v1230;
+                            std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1090]) = v1212;
+                            std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1090]) = v1213;
+                            std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1090]) = v1214;
+                            std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1090]) = v1215;
+                            std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1090])) = v1216;
+                            std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1090])) = v1217;
+                            std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1090]) = v1218;
+                            std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1090]) = v1219;
+                            std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1090]) = v1220;
+                            v1232 = false;
+                            v1233 = v1090;
                         }
                         else
                         {
-                            v1144 = true;
-                            v1145 = loop_v999;
+                            v1232 = true;
+                            v1233 = loop_v1087;
                         }
 
-                        v1146 = v1144;
-                        v1147 = v1145;
+                        v1234 = v1232;
+                        v1235 = v1233;
                     }
 
-                    v1148 = v1146;
-                    v1149 = v1147;
+                    v1236 = v1234;
+                    v1237 = v1235;
                 }
                 else
                 {
-                    v1148 = true;
-                    v1149 = loop_v999;
+                    v1236 = true;
+                    v1237 = loop_v1087;
                 }
 
-                loop_v999 = v1149;
-                if (v1148)
+                loop_v1087 = v1237;
+                if (v1236)
                 {
                     break;
                 }
@@ -1859,323 +1985,323 @@ struct DeepVocoderTracking32
 
         }
 
-        const size_t v1150 = loop_v914;
-        struct loop_v1151_Type
+        const size_t v1238 = loop_v990;
+        struct loop_v1239_Type
         {
         };
 
-        [[maybe_unused]] loop_v1151_Type loop_v1151;
-        for (std::size_t v1152 = 0; v1152 < v1150; ++v1152)
+        [[maybe_unused]] loop_v1239_Type loop_v1239;
+        for (std::size_t v1240 = 0; v1240 < v1238; ++v1240)
         {
-            const size_t v1153 = (static_cast<size_t>(v1152) + static_cast<size_t>(1));
-            const size_t v1154 = (static_cast<size_t>(loop_v914) - static_cast<size_t>(v1153));
-            const bool v1155 = (0 < v1154);
-            if (v1155)
+            const size_t v1241 = (static_cast<size_t>(v1240) + static_cast<size_t>(1));
+            const size_t v1242 = (static_cast<size_t>(loop_v990) - static_cast<size_t>(v1241));
+            const bool v1243 = (0 < v1242);
+            if (v1243)
             {
-                const float v1157 = std::get<0>(state.m_model.m_atoms.m_entries[0]);
-                const float v1158 = std::get<1>(state.m_model.m_atoms.m_entries[0]);
-                const float v1159 = std::get<2>(state.m_model.m_atoms.m_entries[0]);
-                const float v1160 = std::get<3>(state.m_model.m_atoms.m_entries[0]);
-                const float v1161 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[0]));
-                const size_t v1162 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[0]));
-                const float v1163 = std::get<5>(state.m_model.m_atoms.m_entries[0]);
-                const float v1164 = std::get<6>(state.m_model.m_atoms.m_entries[0]);
-                const size_t v1165 = std::get<7>(state.m_model.m_atoms.m_entries[0]);
-                const float v1167 = std::get<0>(state.m_model.m_atoms.m_entries[v1154]);
-                const float v1168 = std::get<1>(state.m_model.m_atoms.m_entries[v1154]);
-                const float v1169 = std::get<2>(state.m_model.m_atoms.m_entries[v1154]);
-                const float v1170 = std::get<3>(state.m_model.m_atoms.m_entries[v1154]);
-                const float v1171 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1154]));
-                const size_t v1172 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1154]));
-                const float v1173 = std::get<5>(state.m_model.m_atoms.m_entries[v1154]);
-                const float v1174 = std::get<6>(state.m_model.m_atoms.m_entries[v1154]);
-                const size_t v1175 = std::get<7>(state.m_model.m_atoms.m_entries[v1154]);
-                const size_t v1176 = 0;
-                std::get<0>(state.m_model.m_atoms.m_entries[v1176]) = v1167;
-                std::get<1>(state.m_model.m_atoms.m_entries[v1176]) = v1168;
-                std::get<2>(state.m_model.m_atoms.m_entries[v1176]) = v1169;
-                std::get<3>(state.m_model.m_atoms.m_entries[v1176]) = v1170;
-                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1176])) = v1171;
-                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1176])) = v1172;
-                std::get<5>(state.m_model.m_atoms.m_entries[v1176]) = v1173;
-                std::get<6>(state.m_model.m_atoms.m_entries[v1176]) = v1174;
-                std::get<7>(state.m_model.m_atoms.m_entries[v1176]) = v1175;
-                std::get<0>(state.m_model.m_atoms.m_entries[v1154]) = v1157;
-                std::get<1>(state.m_model.m_atoms.m_entries[v1154]) = v1158;
-                std::get<2>(state.m_model.m_atoms.m_entries[v1154]) = v1159;
-                std::get<3>(state.m_model.m_atoms.m_entries[v1154]) = v1160;
-                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1154])) = v1161;
-                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1154])) = v1162;
-                std::get<5>(state.m_model.m_atoms.m_entries[v1154]) = v1163;
-                std::get<6>(state.m_model.m_atoms.m_entries[v1154]) = v1164;
-                std::get<7>(state.m_model.m_atoms.m_entries[v1154]) = v1165;
-                [[maybe_unused]] size_t loop_v1177;
-                loop_v1177 = 0;
-                for (std::size_t v1178 = 0; v1178 < 12; ++v1178)
+                const float v1245 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v1246 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v1247 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v1248 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v1249 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[0]));
+                const size_t v1250 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[0]));
+                const float v1251 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v1252 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const size_t v1253 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[0]);
+                const float v1255 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1242]);
+                const float v1256 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1242]);
+                const float v1257 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1242]);
+                const float v1258 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1242]);
+                const float v1259 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1242]));
+                const size_t v1260 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1242]));
+                const float v1261 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1242]);
+                const float v1262 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1242]);
+                const size_t v1263 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1242]);
+                const size_t v1264 = 0;
+                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1264]) = v1255;
+                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1264]) = v1256;
+                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1264]) = v1257;
+                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1264]) = v1258;
+                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1264])) = v1259;
+                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1264])) = v1260;
+                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1264]) = v1261;
+                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1264]) = v1262;
+                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1264]) = v1263;
+                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1242]) = v1245;
+                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1242]) = v1246;
+                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1242]) = v1247;
+                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1242]) = v1248;
+                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1242])) = v1249;
+                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1242])) = v1250;
+                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1242]) = v1251;
+                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1242]) = v1252;
+                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1242]) = v1253;
+                [[maybe_unused]] size_t loop_v1265;
+                loop_v1265 = 0;
+                for (std::size_t v1266 = 0; v1266 < 12; ++v1266)
                 {
-                    const size_t v1179 = (static_cast<size_t>(loop_v1177) * static_cast<size_t>(2));
-                    const size_t v1180 = (static_cast<size_t>(v1179) + static_cast<size_t>(1));
-                    const bool v1181 = (v1180 < v1154);
-                    bool v1326;
-                    size_t v1327;
-                    if (v1181)
+                    const size_t v1267 = (static_cast<size_t>(loop_v1265) * static_cast<size_t>(2));
+                    const size_t v1268 = (static_cast<size_t>(v1267) + static_cast<size_t>(1));
+                    const bool v1269 = (v1268 < v1242);
+                    bool v1414;
+                    size_t v1415;
+                    if (v1269)
                     {
-                        const size_t v1182 = (static_cast<size_t>(v1180) + static_cast<size_t>(1));
-                        const bool v1183 = (v1182 < v1154);
-                        bool v1324;
-                        size_t v1325;
-                        if (v1183)
+                        const size_t v1270 = (static_cast<size_t>(v1268) + static_cast<size_t>(1));
+                        const bool v1271 = (v1270 < v1242);
+                        bool v1412;
+                        size_t v1413;
+                        if (v1271)
                         {
-                            const float v1192 = std::get<6>(state.m_model.m_atoms.m_entries[v1180]);
-                            const float v1202 = std::get<6>(state.m_model.m_atoms.m_entries[v1182]);
-                            const double v1204 = static_cast<double>(v1192);
-                            const bool v1205 = std::isfinite(v1204);
-                            const bool v1206 = (v1205 == true);
-                            bool v1213;
-                            if (v1206)
+                            const float v1280 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1268]);
+                            const float v1290 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1270]);
+                            const double v1292 = static_cast<double>(v1280);
+                            const bool v1293 = std::isfinite(v1292);
+                            const bool v1294 = (v1293 == true);
+                            bool v1301;
+                            if (v1294)
                             {
-                                const double v1207 = static_cast<double>(v1202);
-                                const bool v1208 = std::isfinite(v1207);
-                                const bool v1209 = !v1208;
-                                bool v1212;
-                                if (v1209)
+                                const double v1295 = static_cast<double>(v1290);
+                                const bool v1296 = std::isfinite(v1295);
+                                const bool v1297 = !v1296;
+                                bool v1300;
+                                if (v1297)
                                 {
-                                    v1212 = true;
+                                    v1300 = true;
                                 }
                                 else
                                 {
-                                    const bool v1210 = (v1202 < v1192);
-                                    bool v1211;
-                                    if (v1210)
+                                    const bool v1298 = (v1290 < v1280);
+                                    bool v1299;
+                                    if (v1298)
                                     {
-                                        v1211 = true;
+                                        v1299 = true;
                                     }
                                     else
                                     {
-                                        v1211 = false;
+                                        v1299 = false;
                                     }
 
-                                    v1212 = v1211;
+                                    v1300 = v1299;
                                 }
 
-                                v1213 = v1212;
+                                v1301 = v1300;
                             }
                             else
                             {
-                                v1213 = false;
+                                v1301 = false;
                             }
 
-                            const bool v1214 = (v1213 == true);
-                            size_t v1215;
-                            if (v1214)
+                            const bool v1302 = (v1301 == true);
+                            size_t v1303;
+                            if (v1302)
                             {
-                                v1215 = v1182;
+                                v1303 = v1270;
                             }
                             else
                             {
-                                v1215 = v1180;
+                                v1303 = v1268;
                             }
 
-                            const float v1224 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                            const float v1234 = std::get<6>(state.m_model.m_atoms.m_entries[v1215]);
-                            const double v1236 = static_cast<double>(v1224);
-                            const bool v1237 = std::isfinite(v1236);
-                            const bool v1238 = (v1237 == true);
-                            bool v1245;
-                            if (v1238)
+                            const float v1312 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                            const float v1322 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1303]);
+                            const double v1324 = static_cast<double>(v1312);
+                            const bool v1325 = std::isfinite(v1324);
+                            const bool v1326 = (v1325 == true);
+                            bool v1333;
+                            if (v1326)
                             {
-                                const double v1239 = static_cast<double>(v1234);
-                                const bool v1240 = std::isfinite(v1239);
-                                const bool v1241 = !v1240;
-                                bool v1244;
-                                if (v1241)
+                                const double v1327 = static_cast<double>(v1322);
+                                const bool v1328 = std::isfinite(v1327);
+                                const bool v1329 = !v1328;
+                                bool v1332;
+                                if (v1329)
                                 {
-                                    v1244 = true;
+                                    v1332 = true;
                                 }
                                 else
                                 {
-                                    const bool v1242 = (v1234 < v1224);
-                                    bool v1243;
-                                    if (v1242)
+                                    const bool v1330 = (v1322 < v1312);
+                                    bool v1331;
+                                    if (v1330)
                                     {
-                                        v1243 = true;
+                                        v1331 = true;
                                     }
                                     else
                                     {
-                                        v1243 = false;
+                                        v1331 = false;
                                     }
 
-                                    v1244 = v1243;
+                                    v1332 = v1331;
                                 }
 
-                                v1245 = v1244;
+                                v1333 = v1332;
                             }
                             else
                             {
-                                v1245 = false;
+                                v1333 = false;
                             }
 
-                            const bool v1246 = (v1245 == true);
-                            bool v1268;
-                            size_t v1269;
-                            if (v1246)
+                            const bool v1334 = (v1333 == true);
+                            bool v1356;
+                            size_t v1357;
+                            if (v1334)
                             {
-                                const float v1248 = std::get<0>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1249 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1250 = std::get<2>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1251 = std::get<3>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1252 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v1177]));
-                                const size_t v1253 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v1177]));
-                                const float v1254 = std::get<5>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1255 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const size_t v1256 = std::get<7>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1258 = std::get<0>(state.m_model.m_atoms.m_entries[v1215]);
-                                const float v1259 = std::get<1>(state.m_model.m_atoms.m_entries[v1215]);
-                                const float v1260 = std::get<2>(state.m_model.m_atoms.m_entries[v1215]);
-                                const float v1261 = std::get<3>(state.m_model.m_atoms.m_entries[v1215]);
-                                const float v1262 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1215]));
-                                const size_t v1263 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1215]));
-                                const float v1264 = std::get<5>(state.m_model.m_atoms.m_entries[v1215]);
-                                const float v1265 = std::get<6>(state.m_model.m_atoms.m_entries[v1215]);
-                                const size_t v1266 = std::get<7>(state.m_model.m_atoms.m_entries[v1215]);
-                                const size_t v1267 = loop_v1177;
-                                std::get<0>(state.m_model.m_atoms.m_entries[v1267]) = v1258;
-                                std::get<1>(state.m_model.m_atoms.m_entries[v1267]) = v1259;
-                                std::get<2>(state.m_model.m_atoms.m_entries[v1267]) = v1260;
-                                std::get<3>(state.m_model.m_atoms.m_entries[v1267]) = v1261;
-                                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1267])) = v1262;
-                                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1267])) = v1263;
-                                std::get<5>(state.m_model.m_atoms.m_entries[v1267]) = v1264;
-                                std::get<6>(state.m_model.m_atoms.m_entries[v1267]) = v1265;
-                                std::get<7>(state.m_model.m_atoms.m_entries[v1267]) = v1266;
-                                std::get<0>(state.m_model.m_atoms.m_entries[v1215]) = v1248;
-                                std::get<1>(state.m_model.m_atoms.m_entries[v1215]) = v1249;
-                                std::get<2>(state.m_model.m_atoms.m_entries[v1215]) = v1250;
-                                std::get<3>(state.m_model.m_atoms.m_entries[v1215]) = v1251;
-                                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1215])) = v1252;
-                                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1215])) = v1253;
-                                std::get<5>(state.m_model.m_atoms.m_entries[v1215]) = v1254;
-                                std::get<6>(state.m_model.m_atoms.m_entries[v1215]) = v1255;
-                                std::get<7>(state.m_model.m_atoms.m_entries[v1215]) = v1256;
-                                v1268 = false;
-                                v1269 = v1215;
+                                const float v1336 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1337 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1338 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1339 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1340 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]));
+                                const size_t v1341 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]));
+                                const float v1342 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1343 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const size_t v1344 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1346 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1303]);
+                                const float v1347 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1303]);
+                                const float v1348 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1303]);
+                                const float v1349 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1303]);
+                                const float v1350 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1303]));
+                                const size_t v1351 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1303]));
+                                const float v1352 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1303]);
+                                const float v1353 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1303]);
+                                const size_t v1354 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1303]);
+                                const size_t v1355 = loop_v1265;
+                                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1355]) = v1346;
+                                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1355]) = v1347;
+                                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1355]) = v1348;
+                                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1355]) = v1349;
+                                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1355])) = v1350;
+                                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1355])) = v1351;
+                                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1355]) = v1352;
+                                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1355]) = v1353;
+                                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1355]) = v1354;
+                                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1303]) = v1336;
+                                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1303]) = v1337;
+                                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1303]) = v1338;
+                                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1303]) = v1339;
+                                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1303])) = v1340;
+                                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1303])) = v1341;
+                                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1303]) = v1342;
+                                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1303]) = v1343;
+                                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1303]) = v1344;
+                                v1356 = false;
+                                v1357 = v1303;
                             }
                             else
                             {
-                                v1268 = true;
-                                v1269 = loop_v1177;
+                                v1356 = true;
+                                v1357 = loop_v1265;
                             }
 
-                            v1324 = v1268;
-                            v1325 = v1269;
+                            v1412 = v1356;
+                            v1413 = v1357;
                         }
                         else
                         {
-                            const float v1278 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                            const float v1288 = std::get<6>(state.m_model.m_atoms.m_entries[v1180]);
-                            const double v1290 = static_cast<double>(v1278);
-                            const bool v1291 = std::isfinite(v1290);
-                            const bool v1292 = (v1291 == true);
-                            bool v1299;
-                            if (v1292)
+                            const float v1366 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                            const float v1376 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1268]);
+                            const double v1378 = static_cast<double>(v1366);
+                            const bool v1379 = std::isfinite(v1378);
+                            const bool v1380 = (v1379 == true);
+                            bool v1387;
+                            if (v1380)
                             {
-                                const double v1293 = static_cast<double>(v1288);
-                                const bool v1294 = std::isfinite(v1293);
-                                const bool v1295 = !v1294;
-                                bool v1298;
-                                if (v1295)
+                                const double v1381 = static_cast<double>(v1376);
+                                const bool v1382 = std::isfinite(v1381);
+                                const bool v1383 = !v1382;
+                                bool v1386;
+                                if (v1383)
                                 {
-                                    v1298 = true;
+                                    v1386 = true;
                                 }
                                 else
                                 {
-                                    const bool v1296 = (v1288 < v1278);
-                                    bool v1297;
-                                    if (v1296)
+                                    const bool v1384 = (v1376 < v1366);
+                                    bool v1385;
+                                    if (v1384)
                                     {
-                                        v1297 = true;
+                                        v1385 = true;
                                     }
                                     else
                                     {
-                                        v1297 = false;
+                                        v1385 = false;
                                     }
 
-                                    v1298 = v1297;
+                                    v1386 = v1385;
                                 }
 
-                                v1299 = v1298;
+                                v1387 = v1386;
                             }
                             else
                             {
-                                v1299 = false;
+                                v1387 = false;
                             }
 
-                            const bool v1300 = (v1299 == true);
-                            bool v1322;
-                            size_t v1323;
-                            if (v1300)
+                            const bool v1388 = (v1387 == true);
+                            bool v1410;
+                            size_t v1411;
+                            if (v1388)
                             {
-                                const float v1302 = std::get<0>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1303 = std::get<1>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1304 = std::get<2>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1305 = std::get<3>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1306 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v1177]));
-                                const size_t v1307 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[loop_v1177]));
-                                const float v1308 = std::get<5>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1309 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const size_t v1310 = std::get<7>(state.m_model.m_atoms.m_entries[loop_v1177]);
-                                const float v1312 = std::get<0>(state.m_model.m_atoms.m_entries[v1180]);
-                                const float v1313 = std::get<1>(state.m_model.m_atoms.m_entries[v1180]);
-                                const float v1314 = std::get<2>(state.m_model.m_atoms.m_entries[v1180]);
-                                const float v1315 = std::get<3>(state.m_model.m_atoms.m_entries[v1180]);
-                                const float v1316 = std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1180]));
-                                const size_t v1317 = std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1180]));
-                                const float v1318 = std::get<5>(state.m_model.m_atoms.m_entries[v1180]);
-                                const float v1319 = std::get<6>(state.m_model.m_atoms.m_entries[v1180]);
-                                const size_t v1320 = std::get<7>(state.m_model.m_atoms.m_entries[v1180]);
-                                const size_t v1321 = loop_v1177;
-                                std::get<0>(state.m_model.m_atoms.m_entries[v1321]) = v1312;
-                                std::get<1>(state.m_model.m_atoms.m_entries[v1321]) = v1313;
-                                std::get<2>(state.m_model.m_atoms.m_entries[v1321]) = v1314;
-                                std::get<3>(state.m_model.m_atoms.m_entries[v1321]) = v1315;
-                                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1321])) = v1316;
-                                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1321])) = v1317;
-                                std::get<5>(state.m_model.m_atoms.m_entries[v1321]) = v1318;
-                                std::get<6>(state.m_model.m_atoms.m_entries[v1321]) = v1319;
-                                std::get<7>(state.m_model.m_atoms.m_entries[v1321]) = v1320;
-                                std::get<0>(state.m_model.m_atoms.m_entries[v1180]) = v1302;
-                                std::get<1>(state.m_model.m_atoms.m_entries[v1180]) = v1303;
-                                std::get<2>(state.m_model.m_atoms.m_entries[v1180]) = v1304;
-                                std::get<3>(state.m_model.m_atoms.m_entries[v1180]) = v1305;
-                                std::get<0>(std::get<4>(state.m_model.m_atoms.m_entries[v1180])) = v1306;
-                                std::get<1>(std::get<4>(state.m_model.m_atoms.m_entries[v1180])) = v1307;
-                                std::get<5>(state.m_model.m_atoms.m_entries[v1180]) = v1308;
-                                std::get<6>(state.m_model.m_atoms.m_entries[v1180]) = v1309;
-                                std::get<7>(state.m_model.m_atoms.m_entries[v1180]) = v1310;
-                                v1322 = false;
-                                v1323 = v1180;
+                                const float v1390 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1391 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1392 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1393 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1394 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]));
+                                const size_t v1395 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]));
+                                const float v1396 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1397 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const size_t v1398 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1265]);
+                                const float v1400 = std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1268]);
+                                const float v1401 = std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1268]);
+                                const float v1402 = std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1268]);
+                                const float v1403 = std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1268]);
+                                const float v1404 = std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1268]));
+                                const size_t v1405 = std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1268]));
+                                const float v1406 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1268]);
+                                const float v1407 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1268]);
+                                const size_t v1408 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1268]);
+                                const size_t v1409 = loop_v1265;
+                                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1409]) = v1400;
+                                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1409]) = v1401;
+                                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1409]) = v1402;
+                                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1409]) = v1403;
+                                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1409])) = v1404;
+                                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1409])) = v1405;
+                                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1409]) = v1406;
+                                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1409]) = v1407;
+                                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1409]) = v1408;
+                                std::get<0>(state.m_tracker.m_model.m_atoms.m_entries[v1268]) = v1390;
+                                std::get<1>(state.m_tracker.m_model.m_atoms.m_entries[v1268]) = v1391;
+                                std::get<2>(state.m_tracker.m_model.m_atoms.m_entries[v1268]) = v1392;
+                                std::get<3>(state.m_tracker.m_model.m_atoms.m_entries[v1268]) = v1393;
+                                std::get<0>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1268])) = v1394;
+                                std::get<1>(std::get<4>(state.m_tracker.m_model.m_atoms.m_entries[v1268])) = v1395;
+                                std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v1268]) = v1396;
+                                std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v1268]) = v1397;
+                                std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1268]) = v1398;
+                                v1410 = false;
+                                v1411 = v1268;
                             }
                             else
                             {
-                                v1322 = true;
-                                v1323 = loop_v1177;
+                                v1410 = true;
+                                v1411 = loop_v1265;
                             }
 
-                            v1324 = v1322;
-                            v1325 = v1323;
+                            v1412 = v1410;
+                            v1413 = v1411;
                         }
 
-                        v1326 = v1324;
-                        v1327 = v1325;
+                        v1414 = v1412;
+                        v1415 = v1413;
                     }
                     else
                     {
-                        v1326 = true;
-                        v1327 = loop_v1177;
+                        v1414 = true;
+                        v1415 = loop_v1265;
                     }
 
-                    loop_v1177 = v1327;
-                    if (v1326)
+                    loop_v1265 = v1415;
+                    if (v1414)
                     {
                         break;
                     }
@@ -2188,112 +2314,147 @@ struct DeepVocoderTracking32
 
         }
 
-        const bool v1328 = (loop_v914 < input.m_budget);
-        size_t v1329;
-        if (v1328)
+        const bool v1416 = (loop_v990 < input.m_tracking.m_budget);
+        size_t v1417;
+        if (v1416)
         {
-            v1329 = loop_v914;
+            v1417 = loop_v990;
         }
         else
         {
-            v1329 = input.m_budget;
+            v1417 = input.m_tracking.m_budget;
         }
 
-        [[maybe_unused]] size_t loop_v1330;
-        loop_v1330 = 0;
-        for (std::size_t v1331 = 0; v1331 < v1329; ++v1331)
+        [[maybe_unused]] size_t loop_v1418;
+        loop_v1418 = 0;
+        for (std::size_t v1419 = 0; v1419 < v1417; ++v1419)
         {
-            const bool v1332 = (loop_v1330 < 256);
-            bool v1368;
-            size_t v1369;
-            if (v1332)
+            const bool v1420 = (loop_v1418 < 256);
+            bool v1460;
+            size_t v1461;
+            if (v1420)
             {
-                const float v1357 = std::get<6>(state.m_model.m_atoms.m_entries[loop_v1330]);
-                const double v1359 = static_cast<double>(v1357);
-                const bool v1360 = std::isfinite(v1359);
-                bool v1363;
-                if (v1360)
+                const float v1449 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[loop_v1418]);
+                const double v1451 = static_cast<double>(v1449);
+                const bool v1452 = std::isfinite(v1451);
+                bool v1455;
+                if (v1452)
                 {
-                    const bool v1361 = (0xa7c5acp-40f <= v1357);
-                    bool v1362;
-                    if (v1361)
+                    const bool v1453 = (0xa7c5acp-40f <= v1449);
+                    bool v1454;
+                    if (v1453)
                     {
-                        v1362 = true;
+                        v1454 = true;
                     }
                     else
                     {
-                        v1362 = false;
+                        v1454 = false;
                     }
 
-                    v1363 = v1362;
+                    v1455 = v1454;
                 }
                 else
                 {
-                    v1363 = false;
+                    v1455 = false;
                 }
 
-                const bool v1364 = (v1363 == true);
-                bool v1366;
-                size_t v1367;
-                if (v1364)
+                const bool v1456 = (v1455 == true);
+                bool v1458;
+                size_t v1459;
+                if (v1456)
                 {
-                    const size_t v1365 = (static_cast<size_t>(loop_v1330) + static_cast<size_t>(1));
-                    v1366 = false;
-                    v1367 = v1365;
+                    const size_t v1457 = (static_cast<size_t>(loop_v1418) + static_cast<size_t>(1));
+                    v1458 = false;
+                    v1459 = v1457;
                 }
                 else
                 {
-                    v1366 = true;
-                    v1367 = loop_v1330;
+                    v1458 = true;
+                    v1459 = loop_v1418;
                 }
 
-                v1368 = v1366;
-                v1369 = v1367;
+                v1460 = v1458;
+                v1461 = v1459;
             }
             else
             {
-                v1368 = true;
-                v1369 = loop_v1330;
+                v1460 = true;
+                v1461 = loop_v1418;
             }
 
-            loop_v1330 = v1369;
-            if (v1368)
+            loop_v1418 = v1461;
+            if (v1460)
             {
                 break;
             }
         }
 
-        const size_t v1370 = loop_v1330;
-        state.m_model.m_count = v1370;
-        struct loop_v1371_Type
+        const size_t v1462 = loop_v1418;
+        state.m_tracker.m_model.m_count = v1462;
+        struct loop_v1463_Type
         {
         };
 
-        [[maybe_unused]] loop_v1371_Type loop_v1371;
-        for (std::size_t v1372 = 0; v1372 < 256; ++v1372)
+        [[maybe_unused]] loop_v1463_Type loop_v1463;
+        for (std::size_t v1464 = 0; v1464 < 256; ++v1464)
         {
-            const size_t v1373 = 256;
-            state.m_previousToCurrent[v1372] = v1373;
+            const size_t v1465 = 256;
+            state.m_tracker.m_previousToCurrent[v1464] = v1465;
         }
 
-        const size_t v1387 = state.m_model.m_count;
-        struct loop_v1392_Type
+        const size_t v1483 = state.m_tracker.m_model.m_count;
+        struct loop_v1488_Type
         {
         };
 
-        [[maybe_unused]] loop_v1392_Type loop_v1392;
-        for (std::size_t v1393 = 0; v1393 < v1387; ++v1393)
+        [[maybe_unused]] loop_v1488_Type loop_v1488;
+        for (std::size_t v1489 = 0; v1489 < v1483; ++v1489)
         {
-            const size_t v1420 = std::get<7>(state.m_model.m_atoms.m_entries[v1393]);
-            const bool v1421 = (v1420 < 256);
-            if (v1421)
+            const size_t v1520 = std::get<7>(state.m_tracker.m_model.m_atoms.m_entries[v1489]);
+            const bool v1521 = (v1520 < 256);
+            if (v1521)
             {
-                state.m_previousToCurrent[v1420] = v1393;
+                state.m_tracker.m_previousToCurrent[v1520] = v1489;
             }
             else
             {
             }
 
+        }
+
+        struct loop_v1522_Type
+        {
+        };
+
+        [[maybe_unused]] loop_v1522_Type loop_v1522;
+        for (std::size_t v1523 = 0; v1523 < 9; ++v1523)
+        {
+            const size_t v1553 = std::get<1>(state.m_voices[v1523]);
+            const bool v1554 = (v1553 < 256);
+            size_t v1556;
+            if (v1554)
+            {
+                const size_t v1555 = state.m_tracker.m_previousToCurrent[v1553];
+                v1556 = v1555;
+            }
+            else
+            {
+                v1556 = 256;
+            }
+
+            const float v1557 = std::get<0>(input.m_controls[v1523]);
+            const float v1558 = std::get<1>(input.m_controls[v1523]);
+            const float v1559 = std::get<2>(input.m_controls[v1523]);
+            const float v1560 = std::get<3>(input.m_controls[v1523]);
+            const float v1561 = std::get<4>(input.m_controls[v1523]);
+            const float v1562 = std::get<5>(input.m_controls[v1523]);
+            std::get<0>(std::get<0>(state.m_voices[v1523])) = v1557;
+            std::get<1>(std::get<0>(state.m_voices[v1523])) = v1558;
+            std::get<2>(std::get<0>(state.m_voices[v1523])) = v1559;
+            std::get<3>(std::get<0>(state.m_voices[v1523])) = v1560;
+            std::get<4>(std::get<0>(state.m_voices[v1523])) = v1561;
+            std::get<5>(std::get<0>(state.m_voices[v1523])) = v1562;
+            std::get<1>(state.m_voices[v1523]) = v1556;
         }
 
     }

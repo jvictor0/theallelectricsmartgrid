@@ -1,9 +1,11 @@
 #include "Bench.hpp"
 #include "GangedRandomLFO.hpp"
+#include "NormGen.hpp"
 #include "PartialMachine.hpp"
 #include "PolyXFaderWorkload.hpp"
 #include "QuadDelay.hpp"
 #include "QuadMasterChain.hpp"
+#include "RandomSeed.hpp"
 #include "ReverbWorkload.hpp"
 #include <cstring>
 #include <type_traits>
@@ -181,6 +183,7 @@ struct Partial
     PartialMachine::InputSetter::Input m_knobs;
     Partial()
     {
+        m_core.m_core.m_residualSeed = 12345;
         Set(0);
         m_setter.SetInput(m_knobs, m_input);
     }
@@ -366,6 +369,7 @@ int main(int argc, char** argv)
                      (kind == "polyxfader" && (size == 1 || size == 3 || size == 4));
         Require(valid, "Unknown effect or unsupported lane count");
         RGen::s_gen.seed(12345);
+        RandomSeedCounter().store(12345, std::memory_order_relaxed);
         switch (options.m_mode)
         {
         case 0:

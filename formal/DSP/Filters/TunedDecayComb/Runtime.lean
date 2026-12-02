@@ -131,11 +131,6 @@ def acceptFirst (_ : PUnit.{1}) : StateM CombState PUnit :=
 def setParams (input : Controls (WideType R) S) : StateM CombState PUnit := do
   if ← requestParams input then acceptFirst ⟨⟩
 
-def needsRetune (_ : PUnit.{1}) : StateM CombState Bool :=
-  focus State.controller (fun s controller => {s with controller}) do
-    let c ← get
-    pure (!c.active && c.pending)
-
 /-- Called at a frame boundary with a pending request and no active fade. -/
 def startRetune (_ : PUnit.{1}) : StateM CombState PUnit :=
   focus State.controller (fun s controller => {s with controller}) (modify fun c =>
@@ -143,8 +138,15 @@ def startRetune (_ : PUnit.{1}) : StateM CombState PUnit :=
       accepted := c.requested, second := install (R := R) c.first c.requested
       increment := incrementFor (R := R) c.requested, mix := 0, active := true, pending := false})
 
-def prepareFrame (_ : PUnit.{1}) : StateM CombState PUnit := do
-  if ← needsRetune ⟨⟩ then startRetune ⟨⟩
+private def prepareFrame : StateM CombState Bool := do
+  let (active, pending) ← focus State.controller (fun s controller => {s with controller}) do
+    let c ← get
+    pure (c.active, c.pending)
+  if active then pure true
+  else if pending then
+    startRetune ⟨⟩
+    pure true
+  else pure false
 
 private def ringTap (ages : DelayBuffer.PackedAges lanes) : StateM CombState R :=
   focus State.ring (fun s ring => {s with ring}) do
@@ -158,10 +160,10 @@ private def runBranch (x delayed : WideType R)
 
 /-- Both branches read the old ring. Only the selected output is narrowed and
 written, so a retune preserves one shared feedback history. -/
-def processFrame (x : R) : StateM CombState R := do
-  let (ages, active) ← focus State.controller (fun s controller => {s with controller}) do
+private def processWithActive (active : Bool) (x : R) : StateM CombState R := do
+  let ages ← focus State.controller (fun s controller => {s with controller}) do
     let c ← get
-    pure (c.first.ages, c.active)
+    pure c.first.ages
   let now ← ringTap (R := R) ages
   let first ← focus State.controller (fun s controller => {s with controller})
     (focus ControllerState.first (fun c first => {c with first})
@@ -187,9 +189,27 @@ def processFrame (x : R) : StateM CombState R := do
   focus State.ring (fun s ring => {s with ring}) (DelayBuffer.pushFrame rounded)
   pure rounded
 
+structure FrameInput (R : Type) where
+  sample : R
+  active : Bool
+
+/-- Run the tuned audio step without any call to the cold coefficient tuner. -/
+def processFrame (input : FrameInput R) : StateM CombState R :=
+  processWithActive input.active input.sample
+
 def process (x : R) : StateM CombState R := do
-  prepareFrame ⟨⟩
-  processFrame x
+  let active ← prepareFrame
+  processFrame ⟨x, active⟩
+
+/-- Keep the active flag in the generated audio path when the comb is embedded
+in a processor that already has its own sample step. -/
+def processIntegrated (x : R) : StateM CombState R := do
+  let active ← prepareFrame
+  processWithActive active x
+
+omit [Neg S] in
+theorem process_eq_integrated (x : R) :
+    process (lanes := lanes) x = processIntegrated (lanes := lanes) x := rfl
 
 def reset [OfNat R 0] (_ : PUnit.{1}) : StateM CombState PUnit := do
   focus State.ring (fun s ring => {s with ring}) DelayBuffer.clear

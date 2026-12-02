@@ -24,7 +24,6 @@ struct DualWaveShapingVCOGeneric : MachinePadConfig
 
     VCO m_vco[2];
     GangedRandomLFO<Size> m_morphRandom[2];
-    GangedRandomLFOInput m_morphRandomInput = GangedRandomLFOInput::Standard(6.0, 0.1f);
     BitRateReducerGeneric<Size> m_bitRateReducer;
     Vector m_output;
 
@@ -114,7 +113,6 @@ struct DualWaveShapingVCOGeneric : MachinePadConfig
 
             const Vector& m_harmonics;
             const Vector& m_crossModIndex;
-            Vector m_blend;
         };
 
         const struct
@@ -129,13 +127,14 @@ struct DualWaveShapingVCOGeneric : MachinePadConfig
             Vector m_maxFreq;
             Vector m_scalePerFrequency;
             const AdaptiveWaveTableLevels& m_bands;
+            double m_period;
+            size_t m_count;
         } coreInput{
-            {{input.m_d[0], input.m_v[0]}, input.m_morphHarmonics[0], input.m_crossModIndex[0],
-                m_morphRandom[0].Process(m_morphRandomInput)},
-            {{input.m_d[1], input.m_v[1]}, input.m_morphHarmonics[1], input.m_crossModIndex[1],
-                m_morphRandom[1].Process(m_morphRandomInput)},
+            {{input.m_d[0], input.m_v[0]}, input.m_morphHarmonics[0], input.m_crossModIndex[0]},
+            {{input.m_d[1], input.m_v[1]}, input.m_morphHarmonics[1], input.m_crossModIndex[1]},
             input.m_baseFreq, input.m_offsetFreqFactor, input.m_detune, input.m_fade, input.m_bitCrushAmount,
-            Vector::Splat(VCO::x_maxFreq), Vector::Splat(VCO::x_dScalePerFreq), x_adaptiveWaveTableLevels};
+            Vector::Splat(VCO::x_maxFreq), Vector::Splat(VCO::x_dScalePerFreq), x_adaptiveWaveTableLevels,
+            SampleTimer::x_samplePeriod, Size};
 
         struct OscillatorState
         {
@@ -155,7 +154,15 @@ struct DualWaveShapingVCOGeneric : MachinePadConfig
             {m_vco[1].StepState(), m_vco[1].m_out, m_vco[1].m_freq, m_vco[1].m_phaseMod},
             m_bitRateReducer};
 
-        const auto result = Core::Process(coreState, coreInput);
+        struct StateView
+        {
+            decltype(coreState)& m_core;
+            typename GangedRandomLFO<Size>::StateView m_firstMorph;
+            typename GangedRandomLFO<Size>::StateView m_secondMorph;
+        };
+
+        StateView state{coreState, m_morphRandom[0].BorrowProcessor(), m_morphRandom[1].BorrowProcessor()};
+        const auto result = Core::Process(state, coreInput);
         modOut[0] = result.m_firstModulation;
         modOut[1] = result.m_secondModulation;
         m_output = result.m_sample;

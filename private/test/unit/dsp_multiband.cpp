@@ -2,6 +2,7 @@
 #include "MultibandSaturator.hpp"
 #include "LinkwitzRileySplitter4BandGeneric.hpp"
 #include "SampleTimer.hpp"
+#include <algorithm>
 #include <cmath>
 #include <complex>
 
@@ -12,6 +13,10 @@ void CheckGeneratedMastering(bool mono)
 {
     using Saturator = MultibandSaturator<4, Channels>;
     using Vector = typename Saturator::Vector;
+    // The scalar splitter uses the lookup-table tangent. Allow the rounding
+    // difference accumulated by the two warps through the filter histories.
+    //
+    constexpr double x_referenceTolerance = 4e-6;
     Saturator saturator;
     typename Saturator::Input controls;
     LinkwitzRileySplitter4BandGeneric<float, 1> reference[Channels]{};
@@ -23,7 +28,7 @@ void CheckGeneratedMastering(bool mono)
         controls.m_gain[0].m_expParam = 3;
         controls.m_gain[1].m_expParam = 0;
         controls.m_gain[2].m_expParam = 0.5f;
-        controls.m_gain[3].m_expParam = sample % 257 == 0 ? 0 : 2;
+        controls.m_gain[3].m_expParam = sample % 256 == 0 ? 0 : 2;
         controls.m_masterGain.m_expParam = sample % 513 == 0 ? 0 : 1.4f;
         Vector input;
         float raw[4][Channels];
@@ -57,8 +62,8 @@ void CheckGeneratedMastering(bool mono)
             {
                 const float before = (mono && band == 0 ? mean : raw[band][lane]) * controls.m_gain[band].m_expParam;
                 const auto after = TanhSaturatorGeneric<float, 1, false>::Tanh(MultiChannelFloat<1>::Splat(before))[0];
-                DOCTEST_CHECK(saturator.m_core.m_output.m_bands[band].m_before[lane] == doctest::Approx(before).epsilon(1e-6).scale(1));
-                DOCTEST_CHECK(saturator.m_core.m_output.m_bands[band].m_after[lane] == doctest::Approx(after).epsilon(1e-6).scale(1));
+                DOCTEST_CHECK(saturator.m_core.m_output.m_bands[band].m_before[lane] == doctest::Approx(before).epsilon(x_referenceTolerance).scale(1));
+                DOCTEST_CHECK(saturator.m_core.m_output.m_bands[band].m_after[lane] == doctest::Approx(after).epsilon(x_referenceTolerance).scale(1));
                 if (mono && band == 0)
                 {
                     sub = after;
@@ -71,8 +76,8 @@ void CheckGeneratedMastering(bool mono)
 
             const auto before = (sum + sub) * controls.m_masterGain.m_expParam;
             const auto expected = TanhSaturatorGeneric<float, 1, false>::Tanh(MultiChannelFloat<1>::Splat(before))[0];
-            DOCTEST_CHECK(output[lane] == doctest::Approx(expected).epsilon(1e-6).scale(1));
-            DOCTEST_CHECK(saturator.m_sub == doctest::Approx(sub).epsilon(1e-6).scale(1));
+            DOCTEST_CHECK(output[lane] == doctest::Approx(expected).epsilon(x_referenceTolerance).scale(1));
+            DOCTEST_CHECK(saturator.m_sub == doctest::Approx(sub).epsilon(x_referenceTolerance).scale(1));
         }
 
         for (const auto& meter : saturator.m_meter)
@@ -91,6 +96,43 @@ DOCTEST_TEST_CASE("MultibandSaturator: generated LR audio, packed cutoffs, meter
     CheckGeneratedMastering<2>(true);
     CheckGeneratedMastering<4>(false);
     CheckGeneratedMastering<4>(true);
+}
+
+DOCTEST_TEST_CASE("MultibandSaturator: packed cutoff tuning matches the tangent across the clamped range")
+{
+    using Saturator = MultibandSaturator<4, 4>;
+    Saturator saturator;
+    Saturator reference;
+    Saturator::Input controls;
+    Saturator::Input clamped;
+    controls.m_bassFreq.m_expParam = 0.0f;
+    controls.m_crossoverFreqFactor[0].m_expParam = 0.0f;
+    controls.m_crossoverFreqFactor[1].m_expParam = 0.0f;
+    clamped.m_bassFreq.m_expParam = 0.0001f;
+    clamped.m_crossoverFreqFactor[0].m_expParam = 1.0f;
+    clamped.m_crossoverFreqFactor[1].m_expParam = 1.0f;
+    const QuadFloat sample(0.1f, -0.2f, 0.3f, -0.4f);
+
+    DOCTEST_CHECK(saturator.Process(controls, sample, true) == reference.Process(clamped, sample, true));
+    const auto initial = saturator.MakeSnapshot();
+    DOCTEST_CHECK(initial.m_splitter.m_tree.m_low.m_value.m_g[0] > 0.0f);
+
+    controls.m_bassFreq.m_expParam = 0.00001f;
+    controls.m_crossoverFreqFactor[0].m_expParam = 0.5f;
+    controls.m_crossoverFreqFactor[1].m_expParam = 0.5f;
+    DOCTEST_CHECK(saturator.Process(controls, sample, true) == reference.Process(clamped, sample, true));
+
+    controls.m_crossoverFreqFactor[0].m_expParam = 1.0f;
+    controls.m_crossoverFreqFactor[1].m_expParam = 1.0f;
+    for (size_t i = 0; i <= 4096; ++i)
+    {
+        const float cutoff = 0.5f * i / 4096;
+        controls.m_bassFreq.m_expParam = cutoff;
+        saturator.SetCoefficients(controls);
+        const auto snapshot = saturator.MakeSnapshot();
+        const auto expected = std::tan(M_PI * std::clamp(cutoff, 0.0001f, 0.499f));
+        DOCTEST_CHECK(snapshot.m_splitter.m_tree.m_value.m_g[0] == doctest::Approx(expected).epsilon(1e-6).scale(0));
+    }
 }
 
 DOCTEST_TEST_CASE("MultibandSaturator: sampled power matches small common-channel input")

@@ -7,14 +7,14 @@
 #include <cstddef>
 #include <cstdint>
 #include "GangedRandomLFOForecast.hpp"
-#include "GangedRandomLFOFrame.hpp"
+#include "GangedRandomLFOProcess.hpp"
 #include "GangedRandomLFOHistorySample.hpp"
 #include "GangedRandomLFOInstall.hpp"
 #include "GangedRandomLFOPlayback.hpp"
 #include "GangedRandomLFORound.hpp"
 #include "GangedRandomLFORoundBounds.hpp"
 #include "MultiChannelNumber.hpp"
-#include "RandomLFOSeed.hpp"
+#include "RandomSeed.hpp"
 #include "SampleEventHistory.hpp"
 #include "SampleTimer.hpp"
 
@@ -334,7 +334,7 @@ struct GangedRandomLFO : GangedRandomLFOPlayback<float, x_voiceCount>::State
     using Vector = MultiChannelNumber<float, x_voiceCount>;
     using DoubleVector = MultiChannelNumber<double, x_voiceCount>;
     using Kernel = GangedRandomLFOPlayback<float, x_voiceCount>;
-    using Frame = GangedRandomLFOFrame<float, x_voiceCount>;
+    using Processor = GangedRandomLFOProcess<float, x_voiceCount>;
     using Install = GangedRandomLFOInstall<float, x_voiceCount>;
     using State = typename Kernel::State;
     using Round = GangedRandomLFORound::State;
@@ -349,43 +349,55 @@ struct GangedRandomLFO : GangedRandomLFOPlayback<float, x_voiceCount>::State
     using State::m_source;
     using State::m_target;
 
-    DoubleVector m_waitingIncrement;
-    DoubleVector m_laneEndSamples;
-    uint64_t m_seed;
+    Round m_round{};
     GangedRandomLFOHistory<x_voiceCount>* m_history = nullptr;
 
     GangedRandomLFO()
-        : GangedRandomLFO(NextRandomLFOSeed())
+        : GangedRandomLFO(NextRandomSeed())
     {
     }
 
     explicit GangedRandomLFO(uint64_t seed)
         : State{}
-        , m_seed(seed)
+        , m_round{}
     {
         m_framePosition = x_gangedRandomFrameSamples;
+        m_round.m_seed = seed;
     }
 
     void SetSeed(uint64_t seed)
     {
         static_cast<State&>(*this) = {};
         m_framePosition = x_gangedRandomFrameSamples;
-        m_waitingIncrement = {};
-        m_laneEndSamples = {};
-        m_seed = seed;
+        m_round = {};
+        m_round.m_seed = seed;
+    }
+
+    struct StateView
+    {
+        State& m_playback;
+        Round& m_round;
+    };
+
+    StateView BorrowProcessor()
+    {
+        return {*this, m_round};
     }
 
     [[gnu::always_inline]]
     void Process(double dt, const GangedRandomLFOInput& input)
     {
-        if (!std::isfinite(dt) || dt <= 0.0)
+        auto state = BorrowProcessor();
+        struct ProcessorInput
         {
-            return;
-        }
+            const GangedRandomLFOInput& m_parameters;
+            double m_period;
+            size_t m_count;
+        };
 
-        if (!Kernel::Process(*this))
+        if (Processor::Process(state, ProcessorInput{input, dt, x_voiceCount}))
         {
-            ProcessFrame(dt, input);
+            RecordRound(GetRoundElapsedSamples());
         }
     }
 
@@ -416,8 +428,9 @@ struct GangedRandomLFO : GangedRandomLFOPlayback<float, x_voiceCount>::State
 
     void LoadRound(const Round& round)
     {
-        m_waitingIncrement = DoubleVector(round.m_waitingIncrement.data());
-        m_laneEndSamples = DoubleVector(round.m_laneEndSamples.data());
+        const auto seed = m_round.m_seed;
+        m_round = round;
+        m_round.m_seed = seed;
         Install::Process(*this, typename Install::Input{
             Vector(round.m_source.data()),
             Vector(round.m_target.data()),
@@ -437,46 +450,12 @@ struct GangedRandomLFO : GangedRandomLFOPlayback<float, x_voiceCount>::State
             round.m_source[lane] = m_source[lane];
             round.m_target[lane] = m_target[lane];
             round.m_shape[lane] = m_shape[lane];
-            round.m_waitingIncrement[lane] = m_waitingIncrement[lane];
+            round.m_waitingIncrement[lane] = m_round.m_waitingIncrement[lane];
             round.m_movingIncrement[lane] = m_movingIncrement[lane];
         }
 
         GangedRandomLFORoundBounds::Process(round, GangedRandomLFORoundBounds::Input{x_voiceCount});
         LoadRound(round);
-    }
-
-    void BeginRound(const GangedRandomLFOInput& input)
-    {
-        Round round{};
-        round.m_seed = m_seed;
-        for (size_t lane = 0; lane < x_voiceCount; ++lane)
-        {
-            round.m_target[lane] = m_target[lane];
-        }
-
-        GangedRandomLFORound::Process(round, GangedRandomLFORound::Input{
-            {{input.m_waiting.m_muSeconds, input.m_waiting.m_sigmaSeconds, input.m_waiting.m_internalSigmaHz},
-                {input.m_moving.m_muSeconds, input.m_moving.m_sigmaSeconds, input.m_moving.m_internalSigmaHz},
-                input.m_targetInternalSigma},
-            m_sampleRate, x_voiceCount, !m_hasRound});
-        m_seed = round.m_seed;
-        LoadRound(round);
-    }
-
-    [[gnu::noinline]]
-    void ProcessFrame(double dt, const GangedRandomLFOInput& input)
-    {
-        const bool newRound = Frame::Process(*this, typename Frame::Input{dt});
-        if (newRound)
-        {
-            BeginRound(input);
-        }
-
-        Kernel::Process(*this);
-        if (newRound)
-        {
-            RecordRound(GetRoundElapsedSamples());
-        }
     }
 
     void RecordRound(double elapsed)
@@ -498,7 +477,7 @@ struct GangedRandomLFO : GangedRandomLFOPlayback<float, x_voiceCount>::State
 
     GangedRandomLFOVoiceInput GetVoiceInput(size_t voice) const
     {
-        return {m_waitingIncrement[voice], m_movingIncrement[voice], m_shape[voice]};
+        return {m_round.m_waitingIncrement[voice], m_movingIncrement[voice], m_shape[voice]};
     }
 
     GangedRandomLFOVoice GetVoiceState(size_t voice) const
@@ -509,7 +488,7 @@ struct GangedRandomLFO : GangedRandomLFOPlayback<float, x_voiceCount>::State
             source.m_target = m_source[voice];
             source.Reset(m_target[voice]);
             auto input = GetVoiceInput(voice);
-            source.Process(input, static_cast<size_t>(std::min(static_cast<double>(m_frameStartSamples), m_laneEndSamples[voice])));
+            source.Process(input, static_cast<size_t>(std::min(static_cast<double>(m_frameStartSamples), m_round.m_laneEndSamples[voice])));
             source.Process(input, m_framePosition > 0 ? m_framePosition - 1 : 0);
         }
 

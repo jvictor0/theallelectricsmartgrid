@@ -1,6 +1,10 @@
 #pragma once
 
 #include "MultibandSaturator4BandCoreGeneric.hpp"
+#include "MultibandSaturatorCutoffs.hpp"
+#include "MultibandSaturatorPackedTuning.hpp"
+#include "MultibandSaturatorTuning.hpp"
+#include <type_traits>
 #include "PhaseUtils.hpp"
 #include "Metering.hpp"
 #include "SampleTimer.hpp"
@@ -12,16 +16,14 @@ struct MultibandSaturator
     static_assert(NumBands == 4, "the generated mastering core has four bands");
     using Core = MultibandSaturator4BandCoreGeneric<float, NumChannels>;
     using Vector = typename Core::Vector;
-    using CutoffVector = MultiChannelNumber<float, 3>;
-    using Preparation = typename Core::template Preparation<3>;
+    using Cutoffs = MultibandSaturatorCutoffs<float, 4>;
+    static constexpr bool x_packedTuning = NumChannels == 4;
+    using Tuning = std::conditional_t<x_packedTuning, MultibandSaturatorPackedTuning<float, NumChannels>,
+        MultibandSaturatorTuning<float, NumChannels>>;
     using ResponseCore = MultibandSaturator4BandCoreGeneric<float, 1>;
     using Snapshot = GeneratedResponseSnapshot<ResponseCore, &ResponseCore::MagnitudeSquared>;
-    static constexpr float x_minCutoff = 0.0001f;
-    static constexpr float x_maxCutoff = 0.499f;
 
     Core m_core{};
-    typename Preparation::Prepared m_preparedCutoffs{};
-    CutoffVector m_cutoffs{};
     Vector m_output{};
     float m_sub = 0;
     MeterGeneric<float, NumChannels> m_meter[NumBands];
@@ -98,56 +100,30 @@ struct MultibandSaturator
 
     };
 
-    // Packed lanes represent cutoffs here, independently of the audio width.
-    // Section preparation is generated from the same Lean SVF tuner as audio.
-    //
-    template<typename Section, typename Bank>
-    static void BroadcastSection(Section& section, const Bank& bank, size_t index)
-    {
-        section.m_snapshot.m_g = Vector::Splat(bank.m_snapshot.m_g[index]);
-        section.m_snapshot.m_k = Vector::Splat(bank.m_snapshot.m_k[index]);
-        section.m_a1 = Vector::Splat(bank.m_a1[index]);
-        section.m_a2 = Vector::Splat(bank.m_a2[index]);
-        section.m_a3 = Vector::Splat(bank.m_a3[index]);
-    }
-
     void SetCoefficients(const Input& input)
     {
-        const float low = input.m_bassFreq.m_expParam;
-        const float middle = low * input.m_crossoverFreqFactor[0].m_expParam;
-        const float high = middle * input.m_crossoverFreqFactor[1].m_expParam;
-        const auto cutoffs = CutoffVector::Max(CutoffVector::Splat(x_minCutoff),
-            CutoffVector::Min(CutoffVector::Splat(x_maxCutoff), CutoffVector(low, middle, high)));
-        if (cutoffs != m_cutoffs)
+        if constexpr (x_packedTuning)
         {
-            m_preparedCutoffs = Preparation::Prepare(cutoffs);
-            m_cutoffs = cutoffs;
+            Tuning::Process(m_core, input.m_bassFreq.m_expParam,
+                input.m_crossoverFreqFactor[0].m_expParam, input.m_crossoverFreqFactor[1].m_expParam,
+                input.m_gain[0].m_expParam, input.m_gain[1].m_expParam,
+                input.m_gain[2].m_expParam, input.m_gain[3].m_expParam, input.m_masterGain.m_expParam);
         }
         else
         {
-            bool gainsChanged = input.m_masterGain.m_expParam != m_core.m_state.m_masterGain[0];
+            typename Tuning::Input controls{};
+            controls.m_masterGain = input.m_masterGain.m_expParam;
             for (size_t band = 0; band < NumBands; ++band)
             {
-                gainsChanged |= input.m_gain[band].m_expParam != m_core.m_state.m_bandGain[band][0];
+                controls.m_bandGain[band] = input.m_gain[band].m_expParam;
             }
 
-            if (!gainsChanged)
-            {
-                return;
-            }
+            Cutoffs::Process(controls.m_bank, Cutoffs::Input{
+                input.m_bassFreq.m_expParam,
+                input.m_crossoverFreqFactor[0].m_expParam,
+                input.m_crossoverFreqFactor[1].m_expParam});
+            Tuning::Process(m_core, controls);
         }
-
-        typename Core::PreparedSpec prepared{};
-        BroadcastSection(prepared.m_splitter.m_tree.m_value, m_preparedCutoffs, 1);
-        BroadcastSection(prepared.m_splitter.m_tree.m_low.m_value, m_preparedCutoffs, 0);
-        BroadcastSection(prepared.m_splitter.m_tree.m_high.m_value, m_preparedCutoffs, 2);
-        for (size_t band = 0; band < NumBands; ++band)
-        {
-            prepared.m_bandGain[band] = Vector::Splat(input.m_gain[band].m_expParam);
-        }
-
-        prepared.m_masterGain = Vector::Splat(input.m_masterGain.m_expParam);
-        m_core.InstallPrepared(prepared);
     }
 
     template<typename Target, typename Source>

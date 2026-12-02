@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <random>
 
-inline std::atomic<uint64_t>& RandomLFOSeedCounter()
+inline std::atomic<uint64_t>& RandomSeedCounter()
 {
     static std::atomic<uint64_t> nextSeed{[]
     {
@@ -16,7 +16,7 @@ inline std::atomic<uint64_t>& RandomLFOSeedCounter()
 
 // A reverb uses offsets 1 through 58 within its seed block.
 //
-inline uint64_t NextRandomLFOSeed()
+inline uint64_t NextRandomSeed()
 {
-    return RandomLFOSeedCounter().fetch_add(64, std::memory_order_relaxed);
+    return RandomSeedCounter().fetch_add(64, std::memory_order_relaxed);
 }
