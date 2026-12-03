@@ -83,17 +83,16 @@ struct BorrowedSampleStorage
     std::array<double, 2> m_samples{1.5, 2.75};
     mutable size_t m_reads = 0;
 
-    double GetSample(size_t lane, size_t sample) const
+    double ReadWrappedAge(uint64_t age) const
     {
-        assert(lane == 0);
         ++m_reads;
-        return m_samples[sample];
+        return m_samples[age % m_samples.size()];
     }
 
-    void PutSample(size_t lane, size_t sample, double value)
+    void Push(double value)
     {
-        assert(lane == 0);
-        m_samples[sample] = value;
+        m_samples[1] = m_samples[0];
+        m_samples[0] = value;
     }
 };
 

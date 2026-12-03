@@ -17,10 +17,14 @@ def unit32 (seed : UInt64) : Float32 × UInt64 :=
 structure Stream where
   seed : UInt64
 
+def drawPhase (seed : UInt64) : Float32 × UInt64 :=
+  let (phase, next) := unit32 seed
+  (phase - 0.5, next)
+
 /-- Uniform phase increment in `[-0.5, 0.5)`, in turns. -/
 def phaseIncrement (_ : PUnit.{1}) : StateM Stream Float32 :=
   modifyGet fun state =>
-    let (phase, seed) := unit32 state.seed
-    (phase - 0.5, { seed })
+    let (phase, seed) := drawPhase state.seed
+    (phase, { seed })
 
 end DSP.Random

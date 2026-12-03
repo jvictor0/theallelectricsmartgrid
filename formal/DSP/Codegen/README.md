@@ -25,12 +25,11 @@ owning state, initialization, tuning, and sample schedule. Diffusion stores
 each stage at its declared capacity in a fixed product. The common emitter
 lowers the [Schroeder stages](../Filters/SchroederAllPass/Storage.lean) and their
 parent together. Lean computes the tap ages, cubic interpolation, and all-pass
-recurrence. Native operations access the rings and call the generated LFO.
+recurrence. Native storage operations access the rings.
 The main delay uses the same [cubic read](../DelayBuffer/Quad.lean) with a
 packed conversion of its four requested delay lengths. Each all-pass stage owns a
-[wandering random LFO](../WanderingRandomLFO.lean) and its delay ring. A stage shares one smoothly
-varying fractional offset across its lanes. The concrete reverb gives each
-stage a distinct seed and a peak offset of 128 samples. Every 32 samples, the
+[wandering random LFO](../WanderingRandomLFO.lean) per lane and a delay ring.
+The reverb gives each clock a distinct seed and a peak offset of 128 samples. Every 32 samples, the
 stream draws an exponential speed with a mean of one knot per 1,920,000 samples
 and applies a 48,000-sample one-pole to the speed. It evaluates the spline at
 frame boundaries and linearly interpolates between those values.
@@ -38,7 +37,9 @@ The common emitter generates the framed and sample-rate LFO initializers and
 steps. Lean owns both SplitMix64 seed streams, speed updates, knot traversal,
 and interpolation. Normal `StateM` record updates write the phase and countdown
 in place, and separate generated calls handle speed refresh, knots, and frame
-renewal. The C++ wrapper selects the precision and frame mode.
+renewal. The reverb calls the scalar LFO actions through `DSP.focus` and
+gathers their outputs in Lean. The app selects a reverb export for the
+sample precision and frame mode.
 See the [framed spline proofs](../SmoothRandomLFO/FramedProofs.lean).
 The fixed-tap transfer proofs describe an analytical reference.
 
@@ -273,11 +274,13 @@ by const reference.
 
 `#generate_cpp_state_generic … outlined` keeps a packed state action out of line.
 A generated caller must use the same sample type, width, and arithmetic instances.
-Add `scalar_inputs` after `outlined` to pass scalar or packed sample fields by value.
+Use `scalar_inputs` with or without `outlined` to pass scalar or packed sample fields by value.
 
 Use `#generate_cpp_state … borrow_input as …` when the input borrows data
-from another processor. It emits the same state action with a templated
-read-only input view and a generated `State` record.
+from another processor. It emits a templated read-only input view and takes
+the caller's state by reference. Add `owning` after `borrow_input` to emit a
+concrete `State` record when the generated layout implements the operations
+the action needs.
 
 When a branch installs a `Vector.ofFn` into an indexed state field, the
 emitter can fill that field directly. It saves the tabulation inputs and
@@ -749,37 +752,47 @@ and spectrum buffers as bounded vectors. Lean writes coefficients and edits
 samples using the ordinary array lowering. The [native view](../../../private/src/FourierStorage.hpp)
 passes the same buffers and the caller's workspace to the real transform
 kernels. It preserves DC, omits the source Nyquist bin and supports
-reconstruction on the same or a larger power-of-two grid.
+reconstruction on the same or a larger power-of-two grid. A generated call
+must forward the caller's Fourier interpretation. A Lean caller that chooses
+a concrete substitute transform can run that interpretation in Lean.
 
-The phase vocoder uses the common state exporter for `ResynthesisFrame`.
-The exact model uses a cyclic sample
-grid, one-sided spectra, and mathlib's finite DFT with the existing forward
-normalization and inverse grid expansion. The app's storage views expose
-packed transforms, heap operations, phase draws, coefficient access and
-numerical lookups. Lean orders the transform calls, bin visits, phase updates,
-pitch scatter, and window application. Native comparisons run the production
-frame and compare its spectrum and waveform samples with Lean using the same
-FFT inputs and phase draws. The fixed-floor experiments select a Lean
-classifier in the same frame action.
+The phase vocoder exports the typed [Frame](../Resynthesis/FrameRuntime.lean)
+record through the common state exporter for both precisions. Its coefficient
+arrays, graph columns, per-lane RNG seeds, and transform ports are bounded
+Lean records. The [C++ views](../../../private/src/Resynthesis.hpp) borrow
+the app's existing arrays. The frame schedule, graph traversal, and spectral
+rendering use the same Lean algorithms in the exact and native
+interpretations.
 
-| Export | Native storage and numerical operations |
-| --- | --- |
-| `ResynthesisFrame32/64` | FFT and IFFT, coefficient magnitude and argument, slew and Hann coefficients, graph and spectral storage, heap push and pop, and scalar phase draws |
-
-One frame action composes graph traversal and spectrum synthesis in Lean.
-The common emitter handles standard arithmetic,
-comparisons, numeric casts, square root, floor and the unison exponential.
-The packed FFT, IFFT and numerical leaf implementations use the app's
-[storage adapters](../../../private/src/Resynthesis.hpp).
+The storage operations called by the kernels are shared FFT, IFFT, and
+[bounded priority queue](../PriorityQueueStorage.lean) push and pop. The Lean
+queue uses `Batteries.BinaryHeap`. The [queue refinement](../Resynthesis/FrameQueueProof.lean)
+proves that packing the graph entries preserves the queue operations and the
+returned entry. Lean reads and writes bins, gates, links,
+and samples directly. It also advances the shared SplitMix64 stream, applies
+the Hann coefficient from the borrowed cosine table, and selects the Schmitt
+or fixed-floor gate classifier. The common arithmetic lowering handles the
+coefficient magnitude and phase, pitch ratio, shifted-bin rounding, slew
+approximation, and polar conversion. Polar conversion uses the shared
+4,096-entry trig lookup.
 
 `FrameStorage.processOne_fresh_refines` checks the exact real interpretation
 of the one-lane Schmitt `.process` entry with a 4096-point analysis grid and a
-16384-point render. It models the queue constructed by each native `RunFrame`
-call. It takes the previous and current forward spectra and the window from
-the frame ports, requires `exactMath` and the finite inverse DFT contract, and
-relates the retained channel state, random state, and every rendered sample.
+16384-point render. The [packed frame refinement](../Resynthesis/FramePackedRefinement.lean)
+connects the exported frame's exact arithmetic interpretation to that
+functional `Scene` result. It covers the retained channel and RNG state and
+every rendered sample. It uses the finite Fourier sums and assumes an empty
+queue at entry and valid graph records in the inactive lanes.
 `FrameStorage.trackLane_heap_empty` and `FrameStorage.trackLanes_heap_empty`
 establish the empty-queue handoff across lane traversals in both gate modes.
+The [packed traversal proof](../Resynthesis/FramePackedTraversalProof.lean)
+relates those operations to the frame's actual Lean graph columns, priority
+queue, gates, and RNG state. It proves that a traversal begun with a cleared
+graph and an empty queue ends with the queue empty.
+
+The native comparison checks graph indices, gate and RNG state, slew,
+synthesis phases, and sampled spectrum and waveform values from the
+production C++ frame against the Lean reference.
 
 `FrameStorage.graphQueueMaximum` accounts for the exact heap's entries and
 proves maximum priority on the states reached from empty. The
@@ -794,26 +807,30 @@ buffer and the graph by 2047 records in its 2048-record buffer. Seeding
 spends one slot per active bin. In the drain each added entry also records a
 fresh bin, and each successful pop first releases a slot. The adapter
 initializes a queue slot before growing the heap prefix and tests for
-emptiness before popping. The `resultIndices_put` and `resultIndices_computed`
-lemmas model graph appends and the reverse-index check in `Computed`.
-They permit stale indices after a clear and justify `Link` reads from the
-initialized prefix. The native adapter checks these preconditions in debug
-builds.
+emptiness before popping. The Lean push operation requires a proof of room
+and the frame establishes it with a capacity check on the borrowed queue.
+The native operation also asserts capacity in debug builds. The
+`resultIndices_put` and `resultIndices_computed` lemmas model graph appends
+and the reverse-index membership check. They permit stale indices after a
+clear and justify link reads from the initialized prefix.
 
 The same traversal theorem proves finite push priorities when the previous
 and current analysis magnitude tables are finite. The seed uses previous
 magnitudes. Root and neighbor visits use current magnitudes. None of those
 queue operations perform magnitude arithmetic. The native measurement
 `sqrt(real * real + imag * imag)` can overflow even for finite transform
-coefficients, so finiteness is a premise on measurement outputs. The native
-adapter asserts finiteness at push in debug builds.
+coefficients, so finiteness is a premise on measurement outputs. The
+particular ordering of equal priorities is unspecified.
 
-Both heaps select a largest magnitude. Equal priorities admit different
-orders, so matching individual pops would require a tie-order contract.
+The native heap uses the built-in scalar ordering. Codegen checks that the
+Lean ordering agrees before lowering a push or pop.
 The Hann proof uses strict priority for its two decisive pops. Applying the
 exact frame result to native execution also depends on the packed transform
 conventions, valid frame ports, phase draws, and the quality of the rounded
 arithmetic and native coefficient lookups.
+Skipping a pass with zero gain preserves the exact accumulation. Its native
+counterpart relies on finite synthesis magnitudes and the default IEEE
+rounding mode. Phase fixup still runs for every oscillator.
 
 The general processor exporter supports fixed topology vectors up to 256
 elements. An allowlisted ring uses its declared capacity through the native

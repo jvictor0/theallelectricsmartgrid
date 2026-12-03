@@ -73,49 +73,83 @@ def nextPhase (lane : Fin 4) : StateM S R :=
     let next := state.draw.run state.rng
     (next.1, { state with rng := next.2 })
 
+/-- State operations used by both graph traversal implementations. -/
+class Traversal (S : Type) (R P : outParam Type) (n : outParam Nat) where
+  magnitude : Fin 4 → ActiveBin n → StateM S R
+  previousMagnitude : Fin 4 → ActiveBin n → StateM S R
+  phase : Fin 4 → ActiveBin n → StateM S R
+  omega : Fin 4 → ActiveBin n → StateM S P
+  gate : Fin 4 → ActiveBin n → StateM S GateState
+  setGate : Fin 4 → ActiveBin n → GateState → StateM S PUnit
+  computed : Fin 4 → ActiveBin n → StateM S Bool
+  link : Fin 4 → ActiveBin n → StateM S (PhaseLink P n)
+  put : Fin 4 → ActiveBin n → PhaseLink P n → StateM S PUnit
+  push : Fin 4 → Entry R n → StateM S PUnit
+  pop : Fin 4 → StateM S (Option (Entry R n))
+  nextPhase : Fin 4 → StateM S R
+
+instance modelTraversal : Traversal S R P n where
+  magnitude := Storage.magnitude
+  previousMagnitude := Storage.previousMagnitude
+  phase := Storage.phase
+  omega := Storage.omega
+  gate := Storage.gate
+  setGate := Storage.setGate
+  computed := Storage.computed
+  link := Storage.link
+  put := Storage.put
+  push := Storage.push
+  pop := Storage.pop
+  nextPhase := Storage.nextPhase
+
+variable [Traversal S R P n]
+
 def attach [Sub R] [Add P] (lane : Fin 4) (widen : R → P) (parent : ActiveBin n)
     (neighbor : Option (ActiveBin n)) : StateM S PUnit := do
   match neighbor with
   | none => pure ⟨⟩
   | some bin =>
-    if ← computed lane bin then pure ⟨⟩
+    if ← Traversal.computed lane bin then pure ⟨⟩
     else
-      let root ← link lane parent
-      let newPhase ← phase lane bin
-      let oldPhase ← phase lane parent
+      let root ← Traversal.link lane parent
+      let newPhase ← Traversal.phase lane bin
+      let oldPhase ← Traversal.phase lane parent
       let offset := widen (newPhase - oldPhase)
       let delta := if Nat.beq root.root.val parent.val then offset else offset + root.delta
-      put lane bin ⟨root.root, delta, false⟩
-      let priority ← magnitude lane bin
-      push lane ⟨bin, false, priority⟩
+      Traversal.put lane bin ⟨root.root, delta, false⟩
+      let priority ← Traversal.magnitude lane bin
+      Traversal.push lane ⟨bin, false, priority⟩
 
 def visit [Sub R] [Add P] [Mul P] (lane : Fin 4) (widen : R → P) (hop : P)
     (entry : Entry R n) : StateM S PUnit := do
   let bin := entry.bin
   if entry.previous then
-    if ← computed lane bin then pure ⟨⟩
+    if ← Traversal.computed lane bin then pure ⟨⟩
     else
-      let frequency ← omega lane bin
-      put lane bin ⟨bin, frequency * hop, false⟩
-      let priority ← magnitude lane bin
-      push lane ⟨bin, false, priority⟩
+      let frequency ← Traversal.omega lane bin
+      Traversal.put lane bin ⟨bin, frequency * hop, false⟩
+      let priority ← Traversal.magnitude lane bin
+      Traversal.push lane ⟨bin, false, priority⟩
   else
     attach lane widen bin bin.above
     attach lane widen bin bin.below
 
-def initializeBinWith (classify : R → R → R → GateState → GateState)
-    (lane : Fin 4) (widen : R → P) (low trigger : R) (bin : ActiveBin n) : StateM S PUnit := do
-  let current ← magnitude lane bin
-  let old ← gate lane bin
-  let next := classify low trigger current old
-  setGate lane bin next
+def finishSeed (lane : Fin 4) (widen : R → P) (bin : ActiveBin n) (next : GateState) :
+    StateM S PUnit := do
+  Traversal.setGate lane bin next
   match next with
   | .low =>
-    let delta ← nextPhase lane
-    put lane bin ⟨bin, widen delta, true⟩
+    let delta ← Traversal.nextPhase lane
+    Traversal.put lane bin ⟨bin, widen delta, true⟩
   | .triggered | .high =>
-    let priority ← previousMagnitude lane bin
-    push lane ⟨bin, true, priority⟩
+    let priority ← Traversal.previousMagnitude lane bin
+    Traversal.push lane ⟨bin, true, priority⟩
+
+def initializeBinWith (classify : R → R → R → GateState → GateState)
+    (lane : Fin 4) (widen : R → P) (low trigger : R) (bin : ActiveBin n) : StateM S PUnit := do
+  let current ← Traversal.magnitude lane bin
+  let old ← Traversal.gate lane bin
+  finishSeed lane widen bin (classify low trigger current old)
 
 def initializeBin [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
     (lane : Fin 4) (widen : R → P) (low trigger : R) (bin : ActiveBin n) : StateM S PUnit :=
@@ -124,7 +158,7 @@ def initializeBin [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
 def drain [Sub R] [Add P] [Mul P] (lane : Fin 4) (widen : R → P) (hop : P) (fuel : Nat) :
     StateM S PUnit :=
   foldUntilM fuel (fun acc => do
-    match ← pop lane with
+    match ← Traversal.pop lane with
     | none => pure (.done acc)
     | some entry =>
       visit lane widen hop entry
@@ -135,8 +169,8 @@ def analyzeWith [OfNat R 0] [Max R] [Sub R] [Add P] [Mul P]
     (lane : Fin 4) (widen : R → P) (hop : P) (thresholds : R → R × R) :
     StateM S PUnit := do
   let peak ← Fin.foldlM (n / 2 - 1) (fun peak bin => do
-    let current ← magnitude lane bin
-    let previous ← previousMagnitude lane bin
+    let current ← Traversal.magnitude lane bin
+    let previous ← Traversal.previousMagnitude lane bin
     pure (max (max peak current) previous)) 0
   let limits := thresholds peak
   let _ ← Fin.foldlM (n / 2 - 1) (fun _ bin => initializeBinWith classify lane widen limits.1 limits.2 bin) (⟨⟩ : PUnit)

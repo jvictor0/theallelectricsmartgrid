@@ -4,6 +4,11 @@
 #include <cstdint>
 #include <random>
 
+struct RandomStream
+{
+    uint64_t m_seed;
+};
+
 inline std::atomic<uint64_t>& RandomSeedCounter()
 {
     static std::atomic<uint64_t> nextSeed{[]

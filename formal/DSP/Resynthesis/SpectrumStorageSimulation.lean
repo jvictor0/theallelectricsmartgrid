@@ -8,6 +8,11 @@ variable {S R P : Type} [Access S R P] {embed : Scene R P → S}
 local macro "spectrumStep" get:ident putLaw:ident : tactic =>
   `(tactic| focus (
     intro state
+    dsimp only [RenderStorage.controls, RenderStorage.graphSize, RenderStorage.visitAt,
+      RenderStorage.gate, RenderStorage.analysisPhase, RenderStorage.omega, RenderStorage.setOmega,
+      RenderStorage.synthesisMagnitude, RenderStorage.phase, RenderStorage.setPhase, RenderStorage.clearOutput,
+      RenderStorage.coefficient, RenderStorage.setCoefficient, RenderStorage.polar, RenderStorage.ratio,
+      RenderStorage.round, modelRenderStorage, renderSynthesisMath]
     simp [controls, graphSize, visitAt, gate, analysisPhase, omega, setOmega,
       synthesisMagnitude, phase, setPhase, clearOutput, coefficient, setCoefficient,
       polar, ratio, round, inSpectrum, StateT.run, project_self, replace_self, ($get), ($putLaw)]

@@ -138,7 +138,8 @@ theorem analyzeWith_empty [OfNat R 0] [Max R] [Sub R] [Add P] [Mul P]
     law.size state.work.queue + state.work.reverseOrder.length + bins.length at size
   simp only [empty, order, List.length_nil, Nat.zero_add, bins, List.length_finRange] at size
   have drained := drain_empty_of_fuel law widen hop state.input (2 * (n / 2 - 1)) seeded recorded (by omega)
-  simpa only [Storage.analyzeWith, StorageRun.runBind, Storage.peak_run, Storage.seed_run,
+  simpa only [Storage.analyzeWith, Storage.Traversal.magnitude, Storage.Traversal.previousMagnitude,
+    StorageRun.runBind, Storage.peak_run, Storage.seed_run,
     Storage.drain_run, limits, bins, step, seeded] using drained
 
 /-- A link read can use a slot in the initialized append-order prefix. -/

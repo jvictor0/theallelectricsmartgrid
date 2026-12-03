@@ -15,7 +15,6 @@
 #include "Math.hpp"
 
 #include "CircularBuffer.hpp"
-#include "WanderingRandomLFO.hpp"
 #include "MultiChannelNumber.hpp"
 #include <type_traits>
 

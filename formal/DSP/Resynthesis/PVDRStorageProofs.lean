@@ -14,6 +14,9 @@ private theorem replace_self (state next : Storage R P Q RNG n) (lane : Fin 4) :
 local macro "traversalStep" get:ident putLaw:ident : tactic =>
   `(tactic| focus (
     intro state
+    dsimp only [Traversal.magnitude, Traversal.previousMagnitude, Traversal.phase, Traversal.omega,
+      Traversal.gate, Traversal.setGate, Traversal.computed, Traversal.link, Traversal.put,
+      Traversal.push, Traversal.pop, Traversal.nextPhase, modelTraversal]
     simp [magnitude, previousMagnitude, phase, omega, gate, setGate, computed, link, put, push,
       pop, nextPhase, readTraversal, inTraversal, StateT.run, project_self, replace_self, ($get), ($putLaw)]
     done))
@@ -66,7 +69,7 @@ theorem analyzeWith_storageRun [OfNat R 0] [Max R] [Sub R] [Add P] [Mul P]
   have seedStep (low trigger : R) (bin : ActiveBin n) :
       StorageRun embed (initializeBinWith classify lane widen low trigger bin)
         (initializeBinWith classify 0 widen low trigger bin) := by
-    unfold initializeBinWith
+    unfold initializeBinWith finishSeed
     apply StorageRun.bind
     · exact read (fun state => state.input.magnitude.get bin)
     intro current
@@ -144,8 +147,11 @@ theorem initializeBin_run (classify : R → R → R → GateState → GateState)
     (initializeBinWith classify 0 widen low trigger bin).run state =
       let result := (modelSeedStep classify widen low trigger state.input state.queue state.draw state.work bin).run state.rng
       (⟨⟩, { state with work := result.1, rng := result.2 }) := by
+  unfold initializeBinWith finishSeed
+  dsimp only [Traversal.magnitude, Traversal.gate, Traversal.setGate, Traversal.nextPhase,
+    Traversal.put, Traversal.previousMagnitude, Traversal.push, modelTraversal]
   cases next : classify low trigger (state.input.magnitude.get bin) (state.work.gates.get bin) <;>
-    simp [initializeBinWith, modelSeedStep, magnitude, gate, setGate, nextPhase, put,
+    simp [modelSeedStep, magnitude, gate, setGate, nextPhase, put,
       previousMagnitude, push, readTraversal, project_self, replace_self, makeEntry,
       StateT.run, Bind.bind, StateT.bind, Pure.pure, next] <;> rfl
 
@@ -231,9 +237,9 @@ theorem drain_run [Sub R] [Add P] [Mul P] (widen : R → P) (hop : P) (fuel : Na
     | none =>
       have popRun : ((Storage.pop 0).run state) = (none, state) := by
         simp [Storage.pop, StateT.run, inTraversal, project_self, replace_self, popped]
-      simp only [Storage.drain, foldUntilM, run_bind, popRun, run_pure]
+      simp only [Storage.drain, Traversal.pop, foldUntilM, run_bind, popRun, run_pure]
     | some entry =>
-      simp only [Storage.drain, foldUntilM, run_bind]
+      simp only [Storage.drain, Traversal.pop, foldUntilM, run_bind]
       have popRun : ((Storage.pop 0).run state) = (some entry, { state with work.queue := rest }) := by
         simp [Storage.pop, StateT.run, inTraversal, project_self, replace_self, popped]
       rw [popRun]
@@ -254,7 +260,8 @@ theorem analyze_run [OfNat R 0] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
     let final := ((Storage.analyze 0 widen hop thresholds).run storage).2
     (PVDR.analyze widen hop thresholds queue draw gates input).run rng =
       ((final.work.gates, ⟨final.work.reverseOrder.reverse, final.work.links⟩), final.rng) := by
-  simp only [Storage.analyze, Storage.analyzeWith, run_bind, peak_run, seed_run, drain_run]
+  simp only [Storage.analyze, Storage.analyzeWith, Traversal.magnitude, Traversal.previousMagnitude,
+    run_bind, peak_run, seed_run, drain_run]
   rfl
 
 end DSP.Resynthesis.PVDR.Storage

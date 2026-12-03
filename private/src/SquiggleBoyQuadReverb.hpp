@@ -2,9 +2,13 @@
 
 #include "RandomSeed.hpp"
 #include "SquiggleBoyQuadReverbEverySample.hpp"
+#include "SquiggleBoyQuadReverbEverySample64.hpp"
 #include "SquiggleBoyQuadReverbFramed.hpp"
+#include "SquiggleBoyQuadReverbFramed64.hpp"
 #include "SquiggleBoyQuadReverbInitEverySample.hpp"
+#include "SquiggleBoyQuadReverbInitEverySample64.hpp"
 #include "SquiggleBoyQuadReverbInitFramed.hpp"
+#include "SquiggleBoyQuadReverbInitFramed64.hpp"
 #include "SquiggleBoyQuadReverbTuning.hpp"
 #include "TPTBaseWidthGeneric.hpp"
 #include <cassert>
@@ -14,10 +18,12 @@ template<typename Number, bool Framed = true>
 struct SquiggleBoyQuadReverb
 {
     using Vector = MultiChannelNumber<Number, 4>;
-    using ProcessKernel = std::conditional_t<Framed, SquiggleBoyQuadReverbFramed<Number, 4>,
-        SquiggleBoyQuadReverbEverySample<Number, 4>>;
-    using Initialize = std::conditional_t<Framed, SquiggleBoyQuadReverbInitFramed<Number, 4>,
-        SquiggleBoyQuadReverbInitEverySample<Number, 4>>;
+    using ProcessKernel = std::conditional_t<std::is_same_v<Number, float>,
+        std::conditional_t<Framed, SquiggleBoyQuadReverbFramed<Number, 4>, SquiggleBoyQuadReverbEverySample<Number, 4>>,
+        std::conditional_t<Framed, SquiggleBoyQuadReverbFramed64<Number, 4>, SquiggleBoyQuadReverbEverySample64<Number, 4>>>;
+    using Initialize = std::conditional_t<std::is_same_v<Number, float>,
+        std::conditional_t<Framed, SquiggleBoyQuadReverbInitFramed<Number, 4>, SquiggleBoyQuadReverbInitEverySample<Number, 4>>,
+        std::conditional_t<Framed, SquiggleBoyQuadReverbInitFramed64<Number, 4>, SquiggleBoyQuadReverbInitEverySample64<Number, 4>>>;
     using Tune = SquiggleBoyQuadReverbTuning<Number, 4>;
     using State = typename ProcessKernel::State;
     using LogicalSpec = typename Tune::Input;

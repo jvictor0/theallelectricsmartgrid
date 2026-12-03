@@ -1,3 +1,4 @@
+import DSP.UnitPhase
 import DSP.Resynthesis.SpectrumStorage
 import DSP.Resynthesis.PVDRStorage
 
@@ -197,15 +198,64 @@ def clearLane [OfNat R 0] [OfNat P 0] [LT R] [DecidableLT R]
 def forBins {S : Type} (step : Bin → StateM S PUnit) : StateM S PUnit :=
   Fin.foldlM 2047 (fun _ bin => step bin) ⟨⟩
 
-def primeCoefficients (count : Fin 5) : StateM (Scene R P) PUnit :=
-  forLanes count fun lane => forBins fun bin => do
-    let value ← measurement lane bin
-    setPrevious lane bin value
+/-- The buffer and state operations of the frame schedule. -/
+class FrameAccess (S : Type) (R P : outParam Type) where
+  fft : Bool → StateM S PUnit
+  ifft : [OfNat R 0] → StateM S PUnit
+  measurement : Lane → Bin → StateM S (Measurement R)
+  previousMeasurement : Lane → Bin → StateM S (Measurement R)
+  previousPhase : Lane → Bin → StateM S R
+  current : Lane → Bin → StateM S (Measurement R)
+  setPrevious : Lane → Bin → Measurement R → StateM S PUnit
+  setCurrent : Lane → Bin → Measurement R → P → StateM S PUnit
+  magnitude : Lane → Bin → StateM S R
+  setMagnitude : Lane → Bin → R → StateM S PUnit
+  slewCutoff : Lane → StateM S R
+  setSlewCutoff : Lane → R → StateM S PUnit
+  slewCoefficient : R → StateM S R
+  getSample : Lane → FrameIndex → StateM S R
+  putSample : Lane → FrameIndex → R → StateM S PUnit
+  window : FrameIndex → StateM S R
+  clearLane : [OfNat R 0] → [OfNat P 0] → [LT R] → [DecidableLT R] → Lane → StateM S PUnit
+  clearMagnitude : [OfNat R 0] → Lane → StateM S PUnit
+  clearOrder : [LT R] → [DecidableLT R] → [OfNat P 0] → Lane → StateM S PUnit
+  drive : Lane → StateM S R
 
-def copyCoefficients (count : Fin 5) : StateM (Scene R P) PUnit :=
+instance modelFrameAccess : FrameAccess (Scene R P) R P where
+  fft := FrameStorage.fft
+  ifft := FrameStorage.ifft
+  measurement := FrameStorage.measurement
+  previousMeasurement := FrameStorage.measurement
+  previousPhase := FrameStorage.previousPhase
+  current := FrameStorage.current
+  setPrevious := FrameStorage.setPrevious
+  setCurrent := FrameStorage.setCurrent
+  magnitude := FrameStorage.magnitude
+  setMagnitude := FrameStorage.setMagnitude
+  slewCutoff := FrameStorage.slewCutoff
+  setSlewCutoff := FrameStorage.setSlewCutoff
+  slewCoefficient := FrameStorage.slewCoefficient
+  getSample := FrameStorage.getSample
+  putSample := FrameStorage.putSample
+  window := FrameStorage.window
+  clearLane := FrameStorage.clearLane
+  clearMagnitude := FrameStorage.clearMagnitude
+  clearOrder := FrameStorage.clearOrder
+  drive := SpectrumStorage.drive
+
+section FrameAlgorithm
+variable {S : Type} [FrameAccess S R P]
+
+def primeCoefficients (count : Fin 5)
+    (measure : Lane → Bin → StateM S (Measurement R) := FrameAccess.measurement) : StateM S PUnit :=
   forLanes count fun lane => forBins fun bin => do
-    let value ← current lane bin
-    setPrevious lane bin value
+    let value ← measure lane bin
+    FrameAccess.setPrevious lane bin value
+
+def copyCoefficients (count : Fin 5) : StateM S PUnit :=
+  forLanes count fun lane => forBins fun bin => do
+    let value ← FrameAccess.current lane bin
+    FrameAccess.setPrevious lane bin value
 
 def frequency [Div R] [Add P] [Sub P] [Mul P] [Div P] [OfNat P 1] [OfScientific P] [IfLess P]
     (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P) (floor : P → P)
@@ -216,37 +266,39 @@ def frequency [Div R] [Add P] [Sub P] [Mul P] [Div P] [OfNat P 1] [OfScientific 
 def analyzeCoefficients [OfScientific R] [OfNat R 1] [LE R] [DecidableLE R] [Div R]
     [Sub R] [Add R] [Mul R] [IfLess R]
     [Add P] [Sub P] [Mul P] [Div P] [OfNat P 1] [OfScientific P] [IfLess P]
-    (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P) (floor : P → P) (count : Fin 5) :
-    StateM (Scene R P) PUnit :=
+    (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P) (floor : P → P) (count : Fin 5)
+    (slewAlpha : R → StateM S R := FrameAccess.slewCoefficient) :
+    StateM S PUnit :=
   forLanes count fun lane => do
-    let cutoff ← slewCutoff lane
-    let alpha ← if (0.5 : R) ≤ cutoff then pure 1 else slewCoefficient cutoff
+    let cutoff ← FrameAccess.slewCutoff lane
+    let alpha ← if (0.5 : R) ≤ cutoff then pure 1 else slewAlpha cutoff
     forBins fun bin => do
-      let value ← measurement lane bin
-      let previous ← previousPhase lane bin
-      setCurrent lane bin value (frequency widen natSample natPhase floor bin value.phase previous)
-      let old ← magnitude lane bin
-      setMagnitude lane bin (slewMagnitude old value.magnitude alpha)
+      let value ← FrameAccess.measurement lane bin
+      let previous ← FrameAccess.previousPhase lane bin
+      FrameAccess.setCurrent lane bin value (frequency widen natSample natPhase floor bin value.phase previous)
+      let old ← FrameAccess.magnitude lane bin
+      FrameAccess.setMagnitude lane bin (slewMagnitude old value.magnitude alpha)
 
 /-- The coefficient-analysis prefix of the process stage. -/
 def analyzeFrame [OfScientific R] [OfNat R 1] [LE R] [DecidableLE R] [Div R]
     [Sub R] [Add R] [Mul R] [IfLess R]
     [Add P] [Sub P] [Mul P] [Div P] [OfNat P 1] [OfScientific P] [IfLess P]
     (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P) (floor : P → P)
-    (count : Fin 5) (prepareLane : Lane → StateM (Scene R P) PUnit) : StateM (Scene R P) PUnit := do
+    (count : Fin 5) (prepareLane : Lane → StateM S PUnit)
+    (slewAlpha : R → StateM S R := FrameAccess.slewCoefficient) : StateM S PUnit := do
   forLanes count prepareLane
-  fft true
-  primeCoefficients count
-  fft false
-  analyzeCoefficients widen natSample natPhase floor count
+  FrameAccess.fft true
+  primeCoefficients count FrameAccess.previousMeasurement
+  FrameAccess.fft false
+  analyzeCoefficients widen natSample natPhase floor count slewAlpha
 
-def applyWindow [Mul R] (count : Fin 5) (frameSize : Fin 16385) : StateM (Scene R P) PUnit :=
+def applyWindow [Mul R] (count : Fin 5) (frameSize : Fin 16385) : StateM S PUnit :=
   Fin.foldlM frameSize.val (fun _ i => do
     let sample : FrameIndex := ⟨i.val, by have := i.isLt; have := frameSize.isLt; omega⟩
-    let weight ← window sample
+    let weight ← FrameAccess.window sample
     forLanes count fun lane => do
-      let value ← getSample lane sample
-      putSample lane sample (value * weight)) ⟨⟩
+      let value ← FrameAccess.getSample lane sample
+      FrameAccess.putSample lane sample (value * weight)) ⟨⟩
 
 inductive Stage where
   | process | analyze | prime | primeSpectrum | measure | copy | updateFrequency
@@ -259,59 +311,64 @@ structure Input where
   lane : Lane
   bin : Bin
 
-def run [OfScientific R] [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
+def run [SpectrumStorage.RenderStorage S R P] [OfScientific R] [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
     [LE R] [DecidableLE R] [LT R] [DecidableLT R] [Max R]
     [Div R] [Sub R] [Add R] [Mul R] [IfLess R]
     [OfNat P 0] [OfNat P 1] [Add P] [Sub P] [Mul P] [Div P] [Neg P]
     [OfScientific P] [LT P] [DecidableLT P] [IfLess P]
     (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P) (floor : P → P)
-    (input : Input) (prepareLane : Lane → StateM (Scene R P) PUnit)
-    (trackLane : Lane → StateM (Scene R P) PUnit)
-    (renderSpectrum : Fin 5 → StateM (Scene R P) PUnit)
-    (oscillator : SpectrumStorage.Oscillator) : StateM (Scene R P) PUnit := do
+    (input : Input) (prepareLane : Lane → StateM S PUnit)
+    (trackLane : Lane → StateM S PUnit)
+    (renderSpectrum : Fin 5 → StateM S PUnit)
+    (oscillator : SpectrumStorage.Oscillator)
+    (slewAlpha : R → StateM S R := FrameAccess.slewCoefficient)
+    (toPolar : R → P → StateM S (ComplexValue R) := SpectrumStorage.RenderStorage.polar) :
+    StateM S PUnit := do
   let count := input.count
-  let measure := analyzeCoefficients widen natSample natPhase floor count
+  let measure := analyzeCoefficients widen natSample natPhase floor count slewAlpha
   match input.stage with
   | .process =>
-    analyzeFrame widen natSample natPhase floor count prepareLane
+    analyzeFrame widen natSample natPhase floor count prepareLane slewAlpha
     forLanes count trackLane
     renderSpectrum count
-    ifft
+    FrameAccess.ifft
     applyWindow count input.frameSize
   | .analyze =>
-    fft false
+    FrameAccess.fft false
     measure
     forLanes count trackLane
   | .prime =>
-    fft true
-    primeCoefficients count
+    FrameAccess.fft true
+    primeCoefficients count FrameAccess.previousMeasurement
   | .primeSpectrum => primeCoefficients count
   | .measure => measure
   | .copy => copyCoefficients count
   | .updateFrequency => forLanes count fun lane => do
-    let value ← current lane input.bin
-    let previous ← previousPhase lane input.bin
-    setCurrent lane input.bin value (frequency widen natSample natPhase floor input.bin value.phase previous)
-  | .clear => forLanes count clearLane
+    let value ← FrameAccess.current lane input.bin
+    let previous ← FrameAccess.previousPhase lane input.bin
+    FrameAccess.setCurrent lane input.bin value (frequency widen natSample natPhase floor input.bin value.phase previous)
+  | .clear => forLanes count FrameAccess.clearLane
   | .clearChannel =>
-    clearLane input.lane
-    clearMagnitude input.lane
-    setSlewCutoff input.lane 0
+    FrameAccess.clearLane input.lane
+    FrameAccess.clearMagnitude input.lane
+    FrameAccess.setSlewCutoff input.lane 0
   | .renderCurrent =>
     forLanes count prepareLane
-    fft false
+    FrameAccess.fft false
     measure
     forLanes count trackLane
     renderSpectrum count
-    ifft
+    FrameAccess.ifft
     applyWindow count input.frameSize
   | .track => forLanes count trackLane
   | .fixup => forLanes count fun lane => do
-    let detune ← SpectrumStorage.drive lane
+    let detune ← FrameAccess.drive lane
     SpectrumStorage.fixup widen lane oscillator detune
   | .dry => forLanes count fun lane => do
-    let gain ← SpectrumStorage.drive lane
-    SpectrumStorage.accumulateDry lane oscillator gain
+    let gain ← FrameAccess.drive lane
+    SpectrumStorage.accumulateDry lane oscillator gain toPolar
+
+end FrameAlgorithm
 
 structure RuntimeInput (R P : Type) where
   frame : Input
@@ -320,55 +377,85 @@ structure RuntimeInput (R P : Type) where
   schmitt : Bool
   fixedFloor : P
 
-def RuntimeInput.prepareLane (input : RuntimeInput R P) (lane : Lane) : StateM (Scene R P) PUnit :=
-  setSlewCutoff lane (input.slewUp.get lane)
+def RuntimeInput.prepareLane {S : Type} [FrameAccess S R P]
+    (input : RuntimeInput R P) (lane : Lane) : StateM S PUnit :=
+  FrameAccess.setSlewCutoff lane (input.slewUp.get lane)
 
 def graphThresholds [Mul P] [OfScientific P] (widen : R → P) (narrow : P → R)
     (schmitt : Bool) (fixedFloor : P) (peak : R) : R × R :=
   let lowRatio := if schmitt then 0.000251188643150958 else fixedFloor
   (narrow (widen peak * lowRatio), narrow (widen peak * 0.001))
 
-def trackLane [OfNat R 0] [Max R] [Sub R] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
+def trackLane {S : Type} [FrameAccess S R P] [PVDR.Storage.Traversal S R P 4096]
+    [OfNat R 0] [Max R] [Sub R] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
     [OfNat P 0] [Add P] [Mul P] [OfScientific P]
     (widen : R → P) (narrow : P → R) (hop : P) (schmitt : Bool) (fixedFloor : P)
-    (lane : Lane) : StateM (Scene R P) PUnit := do
-  clearOrder lane
+    (lane : Lane) : StateM S PUnit := do
+  FrameAccess.clearOrder lane
   PVDR.Storage.analyzeWith (PVDR.Storage.classify schmitt) lane widen hop
     (graphThresholds widen narrow schmitt fixedFloor)
 
-def runRuntime [OfScientific R] [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
+def runRuntime {S : Type} [frame : FrameAccess S R P] [render : SpectrumStorage.RenderStorage S R P]
+    [graph : PVDR.Storage.Traversal S R P 4096] [OfScientific R] [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
     [LE R] [DecidableLE R] [LT R] [DecidableLT R] [Max R]
     [Div R] [Sub R] [Add R] [Mul R] [IfLess R]
     [OfNat P 0] [OfNat P 1] [Add P] [Sub P] [Mul P] [Div P] [Neg P]
     [OfScientific P] [LT P] [DecidableLT P] [IfLess P]
     (widen : R → P) (narrow : P → R) (natSample : Nat → R) (natPhase : Nat → P)
-    (floor : P → P) (sqrt : R → R) (input : RuntimeInput R P) : StateM (Scene R P) PUnit :=
+    (floor : P → P) (sqrt : R → R) (input : RuntimeInput R P)
+    (math : SpectrumStorage.SynthesisMath S R P := SpectrumStorage.renderSynthesisMath)
+    (slewAlpha : R → StateM S R := FrameAccess.slewCoefficient) : StateM S PUnit :=
   run widen natSample natPhase floor input.frame input.prepareLane
     (trackLane widen narrow (natPhase 1024) input.schmitt input.fixedFloor)
-    (SpectrumStorage.synthesize widen natSample natPhase sqrt) input.oscillator
+    (fun count => SpectrumStorage.synthesize widen natSample natPhase sqrt count math)
+    input.oscillator slewAlpha math.polar
 
-def run32 := runRuntime (R := Float32) Float32.toFloat Float.toFloat32
-  Float32.ofNat Float.ofNat Float.floor Float32.sqrt
+private def roundBin (value : Float) : Int :=
+  let limited := minValue (maxValue value (-4096)) 4096
+  let magnitude := if limited < 0 then -limited else limited
+  let whole := magnitude.floor
+  -- Compare the fraction to preserve ties without rounding an addition by one half.
+  let rounded := if 0.5 ≤ magnitude - whole then whole + 1 else whole
+  (if limited < 0 then -rounded else rounded).toInt64.toInt
 
-def run64 := runRuntime (R := Float) id id Float.ofNat Float.ofNat Float.floor Float.sqrt
+def polarInTurns (narrow : R → Float32) (widen : Float32 → R)
+    (radius : R) (angle : Float) : ComplexValue R :=
+  let wrapped := (angle - angle.floor).toFloat32
+  let magnitude := narrow radius
+  let nonnegative := decide (0 ≤ wrapped)
+  let atMostOne := decide (wrapped ≤ 1)
+  if bounded : (nonnegative && atMostOne) = true then
+    have bounds := Bool.and_eq_true_iff.mp bounded
+    let phase : UnitPhase Float32 := ⟨wrapped, of_decide_eq_true bounds.1, of_decide_eq_true bounds.2⟩
+    ⟨widen (magnitude * UnitTrig.cosineFloat32 phase), widen (magnitude * UnitTrig.sineFloat32 phase)⟩
+  else
+    -- A nonfinite phase has no table index. Use the zero-phase coefficient.
+    ⟨widen magnitude, widen (magnitude * 0)⟩
 
-structure CapturedInput where
-  runtime : RuntimeInput Float32 Float
-  present : Vector Bool 4
+def nativeSynthesisMath {S : Type} [BEq R] [OfNat R 0] (toPolar : R → Float → ComplexValue R) :
+    SpectrumStorage.SynthesisMath S R Float where
+  ratio shift := pure ((Int64.ofInt shift.numerator).toFloat / (Int64.ofInt shift.denominator).toFloat)
+  round value := pure (roundBin value)
+  polar radius angle := pure (toPolar radius angle)
+  -- With finite magnitudes, zero gain adds only signed zero to the
+  -- cleared spectrum. Oscillator phase updates precede these passes.
+  silentGain gain := gain == 0
 
-/-- Unavailable lanes lose their analysis history. Audio already queued in the
-overlap-add ring belongs to the caller and is independent of this reset. -/
-def renderCaptured (input : CapturedInput) : StateM (Scene Float32 Float) Bool := do
-  let count := input.runtime.frame.count
-  let available ← Fin.foldlM count.val (fun any lane => do
-    let lane : Lane := ⟨lane.val, by have := lane.isLt; have := count.isLt; omega⟩
-    if input.present.get lane then pure true
-    else
-      clearLane lane
-      clearMagnitude lane
-      setSlewCutoff lane 0
-      pure any) false
-  if available then run32 input.runtime
-  pure available
+def approximateSlewAlpha [OfScientific R] [OfNat R 0] [OfNat R 1] [OfNat R 2]
+    [LE R] [DecidableLE R] [Neg R] [Add R] [Sub R] [Mul R] [Div R] [IfLess R] (cutoff : R) : R :=
+  let omega := minValue 0.499 cutoff * 6.283185307179586476925286766559
+  if omega ≤ 0.05 then
+    let polynomial := (-1 / 24.0) * omega + 1 / 6.0
+    let polynomial := polynomial * omega - 0.5
+    omega * (polynomial * omega + 1)
+  else
+    let x := omega * 0.125
+    let polynomial := (-1 / 720.0) * x + 1 / 120.0
+    let polynomial := polynomial * x - 1 / 24.0
+    let polynomial := polynomial * x + 1 / 6.0
+    let polynomial := polynomial * x - 0.5
+    let alpha := x * (polynomial * x + 1)
+    let doubleStep := fun alpha : R => alpha * (2 - alpha)
+    doubleStep (doubleStep (doubleStep alpha))
 
 end DSP.Resynthesis.FrameStorage

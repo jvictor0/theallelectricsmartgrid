@@ -1,7 +1,7 @@
 #pragma once
 
 #include "QuadUtils.hpp"
-#include "DiscreteFourierTransform.hpp"
+#include "FourierStorage.hpp"
 #include "Q.hpp"
 #include "Slew.hpp"
 #include "ResynthesisFrame32.hpp"
@@ -14,12 +14,12 @@
 #include "Array.hpp"
 #include "MultiChannelComplex.hpp"
 #include "RandomSeed.hpp"
-#include "ResynthesisPhaseIncrement.hpp"
 #include "PriorityQueue.hpp"
 #include "SampleTimer.hpp"
 #include <cassert>
 #include <cmath>
 #include <limits>
+#include <tuple>
 
 // Controls for one channel. Every channel count shares this type, and a
 // multichannel resynthesizer takes one per channel.
@@ -155,28 +155,9 @@ struct ResynthesizerGeneric
             }
         };
 
-        struct Entry
-        {
-            int16_t m_bin;
-            bool m_isPrev;
-            Number m_magnitude;
-
-            bool operator<(const Entry& other) const
-            {
-                return m_magnitude < other.m_magnitude;
-            }
-        };
-
         bool IsLeader(int16_t bin)
         {
             return m_results[m_resultIndices[bin]].m_parent == bin && !m_results[m_resultIndices[bin]].m_small;
-        }
-
-        // Clear the per-grain graph while preserving the Schmitt history.
-        //
-        void Clear()
-        {
-            m_size = 0;
         }
 
         GateState m_gate[x_maxComponents]{};
@@ -210,148 +191,6 @@ struct ResynthesizerGeneric
         ResynthesizerGeneric* m_owner;
     };
 
-    struct SpectrumStorage
-    {
-        struct PitchValue
-        {
-            int64_t m_numerator;
-            int64_t m_denominator;
-        };
-
-        struct ControlValue
-        {
-            PitchValue m_shift;
-            Number m_fade;
-            Number m_unisonGain;
-            Number m_unisonDetune;
-            Number m_slewUp;
-        };
-
-        struct LinkValue
-        {
-            size_t m_root;
-            double m_delta;
-            bool m_small;
-        };
-
-        struct VisitValue
-        {
-            size_t m_bin;
-            LinkValue m_link;
-        };
-
-        struct CoefficientValue
-        {
-            Number m_real;
-            Number m_imag;
-        };
-
-        ResynthesizerGeneric& m_owner;
-        const Input* m_controls;
-        DFT& m_output;
-        PVDR* m_trackers;
-        const Vector* m_drive;
-
-        ControlValue Controls(size_t lane) const
-        {
-            const auto& control = m_controls[lane];
-            return {{control.m_shift[0].m_num, control.m_shift[0].m_denom}, control.m_fade[0],
-                control.m_unisonGain, control.m_unisonDetune, control.m_slewUp};
-        }
-
-        size_t GraphSize(size_t lane) const
-        {
-            return m_trackers[lane].m_size;
-        }
-
-        VisitValue VisitAt(size_t lane, size_t index) const
-        {
-            assert(lane < Size && index < m_trackers[lane].m_size);
-            const auto& result = m_trackers[lane].m_results[index];
-            return {static_cast<size_t>(result.m_bin) - 1,
-                {static_cast<size_t>(result.m_parent) - 1, result.m_delta, result.m_small}};
-        }
-
-        unsigned Gate(size_t lane, size_t bin) const
-        {
-            return static_cast<unsigned>(m_trackers[lane].m_gate[bin + 1]);
-        }
-
-        Number AnalysisPhase(size_t lane, size_t bin) const
-        {
-            return m_owner.m_analysisPhase[bin + 1][lane];
-        }
-
-        double Omega(size_t lane, size_t bin) const
-        {
-            return m_owner.m_omegaInstantaneous[bin + 1][lane];
-        }
-
-        void SetOmega(size_t lane, size_t bin, double omega)
-        {
-            m_owner.m_omegaInstantaneous[bin + 1][lane] = omega;
-        }
-
-        Number SynthesisMagnitude(size_t lane, size_t bin) const
-        {
-            return m_owner.SynthesisMagnitudes()[bin + 1][lane];
-        }
-
-        double Phase(size_t lane, size_t oscillator, size_t bin) const
-        {
-            return m_owner.m_oscillators[oscillator].m_synthesisPhase[bin + 1][lane];
-        }
-
-        void SetPhase(size_t lane, size_t oscillator, size_t bin, double phase)
-        {
-            m_owner.m_oscillators[oscillator].m_synthesisPhase[bin + 1][lane] = phase;
-        }
-
-        void ClearOutput()
-        {
-            m_output.Init();
-        }
-
-        CoefficientValue Coefficient(size_t lane, size_t bin) const
-        {
-            const auto& value = m_output.m_components[bin + 1];
-            return {value.m_real[lane], value.m_imag[lane]};
-        }
-
-        void SetCoefficient(size_t lane, size_t bin, CoefficientValue value)
-        {
-            auto& coefficient = m_output.m_components[bin + 1];
-            coefficient.m_real[lane] = value.m_real;
-            coefficient.m_imag[lane] = value.m_imag;
-        }
-
-        static CoefficientValue Polar(Number radius, double angle)
-        {
-            const auto value = Math::Polar2pi(static_cast<float>(radius), angle);
-            return {value.real(), value.imag()};
-        }
-
-        static int64_t Round(double value)
-        {
-            // The next Lean operation clamps to the positive spectrum bounds.
-            // Saturate before the native integer conversion.
-            //
-            const double extent = static_cast<double>(x_tableSize);
-            const double rounded = std::isnan(value) ? 0.0 : std::round(value);
-            return static_cast<int64_t>(std::clamp(rounded, -extent, extent));
-        }
-
-        Number Drive(size_t lane) const
-        {
-            return (*m_drive)[lane];
-        }
-
-        static double Ratio(PitchValue shift)
-        {
-            return static_cast<double>(shift.m_numerator) / static_cast<double>(shift.m_denominator);
-        }
-    };
-
     struct FramePorts
     {
         Buffer* m_previous;
@@ -364,237 +203,162 @@ struct ResynthesizerGeneric
         const Vector* m_drive = nullptr;
     };
 
-    struct FrameStorage : SpectrumStorage
+    using Transform = FourierStorage<Number, Size, x_tableSize, x_synthesisFrameSize>;
+
+    template<auto Member>
+    struct TrackerColumn
     {
-        using SpectrumStorage::m_owner;
-        using SpectrumStorage::m_trackers;
-        using LinkValue = typename SpectrumStorage::LinkValue;
+        PVDR* m_trackers;
 
-        struct EntryValue
+        decltype(auto) operator[](size_t lane) const
         {
-            size_t m_bin;
-            bool m_previous;
-            Number m_magnitude;
-        };
-
-        struct PopResult
-        {
-            bool m_present;
-            EntryValue m_value;
-        };
-
-        struct MeasurementValue
-        {
-            Number m_magnitude;
-            Number m_phase;
-        };
-
-        FramePorts m_ports;
-        PriorityQueue<typename PVDR::Entry, 2 * x_maxComponents> m_queue;
-
-        void FFT(bool previous)
-        {
-            auto& buffer = previous ? *m_ports.m_previous : *m_ports.m_current;
-            m_ports.m_dft->Transform(buffer, m_owner.m_workspace);
+            return (m_trackers[lane].*Member);
         }
+    };
 
-        void IFFT()
-        {
-            this->m_output.InverseTransform(*m_ports.m_frame, x_maxComponents, m_owner.m_workspace);
-        }
+    template<auto Member>
+    struct LinkColumn
+    {
+        PVDR* m_trackers;
 
-        MeasurementValue Measurement(size_t lane, size_t bin) const
+        struct Row
         {
-            const auto component = m_ports.m_dft->m_components[bin + 1][lane];
-            const auto real = component.real();
-            const auto imag = component.imag();
-            return {std::sqrt(real * real + imag * imag),
-                static_cast<Number>(static_cast<double>(std::atan2(imag, real)) / (2.0 * M_PI))};
-        }
+            typename PVDR::Result* m_links;
 
-        Number PreviousPhase(size_t lane, size_t bin) const
-        {
-            return m_owner.m_prevAnalysisPhase[bin + 1][lane];
-        }
-
-        MeasurementValue Current(size_t lane, size_t bin) const
-        {
-            return {m_owner.AnalysisMagnitudes()[bin + 1][lane], m_owner.m_analysisPhase[bin + 1][lane]};
-        }
-
-        void SetPrevious(size_t lane, size_t bin, MeasurementValue value)
-        {
-            m_owner.m_prevAnalysisMagnitudes[bin + 1][lane] = value.m_magnitude;
-            m_owner.m_prevAnalysisPhase[bin + 1][lane] = value.m_phase;
-        }
-
-        void SetCurrent(size_t lane, size_t bin, MeasurementValue value, double frequency)
-        {
-            m_owner.AnalysisMagnitudes()[bin + 1][lane] = value.m_magnitude;
-            m_owner.m_analysisPhase[bin + 1][lane] = value.m_phase;
-            m_owner.m_omegaInstantaneous[bin + 1][lane] = frequency;
-        }
-
-        Number Magnitude(size_t lane, size_t bin) const
-        {
-            return m_owner.AnalysisMagnitudes()[bin + 1][lane];
-        }
-
-        void SetMagnitude(size_t lane, size_t bin, Number value)
-        {
-            m_owner.SynthesisMagnitudes()[bin + 1][lane] = value;
-        }
-
-        Number SlewCutoff(size_t lane) const
-        {
-            return m_owner.m_slewCutoff[lane];
-        }
-
-        static Number SlewCoefficient(Number cutoff)
-        {
-            using Filter = OPLowPassFilterGeneric<Number, 1>;
-            return Filter::AlphaFromNatFreqApprox(Filter::Vector::Splat(cutoff))[0];
-        }
-
-        Number GetSample(size_t lane, size_t sample) const
-        {
-            return m_ports.m_frame->m_table[sample][lane];
-        }
-
-        void PutSample(size_t lane, size_t sample, Number value)
-        {
-            m_ports.m_frame->m_table[sample][lane] = value;
-        }
-
-        static Number Window(size_t sample)
-        {
-            return MathGeneric<x_synthesisBits>::Hann(sample);
-        }
-
-        Number PreviousMagnitude(size_t lane, size_t bin) const
-        {
-            return m_owner.m_prevAnalysisMagnitudes[bin + 1][lane];
-        }
-
-        void SetGate(size_t lane, size_t bin, unsigned gate)
-        {
-            m_trackers[lane].m_gate[bin + 1] = static_cast<typename PVDR::GateState>(gate);
-        }
-
-        bool Computed(size_t lane, size_t bin) const
-        {
-            assert(lane < Size && bin < x_maxComponents - 1);
-            const auto& tracker = m_trackers[lane];
-            const size_t slot = tracker.m_resultIndices[bin + 1];
-            return slot < tracker.m_size && static_cast<size_t>(tracker.m_results[slot].m_bin) == bin + 1;
-        }
-
-        LinkValue Link(size_t lane, size_t bin) const
-        {
-            assert(Computed(lane, bin));
-            const auto& tracker = m_trackers[lane];
-            const auto& result = tracker.m_results[tracker.m_resultIndices[bin + 1]];
-            return {static_cast<size_t>(result.m_parent) - 1, result.m_delta, result.m_small};
-        }
-
-        void Put(size_t lane, size_t bin, LinkValue link)
-        {
-            assert(lane < Size && bin < x_maxComponents - 1 && link.m_root < x_maxComponents - 1);
-            assert(!Computed(lane, bin));
-            auto& tracker = m_trackers[lane];
-            const auto slot = tracker.m_size;
-            assert(slot < x_maxComponents - 1);
-            auto& result = tracker.m_results[slot];
-            result.m_bin = static_cast<int16_t>(bin + 1);
-            result.m_parent = static_cast<int16_t>(link.m_root + 1);
-            result.m_delta = link.m_delta;
-            result.m_small = link.m_small;
-            tracker.m_resultIndices[bin + 1] = static_cast<uint16_t>(slot);
-            ++tracker.m_size;
-        }
-
-        void Push(EntryValue entry)
-        {
-            assert(entry.m_bin < x_maxComponents - 1 && m_queue.Size() < 2 * (x_maxComponents - 1));
-            assert(std::isfinite(entry.m_magnitude));
-            m_queue.Push({static_cast<int16_t>(entry.m_bin + 1), entry.m_previous, entry.m_magnitude});
-        }
-
-        PopResult Pop()
-        {
-            if (m_queue.IsEmpty())
+            decltype(auto) operator[](size_t slot) const
             {
-                return {false, {}};
+                return (m_links[slot].*Member);
+            }
+        };
+
+        Row operator[](size_t lane) const
+        {
+            return {m_trackers[lane].m_results};
+        }
+    };
+
+    struct GateColumn
+    {
+        PVDR* m_trackers;
+        using GateState = typename PVDR::GateState;
+
+        struct Cell
+        {
+            GateState& m_gate;
+
+            operator unsigned() const
+            {
+                return static_cast<unsigned>(m_gate);
             }
 
-            const auto entry = m_queue.Pop();
-            return {true, {static_cast<size_t>(entry.m_bin) - 1, entry.m_isPrev, entry.m_magnitude}};
-        }
-
-        Number NextPhase(size_t lane)
-        {
-            return static_cast<Number>(ResynthesisPhaseIncrement::Process(m_owner.m_phaseRandom[lane]));
-        }
-
-        template<typename Table>
-        static void FillLane(Table& table, size_t lane)
-        {
-            for (auto& value : table)
+            void operator=(unsigned value) const
             {
-                value[lane] = 0;
+                m_gate = static_cast<GateState>(value);
             }
-        }
+        };
 
-        void ClearAnalysisMagnitude(size_t lane)
+        struct Row
         {
-            FillLane(m_owner.AnalysisMagnitudes(), lane);
-        }
+            GateState* m_gate;
 
-        void ClearPreviousMagnitude(size_t lane)
-        {
-            FillLane(m_owner.m_prevAnalysisMagnitudes, lane);
-        }
+            Cell operator[](size_t bin) const
+            {
+                return {m_gate[bin]};
+            }
+        };
 
-        void ClearAnalysisPhase(size_t lane)
+        Row operator[](size_t lane) const
         {
-            FillLane(m_owner.m_analysisPhase, lane);
+            return {m_trackers[lane].m_gate};
         }
+    };
 
-        void ClearPreviousPhase(size_t lane)
-        {
-            FillLane(m_owner.m_prevAnalysisPhase, lane);
-        }
+    struct GraphView
+    {
+        TrackerColumn<&PVDR::m_size> m_size;
+        GateColumn m_gates;
+        TrackerColumn<&PVDR::m_resultIndices> m_lookup;
+        LinkColumn<&PVDR::Result::m_bin> m_bins;
+        LinkColumn<&PVDR::Result::m_parent> m_roots;
+        LinkColumn<&PVDR::Result::m_delta> m_deltas;
+        LinkColumn<&PVDR::Result::m_small> m_small;
+    };
 
-        void ClearOmega(size_t lane)
-        {
-            FillLane(m_owner.m_omegaInstantaneous, lane);
-        }
+    struct SeedView
+    {
+        RandomStream* m_streams;
 
-        void ClearOscillatorPhase(size_t lane, size_t oscillator)
+        uint64_t& operator[](size_t lane) const
         {
-            FillLane(m_owner.m_oscillators[oscillator].m_synthesisPhase, lane);
+            return m_streams[lane].m_seed;
         }
+    };
 
-        void ClearGates(size_t lane)
-        {
-            std::fill_n(m_ports.m_trackers[lane].m_gate, x_maxComponents, PVDR::GateState::Low);
-        }
+    struct ControlView
+    {
+        const Input* m_controls;
 
-        void ClearOrder(size_t lane)
+        auto operator[](size_t lane) const
         {
-            assert(m_queue.IsEmpty());
-            m_trackers[lane].Clear();
+            const auto& controls = m_controls[lane];
+            const auto& shift = controls.m_shift[0];
+            return std::make_tuple(std::make_tuple(static_cast<int64_t>(shift.m_num), static_cast<int64_t>(shift.m_denom)),
+                static_cast<Number>(controls.m_fade[0]), static_cast<Number>(controls.m_unisonGain),
+                static_cast<Number>(controls.m_unisonDetune), static_cast<Number>(controls.m_slewUp));
         }
+    };
 
-        void ClearMagnitude(size_t lane)
-        {
-            FillLane(m_owner.SynthesisMagnitudes(), lane);
-        }
+    struct CosineView
+    {
+        const typename MathGeneric<x_synthesisBits>::PeriodicTable& m_table;
 
-        void SetSlewCutoff(size_t lane, Number cutoff)
+        float operator[](size_t index) const
         {
-            m_owner.m_slewCutoff[lane] = cutoff;
+            return m_table.m_segments[index].m_value;
         }
+    };
+
+    struct OscillatorView
+    {
+        Oscillator* m_oscillators;
+
+        auto& operator[](size_t oscillator) const
+        {
+            return m_oscillators[oscillator].m_synthesisPhase;
+        }
+    };
+
+    // The generated state borrows existing arrays, including the lane and
+    // graph layouts used by the public diagnostic accessors.
+    //
+    struct FrameView
+    {
+        typename Transform::BorrowedView m_previousTransform;
+        typename Transform::BorrowedView m_transform;
+        Vector* m_analysisMagnitude;
+        Vector* m_previousMagnitude;
+        Vector* m_analysisPhase;
+        Vector* m_previousPhase;
+        DoubleVector* m_omega;
+        Vector* m_synthesisMagnitude;
+        OscillatorView m_oscillatorPhase;
+        GraphView m_graph;
+        SeedView m_rng;
+        Vector& m_slew;
+        PriorityQueueStorage<Number, uint16_t, 2 * x_maxComponents> m_queue;
+        CosineView m_windowCosine;
+        ControlView m_controls;
+        struct DriveView
+        {
+            const Vector* m_values;
+
+            Number operator[](size_t lane) const
+            {
+                return (*m_values)[lane];
+            }
+        };
+
+        DriveView m_drive;
     };
 
     enum class FrameStage : unsigned
@@ -655,7 +419,15 @@ struct ResynthesizerGeneric
 
         using Kernel = std::conditional_t<std::is_same_v<Number, float>, ResynthesisFrame32, ResynthesisFrame64>;
         auto& output = ports.m_output ? *ports.m_output : m_synthDft;
-        FrameStorage storage{{*this, ports.m_controls, output, ports.m_trackers, ports.m_drive}, ports, {}};
+        auto& analysis = ports.m_dft ? *ports.m_dft : m_analysisDft;
+        const typename Transform::BorrowedView current{ports.m_current, analysis, output, ports.m_frame, m_workspace};
+        const typename Transform::BorrowedView previous{ports.m_previous, analysis, output, ports.m_frame, m_workspace};
+        auto* graph = ports.m_trackers;
+        FrameView storage{previous, current, AnalysisMagnitudes().data(), m_prevAnalysisMagnitudes,
+            m_analysisPhase, m_prevAnalysisPhase, m_omegaInstantaneous, SynthesisMagnitudes().data(), {m_oscillators},
+            {{graph}, {graph}, {graph}, {graph}, {graph}, {graph}, {graph}}, {m_phaseRandom.data()},
+            m_slewCutoff, {}, {MathGeneric<x_synthesisBits>::s_instance.m_cosTable}, {ports.m_controls},
+            {ports.m_drive}};
         const InputView input{
             {static_cast<unsigned>(stage), Size, x_synthesisFrameSize, options.m_lane, options.m_bin},
             {ports.m_controls}, options.m_oscillator, options.m_schmitt, options.m_fixedFloor};
@@ -869,7 +641,7 @@ struct ResynthesizerGeneric
     ComplexVector m_workspace[x_synthesisFrameSize];
     // Keep RNG state after the transform buffers so it cannot shift their SIMD alignment.
     //
-    std::array<ResynthesisPhaseIncrement::State, Size> m_phaseRandom;
+    std::array<RandomStream, Size> m_phaseRandom;
 };
 
 using Resynthesizer = ResynthesizerGeneric<float, 1>;

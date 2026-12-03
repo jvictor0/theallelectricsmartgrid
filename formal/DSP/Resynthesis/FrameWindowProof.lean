@@ -6,7 +6,7 @@ open SpectrumStorage (Lane forLanes)
 
 variable {R P : Type}
 
-private theorem foldPrefix {S V : Type} {n : Nat}
+theorem foldPrefix {S V : Type} {n : Nat}
     (step : Fin n → StateM S PUnit) (target : Option (Fin n))
     (inv : S → Prop) (observe : S → V) (changeValue : V → V)
     (step_ok : ∀ s, inv s → ∀ i,
@@ -108,7 +108,7 @@ private theorem windowPoint [Mul R] (state : Scene R P) (count : Fin 5)
   change inv ((Fin.foldlM frameSize.val (fun _ i => modifySample i) ⟨⟩).run state).2 ∧ _
   by_cases hLane : lane.val < count.val <;>
     by_cases hSample : sample.val < frameSize.val <;>
-    simpa [applyWindow, modifySample, modifyLane, sampleAt, sampleTarget, transform, inv,
+    simpa [applyWindow, FrameAccess.window, FrameAccess.getSample, FrameAccess.putSample, modelFrameAccess, modifySample, modifyLane, sampleAt, sampleTarget, transform, inv,
       observe, scale, hLane, hSample] using result
 
 /-- Applying the window multiplies each selected sample exactly once and preserves

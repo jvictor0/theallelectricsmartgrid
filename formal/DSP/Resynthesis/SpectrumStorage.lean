@@ -99,16 +99,72 @@ def round (frequency : P) : StateM S Int :=
 def ratio [Div P] (shift : PitchRatio) : StateM S P :=
   inSpectrum fun state => (state.math.intPhase shift.numerator / state.math.intPhase shift.denominator, state)
 
+structure SynthesisMath (S R P : Type) where
+  ratio : PitchRatio → StateM S P
+  round : P → StateM S Int
+  polar : R → P → StateM S (ComplexValue R)
+  /-- An interpretation may omit a pass whose coefficients are all additive identities. -/
+  silentGain : R → Bool := fun _ => false
+
+abbrev storageSynthesisMath [Div P] : SynthesisMath S R P where
+  ratio := ratio
+  round := round
+  polar := polar
+
 def drive (lane : Lane) : StateM S R := inSpectrum fun state => (state.drive lane, state)
 
 def forLanes {S : Type} (count : Fin 5) (step : Lane → StateM S PUnit) : StateM S PUnit :=
   Fin.foldlM count.val (fun _ lane =>
     step ⟨lane.val, by have h := lane.isLt; have k := count.isLt; omega⟩) ⟨⟩
 
+/-- State operations used by both spectral rendering implementations. -/
+class RenderStorage (S : Type) (R P : outParam Type) where
+  controls : Lane → StateM S (Controls R)
+  graphSize : Lane → StateM S (Fin 2048)
+  visitAt : Lane → Bin → StateM S (Visit P)
+  gate : Lane → Bin → StateM S GateState
+  analysisPhase : Lane → Bin → StateM S R
+  omega : Lane → Bin → StateM S P
+  setOmega : Lane → Bin → P → StateM S PUnit
+  synthesisMagnitude : Lane → Bin → StateM S R
+  phase : Lane → Oscillator → Bin → StateM S P
+  setPhase : Lane → Oscillator → Bin → P → StateM S PUnit
+  clearOutput : [OfNat R 0] → StateM S PUnit
+  coefficient : Lane → Bin → StateM S (ComplexValue R)
+  setCoefficient : Lane → Bin → ComplexValue R → StateM S PUnit
+  polar : R → P → StateM S (ComplexValue R)
+  round : P → StateM S Int
+  ratio : [Div P] → PitchRatio → StateM S P
+
+instance modelRenderStorage : RenderStorage S R P where
+  controls := SpectrumStorage.controls
+  graphSize := SpectrumStorage.graphSize
+  visitAt := SpectrumStorage.visitAt
+  gate := SpectrumStorage.gate
+  analysisPhase := SpectrumStorage.analysisPhase
+  omega := SpectrumStorage.omega
+  setOmega := SpectrumStorage.setOmega
+  synthesisMagnitude := SpectrumStorage.synthesisMagnitude
+  phase := SpectrumStorage.phase
+  setPhase := SpectrumStorage.setPhase
+  clearOutput := SpectrumStorage.clearOutput
+  coefficient := SpectrumStorage.coefficient
+  setCoefficient := SpectrumStorage.setCoefficient
+  polar := SpectrumStorage.polar
+  round := SpectrumStorage.round
+  ratio := SpectrumStorage.ratio
+
+variable [RenderStorage S R P]
+
+abbrev renderSynthesisMath [Div P] : SynthesisMath S R P where
+  ratio := RenderStorage.ratio
+  round := RenderStorage.round
+  polar := RenderStorage.polar
+
 def forVisits (lane : Lane) (step : Visit P → StateM S PUnit) : StateM S PUnit := do
-  let count ← graphSize lane
+  let count ← RenderStorage.graphSize lane
   Fin.foldlM count.val (fun _ index => do
-    let visit ← visitAt lane ⟨index.val, by have h := index.isLt; have k := count.isLt; omega⟩
+    let visit ← RenderStorage.visitAt lane ⟨index.val, by have h := index.isLt; have k := count.isLt; omega⟩
     step visit) ⟨⟩
 
 def fixup [Add P] [Mul P] (widen : R → P) (lane : Lane) (osc : Oscillator) (detune : R) :
@@ -117,46 +173,48 @@ def fixup [Add P] [Mul P] (widen : R → P) (lane : Lane) (osc : Oscillator) (de
     let bin := visit.bin
     let link := visit.link
     if Nat.beq link.root.val bin.val then
-      let old ← phase lane osc bin
-      let analysis ← analysisPhase lane bin
-      let gate ← gate lane bin
+      let old ← RenderStorage.phase lane osc bin
+      let analysis ← RenderStorage.analysisPhase lane bin
+      let gate ← RenderStorage.gate lane bin
       let triggered := match gate with
         | .triggered => true
         | _ => false
-      setPhase lane osc bin (leaderPhase triggered old (widen analysis) link.delta (widen detune))
+      RenderStorage.setPhase lane osc bin (leaderPhase triggered old (widen analysis) link.delta (widen detune))
     else
-      let rootPhase ← phase lane osc link.root
-      let rootOmega ← omega lane link.root
-      setOmega lane bin rootOmega
-      setPhase lane osc bin (followerPhase rootPhase link.delta)
+      let rootPhase ← RenderStorage.phase lane osc link.root
+      let rootOmega ← RenderStorage.omega lane link.root
+      RenderStorage.setOmega lane bin rootOmega
+      RenderStorage.setPhase lane osc bin (followerPhase rootPhase link.delta)
 
-def scatter [Add R] (lane : Lane) (bin : Bin) (radius : R) (angle : P) : StateM S PUnit := do
-  let prior ← coefficient lane bin
-  let addend ← polar radius angle
-  setCoefficient lane bin (ComplexValue.add prior addend)
+def scatter [Add R] (lane : Lane) (bin : Bin) (radius : R) (angle : P)
+    (toPolar : R → P → StateM S (ComplexValue R) := RenderStorage.polar) : StateM S PUnit := do
+  let prior ← RenderStorage.coefficient lane bin
+  let addend ← toPolar radius angle
+  RenderStorage.setCoefficient lane bin (ComplexValue.add prior addend)
 
-def accumulateDry [Add R] [Mul R] (lane : Lane) (osc : Oscillator) (gain : R) :
-    StateM S PUnit :=
+def accumulateDry [Add R] [Mul R] (lane : Lane) (osc : Oscillator) (gain : R)
+    (toPolar : R → P → StateM S (ComplexValue R) := RenderStorage.polar) : StateM S PUnit :=
   Fin.foldlM 2047 (fun _ bin => do
-    let magnitude ← synthesisMagnitude lane bin
-    let angle ← phase lane osc bin
-    scatter lane bin (gain * magnitude) angle) ⟨⟩
+    let magnitude ← RenderStorage.synthesisMagnitude lane bin
+    let angle ← RenderStorage.phase lane osc bin
+    scatter lane bin (gain * magnitude) angle toPolar) ⟨⟩
 
 section Shift
 variable [Add P] [Sub P] [Mul P] [Div P] [Neg P] [OfScientific P] [LT P] [DecidableLT P]
 
 def accumulateShifted [Add R] [Mul R] [Div R] (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P)
-    (lane : Lane) (osc : Oscillator) (gain : R) (shift : PitchRatio) : StateM S PUnit := do
-  let scale ← ratio shift
+    (lane : Lane) (osc : Oscillator) (gain : R) (shift : PitchRatio)
+    (math : SynthesisMath S R P := renderSynthesisMath) : StateM S PUnit := do
+  let scale ← math.ratio shift
   forVisits lane fun visit => do
     if visit.link.small then pure ⟨⟩
     else
       let root := visit.link.root
-      let frequency ← omega lane root
+      let frequency ← RenderStorage.omega lane root
       let rootOmega := frequency * scale
-      let rounded ← round (rootOmega * natPhase 4096)
+      let rounded ← math.round (rootOmega * natPhase 4096)
       let rootTarget := clampShiftedBin 4096 rounded
-      let phase ← phase lane osc root
+      let phase ← RenderStorage.phase lane osc root
       let rootPhase := phase * scale
       let target := if Nat.beq root.val visit.bin.val then rootTarget
         else
@@ -186,27 +244,32 @@ def accumulateShifted [Add R] [Mul R] [Div R] (widen : R → P) (natSample : Nat
       match acceptedBinWith (n := 4096) widen natSample natPhase rootOmega target with
       | none => pure ⟨⟩
       | some bin =>
-        let magnitude ← synthesisMagnitude lane visit.bin
-        scatter lane bin (gain * magnitude) angle
+        let magnitude ← RenderStorage.synthesisMagnitude lane visit.bin
+        scatter lane bin (gain * magnitude) angle math.polar
 
 def accumulate [Add R] [Mul R] [Div R] (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P)
-    (lane : Lane) (osc : Oscillator) (gain : R) (shift : PitchRatio) : StateM S PUnit := do
-  if shift.numerator = 1 ∧ shift.denominator = 1 then accumulateDry lane osc gain
-  else accumulateShifted widen natSample natPhase lane osc gain shift
+    (lane : Lane) (osc : Oscillator) (gain : R) (shift : PitchRatio)
+    (math : SynthesisMath S R P := renderSynthesisMath) : StateM S PUnit := do
+  if shift.numerator = 1 ∧ shift.denominator = 1 then accumulateDry lane osc gain math.polar
+  else accumulateShifted widen natSample natPhase lane osc gain shift math
 
 def synthesize [Add R] [Sub R] [Mul R] [Div R] [OfNat R 0] [OfNat R 1] [OfNat R 2]
     [OfNat R 3] [Max R] (widen : R → P) (natSample : Nat → R) (natPhase : Nat → P) (sqrt : R → R)
-    (count : Fin 5) : StateM S PUnit := do
-  clearOutput
+    (count : Fin 5) (math : SynthesisMath S R P := renderSynthesisMath) : StateM S PUnit := do
+  RenderStorage.clearOutput
   forLanes count fun lane => do
-    let controls ← controls lane
+    let controls ← RenderStorage.controls lane
     let _ ← Fin.foldlM 3 (fun _ osc =>
       fixup widen lane osc (oscillatorDetune controls osc)) (⟨⟩ : PUnit)
     let fade := fadeWeight controls.fade
     Fin.foldlM 3 (fun _ osc => do
       let gain := gainFor sqrt controls.unisonGain osc
-      accumulateDry lane osc (max 0 (1 - fade) * gain)
-      accumulate widen natSample natPhase lane osc (max 0 fade * gain) controls.shift) ⟨⟩
+      let dryGain := max 0 (1 - fade) * gain
+      let shiftedGain := max 0 fade * gain
+      unless math.silentGain dryGain do
+        accumulateDry lane osc dryGain math.polar
+      unless math.silentGain shiftedGain do
+        accumulate widen natSample natPhase lane osc shiftedGain controls.shift math) ⟨⟩
 
 end Shift
 end DSP.Resynthesis.SpectrumStorage

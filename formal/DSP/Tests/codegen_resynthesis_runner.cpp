@@ -89,14 +89,20 @@ void Run()
     for (size_t lane = 0; lane < Size; ++lane)
     {
         input[lane].m_shift[0] = lane % 3 == 0 ? Q(1, 1) : lane % 3 == 1 ? Q(3, 2) : Q(1, 2);
-        input[lane].m_fade[0] = 0.75f;
-        input[lane].m_unisonGain = 0.5f;
         input[lane].m_unisonDetune = 1.0625f;
         input[lane].m_slewUp = lane % 2 == 0 ? 0.5f : 0.0625f;
     }
 
     for (size_t grain = 1; grain < 6; ++grain)
     {
+        // Exercise both fade endpoints and resume unison after a silent grain.
+        //
+        for (auto& controls : input)
+        {
+            controls.m_fade[0] = grain == 2 ? 0.0f : grain == 3 ? 1.0f : 0.75f;
+            controls.m_unisonGain = grain == 2 ? 0.0f : 0.5f;
+        }
+
         FillSpectrum<DFT, Size>(*previousDft, grain == 4 ? 1 : grain - 1);
         FillSpectrum<DFT, Size>(*currentDft, grain);
         previousDft->InverseTransform(*previous, Synth::x_maxComponents, synth->m_workspace);

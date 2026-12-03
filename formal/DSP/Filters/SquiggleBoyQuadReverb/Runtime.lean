@@ -80,22 +80,34 @@ private def init {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add 
     (set (⟨⟨⟨⟨0, 0⟩⟩, ⟨0, 0⟩⟩, ⟨⟨0⟩, ⟨0⟩⟩⟩ : Damping R))
   tune spec
 
-def initializeFramed {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Sub R] [Mul R]
-    [Div R] [Trig R] [IfLess R] [FMA R] [WanderingRandomLFO.SampleValue R] (input : Initial R) :
+section Initialization
+variable {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Mul R]
+  [Div R] [Trig R] [IfLess R]
+
+private def initializeClocks {Clock : Type}
+    (start : WanderingRandomLFO.Initial → StateM Clock PUnit) (input : Initial R) :
+    StateM (State R (QuadClock Clock)) PUnit :=
+  init (fun lambda seed => QuadClock.initializeLanes fun lane =>
+    start ⟨lambda, input.seedBase + squiggleBoyReverbLaneSeed seed lane⟩) input.spec
+
+def initializeFramed [Sub R] [FMA R] [WanderingRandomLFO.SampleValue R] (input : Initial R) :
     StateM (State R (QuadClock (FramedStream R))) PUnit :=
-  init (fun lambda seed => QuadClock.initializeLanes fun lane =>
-    FramedStream.initialize lambda (input.seedBase + squiggleBoyReverbLaneSeed seed lane)) input.spec
+  initializeClocks (fun start => FramedStream.initialize start.lambdaSamples start.seed) input
 
-def initializeSample {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Mul R]
-    [Div R] [Trig R] [IfLess R] [FMA R] [WanderingRandomLFO.SampleValue R] (input : Initial R) :
+def initializeSample [FMA R] [WanderingRandomLFO.SampleValue R] (input : Initial R) :
     StateM (State R (QuadClock (Stream R))) PUnit :=
-  init (fun lambda seed => QuadClock.initializeLanes fun lane =>
-    Stream.initialize lambda (input.seedBase + squiggleBoyReverbLaneSeed seed lane)) input.spec
+  initializeClocks (fun start => Stream.initialize start.lambdaSamples start.seed) input
 
-def tuneFramed {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Mul R]
-    [Div R] [Trig R] [IfLess R] (spec : Spec R) :
+def initializeFramed32 := initializeClocks (R := R) WanderingRandomLFO.initializeFramed32
+def initializeFramed64 := initializeClocks (R := R) WanderingRandomLFO.initializeFramed64
+def initializeSample32 := initializeClocks (R := R) WanderingRandomLFO.initialize32
+def initializeSample64 := initializeClocks (R := R) WanderingRandomLFO.initialize64
+
+def tuneFramed (spec : Spec R) :
     StateM (State R (QuadClock (FramedStream R))) PUnit :=
   tune spec
+
+end Initialization
 
 section Processing
 variable {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3]
@@ -141,13 +153,22 @@ def process (tick : StateM Clock R) (input : Sample R) : StateM (State R Clock) 
   focus State.wet (fun s wet => { s with wet }) (set wet)
   pure wet
 
-variable [WanderingRandomLFO.SampleValue R]
+def processFramed [WanderingRandomLFO.SampleValue R] (input : Sample R) :
+    StateM (State R (QuadClock (FramedStream R))) R :=
+  process (QuadClock.nextValue (Gather.gather (lanes := 4)) FramedStream.nextValue) input
 
-def processFramed (input : Sample R) : StateM (State R (QuadClock (FramedStream R))) R :=
-  process (QuadClock.nextValue FramedStream.nextValue) input
+def processSample [WanderingRandomLFO.SampleValue R] (input : Sample R) :
+    StateM (State R (QuadClock (Stream R))) R :=
+  process (QuadClock.nextValue (Gather.gather (lanes := 4)) Stream.nextValue) input
 
-def processSample (input : Sample R) : StateM (State R (QuadClock (Stream R))) R :=
-  process (QuadClock.nextValue Stream.nextValue) input
+private def processClocks {S Child : Type} [GatherScalars 4 R S] (tick : StateM Child S)
+    (input : Sample R) : StateM (State R (QuadClock Child)) R :=
+  process (QuadClock.nextValue (GatherScalars.gather (lanes := 4)) tick) input
+
+def processFramed32 [GatherScalars 4 R Float32] := processClocks (R := R) (WanderingRandomLFO.processFramed32 ⟨⟩)
+def processFramed64 [GatherScalars 4 R Float] := processClocks (R := R) (WanderingRandomLFO.processFramed64 ⟨⟩)
+def processSample32 [GatherScalars 4 R Float32] := processClocks (R := R) (WanderingRandomLFO.process32 ⟨⟩)
+def processSample64 [GatherScalars 4 R Float] := processClocks (R := R) (WanderingRandomLFO.process64 ⟨⟩)
 
 end Processing
 end DSP.SquiggleBoyQuadReverb.Runtime

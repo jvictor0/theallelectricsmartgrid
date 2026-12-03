@@ -53,12 +53,3 @@ struct WanderingRandomLFOGeneric
         return Kernel::Process(m_state);
     }
 };
-
-template<typename Number, size_t Size, bool Framed>
-struct PackedWanderingRandomLFO : WanderingRandomLFOGeneric<Number, Framed>
-{
-    MultiChannelNumber<Number, Size> NextSpline()
-    {
-        return MultiChannelNumber<Number, Size>::Splat(this->Process());
-    }
-};

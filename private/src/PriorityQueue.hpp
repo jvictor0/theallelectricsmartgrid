@@ -1,6 +1,8 @@
 #pragma once
 
 #include <algorithm>
+#include <cassert>
+#include <cstddef>
 
 template <typename T, size_t N>
 struct PriorityQueue
@@ -40,5 +42,46 @@ struct PriorityQueue
     size_t Size() const
     {
         return m_size;
+    }
+};
+
+template<typename Priority, typename Payload>
+struct PriorityQueueItem
+{
+    Priority m_priority;
+    Payload m_payload;
+
+    bool operator<(const PriorityQueueItem& other) const
+    {
+        return m_priority < other.m_priority;
+    }
+};
+
+template<typename Priority, typename Payload, size_t Capacity>
+struct PriorityQueueStorage : PriorityQueue<PriorityQueueItem<Priority, Payload>, Capacity>
+{
+    using Item = PriorityQueueItem<Priority, Payload>;
+
+    struct PopResult
+    {
+        bool m_present;
+        Item m_value;
+    };
+
+    template<typename Value>
+    void Push(Priority priority, Value payload)
+    {
+        assert(this->Size() < Capacity);
+        PriorityQueue<Item, Capacity>::Push({priority, static_cast<Payload>(payload)});
+    }
+
+    PopResult TryPop()
+    {
+        if (this->IsEmpty())
+        {
+            return {false, {}};
+        }
+
+        return {true, this->Pop()};
     }
 };

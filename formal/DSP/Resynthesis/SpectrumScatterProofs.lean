@@ -146,7 +146,8 @@ theorem shiftedStep_run [Add R] [Mul R] [Div R] (state : Scene R P)
     all_goals
       split <;> rename_i h <;> rw [h]
       · rfl
-      · simp [scatter, coefficient, polar, setCoefficient, synthesisMagnitude, inSpectrum, project_self, replace_self,
+      · simp [scatter, RenderStorage.coefficient, RenderStorage.polar, RenderStorage.setCoefficient,
+          coefficient, polar, setCoefficient, synthesisMagnitude, inSpectrum, project_self, replace_self,
           Bind.bind, StateT.bind, addCoefficient, Function.update_idem]
 
 end Shift
@@ -193,7 +194,7 @@ theorem accumulateShifted_run [Add R] [Mul R] [Div R]
         (state.graph lane) (state.output lane))) := by
   subst widen natSample natPhase
   let scale := state.math.intPhase shift.numerator / state.math.intPhase shift.denominator
-  simp only [accumulateShifted, StateT.run_bind, ratio]
+  simp only [accumulateShifted, RenderStorage.ratio, StateT.run_bind, ratio]
   change (forVisits lane (shiftedStep state.math.widen state.math.natSample state.math.natPhase lane osc gain scale)).run state = _
   rw [forVisits_run state lane _ (shiftedUpdate state lane osc gain scale) bounded
     (fun output bin => shiftedStep_run state lane osc gain scale output bin)]

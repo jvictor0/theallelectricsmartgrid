@@ -4,6 +4,7 @@ import DSP.DelayBuffer.Quad
 import DSP.DelayMath
 import DSP.FourierStorage
 import DSP.Nonlinear
+import DSP.PriorityQueueStorage
 import DSP.UnitPhase
 import DSP.Widening
 import DSP.Word32Lanes
@@ -14,6 +15,10 @@ namespace DSP.Codegen
 
 open Lean
 
+inductive StateInterpretation where
+  | fourier
+  | priority
+
 /-- A native implementation of a `StateM` storage or numeric primitive.
 The method acts on the single borrowed state and returns its observation. -/
 structure StateBinding where
@@ -21,13 +26,13 @@ structure StateBinding where
   method : String
   arguments : Nat
   generated : Array Name := #[]
+  interpretation : Option StateInterpretation := none
 
 /-- Template parameters for a registered native state member. -/
 inductive StorageParameter where
   | number (argument : Nat)
   | channels
   | natural (argument : Nat)
-  | boolean (value : Bool)
 
 structure StorageBinding where
   source : Name
@@ -55,7 +60,7 @@ inductive NumericLowering where
   | exp2
   | log2
   | floor
-  | phaseTurns
+  | phaseTurns (wideDivision : Bool)
   | decay
   | tanh
   | sqrt
@@ -96,7 +101,7 @@ inductive NativeBinding where
   | arithmetic (source : Name) (fields : Array NumericLowering)
 
 private def native (source : Name) (method : String) (arguments : Nat) : NativeBinding :=
-  .action ⟨source, method, arguments, #[]⟩
+  .action { source, method, arguments }
 
 private def numeric (source : Name) (operation : NumericLowering) : NativeBinding :=
   .value source (.numeric operation)
@@ -119,7 +124,7 @@ def nativeBindings : Array NativeBinding := #[
     .word32 (.bitwise "^"), .word32 (.shift false), .word32 (.shift true), .ifLess, .convert],
   .arithmetic ``ExpDecay #[.expDecay],
   .arithmetic ``BinaryLog #[.log2],
-  .arithmetic ``DelayMath #[.exp2, .floor, .phaseTurns, .decay],
+  .arithmetic ``DelayMath #[.exp2, .floor, .phaseTurns false, .decay],
   .arithmetic ``Tanh #[.tanh],
   .arithmetic ``SquareRoot #[.sqrt],
   .arithmetic ``ChannelMean #[.channelMean],
@@ -147,8 +152,9 @@ def nativeBindings : Array NativeBinding := #[
   numeric ``DelayMath.exp2Float32 .exp2,
   numeric ``DelayMath.floorFloat .floor,
   numeric ``DelayMath.floorFloat32 .floor,
-  numeric ``DelayMath.phaseFloat .phaseTurns,
-  numeric ``DelayMath.phaseFloat32 .phaseTurns,
+  numeric ``DelayMath.phaseFloat (.phaseTurns false),
+  numeric ``DelayMath.phaseFloat32 (.phaseTurns false),
+  numeric ``DelayMath.phaseFloat32Wide (.phaseTurns true),
   numeric ``DelayMath.decayFloat .decay,
   numeric ``DelayMath.decayFloat32 .decay,
   numeric ``FMA.float .fma,
@@ -198,81 +204,18 @@ def nativeBindings : Array NativeBinding := #[
   .record `DSP.ResponseFrequency ⟨"ResponseFrequencyGeneric", "ResponseFrequency.hpp"⟩,
   .storage ⟨`DSP.DelayBuffer, "CircularBufferGeneric", "CircularBuffer.hpp",
     #[.number 1, .channels, .natural 0]⟩,
-  .storage ⟨`DSP.WanderingRandomLFO.Stream, "PackedWanderingRandomLFO", "WanderingRandomLFO.hpp",
-    #[.number 0, .channels, .boolean false]⟩,
-  .storage ⟨`DSP.WanderingRandomLFO.FramedStream, "PackedWanderingRandomLFO", "WanderingRandomLFO.hpp",
-    #[.number 0, .channels, .boolean true]⟩,
   .storage ⟨`PhaseTime.InverseRuntime.OwnedInverter, "TimeWarpInverter", "TimeWarpInverter.hpp",
     #[.natural 0, .natural 1]⟩,
   native `DSP.DelayBuffer.readWrappedAge "ReadWrappedAge" 1,
   native `DSP.DelayBuffer.readAgeOffsets "ReadAgeOffsets" 2,
   native `DSP.DelayBuffer.pushFrame "Push" 1,
   native `DSP.DelayBuffer.clear "Clear" 0,
-  native ``FourierStorage.fft "FFT" 0,
-  native ``FourierStorage.ifft "IFFT" 0,
-  .action ⟨`DSP.WanderingRandomLFO.FramedStream.initialize, "Initialize", 2,
-    #[`DSP.WanderingRandomLFO.initializeFramed32, `DSP.WanderingRandomLFO.initializeFramed64]⟩,
-  .action ⟨`DSP.WanderingRandomLFO.Stream.initialize, "Initialize", 2,
-    #[`DSP.WanderingRandomLFO.initialize32, `DSP.WanderingRandomLFO.initialize64]⟩,
-  .action ⟨`DSP.WanderingRandomLFO.FramedStream.nextValue, "NextSpline", 0,
-    #[`DSP.WanderingRandomLFO.processFramed32, `DSP.WanderingRandomLFO.processFramed64]⟩,
-  .action ⟨`DSP.WanderingRandomLFO.Stream.nextValue, "NextSpline", 0,
-    #[`DSP.WanderingRandomLFO.process32, `DSP.WanderingRandomLFO.process64]⟩,
+  .action { source := ``FourierStorage.fft, method := "FFT", arguments := 0, interpretation := some .fourier },
+  .action { source := ``FourierStorage.ifft, method := "IFFT", arguments := 0, interpretation := some .fourier },
   .action ⟨`PhaseTime.InverseRuntime.OwnedInverter.write, "Write", 2,
-    #[`PhaseTime.InverseRuntime.writeFloat]⟩,
-  native `DSP.Resynthesis.PVDR.Storage.magnitude "Magnitude" 2,
-  native `DSP.Resynthesis.PVDR.Storage.previousMagnitude "PreviousMagnitude" 2,
-  native `DSP.Resynthesis.PVDR.Storage.phase "AnalysisPhase" 2,
-  native `DSP.Resynthesis.PVDR.Storage.omega "Omega" 2,
-  native `DSP.Resynthesis.PVDR.Storage.gate "Gate" 2,
-  native `DSP.Resynthesis.PVDR.Storage.setGate "SetGate" 3,
-  native `DSP.Resynthesis.PVDR.Storage.computed "Computed" 2,
-  native `DSP.Resynthesis.PVDR.Storage.link "Link" 2,
-  native `DSP.Resynthesis.PVDR.Storage.put "Put" 3,
-  native `DSP.Resynthesis.PVDR.Storage.push "Push" 1,
-  native `DSP.Resynthesis.PVDR.Storage.pop "Pop" 0,
-  .action ⟨`DSP.Resynthesis.PVDR.Storage.nextPhase, "NextPhase", 1, #[`DSP.Random.phaseIncrement]⟩,
-  native `DSP.Resynthesis.SpectrumStorage.controls "Controls" 1,
-  native `DSP.Resynthesis.SpectrumStorage.graphSize "GraphSize" 1,
-  native `DSP.Resynthesis.SpectrumStorage.visitAt "VisitAt" 2,
-  native `DSP.Resynthesis.SpectrumStorage.gate "Gate" 2,
-  native `DSP.Resynthesis.SpectrumStorage.analysisPhase "AnalysisPhase" 2,
-  native `DSP.Resynthesis.SpectrumStorage.omega "Omega" 2,
-  native `DSP.Resynthesis.SpectrumStorage.setOmega "SetOmega" 3,
-  native `DSP.Resynthesis.SpectrumStorage.synthesisMagnitude "SynthesisMagnitude" 2,
-  native `DSP.Resynthesis.SpectrumStorage.phase "Phase" 3,
-  native `DSP.Resynthesis.SpectrumStorage.setPhase "SetPhase" 4,
-  native `DSP.Resynthesis.SpectrumStorage.clearOutput "ClearOutput" 0,
-  native `DSP.Resynthesis.SpectrumStorage.coefficient "Coefficient" 2,
-  native `DSP.Resynthesis.SpectrumStorage.setCoefficient "SetCoefficient" 3,
-  native `DSP.Resynthesis.SpectrumStorage.polar "Polar" 2,
-  native `DSP.Resynthesis.SpectrumStorage.round "Round" 1,
-  native `DSP.Resynthesis.SpectrumStorage.ratio "Ratio" 1,
-  native `DSP.Resynthesis.SpectrumStorage.drive "Drive" 1,
-  native `DSP.Resynthesis.FrameStorage.fft "FFT" 1,
-  native `DSP.Resynthesis.FrameStorage.ifft "IFFT" 0,
-  native `DSP.Resynthesis.FrameStorage.measurement "Measurement" 2,
-  native `DSP.Resynthesis.FrameStorage.previousPhase "PreviousPhase" 2,
-  native `DSP.Resynthesis.FrameStorage.current "Current" 2,
-  native `DSP.Resynthesis.FrameStorage.setPrevious "SetPrevious" 3,
-  native `DSP.Resynthesis.FrameStorage.setCurrent "SetCurrent" 4,
-  native `DSP.Resynthesis.FrameStorage.magnitude "SynthesisMagnitude" 2,
-  native `DSP.Resynthesis.FrameStorage.setMagnitude "SetMagnitude" 3,
-  native `DSP.Resynthesis.FrameStorage.slewCutoff "SlewCutoff" 1,
-  native `DSP.Resynthesis.FrameStorage.slewCoefficient "SlewCoefficient" 1,
-  native `DSP.Resynthesis.FrameStorage.getSample "GetSample" 2,
-  native `DSP.Resynthesis.FrameStorage.putSample "PutSample" 3,
-  native `DSP.Resynthesis.FrameStorage.window "Window" 1,
-  native `DSP.Resynthesis.FrameStorage.clearAnalysisMagnitude "ClearAnalysisMagnitude" 1,
-  native `DSP.Resynthesis.FrameStorage.clearPreviousMagnitude "ClearPreviousMagnitude" 1,
-  native `DSP.Resynthesis.FrameStorage.clearAnalysisPhase "ClearAnalysisPhase" 1,
-  native `DSP.Resynthesis.FrameStorage.clearPreviousPhase "ClearPreviousPhase" 1,
-  native `DSP.Resynthesis.FrameStorage.clearOmega "ClearOmega" 1,
-  native `DSP.Resynthesis.FrameStorage.clearOscillatorPhase "ClearOscillatorPhase" 2,
-  native `DSP.Resynthesis.FrameStorage.clearGates "ClearGates" 1,
-  native `DSP.Resynthesis.FrameStorage.clearOrder "ClearOrder" 1,
-  native `DSP.Resynthesis.FrameStorage.clearMagnitude "ClearMagnitude" 1,
-  native `DSP.Resynthesis.FrameStorage.setSlewCutoff "SetSlewCutoff" 2,
+    #[`PhaseTime.InverseRuntime.writeFloat], none⟩,
+  .action { source := ``PriorityQueueStorage.push, method := "Push", arguments := 2, interpretation := some .priority },
+  .action { source := ``PriorityQueueStorage.pop, method := "TryPop", arguments := 0, interpretation := some .priority },
   native `PhaseTime.InverseRuntime.Storage.beginRevision "BeginWrite" 0,
   native `PhaseTime.InverseRuntime.Storage.endRevision "EndWrite" 0,
   native `PhaseTime.InverseRuntime.Storage.capacityMinusOne "CapacityMinusOne" 0,

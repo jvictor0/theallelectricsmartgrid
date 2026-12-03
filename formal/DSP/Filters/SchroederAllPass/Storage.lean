@@ -34,13 +34,14 @@ def initializeLanes {Clock : Type} (start : Fin 4 → StateM Clock PUnit) :
   focus QuadClock.lane2 (fun s lane2 => { s with lane2 }) (start 2)
   focus QuadClock.lane3 (fun s lane3 => { s with lane3 }) (start 3)
 
-def nextValue {R Clock : Type} [Gather 4 R] (next : StateM Clock R) :
+def nextValue {R Sample Clock : Type} (gather : (Fin 4 → Sample) → R) (next : StateM Clock Sample) :
     StateM (QuadClock Clock) R := do
   let lane0 ← focus QuadClock.lane0 (fun s lane0 => { s with lane0 }) next
   let lane1 ← focus QuadClock.lane1 (fun s lane1 => { s with lane1 }) next
   let lane2 ← focus QuadClock.lane2 (fun s lane2 => { s with lane2 }) next
   let lane3 ← focus QuadClock.lane3 (fun s lane3 => { s with lane3 }) next
-  pure (Gather.gather (lanes := 4) ![lane0, lane1, lane2, lane3])
+  pure (gather fun lane =>
+    if lane.val == 0 then lane0 else if lane.val == 1 then lane1 else if lane.val == 2 then lane2 else lane3)
 
 end QuadClock
 

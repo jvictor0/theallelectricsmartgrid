@@ -6,8 +6,7 @@ import DSP.Filters.Responses
 import DSP.Filters.LinkwitzRileySplitter
 import DSP.Filters.Capture
 import DSP.Filters.MultibandSaturator.Exports
-import DSP.Resynthesis.FrameStorage
-import DSP.Resynthesis.PVDRStorage
+import DSP.DelayBuffer.Quad
 import DSP.PolyXFader
 import Nonagon.Runtime
 
@@ -254,6 +253,53 @@ run_cmd liftTermElabM do
 
 namespace DSP.Tests
 
+structure TransformContractState where
+  ports : FourierStorage.View Float 4 4
+
+def transformContract [FourierStorage.Transform Float 4 4] (_ : PUnit.{1}) :
+    StateM TransformContractState PUnit.{1} :=
+  focus TransformContractState.ports (fun state ports => { state with ports }) FourierStorage.fft
+
+@[implicit_reducible] def transformOverride : FourierStorage.Transform Float 4 4 where
+  forward _ := ⟨Vector.replicate 2 0, Vector.replicate 2 0⟩
+  inverse _ := ⟨Vector.replicate 4 0⟩
+
+def callTransformOverride (input : PUnit.{1}) : StateM TransformContractState PUnit.{1} :=
+  @transformContract transformOverride input
+
+@[implicit_reducible] def reversedPriority : LT Float := ⟨fun left right => right < left⟩
+
+@[implicit_reducible] def decideReversedPriority : @DecidableLT Float reversedPriority :=
+  fun left right => Float.decLt right left
+
+structure PriorityContractState where
+  heap : PriorityQueueStorage.View Float (Fin 4) 4
+
+def popReversedPriority (_ : PUnit.{1}) :
+    StateM PriorityContractState (Option (PriorityQueueStorage.Item Float (Fin 4))) :=
+  focus PriorityContractState.heap (fun state heap => { state with heap })
+    (@PriorityQueueStorage.pop Float (Fin 4) 4 reversedPriority decideReversedPriority)
+
+end DSP.Tests
+
+#generate_cpp_state DSP.Tests.transformContract outlined
+  as TransformContract to "build/lean/codegen-test/fixtures/TransformContract.hpp"
+
+open Lean Elab Command in
+run_cmd liftTermElabM do
+  for (source, expected) in #[
+      (``DSP.Tests.callTransformOverride, "must forward a Fourier interpretation"),
+      (``DSP.Tests.popReversedPriority, "requires the built-in scalar ordering")] do
+    let mut rejected := false
+    try
+      let _ ← DSP.Codegen.generateEffect source "InvalidStorageInterpretation" (ownRecord := true)
+    catch error =>
+      unless (← error.toMessageData.toString).contains expected do throw error
+      rejected := true
+    unless rejected do throwError "C++ codegen accepted a different storage interpretation in {source}"
+
+namespace DSP.Tests
+
 structure RecordState where
   left : Float
   right : Float
@@ -413,38 +459,7 @@ run_cmd liftTermElabM do
 
 namespace DSP.Tests
 
-open DSP.Resynthesis.PVDR
-
-abbrev BorrowedPVDR := Resynthesis.FrameStorage.Scene Float32 Float
-abbrev BorrowedPVDRInput := Resynthesis.FrameStorage.RuntimeInput Float32 Float
-
-def staleBorrowedBranch (input : BorrowedPVDRInput) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
-  if input.schmitt then
-    let next := (Storage.setGate 0 0 .high).run state
-    (next.1, state)
-  else (⟨⟩, state)
-
-def staleEmptyFold (_ : BorrowedPVDRInput) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
-  let next := (Storage.setGate 0 0 .high).run state
-  let loop : StateM BorrowedPVDR PUnit := Fin.foldlM 0 (fun _ _ => pure ⟨⟩) ⟨⟩
-  let old := loop.run state
-  (next.1, old.2)
-
-def staleLoopCapture (_ : BorrowedPVDRInput) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
-  let step (_ : PUnit) (_ : Fin 2) : StateM BorrowedPVDR PUnit :=
-    fun _ => (Storage.setGate 0 0 .high).run state
-  (Fin.foldlM 2 step ⟨⟩).run state
-
-def staleStorageArgument (_ : BorrowedPVDRInput) (state : BorrowedPVDR) : PUnit × BorrowedPVDR :=
-  (Storage.setGate 0 0 (((do
-    Storage.setGate 0 1 .low
-    Storage.gate 0 1 : StateM BorrowedPVDR DSP.Resynthesis.GateState).run state).1)).run state
-
-def staleValueReturn (_ : BorrowedPVDRInput) (state : BorrowedPVDR) : Float32 × BorrowedPVDR :=
-  let next := ((do
-    Storage.setGate 0 0 .high
-    Storage.magnitude 0 0 : StateM BorrowedPVDR Float32).run state)
-  (next.1, state)
+abbrev BorrowedSamples := DelayBuffer 2 Float
 
 structure BorrowedSampleInput where
   second : Bool
@@ -454,24 +469,49 @@ structure BorrowedSampleOutput where
   previous : Float
   current : Float
 
-def readBorrowedSample (input : BorrowedSampleInput) :
-    StateM (Resynthesis.FrameStorage.Scene Float Float) Float :=
-  if input.second then Resynthesis.FrameStorage.getSample 0 1
-  else Resynthesis.FrameStorage.getSample 0 0
+def staleBorrowedBranch (input : BorrowedSampleInput) (state : BorrowedSamples) : PUnit × BorrowedSamples :=
+  if input.second then
+    let next := (DelayBuffer.pushFrame input.replacement).run state
+    (next.1, state)
+  else (⟨⟩, state)
+
+def staleEmptyFold (input : BorrowedSampleInput) (state : BorrowedSamples) : PUnit × BorrowedSamples :=
+  let next := (DelayBuffer.pushFrame input.replacement).run state
+  let loop : StateM BorrowedSamples PUnit := Fin.foldlM 0 (fun _ _ => pure ⟨⟩) ⟨⟩
+  let old := loop.run state
+  (next.1, old.2)
+
+def staleLoopCapture (input : BorrowedSampleInput) (state : BorrowedSamples) : PUnit × BorrowedSamples :=
+  let step (_ : PUnit) (_ : Fin 2) : StateM BorrowedSamples PUnit :=
+    fun _ => (DelayBuffer.pushFrame input.replacement).run state
+  (Fin.foldlM 2 step ⟨⟩).run state
+
+def staleStorageArgument (input : BorrowedSampleInput) (state : BorrowedSamples) : PUnit × BorrowedSamples :=
+  (DelayBuffer.pushFrame (((do
+    DelayBuffer.pushFrame input.replacement
+    DelayBuffer.readWrappedAge 1 : StateM BorrowedSamples Float).run state).1)).run state
+
+def staleValueReturn (input : BorrowedSampleInput) (state : BorrowedSamples) : Float × BorrowedSamples :=
+  let next := ((do
+    DelayBuffer.pushFrame input.replacement
+    DelayBuffer.readWrappedAge 0 : StateM BorrowedSamples Float).run state)
+  (next.1, state)
+
+def readBorrowedSample (input : BorrowedSampleInput) : StateM BorrowedSamples Float :=
+  if input.second then DelayBuffer.readWrappedAge 1 else DelayBuffer.readWrappedAge 0
 
 def readBorrowedFirstSample (input : BorrowedSampleInput) (_first : input.second = false) :
-    StateM (Resynthesis.FrameStorage.Scene Float Float) Float :=
+    StateM BorrowedSamples Float :=
   readBorrowedSample input
 
-def replaceBorrowedSample (input : BorrowedSampleInput) :
-    StateM (Resynthesis.FrameStorage.Scene Float Float) BorrowedSampleOutput := do
+def replaceBorrowedSample (input : BorrowedSampleInput) : StateM BorrowedSamples BorrowedSampleOutput := do
   let previous ← readBorrowedSample { input with second := false }
-  Resynthesis.FrameStorage.putSample 0 0 input.replacement
+  DelayBuffer.pushFrame input.replacement
   let current ← readBorrowedFirstSample { input with second := false } rfl
   return ⟨previous, current⟩
 
 def escapingScratch (input : BorrowedSampleInput) :
-    StateM BorrowedPVDR (Codegen.Scratch Float 4 (fun i => i < 2)) :=
+    StateM BorrowedSamples (Codegen.Scratch Float 4 (fun i => i < 2)) :=
   pure (Codegen.Scratch.ofFn 4 2 (by decide) fun _ => input.replacement)
 
 end DSP.Tests

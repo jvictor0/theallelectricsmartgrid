@@ -5,6 +5,7 @@
 #include "TunedDecayCombCoreGeneric.hpp"
 #include "TunedDecayCombTuningGeneric.hpp"
 #include "TunedDecayCombResponseGeneric.hpp"
+#include "WanderingRandomLFO.hpp"
 #include <array>
 #include <cassert>
 #include <cstdint>
@@ -249,12 +250,13 @@ void CheckGangedStartup()
     assert(!(lfo.GetOutput() != target));
 }
 
-template<bool Framed>
+template<typename Number, bool Framed>
 void CheckReverbClocks()
 {
-    using Core = SquiggleBoyQuadReverb<float, Framed>;
+    using Core = SquiggleBoyQuadReverb<Number, Framed>;
     using Vector = typename Core::Vector;
-    using Clock = WanderingRandomLFOGeneric<float, Framed>;
+    using Clock = WanderingRandomLFOGeneric<Number, Framed>;
+    using Tick = typename Clock::Kernel;
     const auto silence = Vector::Splat(0);
     const typename Core::LogicalSpec spec{
         Vector::Splat(32), silence, Vector::Splat(0.125f),
@@ -263,15 +265,15 @@ void CheckReverbClocks()
     const auto reverbB = std::make_unique<Core>(spec);
     const auto& clockA = reverbA->m_state.m_first.m_clock;
     const auto& clockB = reverbB->m_state.m_first.m_clock;
-    const auto seed = [](const Clock& clock)
+    const auto seed = [](const auto& clock)
     {
         if constexpr (Framed)
         {
-            return clock.m_state.m_endpoint.m_seed;
+            return clock.m_endpoint.m_seed;
         }
         else
         {
-            return clock.m_state.m_seed;
+            return clock.m_seed;
         }
     };
     assert(seed(clockA.m_lane0) != seed(clockB.m_lane0));
@@ -292,8 +294,8 @@ void CheckReverbClocks()
     const auto checkClocks = [](auto clock, auto& expected)
     {
         const std::array actual{
-            clock.m_lane0.Process(), clock.m_lane1.Process(),
-            clock.m_lane2.Process(), clock.m_lane3.Process()};
+            Tick::Process(clock.m_lane0), Tick::Process(clock.m_lane1),
+            Tick::Process(clock.m_lane2), Tick::Process(clock.m_lane3)};
         for (size_t lane = 0; lane < actual.size(); ++lane)
         {
             assert(actual[lane] == expected[lane].Process());
@@ -456,8 +458,10 @@ int main()
     CheckGangedStartup<2>();
     CheckGangedStartup<3>();
     CheckGangedStartup<4>();
-    CheckReverbClocks<false>();
-    CheckReverbClocks<true>();
+    CheckReverbClocks<float, false>();
+    CheckReverbClocks<float, true>();
+    CheckReverbClocks<double, false>();
+    CheckReverbClocks<double, true>();
     std::string kind;
     size_t precision, width;
     while (std::cin >> kind >> precision >> width)

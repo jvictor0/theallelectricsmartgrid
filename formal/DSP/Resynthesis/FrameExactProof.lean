@@ -57,7 +57,7 @@ private theorem finishOne_run (state : Scene ℝ ℝ)
   simp only [StateT.run] at hs
   generalize hRun : (SpectrumStorage.synthesize state.spectrum.math.widen
     state.spectrum.math.natSample state.spectrum.math.natPhase state.spectrum.math.sqrt 1
-    state.spectrum).2 = spectrum at hs ⊢
+    SpectrumStorage.storageSynthesisMath state.spectrum).2 = spectrum at hs ⊢
   obtain ⟨gates, magnitudes, phases, coefficients⟩ := hs
   change output spectrum 0 = _ at coefficients
   refine ⟨?_, trivial, ?_⟩
@@ -88,7 +88,7 @@ def processOne (state : Scene ℝ ℝ) : StateM (Scene ℝ ℝ) PUnit :=
 private def analyzeOne : StateM (Scene ℝ ℝ) PUnit :=
   analyzeFrame exactMath.widen exactMath.natSample exactMath.natPhase exactMath.phaseFloor 1 prepareSlew
 
-private def exactTrack :=
+private def exactTrack : Lane → StateM (Scene ℝ ℝ) PUnit :=
   trackLane (R := ℝ) (P := ℝ) exactMath.widen id (exactMath.natPhase 1024) true 0
 
 private def runtimeAnalysis (state : Scene ℝ ℝ) : StateM (Scene ℝ ℝ) PUnit :=
@@ -101,7 +101,7 @@ private theorem analyzeOne_production (state : Scene ℝ ℝ) :
     let requested := fun lane : Lane => (state.spectrum.controls lane).slewUp
     change (Vector.ofFn requested)[0] = requested 0
     exact Vector.getElem_ofFn (by decide)
-  let prepare := (exactInput state).prepareLane
+  let prepare : Lane → StateM (Scene ℝ ℝ) PUnit := (exactInput state).prepareLane
   have cutoff : (prepare 0).run state = (prepareSlew 0).run state :=
     congrArg (fun sample => (setSlewCutoff 0 sample).run state) value
   have preparation : (forLanes 1 prepare).run state = (forLanes 1 prepareSlew).run state :=
@@ -138,7 +138,7 @@ private theorem runRuntime_process {R P : Type}
       SpectrumStorage.synthesize widen natSample natPhase sqrt input.frame.count
       ifft
       applyWindow input.frame.count input.frame.frameSize) := by
-  simp only [runRuntime, run, stage]
+  simp only [runRuntime, run, stage, FrameAccess.ifft]
 
 section
 
@@ -157,6 +157,24 @@ private theorem processOne_schedule (state : Scene ℝ ℝ) :
   rw [runRuntime_process exactMath.widen id exactMath.natSample exactMath.natPhase
     exactMath.phaseFloor exactMath.sqrt input stage]
   simp only [input, exactInput, oneLane, runtimeAnalysis, exactTrack, runtimeSpectrum]
+
+theorem processOne_steps (state : Scene ℝ ℝ) :
+    let input : RuntimeInput ℝ ℝ := ⟨⟨.process, 1, 16384, 0, 0⟩,
+      Vector.ofFn fun lane => (state.spectrum.controls lane).slewUp, 0, true, 0⟩
+    processOne state = (do
+      analyzeFrame id Nat.cast Nat.cast exactMath.phaseFloor 1 input.prepareLane
+      trackLane id id (1024 : ℝ) true 0 0
+      SpectrumStorage.synthesize id Nat.cast Nat.cast Real.sqrt 1
+      ifft
+      applyWindow 1 16384) := by
+  have hop : exactMath.natPhase 1024 = (1024 : ℝ) := by norm_num [exactMath]
+  have widen : exactMath.widen = @id ℝ := rfl
+  have sample : exactMath.natSample = (Nat.cast : Nat → ℝ) := rfl
+  have phase : exactMath.natPhase = (Nat.cast : Nat → ℝ) := rfl
+  have root : exactMath.sqrt = Real.sqrt := rfl
+  have schedule := processOne_schedule state
+  simp only [runtimeAnalysis, exactInput, exactTrack, runtimeSpectrum, hop] at schedule
+  simpa only [widen, sample, phase, root] using schedule
 
 private def FrameStagesResult {S : Type}
     (process referenceRender inverse window : StateM S PUnit) (state tracked : S) : Prop :=

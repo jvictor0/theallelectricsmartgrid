@@ -21,7 +21,7 @@ noncomputable def exactGraphResult {S Q : Type}
     (input : PVDRInput ℝ ℝ 4096) (rng : S) : (BinTable GateState 4096 × PVDRGraph ℝ 4096) × S :=
   (PVDR.analyze id (exactMath.natPhase 1024) exactMath.thresholds queue draw gates input).run rng
 
-private theorem trackLane_storage {R P : Type}
+theorem trackLane_storage {R P : Type}
     [OfNat R 0] [Max R] [Sub R] [LT R] [LE R] [DecidableLT R] [DecidableLE R]
     [OfNat P 0] [Add P] [Mul P] [OfScientific P]
     (state : Scene R P) (lane : Lane) (widen : R → P) (narrow : P → R) (hop : P)

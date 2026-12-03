@@ -30,6 +30,8 @@ private theorem fixup_preserves [Add P] [Mul P] (widen : R → P) (lane : Lane)
     (state : Scene R P) :
     project ((fixup widen lane osc detune).run state).2 = project state := by
   unfold fixup forVisits
+  dsimp only [RenderStorage.graphSize, RenderStorage.visitAt, RenderStorage.gate, RenderStorage.analysisPhase,
+    RenderStorage.phase, RenderStorage.omega, RenderStorage.setPhase, RenderStorage.setOmega, modelRenderStorage]
   simp only [runStageBind]
   rw [Fin.foldlM_eq_foldlM_finRange]
   apply fold_preserves

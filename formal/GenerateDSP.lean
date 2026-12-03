@@ -3,8 +3,7 @@ import DSP.Filters.SquiggleBoyQuadReverb.Runtime
 import DSP.Resynthesis.Runtime
 import DSP.Resynthesis.PVDRStorage
 import DSP.Resynthesis.SpectrumStorage
-import DSP.Resynthesis.FrameStorage
-import DSP.Random
+import DSP.Resynthesis.FrameRuntime
 import DSP.SpectralModel.Streaming
 import DSP.SpectralModel.DeepVocoder
 import DSP.OverlapAdd
@@ -111,7 +110,7 @@ set_option maxHeartbeats 5000000 in
 set_option maxHeartbeats 5000000 in
 #generate_cpp_state DSP.AHD.Playback.processEventsFloat outlined as AHDHistoryEvents to "build/lean/generated/AHDHistoryEvents.hpp"
 set_option maxHeartbeats 5000000 in
-#generate_cpp_state DSP.AHD.Playback.processFloat borrow_input as AHDHistoryPlayback to "build/lean/generated/AHDHistoryPlayback.hpp"
+#generate_cpp_state DSP.AHD.Playback.processFloat borrow_input owning as AHDHistoryPlayback to "build/lean/generated/AHDHistoryPlayback.hpp"
 #generate_cpp_view_callable Nonagon.Runtime.readNote as NonagonNote to "build/lean/generated/NonagonNote.hpp"
 set_option maxHeartbeats 5000000 in
 #generate_cpp_view_callable Nonagon.Runtime.readIndicators as NonagonIndicators to "build/lean/generated/NonagonIndicators.hpp"
@@ -120,7 +119,7 @@ set_option maxHeartbeats 5000000 in
 set_option maxHeartbeats 5000000 in
 #generate_cpp_view_callable Nonagon.Runtime.voiceAt as NonagonVoicePoint to "build/lean/generated/NonagonVoicePoint.hpp"
 
-#generate_cpp_state Nonagon.Runtime.rankedPitches borrow_input as NonagonRankedPitches to "build/lean/generated/NonagonRankedPitches.hpp"
+#generate_cpp_state Nonagon.Runtime.rankedPitches borrow_input owning as NonagonRankedPitches to "build/lean/generated/NonagonRankedPitches.hpp"
 
 #generate_cpp_preparation_generic DSP.SmoothRandomLFO.prepare as SmoothRandomLFOPrepareGeneric to "build/lean/generated/SmoothRandomLFOPrepareGeneric.hpp"
 #generate_cpp_function_generic DSP.SmoothRandomLFO.evaluate as SmoothRandomLFOCubicGeneric method Evaluate to "build/lean/generated/SmoothRandomLFOCubicGeneric.hpp"
@@ -153,15 +152,20 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_view_callable DSP.GangedRandomLFO.forecastFloat as GangedRandomLFOForecast to "build/lean/generated/GangedRandomLFOForecast.hpp"
 #generate_cpp_view_callable DSP.GangedRandomLFO.evaluateHistoryFloat as GangedRandomLFOHistorySample to "build/lean/generated/GangedRandomLFOHistorySample.hpp"
 
-#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.processFramed owning as SquiggleBoyQuadReverbFramed to "build/lean/generated/SquiggleBoyQuadReverbFramed.hpp"
-#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.processSample owning as SquiggleBoyQuadReverbEverySample to "build/lean/generated/SquiggleBoyQuadReverbEverySample.hpp"
-#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeFramed as SquiggleBoyQuadReverbInitFramed to "build/lean/generated/SquiggleBoyQuadReverbInitFramed.hpp"
-#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeSample as SquiggleBoyQuadReverbInitEverySample to "build/lean/generated/SquiggleBoyQuadReverbInitEverySample.hpp"
+#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.processFramed32 owning as SquiggleBoyQuadReverbFramed to "build/lean/generated/SquiggleBoyQuadReverbFramed.hpp"
+#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.processFramed64 owning as SquiggleBoyQuadReverbFramed64 to "build/lean/generated/SquiggleBoyQuadReverbFramed64.hpp"
+#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.processSample32 owning as SquiggleBoyQuadReverbEverySample to "build/lean/generated/SquiggleBoyQuadReverbEverySample.hpp"
+#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.processSample64 owning as SquiggleBoyQuadReverbEverySample64 to "build/lean/generated/SquiggleBoyQuadReverbEverySample64.hpp"
+#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeFramed32 as SquiggleBoyQuadReverbInitFramed to "build/lean/generated/SquiggleBoyQuadReverbInitFramed.hpp"
+#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeFramed64 as SquiggleBoyQuadReverbInitFramed64 to "build/lean/generated/SquiggleBoyQuadReverbInitFramed64.hpp"
+#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeSample32 as SquiggleBoyQuadReverbInitEverySample to "build/lean/generated/SquiggleBoyQuadReverbInitEverySample.hpp"
+#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeSample64 as SquiggleBoyQuadReverbInitEverySample64 to "build/lean/generated/SquiggleBoyQuadReverbInitEverySample64.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.tuneFramed as SquiggleBoyQuadReverbTuning to "build/lean/generated/SquiggleBoyQuadReverbTuning.hpp"
-#generate_cpp_state DSP.Random.phaseIncrement owning as ResynthesisPhaseIncrement to "build/lean/generated/ResynthesisPhaseIncrement.hpp"
-#generate_cpp_effect DSP.Resynthesis.FrameStorage.run32 callable as ResynthesisFrame32 to "build/lean/generated/ResynthesisFrame32.hpp"
-#generate_cpp_effect DSP.Resynthesis.FrameStorage.run64 as ResynthesisFrame64 to "build/lean/generated/ResynthesisFrame64.hpp"
-#generate_cpp_effect DSP.Resynthesis.FrameStorage.renderCaptured as ResynthesisCapturedGrain to "build/lean/generated/ResynthesisCapturedGrain.hpp"
+set_option maxHeartbeats 12000000 in
+#generate_cpp_state DSP.Resynthesis.FrameRuntime.run32 borrow_input as ResynthesisFrame32 to "build/lean/generated/ResynthesisFrame32.hpp"
+set_option maxHeartbeats 12000000 in
+#generate_cpp_state DSP.Resynthesis.FrameRuntime.run64 borrow_input as ResynthesisFrame64 to "build/lean/generated/ResynthesisFrame64.hpp"
+#generate_cpp_state DSP.Resynthesis.FrameRuntime.renderCaptured borrow_input as ResynthesisCapturedGrain to "build/lean/generated/ResynthesisCapturedGrain.hpp"
 #generate_cpp_state_generic DSP.GrainManager.play4 as GrainPlayback4 to "build/lean/generated/GrainPlayback4.hpp"
 #generate_cpp_state_generic DSP.GrainManager.play1 as GrainPlayback1 to "build/lean/generated/GrainPlayback1.hpp"
 #generate_cpp_state_generic DSP.GrainManager.playPhase4 as GrainPhasePlayback4 to "build/lean/generated/GrainPhasePlayback4.hpp"
@@ -206,7 +210,7 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_view DSP.SpectralModel.panView as PartialMachinePan32 to "build/lean/generated/PartialMachinePan32.hpp"
 #generate_cpp_state DSP.SpectralModel.DeepVocoder.note owning as DeepVocoderNote32 to "build/lean/generated/DeepVocoderNote32.hpp"
 #generate_cpp_view_callable DSP.SpectralModel.DeepVocoder.threshold32 as DeepVocoderThreshold32 to "build/lean/generated/DeepVocoderThreshold32.hpp"
-#generate_cpp_state DSP.SpectralModel.DeepVocoder.track borrow_input as DeepVocoderTracking32 to "build/lean/generated/DeepVocoderTracking32.hpp"
+#generate_cpp_state DSP.SpectralModel.DeepVocoder.track borrow_input owning as DeepVocoderTracking32 to "build/lean/generated/DeepVocoderTracking32.hpp"
 #generate_cpp_state_generic DSP.SpectralModel.DeepVocoder.analyze4 as DeepVocoderFrame32 to "build/lean/generated/DeepVocoderFrame32.hpp"
 #generate_cpp_state_generic DSP.SpectralModel.DeepVocoder.analyze1 as DeepVocoderFrameHost32 to "build/lean/generated/DeepVocoderFrameHost32.hpp"
 #generate_cpp_state DSP.SpectralModel.track as SpectralTracking32 to "build/lean/generated/SpectralTracking32.hpp"
@@ -228,12 +232,8 @@ set_option maxHeartbeats 5000000 in
   as TunedDecayCombProcess to "build/lean/generated/TunedDecayCombProcess.hpp"
 #generate_cpp_state_generic DSP.TunedDecayComb.Runtime.init
   as TunedDecayCombInitialize to "build/lean/generated/TunedDecayCombInitialize.hpp"
--- Pass setter inputs directly without building a native control record.
-open Lean Elab Command in
-run_cmd do
-  let code ← liftTermElabM <| DSP.Codegen.generateEffect ``DSP.TunedDecayComb.Runtime.setParams
-    "TunedDecayCombSetParams" (ownRecord := true) (generic := true) (scalarInputs := true)
-  IO.FS.writeFile "build/lean/generated/TunedDecayCombSetParams.hpp" code
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.setParams scalar_inputs
+  as TunedDecayCombSetParams to "build/lean/generated/TunedDecayCombSetParams.hpp"
 #generate_cpp_state_generic DSP.TunedDecayComb.Runtime.reset
   as TunedDecayCombReset to "build/lean/generated/TunedDecayCombReset.hpp"
 #generate_cpp_state_generic DSP.TunedDecayComb.Runtime.snapshot
@@ -368,11 +368,8 @@ run_cmd do
 #generate_cpp_state_generic DSP.MultibandSaturator.Runtime.prepareSharedCutoffs owning
   as MultibandSaturatorCutoffs to "build/lean/generated/MultibandSaturatorCutoffs.hpp"
 #generate_cpp_state_generic DSP.MultibandSaturator.Runtime.tuneShared as MultibandSaturatorTuning to "build/lean/generated/MultibandSaturatorTuning.hpp"
-open Lean Elab Command in
-run_cmd do
-  let code ← liftTermElabM <| DSP.Codegen.generateEffect ``DSP.MultibandSaturator.Runtime.tunePacked
-    "MultibandSaturatorPackedTuning" (ownRecord := true) (generic := true) (scalarInputs := true)
-  IO.FS.writeFile "build/lean/generated/MultibandSaturatorPackedTuning.hpp" code
+#generate_cpp_state_generic DSP.MultibandSaturator.Runtime.tunePacked scalar_inputs
+  as MultibandSaturatorPackedTuning to "build/lean/generated/MultibandSaturatorPackedTuning.hpp"
 
 #generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processLowPassFloat DSP.TPTSVF.Runtime.prepareCoefficientsFloat
   prepared DSP.TPTSVF.Runtime.prepareFromSnapshotFloat

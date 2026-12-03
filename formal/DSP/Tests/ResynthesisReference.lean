@@ -52,9 +52,10 @@ private def renderSample (dft : DFT Float32 4096) (sample : Nat) : Float32 :=
     else sum + 2 * (coefficient.real.toFloat * phase.cos - coefficient.imag.toFloat * phase.sin)) 0
   (value * (0.5 * (1 - angle.cos))).toFloat32
 
-private def controls (lane : Nat) : Controls Float32 :=
+private def controls (grain lane : Nat) : Controls Float32 :=
   ⟨if lane % 3 = 0 then ⟨1, 1⟩ else if lane % 3 = 1 then ⟨3, 2⟩ else ⟨1, 2⟩,
-    0.75, 0.5, 1.0625, if lane % 2 = 0 then 0.5 else 0.0625⟩
+    if grain = 2 then 0 else if grain = 3 then 1 else 0.75,
+    if grain = 2 then 0 else 0.5, 1.0625, if lane % 2 = 0 then 0.5 else 0.0625⟩
 
 private def run (stream : IO.FS.Stream) (width : Nat) (widthBound : width ≤ 4) : IO Unit := do
   let mut states : Vector (ChannelState Float32 Float 4096) width := Vector.ofFn fun _ => .clear
@@ -65,7 +66,7 @@ private def run (stream : IO.FS.Stream) (width : Nat) (widthBound : width ≤ 4)
       let (previous, current) ← readSpectra stream width grain lane.val
       let queue := PVDR.binaryQueue (n := 4096) (fun (a b : Float32) => decide (a < b))
       let cursor := rngs[lane]
-      let ((st, out), next) := (processSpectrum math queue draw states[lane] (controls lane.val)
+      let ((st, out), next) := (processSpectrum math queue draw states[lane] (controls grain lane.val)
         previous current).run cursor
       states := states.set lane st
       rngs := rngs.set lane next
