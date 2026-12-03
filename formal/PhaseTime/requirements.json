@@ -188,34 +188,6 @@
     ]
   },
   {
-    "id": "P15",
-    "status": "proved",
-    "requirement": "Ideal phase-distance slew holds at zero travel, is bounded, and contracts towards its input.",
-    "theorems": [
-      "PhaseTime.Slew.pause_holds",
-      "PhaseTime.Slew.decay_bounds",
-      "PhaseTime.Slew.bounded",
-      "PhaseTime.Slew.contraction"
-    ],
-    "anchors": [
-      "phase_slew"
-    ]
-  },
-  {
-    "id": "P16",
-    "status": "proved",
-    "requirement": "Ideal phase slew depends on travelled distance; constant-input forward steps compose independently of their subdivision.",
-    "theorems": [
-      "PhaseTime.Slew.equal_distance_equal_slew",
-      "PhaseTime.Slew.subdivision",
-      "PhaseTime.Slew.tempo_invariance",
-      "PhaseTime.Slew.forward_chain_rule"
-    ],
-    "anchors": [
-      "phase_slew"
-    ]
-  },
-  {
     "id": "P17",
     "status": "proved",
     "requirement": "Clock coherence and inverse soundness hold for all states reachable through the generated Veil transition relation, including explicit restarts while the clock is running.",

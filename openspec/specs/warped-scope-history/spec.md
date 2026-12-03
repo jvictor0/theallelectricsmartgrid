@@ -69,15 +69,8 @@ LFO and delay scopes SHALL publish an explicit origin and a positive period. A d
 - **WHEN** the current phase moves backwards
 - **THEN** the display selects coordinates from the latest logical period using the retained forward inverse, without undoing periodic start markers
 
-### Requirement: Phase-distance LFO slew
-Modulated LFO mix slew SHALL use the magnitude of the published modulated phase increment. Unmodulated warp generation and stopped settling SHALL use the nominal increment. Zero travel SHALL hold the mix. The effective cutoff SHALL be capped at the maximum internal tempo times the largest grid topology ratio.
-
-#### Scenario: Changing forward speed
-- **WHEN** a fixed waveform traverses the same forward phase path at different speeds below the slew cutoff ceiling
-- **THEN** the slew follows phase distance, up to coefficient and discrete integration error
-
 ### Requirement: Checked phase model
-The repository SHALL provide Lean proofs of clock coherence, restart continuity, chosen-inverse soundness, periodic sampling, read-head bounds and ideal phase slew, with reachable-state Veil invariants. It SHALL additionally prove coherent scalar reads under the sequence-counter protocol and accepted-sample publication ordering; retry progress SHALL explicitly assume an eventual quiet attempt and SHALL NOT claim a scheduling or nanosecond bound. Source anchors SHALL associate transitions with C++ operations and reject unreviewed drift. Proof documentation SHALL state the floating-point, interpolation, finite-storage, atomic-memory-order, scheduling and pure-signal boundaries.
+The repository SHALL provide Lean proofs of clock coherence, restart continuity, chosen-inverse soundness, periodic sampling and read-head bounds, with reachable-state Veil invariants. It SHALL additionally prove coherent scalar reads under the sequence-counter protocol and accepted-sample publication ordering; retry progress SHALL explicitly assume an eventual quiet attempt and SHALL NOT claim a scheduling or nanosecond bound. Source anchors SHALL associate transitions with C++ operations and reject unreviewed drift. Proof documentation SHALL state the floating-point, interpolation, finite-storage, atomic-memory-order, scheduling and pure-signal boundaries.
 
 #### Scenario: Verification run
 - **WHEN** make lean-test succeeds

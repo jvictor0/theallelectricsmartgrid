@@ -45,15 +45,14 @@ struct TheoryOfTimeInitModulator
             v14[v15] = 0.0f;
         }
 
-        const double v16 = 0.0;
-        const float v17 = input.m_holdAlpha;
+        const float v16 = input.m_holdAlpha;
+        const float v17 = 0.0f;
         const float v18 = 0.0f;
         const float v19 = 0.0f;
         const float v20 = 0.0f;
-        const float v21 = 0.0f;
-        for (std::size_t v22 = 0; v22 < 6; ++v22)
+        for (std::size_t v21 = 0; v21 < 6; ++v21)
         {
-            state.m_lfo.m_weights[v22] = 0.0f;
+            state.m_lfo.m_weights[v21] = 0.0f;
         }
 
         state.m_lfo.m_size = v10;
@@ -61,12 +60,11 @@ struct TheoryOfTimeInitModulator
         state.m_lfo.m_center = v12;
         state.m_lfo.m_totalWeight = v13;
         state.m_lfo.m_values = v14;
-        state.m_lfo.m_mixOutput = v16;
-        state.m_lfo.m_holdAlpha = v17;
-        state.m_lfo.m_heldValue = v18;
-        state.m_lfo.m_heldOutput = v19;
-        state.m_lfo.m_rawOutput = v20;
-        state.m_lfo.m_output = v21;
+        state.m_lfo.m_holdAlpha = v16;
+        state.m_lfo.m_heldValue = v17;
+        state.m_lfo.m_heldOutput = v18;
+        state.m_lfo.m_rawOutput = v19;
+        state.m_lfo.m_output = v20;
         state.m_memory.m_smooth.m_skew = v0;
         state.m_memory.m_smooth.m_mult = v1;
         state.m_memory.m_smooth.m_shape = v2;

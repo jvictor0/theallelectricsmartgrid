@@ -80,9 +80,7 @@ struct TheoryOfTime : public TheoryOfTimeStorage, public TheoryOfTimeBase
     {
         static const Configuration x_configuration{
             static_cast<double>(SampleTimer::x_sampleRate),
-            PolyXFaderInternal::x_maxSlewCycles,
-            PolyXFaderInternal::x_slewDoublings,
-            PolyXFaderInternal::x_slewStepScale,
+            PolyXFaderInternal::x_maxWaveCycles,
             OPLowPassFilterDouble::AlphaFromNatFreq(SampleTimer::HzToCycPerSamp(0.8))[0],
             OPLowPassFilterGeneric<float, 1>::AlphaFromNatFreq(
                 static_cast<float>(SampleTimer::HzToCycPerSamp(500.0)))[0]};

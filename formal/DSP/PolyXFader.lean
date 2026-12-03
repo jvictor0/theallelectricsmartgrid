@@ -135,10 +135,6 @@ def shapeSingle (control : Waveform Float32) (loopPhase : Float)
 structure Input (R : Type) [Widening R] [LaneOps R] [LaneOps (WideType R)] where
   size : Fin (MaxLoops + 1)
   masterPhase : ScalarType (WideType R)
-  phaseTravel : ScalarType (WideType R)
-  maxSlewCycles : ScalarType (WideType R)
-  slewDoublings : Fin 3
-  slewStepScale : ScalarType (WideType R)
   cycleRatio : Vector (ScalarType (WideType R)) MaxLoops
   phaseShift : R
   mult : R
@@ -160,7 +156,6 @@ structure State (R : Type) [Widening R] [LaneOps R] where
   totalWeight : R
   weights : Vector R MaxLoops
   values : Vector R MaxLoops
-  mixOutput : WideType R
   holdAlpha : ScalarType R
   heldValue : R
   heldOutput : R
@@ -170,25 +165,16 @@ structure State (R : Type) [Widening R] [LaneOps R] where
 def activeIndex (count : Fin (MaxLoops + 1)) (i : Fin count.val) : Fin MaxLoops :=
   ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_of_lt_succ count.isLt)⟩
 
-structure Mix (R : Type) [Widening R] where
-  signal : R
-  maxSpeed : WideType R
-
 def waveMultiplier {R : Type} [IfLess R] (requested limit : R) : R :=
   minOf requested limit
-
-def includeLoopSpeed {R : Type} [OfNat R 0] [IfLess R] (weight speed fastest : R) : R :=
-  IfLess.ifLess 0 weight (maxOf fastest speed) fastest
 
 section Runtime
 
 variable {R : Type} [Widening R] [LaneOps R] [LaneOps (WideType R)]
-    [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 6] [OfNat R 24] [OfNat R 120] [OfNat R 720]
-    [OfScientific R] [Neg R]
+    [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfScientific R]
     [IfLess R] [Add R] [Sub R] [Mul R] [Div R] [FMA R]
-    [OfNat (WideType R) 0] [OfNat (WideType R) 1] [OfNat (WideType R) 8] [OfScientific (WideType R)]
-    [IfLess (WideType R)] [Add (WideType R)] [Sub (WideType R)]
-    [Mul (WideType R)] [FMA (WideType R)] [Mul (ScalarType (WideType R))]
+    [OfScientific (WideType R)] [Add (WideType R)] [Sub (WideType R)]
+    [Mul (ScalarType (WideType R))]
     [UnitPhaseBounds R] [UnitTrig R]
 
 def weight (size : Fin (MaxLoops + 1)) (index : Fin size.val) (slope center : R) : R :=
@@ -224,73 +210,44 @@ def prepareInput (input : Input R) : PreparedWaveform (WideType R) R :=
     ⟨input.phaseShift, input.mult, input.attackFrac, input.shape⟩
 
 def loopWave (input : Input R) (prepared : PreparedWaveform (WideType R) R)
-    (index : Fin MaxLoops) (limitMults : Bool) : R × R × R :=
+    (index : Fin MaxLoops) (limitMults : Bool) : R × R :=
   let mult := if limitMults then waveMultiplier input.mult (LaneOps.splat (input.waveMultLimits.get index))
     else input.mult
   let multiplier := if limitMults && LaneOps.anyDifferent mult input.mult then
     prepareMultiplierWith LaneOps.floor mult
   else prepared.multiplier
   let loopPhase : WideType R := LaneOps.splat (input.masterPhase * input.cycleRatio.get index)
-  let (ramp, amplitude) := rampPreparedWith LaneOps.floor LaneOps.floor Widening.narrow
+  rampPreparedWith LaneOps.floor LaneOps.floor Widening.narrow
     { prepared with multiplier } loopPhase
-  (mult, ramp, amplitude)
 
 /-- Lookup contract for the attack/decay ramp after phase wrapping and
 fractional-lobe shaping. The native lookup checks the range in debug builds. -/
 def Input.BoundedRamps (input : Input R) : Prop :=
   ∀ (index : Fin MaxLoops) (limitMults : Bool),
-    UnitPhaseBounds.contains (loopWave input (prepareInput input) index limitMults).2.1
+    UnitPhaseBounds.contains (loopWave input (prepareInput input) index limitMults).1
 
-/-- Inactive loops preserve the previous diagnostic value. This cache does not
-feed the mix. The cutoff depends on the geometric weights, including when
-an external weight mutes a geometrically active loop. -/
+/-- Inactive loops preserve the previous diagnostic value. -/
 def mix (input : Input R) (bounded : input.BoundedRamps) (limitMults : Bool) :
-    StateM (State R) (Mix R) := do
+    StateM (State R) R := do
   let prepared := prepareInput input
   let useSaturated := LaneOps.anyDifferent prepared.morph.hard 0
   let count := input.size
-  let sums ← Fin.foldlM count.val (fun acc i => do
+  let sum ← Fin.foldlM count.val (fun acc i => do
     let state ← get
     let index := activeIndex count i
     let weights := state.weights.get index
     if !LaneOps.anyDifferent weights 0 then
       return acc
-    let ratio := input.cycleRatio.get index
     let wave := loopWave input prepared index limitMults
-    let mult := wave.1
-    let ramp : UnitPhase R := ⟨wave.2.1, bounded index limitMults⟩
-    let values := wave.2.2 * shapeUnitRamp useSaturated prepared.morph ramp
+    let ramp : UnitPhase R := ⟨wave.1, bounded index limitMults⟩
+    let values := wave.2 * shapeUnitRamp useSaturated prepared.morph ramp
     let ext := input.externalWeights.get index
-    let speed : WideType R := if limitMults then LaneOps.splat ratio * Widening.widen mult else LaneOps.splat ratio
     modify fun s => { s with values := s.values.set index.val values index.isLt }
-    return ⟨acc.signal + values * weights * ext,
-      includeLoopSpeed (Widening.widen weights) speed acc.maxSpeed⟩
-  ) (⟨0, 0⟩ : Mix R)
+    return acc + values * weights * ext
+  ) 0
   let total := (← get).totalWeight
   let divisor := IfLess.ifLess 0 total total 1
-  -- A uniform multiplier factors out of the maximum when no loop clips.
-  let maxSpeed := if limitMults then sums.maxSpeed else sums.maxSpeed * Widening.widen input.mult
-  return ⟨sums.signal / divisor, maxSpeed⟩
-
-def slewCycles {R : Type} [OfNat R 8] [Mul R] [IfLess R]
-    (limit speed travel : R) : R :=
-  minOf (8 * speed * travel) limit
-
-/-- The degree-six Taylor polynomial for `1 - exp(-omega)`. The cutoff cap
-puts the whole executable interval below `omega = 0.3`. -/
-def slewAlpha {R : Type} [OfNat R 1] [OfNat R 2] [OfNat R 6]
-    [OfNat R 24] [OfNat R 120] [OfNat R 720] [Div R] [Neg R] [Mul R] [FMA R]
-    (omega : R) : R :=
-  let p := FMA.fma (-(1 / 720)) omega (1 / 120)
-  let p := FMA.fma p omega (-(1 / 24))
-  let p := FMA.fma p omega (1 / 6)
-  let p := FMA.fma p omega (-(1 / 2))
-  omega * FMA.fma p omega 1
-
-/-- Compose the decay for two equal intervals. At the production rate the
-interval already fits the polynomial's range, so no composition is needed. -/
-def doubleSlewAlpha {R : Type} [OfNat R 2] [Sub R] [Mul R] (alpha : R) : R :=
-  alpha * (2 - alpha)
+  return sum / divisor
 
 structure SlewResult (R : Type) where
   latched : R
@@ -305,17 +262,11 @@ def holdAndBlend {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R]
   let raw := held * fade + live * (1 - fade)
   ⟨latched, held, raw, raw * amplitude + (1 - amplitude) * 0.5⟩
 
-def filterMix (input : Input R) (mixed : Mix R) : StateM (State R) PUnit := do
+def updateOutputs (input : Input R) (live : R) : StateM (State R) PUnit := do
   let state ← get
-  let cycles := slewCycles (LaneOps.splat input.maxSlewCycles) mixed.maxSpeed (LaneOps.splat input.phaseTravel)
-  let stepCycles : R := Widening.narrow (cycles * LaneOps.splat input.slewStepScale)
-  let stepAlpha := slewAlpha (stepCycles * 6.283185307179586)
-  let alpha := Widening.widen (Fin.foldl input.slewDoublings.val (fun a _ => doubleSlewAlpha a) stepAlpha)
-  let live := OnePoleZOHLowPass.onePoleStep alpha (Widening.widen mixed.signal) state.mixOutput
-  let values := holdAndBlend input.trig (Widening.narrow live) state.heldValue
+  let values := holdAndBlend input.trig live state.heldValue
     state.heldOutput (LaneOps.splat state.holdAlpha) input.shFade input.amplitude
   set { state with
-    mixOutput := live,
     heldValue := values.latched, heldOutput := values.held, rawOutput := values.raw, output := values.output }
 
 def process (input : Input R) (bounded : input.BoundedRamps) : StateM (State R) PUnit := do
@@ -324,9 +275,9 @@ def process (input : Input R) (bounded : input.BoundedRamps) : StateM (State R) 
     let limitMults := LaneOps.anyDifferent (waveMultiplier input.mult (LaneOps.splat input.minWaveMultLimit))
       input.mult
     if limitMults then
-      filterMix input (← mix input bounded true)
+      updateOutputs input (← mix input bounded true)
     else
-      filterMix input (← mix input bounded false)
+      updateOutputs input (← mix input bounded false)
 
 end Runtime
 

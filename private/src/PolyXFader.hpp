@@ -10,7 +10,6 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
-#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <limits>
@@ -23,7 +22,6 @@
 struct PolyXFaderClockInput
 {
     double m_masterPhase = 0.0;
-    double m_phaseTravel = 0.0;
     std::array<double, TheoryOfTimeBase::x_numLoops> m_cycleRatios{};
     float m_minWaveMultLimit = std::numeric_limits<float>::infinity();
     std::array<float, TheoryOfTimeBase::x_numLoops> m_waveMultLimits{};
@@ -61,19 +59,12 @@ struct PolyXFaderGeneric
     static constexpr float x_maxMappedMult = 16.0f;
     static constexpr size_t x_maxSize = std::tuple_size_v<decltype(Input::m_cycleRatio)>;
     static_assert(x_maxSize == TheoryOfTimeBase::x_numLoops);
-    static constexpr double x_maxSlewCycles =
+    static constexpr double x_maxWaveCycles =
         Tuning::x_maxTempoHz * TheoryOfTimeBase::x_maxNominalCycleRatio / SampleTimer::x_sampleRate;
-    static constexpr double x_maxWaveCycles = x_maxSlewCycles;
-    static constexpr size_t x_slewDoublings = SampleTimer::x_oversampleBits < 2 ? 2 - SampleTimer::x_oversampleBits : 0;
-    static constexpr double x_slewStepScale = 1.0 / (size_t{1} << x_slewDoublings);
-    static_assert(x_maxSlewCycles * x_slewStepScale <= 3125.0 / 65536.0);
 
     static Input MakeInput()
     {
         Input input{};
-        input.m_maxSlewCycles = x_maxSlewCycles;
-        input.m_slewDoublings = x_slewDoublings;
-        input.m_slewStepScale = x_slewStepScale;
         input.m_amplitude = Vector::Splat(1);
         input.m_externalWeights.fill(Vector::Splat(1));
         return input;
@@ -85,12 +76,6 @@ struct PolyXFaderGeneric
         const auto& clock = time.GetPhaseClock(phaseDomain);
         input.m_masterPhase = clock.GetTransportPhase();
 
-        // Use nominal travel at startup and while stopped. The warp producer
-        // also uses nominal travel to avoid feedback from its own derivative.
-        //
-        const auto& sample = time.CurrentSample();
-        input.m_phaseTravel = phaseDomain == PhaseDomain::Unmodulated || !sample.m_running || sample.m_started
-            ? time.GetUnmodulatedGlobalPhaseIncrement() : std::abs(clock.m_increment);
         const double budget = x_maxWaveCycles * time.GetGlobalPeriodSamples();
         for (size_t loop = 0; loop < x_maxSize; ++loop)
         {
@@ -179,7 +164,6 @@ struct PolyXFaderGeneric
         if (input.m_size != 0)
         {
             input.m_masterPhase = clock.m_masterPhase;
-            input.m_phaseTravel = clock.m_phaseTravel;
             input.m_cycleRatio = clock.m_cycleRatios;
             input.m_minWaveMultLimit = clock.m_minWaveMultLimit;
             input.m_waveMultLimits = clock.m_waveMultLimits;

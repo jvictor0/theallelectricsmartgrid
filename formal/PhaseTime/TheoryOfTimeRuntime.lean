@@ -213,9 +213,7 @@ structure ModulatorSettings where
 
 structure Configuration where
   engineRate : Float
-  maxSlewCycles : Float
-  slewDoublings : Fin 3
-  slewStepScale : Float
+  maxWaveCycles : Float
   controlAlpha : Float
   holdAlpha : Float32
 
@@ -231,7 +229,7 @@ structure Modulator where
   lfo : DSP.PolyXFader.State Float32
 
 def initialLFO (holdAlpha : Float32) : DSP.PolyXFader.State Float32 :=
-  ⟨0, 0, 0, 0, Vector.ofFn fun _ => 0, Vector.ofFn fun _ => 0, 0, holdAlpha, 0, 0, 0, 0⟩
+  ⟨0, 0, 0, 0, Vector.ofFn fun _ => 0, Vector.ofFn fun _ => 0, holdAlpha, 0, 0, 0, 0⟩
 
 def initialModulator (holdAlpha : Float32) : Modulator :=
   ⟨⟨⟨0, 0, 0, 0, 0, 0⟩, 0, 1, 0, 0⟩, initialLFO holdAlpha⟩
@@ -288,7 +286,7 @@ def loopRatio (s : Base) (i : Loop) : Float :=
 
 def prepareLFO (cfg : Configuration) (base : Base) (control : Controls Float32)
     (period : Float) (running restart : Bool) : DSP.PolyXFader.Input Float32 :=
-  let budget := cfg.maxSlewCycles * period
+  let budget := cfg.maxWaveCycles * period
   let limits := Vector.ofFn fun i => narrowLimit (budget / loopRatio base i)
   let minimum := Fin.foldl 6 (fun prior i => DSP.PolyXFader.minOf prior (limits.get i)) 3.402823466e38
   let controls := ClockRuntime.modulatorControls ⟨
@@ -296,10 +294,6 @@ def prepareLFO (cfg : Configuration) (base : Base) (control : Controls Float32)
     control.skew, base.unmodulatedPhaseClock.transportPhase, base.sample.running, running, restart⟩
   { size := 6
     masterPhase := controls.phase
-    phaseTravel := 1 / period
-    maxSlewCycles := cfg.maxSlewCycles
-    slewDoublings := cfg.slewDoublings
-    slewStepScale := cfg.slewStepScale
     cycleRatio := Vector.ofFn (loopRatio base)
     phaseShift := -0.75
     mult := control.mult

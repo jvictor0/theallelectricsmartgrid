@@ -27,9 +27,7 @@ struct TheoryOfTimeStep
             struct
             {
                 double m_engineRate;
-                double m_maxSlewCycles;
-                size_t m_slewDoublings;
-                double m_slewStepScale;
+                double m_maxWaveCycles;
                 double m_controlAlpha;
                 float m_holdAlpha;
             } m_configuration;
@@ -114,7 +112,6 @@ struct TheoryOfTimeStep
                     float m_totalWeight;
                     std::array<float, 6> m_weights;
                     std::array<float, 6> m_values;
-                    double m_mixOutput;
                     float m_holdAlpha;
                     float m_heldValue;
                     float m_heldOutput;
@@ -210,13 +207,13 @@ struct TheoryOfTimeStep
         v0.m_seedPhase.m_value = input.m_seedPhase.m_value;
         v0.m_engineSample = input.m_engineSample;
         [[maybe_unused]] const auto v1 = TheoryOfTimeCoreStep::Process(state.m_core, v0);
-        const double v21 = state.m_core.m_base.m_phaseClock.m_phase;
-        const double v27 = state.m_core.m_base.m_unmodulatedPhaseClock.m_phase;
-        TheoryOfTimeHistory::Input v60;
-        v60.m_modulatedPhase = v21;
-        v60.m_unmodulatedPhase = v27;
-        v60.m_engineSample = input.m_engineSample;
-        TheoryOfTimeHistory::Process(state.m_histories, v60);
+        const double v19 = state.m_core.m_base.m_phaseClock.m_phase;
+        const double v25 = state.m_core.m_base.m_unmodulatedPhaseClock.m_phase;
+        TheoryOfTimeHistory::Input v57;
+        v57.m_modulatedPhase = v19;
+        v57.m_unmodulatedPhase = v25;
+        v57.m_engineSample = input.m_engineSample;
+        TheoryOfTimeHistory::Process(state.m_histories, v57);
         Output output;
         output.m_start = v1.m_start;
         output.m_stop = v1.m_stop;

@@ -30,7 +30,6 @@ struct TheoryOfTimeMonoLFO
         float m_totalWeight;
         std::array<float, 6> m_weights;
         std::array<float, 6> m_values;
-        double m_mixOutput;
         float m_holdAlpha;
         float m_heldValue;
         float m_heldOutput;
@@ -42,10 +41,6 @@ struct TheoryOfTimeMonoLFO
     {
         size_t m_size;
         double m_masterPhase;
-        double m_phaseTravel;
-        double m_maxSlewCycles;
-        size_t m_slewDoublings;
-        double m_slewStepScale;
         std::array<double, 6> m_cycleRatio;
         float m_phaseShift;
         float m_mult;
@@ -67,997 +62,813 @@ struct TheoryOfTimeMonoLFO
         const size_t v0 = state.m_size;
         const float v1 = state.m_slope;
         const float v2 = state.m_center;
-        const bool v12 = (input.m_size == v0);
-        const bool v13 = !v12;
-        bool v16;
-        if (v13)
+        const bool v11 = (input.m_size == v0);
+        const bool v12 = !v11;
+        bool v15;
+        if (v12)
         {
-            v16 = true;
+            v15 = true;
         }
         else
         {
-            const bool v14 = (input.m_slope == v1);
-            const bool v15 = !v14;
-            v16 = v15;
+            const bool v13 = (input.m_slope == v1);
+            const bool v14 = !v13;
+            v15 = v14;
         }
 
-        bool v19;
-        if (v16)
+        bool v18;
+        if (v15)
         {
-            v19 = true;
+            v18 = true;
         }
         else
         {
-            const bool v17 = (input.m_center == v2);
-            const bool v18 = !v17;
-            v19 = v18;
+            const bool v16 = (input.m_center == v2);
+            const bool v17 = !v16;
+            v18 = v17;
         }
 
-        const bool v20 = (v19 == true);
-        if (v20)
+        const bool v19 = (v18 == true);
+        if (v19)
         {
-            const float v21 = static_cast<float>(input.m_size);
-            const float v22 = (input.m_center * v21);
-            const float v23 = (input.m_slope * v21);
-            const bool v24 = (v23 < 0x800000p-24f);
-            float v28;
-            if (v24)
+            const float v20 = static_cast<float>(input.m_size);
+            const float v21 = (input.m_center * v20);
+            const float v22 = (input.m_slope * v20);
+            const bool v23 = (v22 < 0x800000p-24f);
+            float v27;
+            if (v23)
             {
-                v28 = 0x800000p-22f;
+                v27 = 0x800000p-22f;
             }
             else
             {
-                const bool v25 = (v23 < 0x800000p-24f);
-                float v26;
-                if (v25)
+                const bool v24 = (v22 < 0x800000p-24f);
+                float v25;
+                if (v24)
                 {
-                    v26 = 0x800000p-24f;
+                    v25 = 0x800000p-24f;
                 }
                 else
                 {
-                    v26 = v23;
+                    v25 = v22;
                 }
 
-                const float v27 = (1.0f / v26);
-                v28 = v27;
+                const float v26 = (1.0f / v25);
+                v27 = v26;
             }
 
-            const size_t v29 = input.m_size;
-            [[maybe_unused]] float loop_v30;
-            loop_v30 = 0.0f;
-            for (std::size_t v31 = 0; v31 < v29; ++v31)
+            const size_t v28 = input.m_size;
+            [[maybe_unused]] float loop_v29;
+            loop_v29 = 0.0f;
+            for (std::size_t v30 = 0; v30 < v28; ++v30)
             {
-                const float v32 = static_cast<float>(v31);
-                const float v33 = (v32 - v22);
-                const bool v34 = (v33 < 0.0f);
-                float v40;
-                if (v34)
+                const float v31 = static_cast<float>(v30);
+                const float v32 = (v31 - v21);
+                const bool v33 = (v32 < 0.0f);
+                float v39;
+                if (v33)
                 {
-                    const float v35 = static_cast<float>(v31);
-                    const float v36 = (v35 - v22);
-                    const float v37 = (-v36);
-                    v40 = v37;
+                    const float v34 = static_cast<float>(v30);
+                    const float v35 = (v34 - v21);
+                    const float v36 = (-v35);
+                    v39 = v36;
                 }
                 else
                 {
-                    const float v38 = static_cast<float>(v31);
-                    const float v39 = (v38 - v22);
-                    v40 = v39;
+                    const float v37 = static_cast<float>(v30);
+                    const float v38 = (v37 - v21);
+                    v39 = v38;
                 }
 
-                const float v41 = (v40 - 0x800000p-25f);
-                const bool v42 = (0.0f < v41);
-                float v44;
-                if (v42)
+                const float v40 = (v39 - 0x800000p-25f);
+                const bool v41 = (0.0f < v40);
+                float v43;
+                if (v41)
                 {
-                    const float v43 = (v40 - 0x800000p-25f);
-                    v44 = v43;
+                    const float v42 = (v39 - 0x800000p-25f);
+                    v43 = v42;
                 }
                 else
                 {
-                    v44 = 0.0f;
+                    v43 = 0.0f;
                 }
 
-                const float v45 = (v44 * v28);
-                const float v46 = (1.0f - v45);
-                const bool v47 = (0.0f < v46);
-                float v54;
-                if (v47)
+                const float v44 = (v43 * v27);
+                const float v45 = (1.0f - v44);
+                const bool v46 = (0.0f < v45);
+                float v53;
+                if (v46)
                 {
-                    const float v48 = (v40 - 0x800000p-25f);
-                    const bool v49 = (0.0f < v48);
-                    float v51;
-                    if (v49)
+                    const float v47 = (v39 - 0x800000p-25f);
+                    const bool v48 = (0.0f < v47);
+                    float v50;
+                    if (v48)
                     {
-                        const float v50 = (v40 - 0x800000p-25f);
-                        v51 = v50;
+                        const float v49 = (v39 - 0x800000p-25f);
+                        v50 = v49;
                     }
                     else
                     {
-                        v51 = 0.0f;
+                        v50 = 0.0f;
                     }
 
-                    const float v52 = (v51 * v28);
-                    const float v53 = (1.0f - v52);
-                    v54 = v53;
+                    const float v51 = (v50 * v27);
+                    const float v52 = (1.0f - v51);
+                    v53 = v52;
                 }
                 else
                 {
-                    v54 = 0.0f;
+                    v53 = 0.0f;
                 }
 
-                const bool v55 = (v31 == 0);
-                const bool v56 = (v55 == true);
-                float v59;
-                if (v56)
+                const bool v54 = (v30 == 0);
+                const bool v55 = (v54 == true);
+                float v58;
+                if (v55)
                 {
-                    const bool v57 = (v22 < 0x800000p-25f);
-                    float v58;
-                    if (v57)
+                    const bool v56 = (v21 < 0x800000p-25f);
+                    float v57;
+                    if (v56)
                     {
-                        v58 = 1.0f;
+                        v57 = 1.0f;
                     }
                     else
                     {
-                        v58 = v54;
+                        v57 = v53;
                     }
 
-                    v59 = v58;
+                    v58 = v57;
                 }
                 else
                 {
-                    v59 = v54;
+                    v58 = v53;
                 }
 
-                const size_t v60 = (static_cast<size_t>(input.m_size) - static_cast<size_t>(1));
-                const bool v61 = (v31 == v60);
-                const bool v62 = (v61 == true);
-                float v67;
-                if (v62)
+                const size_t v59 = (static_cast<size_t>(input.m_size) - static_cast<size_t>(1));
+                const bool v60 = (v30 == v59);
+                const bool v61 = (v60 == true);
+                float v66;
+                if (v61)
                 {
-                    const float v63 = static_cast<float>(input.m_size);
-                    const float v64 = (v63 - 0x800000p-25f);
-                    const bool v65 = (v22 < v64);
-                    float v66;
-                    if (v65)
+                    const float v62 = static_cast<float>(input.m_size);
+                    const float v63 = (v62 - 0x800000p-25f);
+                    const bool v64 = (v21 < v63);
+                    float v65;
+                    if (v64)
                     {
-                        v66 = v59;
+                        v65 = v58;
                     }
                     else
                     {
-                        v66 = 1.0f;
+                        v65 = 1.0f;
                     }
 
-                    v67 = v66;
+                    v66 = v65;
                 }
                 else
                 {
-                    v67 = v59;
+                    v66 = v58;
                 }
 
-                state.m_weights[v31] = v67;
-                const float v68 = (loop_v30 + v67);
-                loop_v30 = v68;
+                state.m_weights[v30] = v66;
+                const float v67 = (loop_v29 + v66);
+                loop_v29 = v67;
             }
 
-            const size_t v69 = input.m_size;
-            const float v70 = input.m_slope;
-            const float v71 = input.m_center;
-            const float v72 = loop_v30;
-            state.m_size = v69;
-            state.m_slope = v70;
-            state.m_center = v71;
-            state.m_totalWeight = v72;
+            const size_t v68 = input.m_size;
+            const float v69 = input.m_slope;
+            const float v70 = input.m_center;
+            const float v71 = loop_v29;
+            state.m_size = v68;
+            state.m_slope = v69;
+            state.m_center = v70;
+            state.m_totalWeight = v71;
         }
         else
         {
         }
 
-        const bool v73 = (input.m_size == 0);
-        const bool v74 = !v73;
-        const bool v75 = (v74 == true);
-        if (v75)
+        const bool v72 = (input.m_size == 0);
+        const bool v73 = !v72;
+        const bool v74 = (v73 == true);
+        if (v74)
         {
-            const bool v76 = (input.m_mult < input.m_minWaveMultLimit);
-            float v77;
-            if (v76)
+            const bool v75 = (input.m_mult < input.m_minWaveMultLimit);
+            float v76;
+            if (v75)
             {
-                v77 = input.m_mult;
+                v76 = input.m_mult;
             }
             else
             {
-                v77 = input.m_minWaveMultLimit;
+                v76 = input.m_minWaveMultLimit;
             }
 
-            const bool v78 = (v77 == input.m_mult);
-            const bool v79 = !v78;
-            const bool v80 = (v79 == true);
-            if (v80)
+            const bool v77 = (v76 == input.m_mult);
+            const bool v78 = !v77;
+            const bool v79 = (v78 == true);
+            if (v79)
             {
-                const bool v81 = (0xffbe77p-24f < input.m_attackFrac);
-                float v82;
-                if (v81)
+                const bool v80 = (0xffbe77p-24f < input.m_attackFrac);
+                float v81;
+                if (v80)
                 {
-                    v82 = 0xffbe77p-24f;
+                    v81 = 0xffbe77p-24f;
                 }
                 else
                 {
-                    v82 = input.m_attackFrac;
+                    v81 = input.m_attackFrac;
                 }
 
-                const bool v83 = (0x83126fp-33f < v82);
-                float v86;
-                if (v83)
+                const bool v82 = (0x83126fp-33f < v81);
+                float v85;
+                if (v82)
                 {
-                    const bool v84 = (0xffbe77p-24f < input.m_attackFrac);
-                    float v85;
-                    if (v84)
+                    const bool v83 = (0xffbe77p-24f < input.m_attackFrac);
+                    float v84;
+                    if (v83)
                     {
-                        v85 = 0xffbe77p-24f;
+                        v84 = 0xffbe77p-24f;
                     }
                     else
                     {
-                        v85 = input.m_attackFrac;
+                        v84 = input.m_attackFrac;
                     }
 
-                    v86 = v85;
+                    v85 = v84;
                 }
                 else
                 {
-                    v86 = 0x83126fp-33f;
+                    v85 = 0x83126fp-33f;
                 }
 
-                const double v87 = static_cast<double>(input.m_phaseShift);
-                const float v88 = std::floor(input.m_mult);
-                const float v89 = (input.m_mult - v88);
-                const bool v90 = (0.0f < v89);
-                float v91;
-                if (v90)
+                const double v86 = static_cast<double>(input.m_phaseShift);
+                const float v87 = std::floor(input.m_mult);
+                const float v88 = (input.m_mult - v87);
+                const bool v89 = (0.0f < v88);
+                float v90;
+                if (v89)
                 {
-                    v91 = v89;
+                    v90 = v88;
                 }
                 else
                 {
-                    v91 = 1.0f;
+                    v90 = 1.0f;
                 }
 
-                const float v92 = (1.0f / v91);
-                const float v93 = (input.m_shape * 0x800000p-22f);
-                const bool v94 = (1.0f < v93);
-                float v96;
-                if (v94)
+                const float v91 = (1.0f / v90);
+                const float v92 = (input.m_shape * 0x800000p-22f);
+                const bool v93 = (1.0f < v92);
+                float v95;
+                if (v93)
                 {
-                    v96 = 1.0f;
+                    v95 = 1.0f;
                 }
                 else
                 {
-                    const float v95 = (input.m_shape * 0x800000p-22f);
-                    v96 = v95;
+                    const float v94 = (input.m_shape * 0x800000p-22f);
+                    v95 = v94;
                 }
 
-                const bool v97 = (0.0f < v96);
-                float v102;
-                if (v97)
+                const bool v96 = (0.0f < v95);
+                float v101;
+                if (v96)
                 {
-                    const float v98 = (input.m_shape * 0x800000p-22f);
-                    const bool v99 = (1.0f < v98);
-                    float v101;
-                    if (v99)
+                    const float v97 = (input.m_shape * 0x800000p-22f);
+                    const bool v98 = (1.0f < v97);
+                    float v100;
+                    if (v98)
                     {
-                        v101 = 1.0f;
-                    }
-                    else
-                    {
-                        const float v100 = (input.m_shape * 0x800000p-22f);
-                        v101 = v100;
-                    }
-
-                    v102 = v101;
-                }
-                else
-                {
-                    v102 = 0.0f;
-                }
-
-                const float v103 = (input.m_shape * 0x800000p-22f);
-                const float v104 = (v103 - 1.0f);
-                const bool v105 = (1.0f < v104);
-                float v108;
-                if (v105)
-                {
-                    v108 = 1.0f;
-                }
-                else
-                {
-                    const float v106 = (input.m_shape * 0x800000p-22f);
-                    const float v107 = (v106 - 1.0f);
-                    v108 = v107;
-                }
-
-                const bool v109 = (0.0f < v108);
-                float v116;
-                if (v109)
-                {
-                    const float v110 = (input.m_shape * 0x800000p-22f);
-                    const float v111 = (v110 - 1.0f);
-                    const bool v112 = (1.0f < v111);
-                    float v115;
-                    if (v112)
-                    {
-                        v115 = 1.0f;
+                        v100 = 1.0f;
                     }
                     else
                     {
-                        const float v113 = (input.m_shape * 0x800000p-22f);
-                        const float v114 = (v113 - 1.0f);
-                        v115 = v114;
+                        const float v99 = (input.m_shape * 0x800000p-22f);
+                        v100 = v99;
                     }
 
-                    v116 = v115;
+                    v101 = v100;
                 }
                 else
                 {
-                    v116 = 0.0f;
+                    v101 = 0.0f;
                 }
 
-                const float v117 = (1.0f - v102);
-                const float v118 = (v102 - v116);
-                const float v119 = (1.0f / v86);
-                const float v120 = (1.0f - v86);
-                const float v121 = (1.0f / v120);
-                const bool v122 = (v116 == 0.0f);
-                const bool v123 = !v122;
-                const size_t v124 = input.m_size;
-                struct loop_v125_Type
+                const float v102 = (input.m_shape * 0x800000p-22f);
+                const float v103 = (v102 - 1.0f);
+                const bool v104 = (1.0f < v103);
+                float v107;
+                if (v104)
                 {
-                    float m_signal;
-                    double m_maxSpeed;
-                };
+                    v107 = 1.0f;
+                }
+                else
+                {
+                    const float v105 = (input.m_shape * 0x800000p-22f);
+                    const float v106 = (v105 - 1.0f);
+                    v107 = v106;
+                }
 
-                [[maybe_unused]] loop_v125_Type loop_v125;
-                loop_v125.m_signal = 0.0f;
-                loop_v125.m_maxSpeed = 0.0;
-                for (std::size_t v126 = 0; v126 < v124; ++v126)
+                const bool v108 = (0.0f < v107);
+                float v115;
+                if (v108)
                 {
-                    const float v139 = state.m_weights[v126];
-                    const bool v140 = (v139 == 0.0f);
-                    const bool v141 = !v140;
-                    const bool v142 = !v141;
-                    const bool v143 = (v142 == true);
-                    float v205;
-                    double v206;
-                    if (v143)
+                    const float v109 = (input.m_shape * 0x800000p-22f);
+                    const float v110 = (v109 - 1.0f);
+                    const bool v111 = (1.0f < v110);
+                    float v114;
+                    if (v111)
                     {
-                        v205 = loop_v125.m_signal;
-                        v206 = loop_v125.m_maxSpeed;
+                        v114 = 1.0f;
                     }
                     else
                     {
-                        const bool v144 = (input.m_mult < input.m_waveMultLimits[v126]);
-                        float v145;
-                        if (v144)
+                        const float v112 = (input.m_shape * 0x800000p-22f);
+                        const float v113 = (v112 - 1.0f);
+                        v114 = v113;
+                    }
+
+                    v115 = v114;
+                }
+                else
+                {
+                    v115 = 0.0f;
+                }
+
+                const float v116 = (1.0f - v101);
+                const float v117 = (v101 - v115);
+                const float v118 = (1.0f / v85);
+                const float v119 = (1.0f - v85);
+                const float v120 = (1.0f / v119);
+                const bool v121 = (v115 == 0.0f);
+                const bool v122 = !v121;
+                const size_t v123 = input.m_size;
+                [[maybe_unused]] float loop_v124;
+                loop_v124 = 0.0f;
+                for (std::size_t v125 = 0; v125 < v123; ++v125)
+                {
+                    const float v137 = state.m_weights[v125];
+                    const bool v138 = (v137 == 0.0f);
+                    const bool v139 = !v138;
+                    const bool v140 = !v139;
+                    const bool v141 = (v140 == true);
+                    float v196;
+                    if (v141)
+                    {
+                        v196 = loop_v124;
+                    }
+                    else
+                    {
+                        const bool v142 = (input.m_mult < input.m_waveMultLimits[v125]);
+                        float v143;
+                        if (v142)
                         {
-                            v145 = input.m_mult;
+                            v143 = input.m_mult;
                         }
                         else
                         {
-                            v145 = input.m_waveMultLimits[v126];
+                            v143 = input.m_waveMultLimits[v125];
                         }
 
-                        const bool v146 = (v145 == input.m_mult);
-                        const bool v147 = !v146;
-                        const bool v148 = (v147 == true);
+                        const bool v144 = (v143 == input.m_mult);
+                        const bool v145 = !v144;
+                        const bool v146 = (v145 == true);
+                        float v152;
+                        float v153;
                         float v154;
                         float v155;
-                        float v156;
-                        float v157;
-                        if (v148)
+                        if (v146)
                         {
-                            const float v149 = std::floor(v145);
-                            const float v150 = (v145 - v149);
-                            const bool v151 = (0.0f < v150);
-                            float v152;
-                            if (v151)
+                            const float v147 = std::floor(v143);
+                            const float v148 = (v143 - v147);
+                            const bool v149 = (0.0f < v148);
+                            float v150;
+                            if (v149)
                             {
-                                v152 = v150;
+                                v150 = v148;
                             }
                             else
                             {
-                                v152 = 1.0f;
+                                v150 = 1.0f;
                             }
 
-                            const float v153 = (1.0f / v152);
-                            v154 = v145;
-                            v155 = v149;
-                            v156 = v150;
-                            v157 = v153;
+                            const float v151 = (1.0f / v150);
+                            v152 = v143;
+                            v153 = v147;
+                            v154 = v148;
+                            v155 = v151;
                         }
                         else
                         {
-                            v154 = input.m_mult;
-                            v155 = v88;
-                            v156 = v89;
-                            v157 = v92;
+                            v152 = input.m_mult;
+                            v153 = v87;
+                            v154 = v88;
+                            v155 = v91;
                         }
 
-                        const double v158 = (input.m_masterPhase * input.m_cycleRatio[v126]);
-                        const double v159 = (v158 + v87);
+                        const double v156 = (input.m_masterPhase * input.m_cycleRatio[v125]);
+                        const double v157 = (v156 + v86);
+                        const double v158 = (v157 + 0x18000000000000p-53);
+                        const double v159 = (v156 + v86);
                         const double v160 = (v159 + 0x18000000000000p-53);
-                        const double v161 = (v158 + v87);
-                        const double v162 = (v161 + 0x18000000000000p-53);
-                        const double v163 = std::floor(v162);
-                        const double v164 = (v160 - v163);
-                        const float v165 = static_cast<float>(v164);
-                        const float v166 = (v165 * v154);
-                        const bool v167 = (v155 < v166);
+                        const double v161 = std::floor(v160);
+                        const double v162 = (v158 - v161);
+                        const float v163 = static_cast<float>(v162);
+                        const float v164 = (v163 * v152);
+                        const bool v165 = (v153 < v164);
+                        float v170;
+                        if (v165)
+                        {
+                            const float v166 = (v164 - v153);
+                            const float v167 = (v166 * v155);
+                            v170 = v167;
+                        }
+                        else
+                        {
+                            const float v168 = std::floor(v164);
+                            const float v169 = (v164 - v168);
+                            v170 = v169;
+                        }
+
+                        const bool v171 = (v153 < v164);
                         float v172;
-                        if (v167)
+                        if (v171)
                         {
-                            const float v168 = (v166 - v155);
-                            const float v169 = (v168 * v157);
-                            v172 = v169;
+                            v172 = v154;
                         }
                         else
                         {
-                            const float v170 = std::floor(v166);
-                            const float v171 = (v166 - v170);
-                            v172 = v171;
+                            v172 = 1.0f;
                         }
 
-                        const bool v173 = (v155 < v166);
-                        float v174;
-                        if (v173)
+                        const float v173 = (v170 * v118);
+                        const float v174 = (v170 - v85);
+                        const float v175 = (v174 * v120);
+                        const float v176 = (1.0f - v175);
+                        const bool v177 = (v85 < v170);
+                        float v178;
+                        if (v177)
                         {
-                            v174 = v156;
+                            v178 = v176;
                         }
                         else
                         {
-                            v174 = 1.0f;
+                            v178 = v173;
                         }
 
-                        const float v175 = (v172 * v119);
-                        const float v176 = (v172 - v86);
-                        const float v177 = (v176 * v121);
-                        const float v178 = (1.0f - v177);
-                        const bool v179 = (v86 < v172);
-                        float v180;
-                        if (v179)
+                        const float v179 = Math4096::CosPiUnit(MultiChannelNumber<float, 1>::Splat(v178))[0];
+                        const float v180 = (1.0f - v179);
+                        const float v181 = (v180 * 0x800000p-24f);
+                        const bool v182 = (v122 == true);
+                        float v186;
+                        if (v182)
                         {
-                            v180 = v178;
+                            const float v183 = Math4096::SatNegCosPiUnit(MultiChannelNumber<float, 1>::Splat(v178))[0];
+                            const float v184 = (1.0f + v183);
+                            const float v185 = (v184 * 0x800000p-24f);
+                            v186 = v185;
                         }
                         else
                         {
-                            v180 = v175;
+                            v186 = 0.0f;
                         }
 
-                        const float v181 = Math4096::CosPiUnit(MultiChannelNumber<float, 1>::Splat(v180))[0];
-                        const float v182 = (1.0f - v181);
-                        const float v183 = (v182 * 0x800000p-24f);
-                        const bool v184 = (v123 == true);
-                        float v188;
-                        if (v184)
-                        {
-                            const float v185 = Math4096::SatNegCosPiUnit(MultiChannelNumber<float, 1>::Splat(v180))[0];
-                            const float v186 = (1.0f + v185);
-                            const float v187 = (v186 * 0x800000p-24f);
-                            v188 = v187;
-                        }
-                        else
-                        {
-                            v188 = 0.0f;
-                        }
-
-                        const float v189 = (v180 * v117);
-                        const float v190 = (v183 * v118);
+                        const float v187 = (v178 * v116);
+                        const float v188 = (v181 * v117);
+                        const float v189 = (v187 + v188);
+                        const float v190 = (v186 * v115);
                         const float v191 = (v189 + v190);
-                        const float v192 = (v188 * v116);
-                        const float v193 = (v191 + v192);
-                        const float v194 = (v174 * v193);
-                        const double v195 = static_cast<double>(v145);
-                        const double v196 = (input.m_cycleRatio[v126] * v195);
-                        state.m_values[v126] = v194;
-                        const float v197 = (v194 * v139);
-                        const float v198 = (v197 * input.m_externalWeights[v126]);
-                        const float v199 = (loop_v125.m_signal + v198);
-                        const double v200 = static_cast<double>(v139);
-                        const bool v201 = (0.0 < v200);
-                        double v204;
-                        if (v201)
-                        {
-                            const bool v202 = (loop_v125.m_maxSpeed < v196);
-                            double v203;
-                            if (v202)
-                            {
-                                v203 = v196;
-                            }
-                            else
-                            {
-                                v203 = loop_v125.m_maxSpeed;
-                            }
-
-                            v204 = v203;
-                        }
-                        else
-                        {
-                            v204 = loop_v125.m_maxSpeed;
-                        }
-
-                        v205 = v199;
-                        v206 = v204;
+                        const float v192 = (v172 * v191);
+                        state.m_values[v125] = v192;
+                        const float v193 = (v192 * v137);
+                        const float v194 = (v193 * input.m_externalWeights[v125]);
+                        const float v195 = (loop_v124 + v194);
+                        v196 = v195;
                     }
 
-                    loop_v125.m_signal = v205;
-                    loop_v125.m_maxSpeed = v206;
+                    loop_v124 = v196;
                 }
 
-                const float v210 = state.m_totalWeight;
-                const bool v219 = (0.0f < v210);
-                float v220;
-                if (v219)
+                const float v200 = state.m_totalWeight;
+                const bool v208 = (0.0f < v200);
+                float v209;
+                if (v208)
                 {
-                    v220 = v210;
+                    v209 = v200;
                 }
                 else
                 {
-                    v220 = 1.0f;
+                    v209 = 1.0f;
                 }
 
-                const float v221 = (loop_v125.m_signal / v220);
-                const double v228 = state.m_mixOutput;
-                const float v229 = state.m_holdAlpha;
-                const float v230 = state.m_heldValue;
-                const float v231 = state.m_heldOutput;
-                const double v234 = (0x10000000000000p-49 * loop_v125.m_maxSpeed);
-                const double v235 = (v234 * input.m_phaseTravel);
-                const bool v236 = (v235 < input.m_maxSlewCycles);
-                double v239;
-                if (v236)
+                const float v210 = (loop_v124 / v209);
+                const float v217 = state.m_holdAlpha;
+                const float v218 = state.m_heldValue;
+                const float v219 = state.m_heldOutput;
+                const bool v222 = (0.0f < input.m_trig);
+                float v223;
+                if (v222)
                 {
-                    const double v237 = (0x10000000000000p-49 * loop_v125.m_maxSpeed);
-                    const double v238 = (v237 * input.m_phaseTravel);
-                    v239 = v238;
+                    v223 = v210;
                 }
                 else
                 {
-                    v239 = input.m_maxSlewCycles;
+                    v223 = v218;
                 }
 
-                const double v240 = (v239 * input.m_slewStepScale);
-                const float v241 = static_cast<float>(v240);
-                const float v242 = (1.0f / 0xb40000p-14f);
-                const float v243 = (-v242);
-                const float v244 = (v241 * 0xc90fdbp-21f);
-                const float v245 = (1.0f / 0xf00000p-17f);
-                const float v246 = std::fma(v243, v244, v245);
-                const float v247 = (v241 * 0xc90fdbp-21f);
-                const float v248 = (1.0f / 0xc00000p-19f);
-                const float v249 = (-v248);
-                const float v250 = std::fma(v246, v247, v249);
-                const float v251 = (v241 * 0xc90fdbp-21f);
-                const float v252 = (1.0f / 0xc00000p-21f);
-                const float v253 = std::fma(v250, v251, v252);
-                const float v254 = (v241 * 0xc90fdbp-21f);
-                const float v255 = (1.0f / 0x800000p-22f);
-                const float v256 = (-v255);
-                const float v257 = std::fma(v253, v254, v256);
-                const float v258 = (v241 * 0xc90fdbp-21f);
-                const float v259 = (v241 * 0xc90fdbp-21f);
-                const float v260 = std::fma(v257, v259, 1.0f);
-                const float v261 = (v258 * v260);
-                const size_t v262 = input.m_slewDoublings;
-                [[maybe_unused]] float loop_v263;
-                loop_v263 = v261;
-                for (std::size_t v264 = 0; v264 < v262; ++v264)
-                {
-                    const float v265 = (0x800000p-22f - loop_v263);
-                    const float v266 = (loop_v263 * v265);
-                    loop_v263 = v266;
-                }
-
-                const double v267 = static_cast<double>(loop_v263);
-                const double v268 = static_cast<double>(v221);
-                const double v269 = (1.0 - v267);
-                const double v270 = (v269 * v228);
-                const double v271 = std::fma(v267, v268, v270);
-                const bool v272 = (0.0f < input.m_trig);
-                float v274;
-                if (v272)
-                {
-                    const float v273 = static_cast<float>(v271);
-                    v274 = v273;
-                }
-                else
-                {
-                    v274 = v230;
-                }
-
-                const float v275 = (1.0f - v229);
-                const float v276 = (v275 * v231);
-                const float v277 = std::fma(v229, v274, v276);
-                const float v278 = (v277 * input.m_shFade);
-                const float v279 = static_cast<float>(v271);
-                const float v280 = (1.0f - input.m_shFade);
-                const float v281 = (v279 * v280);
-                const float v282 = (v278 + v281);
-                const float v283 = (v282 * input.m_amplitude);
-                const float v284 = (1.0f - input.m_amplitude);
-                const float v285 = (v284 * 0x800000p-24f);
-                const float v286 = (v283 + v285);
-                state.m_mixOutput = v271;
-                state.m_heldValue = v274;
-                state.m_heldOutput = v277;
-                state.m_rawOutput = v282;
-                state.m_output = v286;
+                const float v224 = (1.0f - v217);
+                const float v225 = (v224 * v219);
+                const float v226 = std::fma(v217, v223, v225);
+                const float v227 = (v226 * input.m_shFade);
+                const float v228 = (1.0f - input.m_shFade);
+                const float v229 = (v210 * v228);
+                const float v230 = (v227 + v229);
+                const float v231 = (v230 * input.m_amplitude);
+                const float v232 = (1.0f - input.m_amplitude);
+                const float v233 = (v232 * 0x800000p-24f);
+                const float v234 = (v231 + v233);
+                state.m_heldValue = v223;
+                state.m_heldOutput = v226;
+                state.m_rawOutput = v230;
+                state.m_output = v234;
             }
             else
             {
-                const bool v287 = (0xffbe77p-24f < input.m_attackFrac);
-                float v288;
-                if (v287)
+                const bool v235 = (0xffbe77p-24f < input.m_attackFrac);
+                float v236;
+                if (v235)
                 {
-                    v288 = 0xffbe77p-24f;
+                    v236 = 0xffbe77p-24f;
                 }
                 else
                 {
-                    v288 = input.m_attackFrac;
+                    v236 = input.m_attackFrac;
                 }
 
-                const bool v289 = (0x83126fp-33f < v288);
-                float v292;
-                if (v289)
+                const bool v237 = (0x83126fp-33f < v236);
+                float v240;
+                if (v237)
                 {
-                    const bool v290 = (0xffbe77p-24f < input.m_attackFrac);
-                    float v291;
-                    if (v290)
+                    const bool v238 = (0xffbe77p-24f < input.m_attackFrac);
+                    float v239;
+                    if (v238)
                     {
-                        v291 = 0xffbe77p-24f;
+                        v239 = 0xffbe77p-24f;
                     }
                     else
                     {
-                        v291 = input.m_attackFrac;
+                        v239 = input.m_attackFrac;
                     }
 
-                    v292 = v291;
+                    v240 = v239;
                 }
                 else
                 {
-                    v292 = 0x83126fp-33f;
+                    v240 = 0x83126fp-33f;
                 }
 
-                const double v293 = static_cast<double>(input.m_phaseShift);
-                const float v294 = std::floor(input.m_mult);
-                const float v295 = (input.m_mult - v294);
-                const bool v296 = (0.0f < v295);
-                float v297;
-                if (v296)
+                const double v241 = static_cast<double>(input.m_phaseShift);
+                const float v242 = std::floor(input.m_mult);
+                const float v243 = (input.m_mult - v242);
+                const bool v244 = (0.0f < v243);
+                float v245;
+                if (v244)
                 {
-                    v297 = v295;
+                    v245 = v243;
                 }
                 else
                 {
-                    v297 = 1.0f;
+                    v245 = 1.0f;
                 }
 
-                const float v298 = (1.0f / v297);
-                const float v299 = (input.m_shape * 0x800000p-22f);
-                const bool v300 = (1.0f < v299);
-                float v302;
-                if (v300)
+                const float v246 = (1.0f / v245);
+                const float v247 = (input.m_shape * 0x800000p-22f);
+                const bool v248 = (1.0f < v247);
+                float v250;
+                if (v248)
                 {
-                    v302 = 1.0f;
+                    v250 = 1.0f;
                 }
                 else
                 {
-                    const float v301 = (input.m_shape * 0x800000p-22f);
-                    v302 = v301;
+                    const float v249 = (input.m_shape * 0x800000p-22f);
+                    v250 = v249;
                 }
 
-                const bool v303 = (0.0f < v302);
-                float v308;
-                if (v303)
+                const bool v251 = (0.0f < v250);
+                float v256;
+                if (v251)
                 {
-                    const float v304 = (input.m_shape * 0x800000p-22f);
-                    const bool v305 = (1.0f < v304);
-                    float v307;
-                    if (v305)
+                    const float v252 = (input.m_shape * 0x800000p-22f);
+                    const bool v253 = (1.0f < v252);
+                    float v255;
+                    if (v253)
                     {
-                        v307 = 1.0f;
+                        v255 = 1.0f;
                     }
                     else
                     {
-                        const float v306 = (input.m_shape * 0x800000p-22f);
-                        v307 = v306;
+                        const float v254 = (input.m_shape * 0x800000p-22f);
+                        v255 = v254;
                     }
 
-                    v308 = v307;
+                    v256 = v255;
                 }
                 else
                 {
-                    v308 = 0.0f;
+                    v256 = 0.0f;
                 }
 
-                const float v309 = (input.m_shape * 0x800000p-22f);
-                const float v310 = (v309 - 1.0f);
-                const bool v311 = (1.0f < v310);
-                float v314;
-                if (v311)
+                const float v257 = (input.m_shape * 0x800000p-22f);
+                const float v258 = (v257 - 1.0f);
+                const bool v259 = (1.0f < v258);
+                float v262;
+                if (v259)
                 {
-                    v314 = 1.0f;
+                    v262 = 1.0f;
                 }
                 else
                 {
-                    const float v312 = (input.m_shape * 0x800000p-22f);
-                    const float v313 = (v312 - 1.0f);
-                    v314 = v313;
+                    const float v260 = (input.m_shape * 0x800000p-22f);
+                    const float v261 = (v260 - 1.0f);
+                    v262 = v261;
                 }
 
-                const bool v315 = (0.0f < v314);
-                float v322;
-                if (v315)
+                const bool v263 = (0.0f < v262);
+                float v270;
+                if (v263)
                 {
-                    const float v316 = (input.m_shape * 0x800000p-22f);
-                    const float v317 = (v316 - 1.0f);
-                    const bool v318 = (1.0f < v317);
-                    float v321;
-                    if (v318)
+                    const float v264 = (input.m_shape * 0x800000p-22f);
+                    const float v265 = (v264 - 1.0f);
+                    const bool v266 = (1.0f < v265);
+                    float v269;
+                    if (v266)
                     {
-                        v321 = 1.0f;
+                        v269 = 1.0f;
                     }
                     else
                     {
-                        const float v319 = (input.m_shape * 0x800000p-22f);
-                        const float v320 = (v319 - 1.0f);
-                        v321 = v320;
+                        const float v267 = (input.m_shape * 0x800000p-22f);
+                        const float v268 = (v267 - 1.0f);
+                        v269 = v268;
                     }
 
-                    v322 = v321;
+                    v270 = v269;
                 }
                 else
                 {
-                    v322 = 0.0f;
+                    v270 = 0.0f;
                 }
 
-                const float v323 = (1.0f - v308);
-                const float v324 = (v308 - v322);
-                const float v325 = (1.0f / v292);
-                const float v326 = (1.0f - v292);
-                const float v327 = (1.0f / v326);
-                const bool v328 = (v322 == 0.0f);
-                const bool v329 = !v328;
-                const size_t v330 = input.m_size;
-                struct loop_v331_Type
+                const float v271 = (1.0f - v256);
+                const float v272 = (v256 - v270);
+                const float v273 = (1.0f / v240);
+                const float v274 = (1.0f - v240);
+                const float v275 = (1.0f / v274);
+                const bool v276 = (v270 == 0.0f);
+                const bool v277 = !v276;
+                const size_t v278 = input.m_size;
+                [[maybe_unused]] float loop_v279;
+                loop_v279 = 0.0f;
+                for (std::size_t v280 = 0; v280 < v278; ++v280)
                 {
-                    float m_signal;
-                    double m_maxSpeed;
-                };
-
-                [[maybe_unused]] loop_v331_Type loop_v331;
-                loop_v331.m_signal = 0.0f;
-                loop_v331.m_maxSpeed = 0.0;
-                for (std::size_t v332 = 0; v332 < v330; ++v332)
-                {
-                    const float v345 = state.m_weights[v332];
-                    const bool v346 = (v345 == 0.0f);
-                    const bool v347 = !v346;
-                    const bool v348 = !v347;
-                    const bool v349 = (v348 == true);
-                    float v395;
-                    double v396;
-                    if (v349)
+                    const float v292 = state.m_weights[v280];
+                    const bool v293 = (v292 == 0.0f);
+                    const bool v294 = !v293;
+                    const bool v295 = !v294;
+                    const bool v296 = (v295 == true);
+                    float v337;
+                    if (v296)
                     {
-                        v395 = loop_v331.m_signal;
-                        v396 = loop_v331.m_maxSpeed;
+                        v337 = loop_v279;
                     }
                     else
                     {
-                        const double v350 = (input.m_masterPhase * input.m_cycleRatio[v332]);
-                        const double v351 = (v350 + v293);
-                        const double v352 = (v351 + 0x18000000000000p-53);
-                        const double v353 = (v350 + v293);
-                        const double v354 = (v353 + 0x18000000000000p-53);
-                        const double v355 = std::floor(v354);
-                        const double v356 = (v352 - v355);
-                        const float v357 = static_cast<float>(v356);
-                        const float v358 = (v357 * input.m_mult);
-                        const bool v359 = (v294 < v358);
-                        float v364;
-                        if (v359)
+                        const double v297 = (input.m_masterPhase * input.m_cycleRatio[v280]);
+                        const double v298 = (v297 + v241);
+                        const double v299 = (v298 + 0x18000000000000p-53);
+                        const double v300 = (v297 + v241);
+                        const double v301 = (v300 + 0x18000000000000p-53);
+                        const double v302 = std::floor(v301);
+                        const double v303 = (v299 - v302);
+                        const float v304 = static_cast<float>(v303);
+                        const float v305 = (v304 * input.m_mult);
+                        const bool v306 = (v242 < v305);
+                        float v311;
+                        if (v306)
                         {
-                            const float v360 = (v358 - v294);
-                            const float v361 = (v360 * v298);
-                            v364 = v361;
+                            const float v307 = (v305 - v242);
+                            const float v308 = (v307 * v246);
+                            v311 = v308;
                         }
                         else
                         {
-                            const float v362 = std::floor(v358);
-                            const float v363 = (v358 - v362);
-                            v364 = v363;
+                            const float v309 = std::floor(v305);
+                            const float v310 = (v305 - v309);
+                            v311 = v310;
                         }
 
-                        const bool v365 = (v294 < v358);
-                        float v366;
-                        if (v365)
+                        const bool v312 = (v242 < v305);
+                        float v313;
+                        if (v312)
                         {
-                            v366 = v295;
+                            v313 = v243;
                         }
                         else
                         {
-                            v366 = 1.0f;
+                            v313 = 1.0f;
                         }
 
-                        const float v367 = (v364 * v325);
-                        const float v368 = (v364 - v292);
-                        const float v369 = (v368 * v327);
-                        const float v370 = (1.0f - v369);
-                        const bool v371 = (v292 < v364);
-                        float v372;
-                        if (v371)
+                        const float v314 = (v311 * v273);
+                        const float v315 = (v311 - v240);
+                        const float v316 = (v315 * v275);
+                        const float v317 = (1.0f - v316);
+                        const bool v318 = (v240 < v311);
+                        float v319;
+                        if (v318)
                         {
-                            v372 = v370;
+                            v319 = v317;
                         }
                         else
                         {
-                            v372 = v367;
+                            v319 = v314;
                         }
 
-                        const float v373 = Math4096::CosPiUnit(MultiChannelNumber<float, 1>::Splat(v372))[0];
-                        const float v374 = (1.0f - v373);
-                        const float v375 = (v374 * 0x800000p-24f);
-                        const bool v376 = (v329 == true);
-                        float v380;
-                        if (v376)
+                        const float v320 = Math4096::CosPiUnit(MultiChannelNumber<float, 1>::Splat(v319))[0];
+                        const float v321 = (1.0f - v320);
+                        const float v322 = (v321 * 0x800000p-24f);
+                        const bool v323 = (v277 == true);
+                        float v327;
+                        if (v323)
                         {
-                            const float v377 = Math4096::SatNegCosPiUnit(MultiChannelNumber<float, 1>::Splat(v372))[0];
-                            const float v378 = (1.0f + v377);
-                            const float v379 = (v378 * 0x800000p-24f);
-                            v380 = v379;
+                            const float v324 = Math4096::SatNegCosPiUnit(MultiChannelNumber<float, 1>::Splat(v319))[0];
+                            const float v325 = (1.0f + v324);
+                            const float v326 = (v325 * 0x800000p-24f);
+                            v327 = v326;
                         }
                         else
                         {
-                            v380 = 0.0f;
+                            v327 = 0.0f;
                         }
 
-                        const float v381 = (v372 * v323);
-                        const float v382 = (v375 * v324);
-                        const float v383 = (v381 + v382);
-                        const float v384 = (v380 * v322);
-                        const float v385 = (v383 + v384);
-                        const float v386 = (v366 * v385);
-                        state.m_values[v332] = v386;
-                        const float v387 = (v386 * v345);
-                        const float v388 = (v387 * input.m_externalWeights[v332]);
-                        const float v389 = (loop_v331.m_signal + v388);
-                        const double v390 = static_cast<double>(v345);
-                        const bool v391 = (0.0 < v390);
-                        double v394;
-                        if (v391)
-                        {
-                            const bool v392 = (loop_v331.m_maxSpeed < input.m_cycleRatio[v332]);
-                            double v393;
-                            if (v392)
-                            {
-                                v393 = input.m_cycleRatio[v332];
-                            }
-                            else
-                            {
-                                v393 = loop_v331.m_maxSpeed;
-                            }
-
-                            v394 = v393;
-                        }
-                        else
-                        {
-                            v394 = loop_v331.m_maxSpeed;
-                        }
-
-                        v395 = v389;
-                        v396 = v394;
+                        const float v328 = (v319 * v271);
+                        const float v329 = (v322 * v272);
+                        const float v330 = (v328 + v329);
+                        const float v331 = (v327 * v270);
+                        const float v332 = (v330 + v331);
+                        const float v333 = (v313 * v332);
+                        state.m_values[v280] = v333;
+                        const float v334 = (v333 * v292);
+                        const float v335 = (v334 * input.m_externalWeights[v280]);
+                        const float v336 = (loop_v279 + v335);
+                        v337 = v336;
                     }
 
-                    loop_v331.m_signal = v395;
-                    loop_v331.m_maxSpeed = v396;
+                    loop_v279 = v337;
                 }
 
-                const float v400 = state.m_totalWeight;
-                const bool v409 = (0.0f < v400);
-                float v410;
-                if (v409)
+                const float v341 = state.m_totalWeight;
+                const bool v349 = (0.0f < v341);
+                float v350;
+                if (v349)
                 {
-                    v410 = v400;
+                    v350 = v341;
                 }
                 else
                 {
-                    v410 = 1.0f;
+                    v350 = 1.0f;
                 }
 
-                const double v411 = static_cast<double>(input.m_mult);
-                const double v412 = (loop_v331.m_maxSpeed * v411);
-                const float v413 = (loop_v331.m_signal / v410);
-                const double v420 = state.m_mixOutput;
-                const float v421 = state.m_holdAlpha;
-                const float v422 = state.m_heldValue;
-                const float v423 = state.m_heldOutput;
-                const double v426 = (0x10000000000000p-49 * v412);
-                const double v427 = (v426 * input.m_phaseTravel);
-                const bool v428 = (v427 < input.m_maxSlewCycles);
-                double v431;
-                if (v428)
+                const float v351 = (loop_v279 / v350);
+                const float v358 = state.m_holdAlpha;
+                const float v359 = state.m_heldValue;
+                const float v360 = state.m_heldOutput;
+                const bool v363 = (0.0f < input.m_trig);
+                float v364;
+                if (v363)
                 {
-                    const double v429 = (0x10000000000000p-49 * v412);
-                    const double v430 = (v429 * input.m_phaseTravel);
-                    v431 = v430;
+                    v364 = v351;
                 }
                 else
                 {
-                    v431 = input.m_maxSlewCycles;
+                    v364 = v359;
                 }
 
-                const double v432 = (v431 * input.m_slewStepScale);
-                const float v433 = static_cast<float>(v432);
-                const float v434 = (1.0f / 0xb40000p-14f);
-                const float v435 = (-v434);
-                const float v436 = (v433 * 0xc90fdbp-21f);
-                const float v437 = (1.0f / 0xf00000p-17f);
-                const float v438 = std::fma(v435, v436, v437);
-                const float v439 = (v433 * 0xc90fdbp-21f);
-                const float v440 = (1.0f / 0xc00000p-19f);
-                const float v441 = (-v440);
-                const float v442 = std::fma(v438, v439, v441);
-                const float v443 = (v433 * 0xc90fdbp-21f);
-                const float v444 = (1.0f / 0xc00000p-21f);
-                const float v445 = std::fma(v442, v443, v444);
-                const float v446 = (v433 * 0xc90fdbp-21f);
-                const float v447 = (1.0f / 0x800000p-22f);
-                const float v448 = (-v447);
-                const float v449 = std::fma(v445, v446, v448);
-                const float v450 = (v433 * 0xc90fdbp-21f);
-                const float v451 = (v433 * 0xc90fdbp-21f);
-                const float v452 = std::fma(v449, v451, 1.0f);
-                const float v453 = (v450 * v452);
-                const size_t v454 = input.m_slewDoublings;
-                [[maybe_unused]] float loop_v455;
-                loop_v455 = v453;
-                for (std::size_t v456 = 0; v456 < v454; ++v456)
-                {
-                    const float v457 = (0x800000p-22f - loop_v455);
-                    const float v458 = (loop_v455 * v457);
-                    loop_v455 = v458;
-                }
-
-                const double v459 = static_cast<double>(loop_v455);
-                const double v460 = static_cast<double>(v413);
-                const double v461 = (1.0 - v459);
-                const double v462 = (v461 * v420);
-                const double v463 = std::fma(v459, v460, v462);
-                const bool v464 = (0.0f < input.m_trig);
-                float v466;
-                if (v464)
-                {
-                    const float v465 = static_cast<float>(v463);
-                    v466 = v465;
-                }
-                else
-                {
-                    v466 = v422;
-                }
-
-                const float v467 = (1.0f - v421);
-                const float v468 = (v467 * v423);
-                const float v469 = std::fma(v421, v466, v468);
-                const float v470 = (v469 * input.m_shFade);
-                const float v471 = static_cast<float>(v463);
-                const float v472 = (1.0f - input.m_shFade);
-                const float v473 = (v471 * v472);
-                const float v474 = (v470 + v473);
-                const float v475 = (v474 * input.m_amplitude);
-                const float v476 = (1.0f - input.m_amplitude);
-                const float v477 = (v476 * 0x800000p-24f);
-                const float v478 = (v475 + v477);
-                state.m_mixOutput = v463;
-                state.m_heldValue = v466;
-                state.m_heldOutput = v469;
-                state.m_rawOutput = v474;
-                state.m_output = v478;
+                const float v365 = (1.0f - v358);
+                const float v366 = (v365 * v360);
+                const float v367 = std::fma(v358, v364, v366);
+                const float v368 = (v367 * input.m_shFade);
+                const float v369 = (1.0f - input.m_shFade);
+                const float v370 = (v351 * v369);
+                const float v371 = (v368 + v370);
+                const float v372 = (v371 * input.m_amplitude);
+                const float v373 = (1.0f - input.m_amplitude);
+                const float v374 = (v373 * 0x800000p-24f);
+                const float v375 = (v372 + v374);
+                state.m_heldValue = v364;
+                state.m_heldOutput = v367;
+                state.m_rawOutput = v371;
+                state.m_output = v375;
             }
 
         }

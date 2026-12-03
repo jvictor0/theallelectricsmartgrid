@@ -390,7 +390,7 @@ DOCTEST_TEST_CASE("MIDI clock sync restarts at the origin while stopped voice ga
     PhaseClockStep::Process(time.m_unmodulatedPhaseClock, {0.4, increment, true, false});
     const double continuousPhase = time.m_phaseClock.m_phase;
     const double continuousUnmodulatedPhase = time.m_unmodulatedPhaseClock.m_phase;
-    time.m_runtime->m_core.m_modulator.m_lfo.m_mixOutput = 0.75;
+    time.m_runtime->m_core.m_modulator.m_lfo.m_rawOutput = 0.75;
     time.m_runtime->m_core.m_modulator.m_memory.m_smooth.m_depth = 0.75;
     history.m_voice.m_core = {1, 0.1, 0.0, 0.1, 1.0, 0.0, false};
     history.m_history.m_count = 1;
@@ -409,7 +409,7 @@ DOCTEST_TEST_CASE("MIDI clock sync restarts at the origin while stopped voice ga
     DOCTEST_CHECK(time.m_unmodulatedPhaseClock.m_phase == continuousUnmodulatedPhase);
     DOCTEST_CHECK(time.m_phaseClock.m_increment == 0.0);
     DOCTEST_CHECK(time.m_unmodulatedPhaseClock.m_increment == 0.0);
-    DOCTEST_CHECK(time.m_runtime->m_core.m_modulator.m_lfo.m_mixOutput == 0.0);
+    DOCTEST_CHECK(time.m_runtime->m_core.m_modulator.m_lfo.m_rawOutput == 0.0);
     DOCTEST_CHECK(system.m_clockSynchronizer.m_freqOut == doctest::Approx(increment));
     DOCTEST_CHECK(nonagon.Gate(0));
     DOCTEST_CHECK_FALSE(nonagon.Gate(1));

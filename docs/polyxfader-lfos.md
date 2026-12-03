@@ -10,9 +10,9 @@ Waveform evaluation first reduces `phase + phaseShift + 0.75` to a fractional cy
 
 Running topology edits still require simultaneous old and new parent modulated musical boundaries. A ratio change applies immediately to the musical master phase. An integer change in the resulting loop phase leaves the waveform unchanged.
 
-Components are shaped, weighted and mixed; components with zero blend weight are skipped. There is no waveform quantization. The normalized mix then passes through one `OPLowPassFilter`. The cutoff is `8 × abs(modulated phase increment) × max(loop ratio × effective Mult)` over the loops with nonzero blend weight on each lane. This keeps the smoothing scale tied to logical travel as warp speed changes. Zero travel holds the mix. Reverse travel uses the same positive decay as equal forward travel; it does not undo the filter's history.
+The normalized weighted mix feeds the live output and the sample-and-hold capture directly. Components with zero blend weight are skipped.
 
-The two Quad and six Trio LFOs share a snapshot of the modulated master phase, phase travel, loop ratios and clock-derived multiplier ceilings. Each LFO owns its controls, blend weights, effective multipliers, maximum contributing speeds and filter state. The smallest clock-derived ceiling is a common bound the generated processor can use to tell whether any of its own multipliers need limiting.
+The two Quad and six Trio LFOs share a snapshot of the modulated master phase, loop ratios and clock-derived multiplier ceilings. Each LFO owns its controls, blend weights and sample-and-hold state. The smallest clock-derived ceiling lets the generated processor determine whether any of its multipliers need limiting.
 
 The exact packed ramp proof starts with nonnegative requested multipliers and
 per-loop ceilings. It establishes the unit-interval lookup contract lane by
@@ -22,11 +22,9 @@ lookup checks the floating-point result in debug builds.
 
 Lean's `Input.HasMappedMultipliers` contract puts each requested Mult in the nominal range [1, 16]. The exact exponential encoder map proves that range for normalized input in [0, 1]. The generated processor accepts the native Float32 requests directly and applies the same per-loop ceilings to values affected by rounding.
 
-The warp-producing oscillator uses nominal unmodulated phase travel, avoiding a self-dependent derivative. Stopped and startup samples also use nominal travel for the mix slew. The mix slew caps its cutoff at the maximum internal tempo times the largest grid topology ratio, `2.9296875 Hz × 5⁵ = 9155.2734375 Hz`. Each sample computes its coefficient with a sixth-degree polynomial on the bounded interval, retaining the double filter history. The ideal forward law applies below the cap. Sampled varying inputs still have integration error. [Phase model](../formal/PhaseTime/README.md)
-
 Voice and quad LFO scopes anchor at the most recent transport run’s phase zero, expressed in the shared continuous history coordinate. They publish a period of `1 / gcd(active cycle ratios)`. The period GCD and axis update run during `PopulateUIState`, before the scope bank publishes. The display reads the corresponding phase in the current or previous cycle through the shared inverse, keeping a full logical-period axis even before one cycle has been recorded.
 
-Voice, quad and tempo LFOs use the same blend, slew and sample-and-hold algorithm. Sample-and-hold captures the smoothed mix, then its held value passes through a 500 Hz `OPLowPassFilter` before blending with the continuous smoothed mix. This S+H filter runs every sample even at zero S+H mix, preserving its history across triggers and blend changes. There is no additional filter after the blend. Voice, quad and tempo LFOs use the Shape curve below. The tempo LFO retains its narrower Skew range.
+Sample-and-hold captures the current normalized mix. The held value passes through a 500 Hz one-pole low-pass before blending with the live mix. The filter runs every sample, including when the S+H mix is zero.
 
 ## Features
 
@@ -35,7 +33,7 @@ The PolyXFader LFOs support a variety of shaping and modulation options:
 - **Skew (Attack Fraction)**: Controls the symmetry of the waveform, similar to a pulse-width or ramp-skew control (`m_attackFrac`).
 - **Phase Shift**: Offsets the starting phase of the LFO (`m_phaseShift`).
 - **Shape**: Crossfades from triangle to raised cosine over 0–0.5, then from raised cosine to the fixed gain-8 saturated cosine over 0.5–1. The two shapes use direct lookups in the shared 4096-entry cosine and saturated-sine tables. After wrapping the continuous clock, the attack/decay calculation produces the unit-interval ramp used by the lookups. Fractional multiplier lobes retain their reduced amplitude.
-- **Multiplier**: Scales the frequency of the LFO relative to the input phasors. Each loop uses the smaller of the mapped Mult and `9155.2734375 Hz / that loop's nominal rate`. The nominal rate is the master tempo times the loop's cycle ratio. A loop keeps its own effective Mult as the blend moves or another loop changes rate. The mix slew uses the resulting loop speeds.
+- **Multiplier**: Scales the frequency of the LFO relative to the input phasors. Each loop uses the smaller of the mapped Mult and `9155.2734375 Hz / that loop's nominal rate`. The nominal rate is the master tempo times the loop's cycle ratio. A loop keeps its own effective Mult as the blend moves or another loop changes rate.
 - **Sample and Hold (S+H) Mix**: The LFO output can be blended with a Sample and Hold (S+H) value. The S+H value is captured whenever `m_trig` is asserted, and the mix between the continuous LFO and the stepped S+H is controlled by the `m_shFade` parameter. Voice LFOs trigger from the voice AHD gate; quad LFOs trigger from each channel's active delay-loop top.
 
 ## Usage

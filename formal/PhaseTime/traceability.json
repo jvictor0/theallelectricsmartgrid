@@ -4,12 +4,12 @@
     "private/src/DelayLine.hpp": "c8557a2bad9cf4b46adcc10e91b163d14443c61e9eb0929c4058ea32e2aca46d",
     "private/src/PeriodicPhaseAxis.hpp": "b096ac7757d8eaad83ab2d1134d2e8bdb9288dcfcbe5c4e1d63bfa48a522951f",
     "private/src/PhaseClock.hpp": "509f0d3450468dd15daad5edb7a09ae3028ce550558986703235687f02454e70",
-    "private/src/PolyXFader.hpp": "485943bcf385be3ff8ea3ab64592ba819bf7ecf7c194653a8cc2c6a3f231f014",
+    "private/src/PolyXFader.hpp": "b2881505aa9e4bf93ac7fb534bac01ce28119df2c5b5df890889d5eba6744414",
     "private/src/QuadDelay.hpp": "c8fc0b4af0a3a03e7ccdfc914b0d18d616a484864db56805b46fafe84d437670",
     "private/src/ScopeWriter.hpp": "ed9c58af535a4ef3e92afe3f1c7f5cfe7fbfa416f00bd952bc817529170fd97a",
     "private/src/SmartGridOneModulatorHistory.hpp": "8c17b7abd10f07d0d953cf543b425b49a027c2d30fdbf2cba278e28309ee15d6",
     "private/src/SquiggleBoyTrack.hpp": "17bacbfe19fffe7dba777de4603886d4c9e8b323d9b52a80a54e9455ee444fca",
-    "private/src/TheoryOfTime.hpp": "f61b5619ce10d574eb9c14b7d0c942dd23e88f9d8bd72575e8e155d478cb58a2",
+    "private/src/TheoryOfTime.hpp": "842ae4ce68a3d92e125657648473ace7a0565504db4936235257c55712d100f5",
     "private/src/TheoryOfTimeBase.hpp": "f868f937a23581cdf82c4c30551a8fc4cf3d2d660c77bbe7575cb6b75546e33f",
     "private/src/TimeWarpInverter.hpp": "26c651c5b34866fbe15e38c5f821156217315b55e7a0e0a2d21d6033d4e7e716",
     "private/src/TimeWarpView.hpp": "ebff380a0302958e023b1ff454dc961900e88f9fc66ca3a637756305285485dd",
@@ -31,7 +31,7 @@
     "formal/PhaseTime/InverseResolution.lean": "d961fe0b2ab6cf381716340d55940bde48264e91381281779d10451a075441c9",
     "formal/PhaseTime/InverseTimestampBounds.lean": "abf078c41fe995e345174825b3b36107280252bb3fe4685f6f3001400d07ff00",
     "formal/DSP/Codegen/Scratch.lean": "7bf073e6b241ec621dd4c8526f0054fe08566c190c0cec5824f767884f1e74f7",
-    "formal/DSP/PolyXFader.lean": "a38c3706407fa2d29fc9474ecdcf3d1b7ccb393fa32deab3f03d2f1b142be6ea",
+    "formal/DSP/PolyXFader.lean": "196bc8b79097e43232ea04b5c2db1a2304d48fa60351bb50b16b56f7e7f8593f",
     "formal/PhaseTime/Clock.lean": "0590c7ca45b9b616e1df9647ea8b5a3e5343e46b35f9c16595594491cbbc8b30",
     "formal/PhaseTime/ClockRuntime.lean": "1d5a477abcff1436f802fcc2a0eb54296a10cb9507309558af094714cd2b3ebd",
     "formal/PhaseTime/TopologyRuntime.lean": "7f76e0df7c9035aef76254a9ccd8a6e416048df4b78a01cc2914671fef001678",
@@ -44,17 +44,17 @@
     "private/src/TheoryOfTimeSmartGrid.hpp": "2f33e6880897f6329aa6315e637cc74abc26e0ca1f5bd60c4b3bca98e1772d8f",
     "formal/PhaseTime/generated/TheoryOfTimeRhythmSlot.hpp": "c2040a952960bf5d3ae8bc5fa2213d76ba1cec010d28ce847e893bba37659d15",
     "formal/PhaseTime/generated/PhaseClockTransportPhase.hpp": "3c9d8de5e48ec09b6d91fa6255a2792897b26de7c09bf394adae824cefa74f18",
-    "formal/PhaseTime/TheoryOfTimeRuntime.lean": "0a0e5c1b405a99ec832cd975c3b88a57ed8a68a42cb935b9c304c127c03a5e7d",
-    "formal/PhaseTime/generated/TheoryOfTimeInitModulator.hpp": "a78f0c9c8af93da1df7e88c8951d38cd327bf582269495490c1f6128cb1d2b07",
+    "formal/PhaseTime/TheoryOfTimeRuntime.lean": "7d4111599d80609efafd9dd1775d7f5a86bed2c27663392f20e45be3647b4f7a",
+    "formal/PhaseTime/generated/TheoryOfTimeInitModulator.hpp": "be6592c24679206ae184654c3dcc3249a8ab256e3e8267b3a9e13f285f8a4401",
     "formal/PhaseTime/generated/TheoryOfTimeSetSettings.hpp": "9a997468add1c4afb8fd74d6c25875626fa9f91ddba91a7e3ac2ac0c12da1d4a",
-    "formal/PhaseTime/generated/TheoryOfTimeInitCore.hpp": "9adc0a9536a35d60c2237fb23303b6293fa232cfb92fafa8abcde1cdcf5b35e4",
-    "formal/PhaseTime/generated/TheoryOfTimeStep.hpp": "8397ebfa221abd1662453cdd683e19c9bf929ef8d35ee5d4a13b669d987a76d6",
+    "formal/PhaseTime/generated/TheoryOfTimeInitCore.hpp": "a5d1246eb7736939fdbd5101e27acde017ab68ba333e86a17583d8118d780a75",
+    "formal/PhaseTime/generated/TheoryOfTimeStep.hpp": "0b210fcb0025580c83142ee209b6e32e7f9d424c9c77f9f24039fa322bc31dd9",
     "formal/PhaseTime/generated/TheoryOfTimeScopeDisplacement.hpp": "cf7fb8add5c049d8fc96e0e201492abe11b45a2041d80294f222d93e1ddbb0bb",
     "formal/PhaseTime/generated/TheoryOfTimeInitBase.hpp": "496c44653a2c3ce669b89a8eb5620dc80d066369b9f08ebef9c0fe9dad9d392f",
-    "formal/PhaseTime/generated/TheoryOfTimeCoreStep.hpp": "139f7ef10d7263714f642d039a9b6904a90f6929f8fa403aeba2d17a70913857",
+    "formal/PhaseTime/generated/TheoryOfTimeCoreStep.hpp": "558f27ecbab0b42611cb332b66d87b76db80e87832cec97eeedf26e66bfa4eb1",
     "formal/PhaseTime/generated/Phasor2TickStep.hpp": "c79416274053ad82120335f937f517bad542047dd760370a0e22e2703e861434",
     "formal/PhaseTime/generated/TheoryOfTimeScopeAxis.hpp": "9c7beb3212f2e8c5cb1aa5d49a5ba3835a487ca9bbaa693a6f4d983c63d1bd3d",
-    "formal/PhaseTime/generated/TheoryOfTimeMonoLFO.hpp": "927e9bfd4afb40b5ac7ac2776d814363125af86d7658503d772ed498d04da075",
+    "formal/PhaseTime/generated/TheoryOfTimeMonoLFO.hpp": "869d7ea6e559c562ee52fc65ce89525350c033581a7d44eb0f5688b5352e7932",
     "formal/PhaseTime/generated/TheoryOfTimeBaseStep.hpp": "f4bd532d111183987b29f54989cc7d0fb6f7926ed772dc9a77832988e23db629",
     "formal/PhaseTime/generated/TimeWarpWriterState.hpp": "e6caa21b55c3912b2a252d5cdcb60b5266b84d5d03be95b0d60267292abbf533",
     "formal/PhaseTime/InverseAtomic.lean": "d980526193867c973be9e94bcde92980acaa25596cfd6040190dfe28806a703d",
@@ -200,24 +200,6 @@
       {
         "path": "private/src/QuadDelay.hpp",
         "symbol": "void Process(Input& input, QuadDelay::Input& delayInput)"
-      }
-    ],
-    "phase_slew": [
-      {
-        "path": "private/src/PolyXFader.hpp",
-        "symbol": "static PolyXFaderClockInput MakeClockInput"
-      },
-      {
-        "path": "private/src/PolyXFader.hpp",
-        "symbol": "Core::Process(m_dsp, input);"
-      },
-      {
-        "path": "formal/DSP/PolyXFader.lean",
-        "symbol": "def filterMix"
-      },
-      {
-        "path": "formal/DSP/PolyXFader.lean",
-        "symbol": "def slewAlpha"
       }
     ],
     "runtime": [

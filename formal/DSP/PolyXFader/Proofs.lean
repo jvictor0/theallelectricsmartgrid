@@ -6,7 +6,6 @@ import DSP.Nonlinear.Real
 import DSP.Widening.Real
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Order.Floor.Ring
-import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -14,21 +13,13 @@ import Mathlib.Tactic.Ring
 
 namespace DSP.PolyXFader
 
-open scoped BigOperators
-
 noncomputable section
 
 example (n : Nat) : True := by
   letI : LaneOps (WideType (Fin n → ℝ)) := inferInstanceAs (LaneOps (Fin n → ℝ))
-  letI : OfNat (WideType (Fin n → ℝ)) 0 := inferInstanceAs (OfNat (Fin n → ℝ) 0)
-  letI : OfNat (WideType (Fin n → ℝ)) 1 := inferInstanceAs (OfNat (Fin n → ℝ) 1)
-  letI : OfNat (WideType (Fin n → ℝ)) 8 := inferInstanceAs (OfNat (Fin n → ℝ) 8)
   letI : OfScientific (WideType (Fin n → ℝ)) := inferInstanceAs (OfScientific (Fin n → ℝ))
-  letI : IfLess (WideType (Fin n → ℝ)) := inferInstanceAs (IfLess (Fin n → ℝ))
   letI : Add (WideType (Fin n → ℝ)) := inferInstanceAs (Add (Fin n → ℝ))
   letI : Sub (WideType (Fin n → ℝ)) := inferInstanceAs (Sub (Fin n → ℝ))
-  letI : Mul (WideType (Fin n → ℝ)) := inferInstanceAs (Mul (Fin n → ℝ))
-  letI : FMA (WideType (Fin n → ℝ)) := inferInstanceAs (FMA (Fin n → ℝ))
   letI : Mul (ScalarType (WideType (Fin n → ℝ))) := inferInstanceAs (Mul ℝ)
   let _ : (input : Input (Fin n → ℝ)) → input.BoundedRamps → StateM (State (Fin n → ℝ)) PUnit :=
     process (R := Fin n → ℝ)
@@ -171,7 +162,7 @@ theorem gridTopologyRatio_le (links : List ℕ) (nodes : Fin (links.length + 1) 
 
 /-- The fastest grid topology has five multiplier-five links. Internal tempo
 is host Nyquist divided by 8192 and the engine oversamples by four. -/
-theorem nominalSlewLimit_eq :
+theorem nominalWaveLimit_eq :
     ((48000 : ℝ) / 2 / 8192) * 5 ^ (5 : ℕ) / (48000 * 4) = 3125 / 65536 := by
   norm_num
 
@@ -219,129 +210,6 @@ theorem waveMultiplier_eq_of_mapped (requested loopLimit : ℝ)
     (hreq : MappedMult requested) (hlimit : (maxMappedMult : ℝ) ≤ loopLimit) :
     waveMultiplier requested loopLimit = requested :=
   waveMultiplier_eq_of_below_minimum requested (maxMappedMult : ℝ) loopLimit hreq.2 hlimit
-
-theorem includeLoopSpeed_eq (weight speed fastest : ℝ) :
-    includeLoopSpeed weight speed fastest = if 0 < weight then max fastest speed else fastest := by
-  rw [includeLoopSpeed, maxOf]
-  change (if 0 < weight then (if fastest < speed then speed else fastest) else fastest) = _
-  split <;> rename_i h
-  · split
-    · exact (max_eq_right (le_of_lt ‹_›)).symm
-    · exact (max_eq_left (le_of_not_gt ‹_›)).symm
-  · rfl
-
-theorem includeLoopSpeed_mem (weight speed fastest limit : ℝ)
-    (hs : speed ∈ Set.Icc 0 limit) (hf : fastest ∈ Set.Icc 0 limit) :
-    includeLoopSpeed weight speed fastest ∈ Set.Icc 0 limit := by
-  rw [includeLoopSpeed_eq]
-  split
-  · exact ⟨hf.1.trans (le_max_left _ _), max_le hf.2 hs.2⟩
-  · exact hf
-
-/-- An uncapped multiplier is common to every loop on its lane, so it can be
-applied after selecting the maximum ratio. -/
-theorem includeLoopSpeed_uniformMult (weight ratio fastest mult : ℝ) (hm : 0 ≤ mult) :
-    includeLoopSpeed weight (ratio * mult) (fastest * mult) =
-      includeLoopSpeed weight ratio fastest * mult := by
-  simp only [includeLoopSpeed_eq]
-  split
-  · by_cases h : ratio ≤ fastest
-    · rw [max_eq_left h, max_eq_left (mul_le_mul_of_nonneg_right h hm)]
-    · have h' := le_of_not_ge h
-      rw [max_eq_right h', max_eq_right (mul_le_mul_of_nonneg_right h' hm)]
-  · rfl
-
-theorem slewCycles_eq_min (limit speed travel : ℝ) :
-    slewCycles limit speed travel = min (8 * speed * travel) limit := by
-  rw [slewCycles, minOf]
-  change (if 8 * speed * travel < limit then 8 * speed * travel
-    else limit) = _
-  split
-  · exact (min_eq_left (le_of_lt ‹_›)).symm
-  · exact (min_eq_right (le_of_not_gt ‹_›)).symm
-
-/-- The wrapper passes a nonnegative phase-travel magnitude, and geometric
-loop speeds are nonnegative. -/
-theorem slewOmega_mem (limit stepScale speed travel : ℝ)
-    (hl : 0 ≤ limit) (hs : 0 ≤ stepScale) (hstep : limit * stepScale ≤ 3125 / 65536)
-    (hr : 0 ≤ speed) (ht : 0 ≤ travel) :
-    slewCycles limit speed travel * stepScale * 6.283185307179586 ∈
-      Set.Icc 0 (3 / 10 : ℝ) := by
-  rw [slewCycles_eq_min]
-  constructor
-  · exact mul_nonneg (mul_nonneg (le_min (mul_nonneg (mul_nonneg (by norm_num) hr) ht) hl) hs)
-      (by norm_num)
-  · exact (mul_le_mul_of_nonneg_right
-      ((mul_le_mul_of_nonneg_right (min_le_right _ _) hs).trans hstep) (by norm_num)).trans
-      (by norm_num)
-
-theorem slewAlpha_mem (omega : ℝ) (h : omega ∈ Set.Icc 0 (3 / 10 : ℝ)) :
-    slewAlpha omega ∈ Set.Icc 0 omega := by
-  have h0 := h.1
-  have h1 := h.2
-  constructor
-  · rw [show slewAlpha omega = omega * (1 - omega / 2) +
-      omega ^ 3 * (1 / 6 - omega / 24) + omega ^ 5 * (1 / 120 - omega / 720) by
-        simp only [slewAlpha, fma_eq]
-        ring]
-    exact add_nonneg (add_nonneg (mul_nonneg h0 (by linarith))
-      (mul_nonneg (pow_nonneg h0 _) (by linarith)))
-      (mul_nonneg (pow_nonneg h0 _) (by linarith))
-  · apply sub_nonneg.mp
-    rw [show omega - slewAlpha omega = omega ^ 2 * (1 / 2 - omega / 6) +
-      omega ^ 4 * (1 / 24 - omega / 120) + omega ^ 6 / 720 by
-        simp only [slewAlpha, fma_eq]
-        ring]
-    exact add_nonneg (add_nonneg (mul_nonneg (pow_nonneg h0 _) (by linarith))
-      (mul_nonneg (pow_nonneg h0 _) (by linarith)))
-      (div_nonneg (pow_nonneg h0 _) (by norm_num))
-
-/-- Absolute approximation error of the executable polynomial in real
-arithmetic. Native floating-point rounding is tested separately. -/
-theorem slewAlpha_error (omega : ℝ) (h : omega ∈ Set.Icc 0 (3 / 10 : ℝ)) :
-    |slewAlpha omega - (1 - Real.exp (-omega))| ≤ 1 / 20000000 := by
-  have h0 := h.1
-  have h1 := h.2
-  have habs : |(-omega : ℝ)| ≤ 1 := by rw [abs_neg, abs_of_nonneg h0]; linarith
-  have herr := Real.exp_bound habs (n := 7) (by norm_num)
-  rw [abs_neg, abs_of_nonneg h0] at herr
-  have poly : (∑ m ∈ Finset.range 7, (-omega) ^ m / (m.factorial : ℝ)) =
-      1 - slewAlpha omega := by
-    norm_num [Finset.sum_range_succ, Nat.factorial_succ, slewAlpha, fma_eq]
-    ring
-  rw [poly] at herr
-  have hp := pow_le_pow_left₀ h0 h1 7
-  calc
-    |slewAlpha omega - (1 - Real.exp (-omega))| =
-        |Real.exp (-omega) - (1 - slewAlpha omega)| := by congr 1; ring
-    _ ≤ omega ^ 7 * ((8 : ℝ) / (5040 * 7)) := by norm_num at herr ⊢; exact herr
-    _ ≤ (3 / 10 : ℝ) ^ 7 * (8 / (5040 * 7)) :=
-      mul_le_mul_of_nonneg_right hp (by norm_num)
-    _ ≤ 1 / 20000000 := by norm_num
-
-theorem doubleSlewAlpha_exact (omega : ℝ) :
-    doubleSlewAlpha (1 - Real.exp (-omega)) = 1 - Real.exp (-(2 * omega)) := by
-  rw [doubleSlewAlpha, show -(2 * omega) = -omega + -omega by ring, Real.exp_add]
-  ring
-
-theorem doubleSlewAlpha_mem (alpha : ℝ) (h : alpha ∈ Set.Icc 0 (1 : ℝ)) :
-    doubleSlewAlpha alpha ∈ Set.Icc 0 (1 : ℝ) := by
-  have h0 := h.1
-  have h1 := h.2
-  constructor
-  · exact mul_nonneg h0 (by linarith)
-  · unfold doubleSlewAlpha
-    nlinarith [sq_nonneg (1 - alpha)]
-
-theorem doubleSlewAlpha_error (a b : ℝ) (ha : a ∈ Set.Icc 0 (1 : ℝ))
-    (hb : b ∈ Set.Icc 0 (1 : ℝ)) :
-    |doubleSlewAlpha a - doubleSlewAlpha b| ≤ 2 * |a - b| := by
-  have h0 : 0 ≤ 2 - a - b := by linarith [ha.2, hb.2]
-  have h1 : 2 - a - b ≤ 2 := by linarith [ha.1, hb.1]
-  rw [show doubleSlewAlpha a - doubleSlewAlpha b = (2 - a - b) * (a - b) by
-    unfold doubleSlewAlpha
-    ring, abs_mul, abs_of_nonneg h0]
-  exact mul_le_mul_of_nonneg_right h1 (abs_nonneg _)
 
 end
 end DSP.PolyXFader

@@ -71,7 +71,6 @@ sample are governed separately.
 | [Concurrency.lean](Concurrency.lean) | Coherent scalar reads under one sequence counter; publication ordering; retry completion under an explicit eventual-quiet-attempt hypothesis |
 | [WriteOptimization.lean](WriteOptimization.lean) | Inactive-store elimination, scalar-reference refinement, direct complete-cell fusion, arbitrary ring aliases, batch-prefix equivalence, bounded stores and coherent publication |
 | [InverseRuntimeProofs.lean](InverseRuntimeProofs.lean) | Executable lookup soundness for certified cells, write-batch refinement through the first edge, and equality of visible storage and the frontier with the scalar traversal |
-| [Slew.lean](Slew.lean) | Ideal phase-distance decay is bounded and contractive, holds at zero, depends on absolute travel, and composes under forward constant-input subdivision; forward chain rule |
 | [StateMachine.lean](StateMachine.lean), [Reachability.lean](Reachability.lean) | Veil transition obligations and a reachable-state safety theorem |
 
 The periodic axis is explicit:
@@ -303,11 +302,7 @@ publication protocol are checked through source review and native tests. [tracea
 pins the covered files and identifies correspondence anchors. `check_phase_spec.py`
 rejects drift or missing anchors. Review the matched operations before updating hashes.
 The analysis and synthesis anchors follow the Resynthesis adapter into the
-generated frame action. The native PolyXFader uses absolute modulated travel
-for running consumers and nominal travel for the warp producer and stopped
-transport. Its capped polynomial approximation has error bounds in
-[PolyXFader.Proofs](../DSP/PolyXFader/Proofs.lean). Exact subdivision in the
-contract catalogue describes the ideal exponential.
+generated frame action.
 
 The clock/history/Veil model retains an ideal pointwise inverse. Its reassignment
 transition may select any causal historical preimage without changing F or the
@@ -456,21 +451,9 @@ Voice and quad LFO scope periods are anchored to the latest run's musical phase
 zero. Existing real-time FIR LODs are retained. The proof covers composition
 before those filters.
 
-The slew model gives the ideal decay `exp(-k * abs(deltaPhase))`. Production uses
-`k = 2*pi*8*max(loopRatio*effectiveMult)` over the contributing loops until the per-sample cutoff reaches
-`3125/65536` cycles. This ceiling comes from the maximum internal tempo and
-maximum grid topology ratio. The [PolyXFader proofs](../DSP/PolyXFader/Proofs.lean)
-check the bound and the error of the coefficient polynomial in real arithmetic.
-The continuous forward chain rule explains tempo invariance below the cap.
-Discrete sampled varying inputs still incur integration error. Reversal uses
-absolute travelled distance and continues the forward filter recurrence.
-The warp-producing oscillator uses nominal unmodulated increments to avoid a
-self-dependent derivative. Stopped LFOs advance at nominal tempo. The slew
-also uses nominal travel on the startup sample.
-
 Native regressions exercise phase clocks, transport, all delay speeds, inverse
 replacement/cutoffs, periodic startup and rewind, shared overlay coordinates,
-phase slew, actual grain playback, and symmetric dB rendering. Those tests
+warped LFO sampling, actual grain playback, and symmetric dB rendering. Those tests
 complement the proof boundary rather than extending its claims.
 
 ## Timestamp error versus analysis error

@@ -76,7 +76,6 @@
 #include <iostream>
 #include <limits>
 #include <string>
-#include <type_traits>
 
 struct BorrowedSampleStorage
 {
@@ -1214,10 +1213,6 @@ auto PolyXFaderInput(size_t firstLane)
 {
     typename PolyXFaderCore<Number, Size>::Input input{};
     input.m_size = 2;
-    input.m_phaseTravel = 0.000125;
-    input.m_maxSlewCycles = 0.03125;
-    input.m_slewStepScale = 0.5;
-    input.m_slewDoublings = 1;
     input.m_cycleRatio = {2.125, 3.375};
     input.m_minWaveMultLimit = 2;
     input.m_waveMultLimits = {3, 2};
@@ -1246,7 +1241,6 @@ void CheckPolyXFaderChannels()
     using Mono = PolyXFaderCore<Number, 1>;
     auto input = PolyXFaderInput<Number, Size>(0);
     typename Core::State state{};
-    static_assert(std::is_same_v<decltype(state.m_mixOutput), MultiChannelNumber<double, Size>>);
     state.m_holdAlpha = 0.125;
     std::array<typename Mono::Input, Size> referenceInput;
     std::array<typename Mono::State, Size> referenceState{};
@@ -1273,11 +1267,10 @@ void CheckPolyXFaderChannels()
             monoInput.m_trig[0] = input.m_trig[lane];
             Mono::Process(monoState, monoInput);
             assert(std::abs(state.m_output[lane] - monoState.m_output[0]) < 2e-6);
-            assert(std::abs(state.m_mixOutput[lane] - monoState.m_mixOutput[0]) < 2e-6);
+            assert(std::abs(state.m_rawOutput[lane] - monoState.m_rawOutput[0]) < 2e-6);
+            assert(std::abs(state.m_heldOutput[lane] - monoState.m_heldOutput[0]) < 2e-6);
         }
     }
-
-    assert(state.m_mixOutput[0] > 0.03);
 }
 
 void CheckPolyXFaderShapes()

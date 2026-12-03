@@ -358,7 +358,6 @@ DOCTEST_TEST_CASE("AbsoluteTime: PolyXFader free-runs while stopped and snaps to
     time.Process(clock);
     check(0.25f, 0.125f);
     DOCTEST_CHECK(time.m_phaseClock.m_phase == stoppedDelayPhase);
-    DOCTEST_CHECK(PolyXFaderInternal::MakeClockInput(time, PhaseDomain::Modulated).m_phaseTravel == 1.0 / 32.0);
     clock.m_unmodulatedPhase = 0.125;
     time.Process(clock);
     check(0.375f, 0.25f);
