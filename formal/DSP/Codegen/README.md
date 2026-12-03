@@ -717,6 +717,15 @@ mixed number types, external operations, invalid shared records and conflicting 
 Passing these checks is implementation evidence, not a universal compiler proof
 or a floating-point error bound.
 
+## Atomic storage
+
+[`DSP.Atomic`](../Atomic.lean) defines atomic cells and fixed-capacity buffers.
+Their loads and stores are state actions over borrowed storage, and array
+accesses take a `Fin` slot. The C++ lowering uses lock-free scalar
+`std::atomic` storage and sequentially consistent accesses. The
+`static_capacity` record-state export takes a Lean capacity before its input
+and state and uses the C++ receiver's `x_capacity` for that parameter.
+
 ## Circular storage and delay preparation
 
 ```lean

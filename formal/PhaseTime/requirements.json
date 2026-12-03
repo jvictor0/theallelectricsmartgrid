@@ -293,6 +293,7 @@
       "PhaseTime.InverseGrid.delta_roundtrip",
       "PhaseTime.InverseGrid.delta_error",
       "PhaseTime.InverseGrid.interpolation_endpoint_error",
+      "PhaseTime.InverseRuntime.read_interval_endpoint_time_error",
       "PhaseTime.InverseGrid.stored_phase_error"
     ],
     "anchors": [
@@ -525,12 +526,26 @@
       "PhaseTime.InverseRuntime.batchTimes_get",
       "PhaseTime.InverseRuntime.commitBatchM_run",
       "PhaseTime.InverseRuntime.boundedScatterM_run",
-      "PhaseTime.InverseRuntime.writeBoundedM_run"
+      "PhaseTime.InverseRuntime.BatchPublication.normalized",
+      "PhaseTime.InverseRuntime.BatchPublication.replay",
+      "PhaseTime.InverseRuntime.BatchPublication.eight_cell_span",
+      "PhaseTime.InverseRuntime.writeBoundedM_run",
+      "PhaseTime.InverseRuntime.writeBoundedUsingM_run",
+      "PhaseTime.InverseRuntime.AtomicPayload.decode_putCell",
+      "PhaseTime.InverseRuntime.AtomicPayload.decode_putReplacement",
+      "PhaseTime.InverseRuntime.atomic_section_matches_steps",
+      "PhaseTime.InverseRuntime.atomic_publishForward_matches_steps",
+      "PhaseTime.InverseRuntime.AtomicWriter.At.writerParity",
+      "PhaseTime.InverseRuntime.AtomicWriter.writeFloat_refines",
+      "PhaseTime.InverseRuntime.AtomicWriter.publishedScatterStep_refines",
+      "PhaseTime.InverseRuntime.AtomicWriter.initializeAtomic_decodes_empty",
+      "PhaseTime.InverseRuntime.atomic_attempt_coherent"
     ],
     "anchors": [
       "cell_enter",
       "cell_finish",
       "write_batch",
+      "atomic_init",
       "snapshot_write",
       "snapshot_read"
     ]
@@ -538,18 +553,22 @@
   {
     "id": "P38",
     "status": "proved",
-    "requirement": "After completed exact-arithmetic writes of time-ordered affine samples, successful inverse reads respect the latest observation time and requested cutoff. A successful retained query at or below the latest observed phase has phase error at most one grid cell and has an exact preimage by that observation time.",
+    "requirement": "For exact-arithmetic writes of time-ordered affine samples, a successful retained inverse read at or below the published phase respects the published time and requested cutoff, has phase error at most one grid cell, and has an exact preimage by the published time. This applies at branch opening, after every scatter batch, and after the final observation is published.",
     "theorems": [
       "PhaseTime.InverseRuntime.SampledWrites.read_causal",
       "PhaseTime.InverseRuntime.SampledWrites.read_exact_preimage",
       "PhaseTime.InverseRuntime.reachable_read_soundness",
       "PhaseTime.InverseRuntime.SampledWrites.observeM",
       "PhaseTime.InverseRuntime.reachable_readPayloadM_soundness",
+      "PhaseTime.InverseRuntime.openVisit_read_sound",
+      "PhaseTime.InverseRuntime.batch_read_sound",
+      "PhaseTime.InverseRuntime.read_interval_preimage_time_error",
       "PhaseTime.InverseRuntime.readBoundedM_eq"
     ],
     "anchors": [
       "grid_lookup",
       "cell_select",
+      "cell_replace",
       "cell_finish",
       "write_batch"
     ]
@@ -574,6 +593,8 @@
       "PhaseTime.InverseRuntime.roundedEncodeBound",
       "PhaseTime.InverseRuntime.roundedDecodeBound",
       "PhaseTime.InverseRuntime.decodablePayload_of_bounded_atoms",
+      "PhaseTime.InverseRuntime.WriterRounding.seedStoreRange",
+      "PhaseTime.InverseRuntime.WriterNumbers.InRange.decodable",
       "PhaseTime.InverseRuntime.readPayloadFloat_run"
     ],
     "anchors": [

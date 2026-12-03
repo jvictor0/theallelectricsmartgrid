@@ -60,10 +60,14 @@ void CheckOwnedInverseWrites()
         }
 
         assert(first == &state.m_first && second == &state.m_second);
-        assert(first->m_observedRealTime == firstReference.m_observedRealTime);
-        assert(second->m_observedRealTime == secondReference.m_observedRealTime);
-        assert(first->m_previousObservedRealTime == firstReference.m_previousObservedRealTime);
-        assert(second->m_previousObservedRealTime == secondReference.m_previousObservedRealTime);
+        const auto& firstActual = first->m_writer.m_observations.m_value;
+        const auto& firstExpected = firstReference.m_writer.m_observations.m_value;
+        const auto& secondActual = second->m_writer.m_observations.m_value;
+        const auto& secondExpected = secondReference.m_writer.m_observations.m_value;
+        assert(firstActual.m_current.m_time == firstExpected.m_current.m_time);
+        assert(secondActual.m_current.m_time == secondExpected.m_current.m_time);
+        assert(firstActual.m_preceding.m_time == firstExpected.m_preceding.m_time);
+        assert(secondActual.m_preceding.m_time == secondExpected.m_preceding.m_time);
         for (double phase : {0.0, 0.125, 0.25, 0.375, 0.5, 0.75})
         {
             const double cutoff = input.m_first.m_time;
@@ -92,12 +96,15 @@ int Compare(Inverter& generated, double resolution)
         {
             generated.Write(phase, time);
             reference.Write(phase, time);
-            if (generated.m_oldestWarpedTime != reference.m_oldestWarpedTime
-                || generated.m_observedWarpedTime != reference.m_observedWarpedTime
-                || generated.m_observedRealTime != reference.m_observedRealTime
-                || generated.m_previousObservedWarpedTime != reference.m_previousObservedWarpedTime
-                || generated.m_previousObservedRealTime != reference.m_previousObservedRealTime
-                || generated.m_islandReassignments != reference.m_islandReassignments)
+            const auto& actual = generated.m_writer.m_observations;
+            const auto& expected = reference.m_writer.m_observations;
+            if (generated.OldestWarpedTime() != reference.OldestWarpedTime()
+                || actual.m_present != expected.m_present
+                || actual.m_value.m_current.m_phase != expected.m_value.m_current.m_phase
+                || actual.m_value.m_current.m_time != expected.m_value.m_current.m_time
+                || actual.m_value.m_preceding.m_phase != expected.m_value.m_preceding.m_phase
+                || actual.m_value.m_preceding.m_time != expected.m_value.m_preceding.m_time
+                || generated.m_writer.m_islandReassignments != reference.m_islandReassignments)
             {
                 std::cerr << "Writer state mismatch at row " << row << '\n';
                 return 1;

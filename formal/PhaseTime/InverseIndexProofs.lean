@@ -3,6 +3,8 @@ import PhaseTime.InverseStorageProofs
 
 namespace PhaseTime.InverseRuntime
 
+@[reducible] local instance {n : Nat} : Access Float n (State Float Float32 n) := modelAccess
+
 open DSP.Codegen Storage
 
 set_option linter.unusedSimpArgs false
@@ -38,7 +40,7 @@ private theorem gridCount (first last : GridIndex) (cursor : GridCursor first la
     rw [if_neg h, Nat.min_eq_left le]
 
 
-private theorem boundedStep_run (s : State R a.Delta n) (left right : Point R)
+theorem boundedStep_run (s : State R a.Delta n) (left right : Point R)
     (first last : GridIndex) (cursor : GridCursor first last) (active : cursor.val ≤ last.val) :
     let count := min batchCapacity (last.val - cursor.val + 1).toNat
     let next : GridCursor first last := ⟨cursor.val + (count : Int), by
@@ -142,6 +144,7 @@ private theorem loadIntervalM_decodePresent (s : State Float Float32 n)
       else none) = some (decodeTimestamp origin delta)
     simp [finite]
   unfold loadIntervalM
+  reduce_inverse_access
   cases hr : replacement with
   | none => simp [runBind, runPure, runIf, idBind, idMap, hcut, hstart, hstop, hr, Option.any]
   | some branch =>
@@ -163,6 +166,7 @@ theorem readBoundedM_decodePresent (s : State Float Float32 n) (input : ReadInpu
       (s.payload.frontier, s) := rfl
   have hbase : (base index).run s = ((s.payload.cells.get (wrap n index)).base, s) := rfl
   unfold readBoundedM readPayloadUsingM
+  reduce_inverse_access
   simp only [runBind, runIf, hfront, hbase, Prod.fst, Prod.snd,
     show (gridFloor input.phase range).val = index from rfl]
   split
@@ -177,24 +181,30 @@ theorem readPayloadFloat_run (s : State Float Float32 0) (input : ReadInput)
     readPayloadFloat input range s safe = ((read s.payload input.phase input.cutoff).getD input.missing, s) := by
   unfold readPayloadFloat
   change ((·.getD input.missing) <$> readBoundedM input range decodePresent).run s = _
-  simp only [runMap, readBoundedM_decodePresent s input range safe,
-    readBoundedM_eq, readPayloadM_run]
+  simp only [runMap, readBoundedM_decodePresent s input range safe]
+  change (((readPayloadM input.phase input.cutoff).run s).1.getD input.missing,
+    ((readPayloadM input.phase input.cutoff).run s).2) = _
+  rw [readPayloadM_run]
 
 private theorem beginGridBranchM_run (s : State Float Float32 n) (edge : Point Float)
     (bound : PhaseInGrid edge.phase) (high extra : GridIndex) (present : Bool)
+    (positive : 0 ≤ extra.val)
     (hhigh : s.highest = if present then some high.val else none)
     (hcap : extra.val = Int.ofNat n) :
-    (beginGridBranchM edge (gridFloor edge.phase bound) rfl high extra present).run s =
+    (beginGridBranchM edge (gridFloor edge.phase bound) rfl high extra positive present).run s =
       (beginBranchM edge).run s := by
   let index := gridFloor edge.phase bound
   have idx : Arithmetic.floor edge.phase = index.val := rfl
   have hstep : (beginRevision : Action Float n PUnit).run s = (⟨⟩, s) := rfl
   have hhighest : (highest : Action Float n (Option Int)).run s = (s.highest, s) := rfl
   have hcapacity : (capacityMinusOne : Action Float n Int).run s = (Int.ofNat n, s) := rfl
-  unfold beginGridBranchM beginBranchM beginBranchUsingM prepareBranchM
+  unfold beginGridBranchM beginBranchM beginBranchUsingM prepareBranchM revisionSectionM
+  reduce_inverse_access
   simp only [idx, beginBranchUsingM, runIf, runBind, hstep, Prod.fst, Prod.snd]
   unfold prepareBranchUsingM
-  simp only [runBind, runPure, hhighest, hcapacity, Prod.fst, Prod.snd, hhigh, ← hcap]
+  reduce_inverse_access
+  simp only [runBind, runPure, hhighest, hcapacity, Prod.fst, Prod.snd, hhigh,
+    gridSlot_eq_wrap extra positive hcap, ← hcap]
   have nextEq : (Int64.ofInt (gridNext (gridFloor edge.phase bound))).toFloat =
       Arithmetic.ofIndex (index.val + 1) := rfl
   have lowerEq : gridLowerEdge high extra = high.val - extra.val := rfl
@@ -206,28 +216,41 @@ private theorem writeGridForwardM_run (s : State Float Float32 n) (left right : 
     (resolution : Float) (lo : PhaseInGrid left.phase) (hi : PhaseInGrid right.phase)
     (width : 0 < right.phase - left.phase)
     (high extra : GridIndex) (present : Bool)
+    (positive : 0 ≤ extra.val)
     (hhigh : s.highest = if present then some high.val else none)
     (hcap : extra.val = Int.ofNat n) :
-    (writeGridForwardM left right resolution lo hi width high extra present).run s =
+    (writeGridForwardM left right resolution lo hi width high extra positive present).run s =
       (writeForwardM resolution left right).run s := by
   have hforward : (hasForward : Action Float n Bool).run s = (s.hasForward, s) := rfl
   have hdesc : (descending : Action Float n Bool).run s = (s.descending, s) := rfl
-  have hopen : (openVisitUsingM (beginGridBranchM left (gridFloor left.phase lo) rfl high extra present)).run s =
+  have hopen : (openVisitUsingM (beginGridBranchM left (gridFloor left.phase lo) rfl high extra positive present)).run s =
       (openVisitM left).run s := by
     unfold openVisitM openVisitUsingM
-    simp only [runBind, runIf, runPure, hforward, hdesc, beginGridBranchM_run s left lo high extra present hhigh hcap]
+    reduce_inverse_access
+    simp only [runBind, runIf, runPure, hforward, hdesc,
+      beginGridBranchM_run s left lo high extra present positive hhigh hcap]
   have hhighest : (highest : Action Float n (Option Int)).run s = (s.highest, s) := rfl
   have hcapacity : (capacityMinusOne : Action Float n Int).run s = (Int.ofNat n, s) := rfl
   unfold writeGridForwardM writeForwardM
-  simp only [runBind, runPure, hopen, boundedScatterM_run, scatterM_run, hhighest, hcapacity,
+  reduce_inverse_access
+  simp only [runBind, runPure, hopen, gridSlot_eq_wrap extra positive hcap, boundedScatterM_run,
+    scatterM_run, hhighest, hcapacity,
     Prod.fst, Prod.snd, hhigh, ← hcap]
   have hfloor : Arithmetic.floor right.phase = (gridFloor right.phase hi).val := rfl
   have hceil : Arithmetic.ceil left.phase = (gridCeil left.phase lo).val := rfl
+  have scatterEq (s' : State Float Float32 n) :
+      (boundedScatterM left right (gridCeil left.phase lo) (gridFloor right.phase hi)).run s' =
+        (scatterM left right (gridCeil left.phase lo).val
+          ((gridFloor right.phase hi).val - (gridCeil left.phase lo).val + 1)).run s' :=
+    (boundedScatterM_run s' left right _ _).trans (scatterM_run s' left right _ _).symm
+  have hLower (newest : GridIndex) :
+      (Int64.ofInt (gridLowerEdge newest extra)).toFloat =
+        Arithmetic.ofIndex (newest.val - extra.val) := rfl
   cases present with
-  | false => simp [hfloor, hceil, gridLowerEdge, Index.sub]; rfl
+  | false => simp [hfloor, hceil, hLower, scatterEq]
   | true =>
     by_cases le : high.val ≤ (gridFloor right.phase hi).val <;>
-      simp [hfloor, hceil, le, gridLowerEdge, Index.sub] <;> rfl
+      simp [hfloor, hceil, le, hLower, scatterEq]
 
 /-- Both writers use the initial observation and ring metadata from storage.
     The bounded writer additionally uses the configured resolution from storage. -/
@@ -236,9 +259,8 @@ theorem writeBoundedM_run (s : State Float Float32 n) (input : WriteInput)
     writeBoundedM input s range = (writeM s.gridResolution input.observation).run s := by
   let observation := input.observation
   let old := s.previous.getD observation
-  let observed := {s with previous := some observation}
-  have hview (p t : Float) : (storeViewPrevious p t : Action Float n PUnit).run s = (⟨⟩, s) := rfl
-  have hobs : (storePrevious observation.phase observation.time).run s = (⟨⟩, observed) := rfl
+  let observed := s.observe observation
+  have hobs : (storeObservation observation old : Action Float n PUnit).run s = (⟨⟩, observed) := rfl
   let left : Point Float := ⟨old.phase * s.gridResolution, old.time⟩
   let right : Point Float := ⟨observation.phase * s.gridResolution, observation.time⟩
   let high : GridIndex := ⟨s.highest.getD 0, range.highest⟩
@@ -247,18 +269,34 @@ theorem writeBoundedM_run (s : State Float Float32 n) (input : WriteInput)
     cases h : s.highest <;> simp [observed, high, h]
   have hgrid (width : 0 < right.phase - left.phase) :=
     writeGridForwardM_run observed left right s.gridResolution range.previous range.phase width high extra
-      s.highest.isSome hhigh rfl
+      s.highest.isSome (Int.natCast_nonneg n) hhigh rfl
   have idPure {A : Type} (x : A) : (pure x : Id A) = x := rfl
   change
     (writeObservedM observation old s.previous.isSome fun advances =>
       writeGridForwardM left right s.gridResolution range.previous range.phase
-        (range.forwardWidth advances) high extra s.highest.isSome).run s =
+        (range.forwardWidth advances) high extra (Int.natCast_nonneg n) s.highest.isSome).run s =
     (writeObservedM observation old s.previous.isSome fun _ =>
       writeForwardM s.gridResolution left right).run s
   unfold writeObservedM
+  reduce_inverse_access
   by_cases present : s.previous.isSome = true <;>
     by_cases advances : Arithmetic.lt old.phase observation.phase = true <;>
-    simp [runBind, runPure, runIf, idBind, idPure, hview, hobs, present, advances, hgrid]
+    simp [runBind, runPure, runIf, idBind, idPure, hobs, present, advances, hgrid]
+
+/-- The writer body used by C++ agrees with the state transition when its scalar
+    configuration describes the ring and resolution of the model. -/
+theorem writeBoundedUsingM_run (s : State Float Float32 n) (input : WriteInput)
+    (resolution : Float) (extra : GridIndex)
+    (range : input.ObservationBounds s.previous resolution)
+    (highest : GridBound (s.highest.getD 0)) (capacity : 0 ≤ extra.val)
+    (resolutionMatches : resolution = s.gridResolution) (capacityMatches : extra.val = Int.ofNat n) :
+    writeBoundedUsingM input resolution extra s range highest capacity =
+      (writeM s.gridResolution input.observation).run s := by
+  subst resolution
+  obtain ⟨extra, bound⟩ := extra
+  change extra = Int.ofNat n at capacityMatches
+  subst extra
+  exact writeBoundedM_run s input ⟨range, highest, bound⟩
 
 
 end PhaseTime.InverseRuntime

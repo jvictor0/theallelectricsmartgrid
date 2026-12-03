@@ -260,18 +260,18 @@ struct LandedTimeWarpInverter : TimeWarpSource
         }
 
         m_highestWrittenIndex = std::max(m_highestWrittenIndex, std::floor(high));
-        m_oldestWarpedTime = (m_highestWrittenIndex - static_cast<double>(MaxSamples - 1)) / m_resolution;
+        m_writer.m_window = {true, {static_cast<int64_t>(m_highestWrittenIndex),
+            (m_highestWrittenIndex - static_cast<double>(MaxSamples - 1)) / m_resolution}};
     }
 
     void Write(double warpedTime, double realTime)
     {
         assert(std::isfinite(warpedTime) && std::isfinite(realTime));
-        bool previousObservation = m_hasObservation;
-        m_previousObservedRealTime = previousObservation ? m_observedRealTime : realTime;
-        m_previousObservedWarpedTime = previousObservation ? m_observedWarpedTime : warpedTime;
-        m_observedWarpedTime = warpedTime;
-        m_observedRealTime = realTime;
-        m_hasObservation = true;
+        const bool previousObservation = m_writer.m_observations.m_present;
+        const auto& previous = m_writer.m_observations.m_value.m_current;
+        m_writer.m_observations = {true, {{warpedTime, realTime},
+            {previousObservation ? previous.m_phase : warpedTime,
+                previousObservation ? previous.m_time : realTime}}};
         if (previousObservation && warpedTime > m_lastWarpedTime)
         {
             double low = m_lastWarpedTime * m_resolution;

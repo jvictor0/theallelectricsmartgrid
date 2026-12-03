@@ -48,7 +48,7 @@ DOCTEST_TEST_CASE("Phase inverse branches: nested turns keep the minimum cut wit
             inverse.Write(offset + phase[i], static_cast<double>(i));
         }
 
-        DOCTEST_CHECK(inverse.m_islandReassignments == 0);
+        DOCTEST_CHECK(inverse.m_writer.m_islandReassignments == 0);
         DOCTEST_CHECK(inverse.GetRealTime(offset + .1) == doctest::Approx(.1));
         DOCTEST_CHECK(inverse.GetRealTime(offset + .2) == 2);
         for (double q : {.3, .4, .5, .6, .7, .95})
@@ -79,7 +79,7 @@ DOCTEST_TEST_CASE("Phase inverse branches: forward frontier is readable and neve
     DOCTEST_CHECK(std::isnan(inverse.GetRealTime(.05)));
     DOCTEST_CHECK(inverse.GetRealTime(.2) == doctest::Approx(101));
     DOCTEST_CHECK(inverse.GetRealTime(.3) == 102);
-    TimeWarpView view{&inverse, 102, .3, inverse.m_oldestWarpedTime};
+    TimeWarpView view{&inverse, 102, .3, inverse.OldestWarpedTime()};
     DOCTEST_CHECK(view.GetRealTime(.2) == doctest::Approx(101));
     inverse.Write(.2, 103);
     DOCTEST_CHECK(inverse.GetRealTime(.2) == doctest::Approx(101));
@@ -126,11 +126,11 @@ DOCTEST_TEST_CASE("Phase inverse branches: thousands of nested turns use one rep
         inverse.Write(.9, 2 * i + 1);
         DOCTEST_CHECK(inverse.GetRealTime(.000125) == doctest::Approx(.000125));
         DOCTEST_CHECK(inverse.GetRealTime(.00025) == 2);
-        DOCTEST_CHECK(inverse.m_turnPhase[0].load() == .00025);
+        DOCTEST_CHECK(inverse.m_payload.m_cut[0].load() == .00025);
         DOCTEST_CHECK(std::isfinite(inverse.GetRealTime(.7)));
     }
 
-    DOCTEST_CHECK(inverse.m_islandReassignments == 0);
+    DOCTEST_CHECK(inverse.m_writer.m_islandReassignments == 0);
     static_assert(decltype(inverse)::x_maxCellPieces == 2);
     static_assert(decltype(inverse)::x_payloadBytes == 16 * 32);
 }
@@ -144,7 +144,7 @@ DOCTEST_TEST_CASE("Phase inverse branches: deeper minima replace the cut and equ
         inverse.Write(phase[i], static_cast<double>(i));
     }
 
-    DOCTEST_CHECK(inverse.m_turnPhase[0].load() == .4);
+    DOCTEST_CHECK(inverse.m_payload.m_cut[0].load() == .4);
     DOCTEST_CHECK(inverse.GetRealTime(.4) == 4);
     DOCTEST_CHECK(inverse.GetRealTime(.6) == doctest::Approx(6.5));
     DOCTEST_CHECK(inverse.GetRealTime(.3) == doctest::Approx(.3 / 1.1));
@@ -161,18 +161,18 @@ DOCTEST_TEST_CASE("Phase inverse branches: boundary touches coalesce but crossin
         inverse.Write(phase[i], static_cast<double>(i));
     }
 
-    DOCTEST_CHECK(inverse.m_turnPhase[0].load() == .25);
+    DOCTEST_CHECK(inverse.m_payload.m_cut[0].load() == .25);
     DOCTEST_CHECK(inverse.GetRealTime(.5) == doctest::Approx(4.4));
-    DOCTEST_CHECK(std::isnan(inverse.m_currentRightTime[0].load()));
+    DOCTEST_CHECK(std::isnan(inverse.m_payload.m_endDelta[0].load()));
     inverse.Write(1.1, 9);
     inverse.Write(.75, 10);
     inverse.Write(.875, 11);
-    DOCTEST_CHECK(inverse.m_turnPhase[0].load() == .75);
+    DOCTEST_CHECK(inverse.m_payload.m_cut[0].load() == .75);
     DOCTEST_CHECK(inverse.GetRealTime(.5) == doctest::Approx(.5 / 1.1));
     DOCTEST_CHECK(inverse.GetRealTime(.75) == 10);
     inverse.Write(-.25, 12);
     inverse.Write(.5, 13);
-    DOCTEST_CHECK(std::isnan(inverse.m_turnPhase[0].load()));
+    DOCTEST_CHECK(std::isnan(inverse.m_payload.m_cut[0].load()));
     DOCTEST_CHECK(inverse.GetRealTime(.25) == doctest::Approx(12 + 2.0 / 3));
 }
 
@@ -225,7 +225,7 @@ DOCTEST_TEST_CASE("Phase inverse branches: partial entry rewinds and ring retire
     inverse.Write(-.1, 5);
     DOCTEST_CHECK(std::isnan(inverse.GetRealTime(.4)));
     inverse.Write(4.5, 6);
-    DOCTEST_CHECK(std::isnan(inverse.m_seedPhase.load()));
+    DOCTEST_CHECK(std::isnan(inverse.m_payload.m_seedPhase.load()));
     DOCTEST_CHECK(inverse.GetRealTime(4.25) == doctest::Approx(5 + 4.35 / 4.6));
 }
 

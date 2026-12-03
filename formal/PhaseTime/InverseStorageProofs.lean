@@ -11,6 +11,17 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedTactic false
 set_option linter.unreachableTactic false
 
+/-- Specialize the shared actions to a concrete storage interpretation before
+    applying the corresponding state equations. -/
+macro "reduce_inverse_access" : tactic =>
+  `(tactic| simp (config := { failIfUnchanged := false }) only
+    [Access.beginRevision, Access.endRevision, Access.capacityMinusOne, Access.base, Access.fallback,
+     Access.cut, Access.startDelta, Access.endDelta, Access.seed, Access.frontier, Access.previous,
+     Access.highest, Access.hasForward, Access.descending, Access.clearSeed, Access.storeSeed,
+     Access.storeFrontier, Access.storeObservation, Access.storeWindow,
+     Access.storeDirection, Access.markDescending, Access.incrementIslands, Access.clearCell,
+     Access.putCell, Access.putFallback, Access.putReplacement, Access.putEndDelta])
+
 private theorem runBind {S A B : Type} (x : StateM S A) (f : A → StateM S B) (s : S) :
     (x >>= f).run s = (f (x.run s).1).run (x.run s).2 := by rfl
 
@@ -47,6 +58,7 @@ private theorem loadIntervalM_run (s : State R a.Delta n) (index : Int) (origin 
     (loadIntervalM index origin query a.decode).run s =
       (loadedInterval (s.payload.cells.get (wrap n index)) s.payload.seed index origin query, s) := by
   unfold loadIntervalM
+  reduce_inverse_access
   rcases hc : s.payload.cells.get (wrap n index) with ⟨baseTime, fallbackTime, branch⟩
   have hcut : (cut index).run s = (branch.map (·.cut), s) := by simp [StateT.run, cut, hc]
   have hstart : (startDelta index).run s = (branch.map (·.start), s) := by simp [StateT.run, startDelta, hc]
@@ -91,6 +103,7 @@ private theorem readLoaded_eq (cell : Cell R a.Delta) (entry : Option R) (last :
 theorem readPayloadM_run (s : State R a.Delta n) (query cutoff : R) :
     (readPayloadM query cutoff).run s = (read s.payload query cutoff, s) := by
   unfold readPayloadM readPayloadUsingM read
+  reduce_inverse_access
   have hfront : (Storage.frontier : Action R n (Option (Point R))).run s = (s.payload.frontier, s) := rfl
   have hbase : (base (a.floor query)).run s =
       ((s.payload.cells.get (wrap n (a.floor query))).base, s) := rfl
@@ -116,17 +129,19 @@ theorem assignCellM_run (s : State R a.Delta n) (index : Int) (time stop : R) (c
       (putCell index time closed stop).run s' =
         (⟨⟩, {s' with payload.cells := s'.payload.cells.set (wrap n index) cell}) := rfl
   unfold assignCellM retireSeedM
+  reduce_inverse_access
   cases hs : s.payload.seed with
   | none => simp [getSeed, hs, put, assignCell, retireSeed, cell]
   | some phase =>
-    have slot : (sameSlot (a.floor phase) index).run s = (wrap n (a.floor phase) == wrap n index, s) := rfl
     have clear : (clearSeed : Action R n PUnit).run s = (⟨⟩, {s with payload.seed := none}) := rfl
     by_cases same : wrap n (a.floor phase) = wrap n index <;>
-      simp [getSeed, hs, slot, clear, put, assignCell, retireSeed, Option.filter, same, bne, cell]
+      simp [getSeed, hs, clear, put, assignCell, retireSeed, Option.filter, same, bne, cell,
+        Fin.val_inj]
 
 theorem seedCellM_run (s : State R a.Delta n) (edge : Point R) :
     (seedCellM edge).run s = (⟨⟩, { s with payload := seedCell s.payload edge }) := by
   unfold seedCellM seedCellAtM
+  reduce_inverse_access
   have hc (s' : State R a.Delta n) (index : Int) :
       (clearCell index).run s' =
         (⟨⟩, { s' with payload.cells := s'.payload.cells.set (wrap n index) {} }) := rfl
@@ -136,11 +151,12 @@ theorem seedCellM_run (s : State R a.Delta n) (edge : Point R) :
   have hseed : (seed : Action R n (Option (SeedEntry R))).run s =
       (s.payload.seed.map (fun phase => ⟨phase, a.floor phase⟩), s) := rfl
   cases h : s.payload.seed <;>
-    simp [clearSeedCellM, seedCell, hseed, hc, hs, h, assignCellM_run, assignCell]
+    simp [clearSeedCellM, Access.seed, Access.clearCell, seedCell, hseed, hc, hs, h, assignCellM_run, assignCell]
 
 theorem finishCellM_run (s : State R a.Delta n) (index : Int) (time : R) :
     (finishCellM index time).run s = (⟨⟩, { s with payload := finishCell s.payload index time }) := by
   unfold finishCellM
+  reduce_inverse_access
   let slot := wrap n index
   cases hc : s.payload.cells.get slot with
   | mk baseTime fallbackEnd replacement =>
@@ -241,7 +257,8 @@ theorem commitBatchM_run (s : State R a.Delta n) (left right : Point R)
     (first : Int) (extra : Nat) (bounded : extra < batchCapacity) :
     (commitBatchM left right first extra bounded).run s =
       (⟨⟩, {s with payload := commitBatch s.payload left right first extra}) := by
-  unfold commitBatchM commitBatchUsingM
+  unfold commitBatchM commitBatchUsingM revisionSectionM
+  reduce_inverse_access
   dsimp only [DSP.Codegen.Index.addNat]
   rw [← batchTimes.eq_1]
   simp only [← finishPredecessorM.eq_1]
@@ -363,43 +380,53 @@ theorem beginBranchM_run (s : State R a.Delta n) (edge : Point R)
   have hseedAt : (seedCellAtM edge (a.floor edge.phase) rfl).run s =
       (⟨⟩, {s with payload := seedCell s.payload edge}) := seedCellM_run s edge
   have hcell : s.payload.cells.get (wrap n index) = cell := rfl
-  unfold beginBranchM beginBranchUsingM beginBranch
+  unfold beginBranchM beginBranchUsingM beginBranch revisionSectionM
+  reduce_inverse_access
   by_cases hg : (edge.phase == a.ofIndex index) = true
   · simp only [hindex, hg, if_true, dif_pos, runPure, Id.run]
     rfl
-  · simp only [hindex, hg, if_neg hg, dif_neg hg, prepareBranchM, prepareBranchUsingM, runBind, runPure, runIf, hbeg, hend,
+  · simp only [prepareBranchM, prepareBranchUsingM]
+    reduce_inverse_access
+    simp only [hindex, hg, if_neg hg, dif_neg hg, runBind, runPure, runIf, hbeg, hend,
       hhighest, hcapacity, hseed, hfront, hbase, hfallback, hcut, hpublish, Prod.fst, Prod.snd,
       hsame, hretain, idBind, idPure, Id.run, hcell, Bool.false_eq_true, if_false]
     by_cases reset : (!retained s.highest n index || cell.base.isNone ||
         s.payload.seed.any (fun phase => a.floor phase == index && a.lt edge.phase phase)) = true
     · simp only [if_pos reset, hseedAt, Prod.snd]
+      rfl
     · simp only [if_neg reset]
       cases hb : cell.base with
       | none => simp [hb] at reset
       | some origin =>
         cases hs : cell.fallbackEnd with
-        | none => simp only [hs, Option.isSome_none, Bool.false_eq_true, ↓reduceIte, hb]
+        | none =>
+          simp only [hs, Option.isSome_none, Bool.false_eq_true, ↓reduceIte, hb]
+          rfl
         | some stop =>
           simp only [hb, hs, Option.isSome_some, ↓reduceIte, runBind, hcut, hfront, Prod.fst, Prod.snd]
           cases hc : cell.replacement with
           | none =>
             simp [hc, putReplacement, StateT.run, Option.any, hcell, hb, hs]
+            rfl
           | some old =>
             simp only [hc, Option.map_some, Option.any_some]
+            have hIncrement : (incrementIslands : Action R n PUnit).run s =
+                (⟨⟩, { s with writer := { s.writer with
+                  islandReassignments := s.islandReassignments + 1 } }) := rfl
             by_cases keep : s.payload.frontier.any (fun last =>
                 keepCut last.phase (a.ofIndex (index + 1)) edge.phase old.cut) = true <;>
               by_cases later : a.lt old.cut edge.phase = true <;>
-              simp [hc, keep, later, irreflexive, putEndDelta, putReplacement, hcell, hb, hs,
-                incrementIslands, StateT.run]
-            simp [Bind.bind, StateT.bind, Id.instMonad, incrementIslands, putReplacement, hcell, hb, hs]
+              simp [hc, keep, later, irreflexive, hIncrement] <;>
+              simp [StateT.run, putEndDelta, putReplacement, hcell, hb, hs, hc] <;> rfl
 
-private theorem openVisitM_run (s : State R a.Delta n) (left : Point R)
+theorem openVisitM_run (s : State R a.Delta n) (left : Point R)
     (irreflexive : ∀ x : R, a.lt x x = false) :
     (openVisitM left).run s =
       (⟨⟩, if !s.hasForward || s.descending then beginBranch s left else s) := by
   have hforward : (hasForward : Action R n Bool).run s = (s.hasForward, s) := rfl
   have hdesc : (descending : Action R n Bool).run s = (s.descending, s) := rfl
   unfold openVisitM openVisitUsingM
+  reduce_inverse_access
   cases hf : s.hasForward <;> cases hd : s.descending <;>
     simp [hforward, hdesc, hf, hd, beginBranchM_run, irreflexive]
 
@@ -410,11 +437,13 @@ private theorem writeForwardM_run (s : State R a.Delta n) (resolution : R) (left
       let first := a.ceil left.phase
       let last := a.floor right.phase
       let payload := scatter opened.payload left right first (last - first + 1).toNat
+      let newest := max last (s.highest.getD last)
       (⟨⟩, { opened with
         payload := { payload with frontier := some right }
-        highest := some (max last (s.highest.getD last))
-        hasForward := true
-        descending := false }) := by
+        writer := { opened.writer with
+          window := some ⟨newest, a.ofIndex (newest - Int.ofNat n) / resolution⟩
+          hasForward := true
+          descending := false } }) := by
   let opened := if !s.hasForward || s.descending then beginBranch s left else s
   let last := a.floor right.phase
   have hopen : (openVisitM left).run s = (⟨⟩, opened) := openVisitM_run s left irreflexive
@@ -426,6 +455,7 @@ private theorem writeForwardM_run (s : State R a.Delta n) (resolution : R) (left
     · simp [h, max_eq_left h]
     · simp [h, max_eq_right (by omega : last ≤ s.highest.getD last)]
   unfold writeForwardM
+  reduce_inverse_access
   simp only [runBind, hhighest, hcapacity, hopen, Prod.fst, Prod.snd, scatterM_run]
   rw [show a.floor right.phase = last from rfl, hmax]
   rfl
@@ -433,26 +463,32 @@ private theorem writeForwardM_run (s : State R a.Delta n) (resolution : R) (left
 theorem writeM_run (s : State R a.Delta n) (resolution : R) (observation : Point R)
     (irreflexive : ∀ x : R, a.lt x x = false) :
     (writeM resolution observation).run s = (⟨⟩, write s resolution observation) := by
-  let observed := {s with previous := some observation}
+  let observed := s.observe observation
   have hprev : (previous : Action R n (Option (Point R))).run s = (s.previous, s) := rfl
-  have hview (p t : R) : (storeViewPrevious p t : Action R n PUnit).run s = (⟨⟩, s) := rfl
-  have hobs : (storePrevious observation.phase observation.time).run s = (⟨⟩, observed) := rfl
+  have hobs (old : Point R) :
+      (storeObservation observation old : Action R n PUnit).run s =
+        (⟨⟩, { s with writer := { s.writer with
+          observations := some ⟨observation, old⟩ } }) := rfl
   unfold writeM write writeObservedM
+  reduce_inverse_access
   cases hp : s.previous with
-  | none => simp [hprev, hview, hobs, hp, observed]
+  | none => simp [hprev, hp, hobs, State.observe]
   | some previous =>
-    simp only [hprev, hview, hobs, hp, Option.getD_some, Option.isSome_some, if_true,
+    have hObserved : (storeObservation observation previous : Action R n PUnit).run s = (⟨⟩, observed) := by
+      simpa [observed, State.observe, hp] using hobs previous
+    simp only [hprev, hObserved, hp, Option.getD_some, Option.isSome_some, if_true,
       runBind, Prod.fst, Prod.snd]
     by_cases hr : a.lt previous.phase observation.phase = true
-    · simp [hr, writeForwardM_run, irreflexive, observed]
+    · simp [hr, writeForwardM_run, irreflexive, observed] <;> rfl
     · by_cases hd : a.lt observation.phase previous.phase = true
-      · simp [hr, hd, markDescending, StateT.run, observed]
-      · simp [hr, hd, StateT.run, observed]
-        rfl
+      · simp [hr, hd, markDescending, observed] <;> rfl
+      · simp [hr, hd, observed] <;> rfl
 
 noncomputable section
 
 attribute [local instance] exactArithmetic
+
+local instance {n : Nat} : Access ℝ n (State ℝ ℝ n) := modelAccess
 
 theorem writeM_exact (s : State ℝ ℝ n) (resolution : ℝ) (observation : Point ℝ) :
     (writeM resolution observation).run s = (⟨⟩, write s resolution observation) :=

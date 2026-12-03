@@ -14,6 +14,9 @@ import PhaseTime.InverseRuntimeStaleCapture
 import PhaseTime.InverseRuntimeStorage
 import PhaseTime.InverseRuntimeVisits
 import PhaseTime.InverseIndexProofs
+import PhaseTime.InversePublishedPrefix
+import PhaseTime.InverseAtomicProofs
+import PhaseTime.InverseAtomicWriterProofs
 import PhaseTime.InverseResolution
 import PhaseTime.InverseTimestampBounds
 import Lean.Util.CollectAxioms

@@ -7,9 +7,9 @@
 DOCTEST_TEST_CASE("Warped scope: inverse views bound returned times and retained coordinates")
 {
     TimeWarpInverter<16> inverse;
-    inverse.m_writeHeadInverse[1].store(5.0);
-    inverse.m_writeHeadInverse[2].store(100.0);
-    inverse.m_fallbackRightTime[1].store(100.0);
+    inverse.m_payload.m_base[1].store(5.0);
+    inverse.m_payload.m_base[2].store(100.0);
+    inverse.m_payload.m_fallback[1].store(100.0);
     TimeWarpView view{&inverse, 10.0, 2.0, 0.0};
     DOCTEST_CHECK(view.GetRealTime(1.0) == 5.0);
     DOCTEST_CHECK(view.GetRealTime(1.01) == doctest::Approx(5.95));
@@ -20,7 +20,7 @@ DOCTEST_TEST_CASE("Warped scope: inverse views bound returned times and retained
         inverse.Write(static_cast<double>(sample), static_cast<double>(sample));
     }
 
-    view = {&inverse, 40.0, 40.0, inverse.m_oldestWarpedTime};
+    view = {&inverse, 40.0, 40.0, inverse.OldestWarpedTime()};
     DOCTEST_CHECK(view.GetRealTime(30.5) == 30.5);
     DOCTEST_CHECK_FALSE(std::isfinite(view.GetRealTime(14.5)));
     DOCTEST_CHECK(view.GetRealTime(39.5) == 39.5);
@@ -49,7 +49,8 @@ DOCTEST_TEST_CASE("Warped scope: overlapping write waits instead of drawing a ze
     ScopeReader lfo(&writer, 0, 0, 256);
     ScopeReader warp(&writer, 0, 1, 256);
     std::promise<void> entered;
-    inverse.BeginWrite();
+    const auto revision = inverse.m_payload.m_revision.load();
+    inverse.m_payload.m_revision.store(revision + 1);
     auto read = std::async(std::launch::async, [&]
     {
         entered.set_value();
@@ -57,7 +58,7 @@ DOCTEST_TEST_CASE("Warped scope: overlapping write waits instead of drawing a ze
     });
     entered.get_future().wait();
     auto status = read.wait_for(std::chrono::milliseconds(10));
-    inverse.EndWrite();
+    inverse.m_payload.m_revision.store(revision + 2);
     auto value = read.get();
     DOCTEST_CHECK(status == std::future_status::timeout);
     DOCTEST_CHECK(value.first == 0.75f);
@@ -69,7 +70,7 @@ DOCTEST_TEST_CASE("Warped scope: forward scatter never makes retained old points
     auto inverse = std::make_unique<TimeWarpInverter<32768>>(1024.0);
     inverse->Write(0.0, 0.0);
     inverse->Write(1.25, 1280.0);
-    TimeWarpView view{inverse.get(), 1280.0, 1.25, inverse->m_oldestWarpedTime};
+    TimeWarpView view{inverse.get(), 1280.0, 1.25, inverse->OldestWarpedTime()};
     std::atomic<bool> finished{false};
     std::thread producer([&]
     {
@@ -96,7 +97,7 @@ DOCTEST_TEST_CASE("Warped scope: a newer endpoint can interpolate published hist
     TimeWarpInverter<16> inverse;
     inverse.Write(0.0, 0.0);
     inverse.Write(0.5, 5.0);
-    TimeWarpView view{&inverse, 5.0, 0.5, inverse.m_oldestWarpedTime};
+    TimeWarpView view{&inverse, 5.0, 0.5, inverse.OldestWarpedTime()};
     DOCTEST_CHECK(view.GetRealTime(0.25) == 2.5);
     inverse.Write(1.0, 10.0);
     DOCTEST_CHECK(view.GetRealTime(0.25) == 2.5);

@@ -5,8 +5,25 @@ import PhaseTime.TheoryOfTimeRuntime
 
 set_option dsp.codegen.requireDirectTabulation true
 
-#generate_cpp_effect PhaseTime.InverseRuntime.readPayloadFloat with_contract as TimeWarpInverseRead to "build/lean/generated/TimeWarpInverseRead.hpp"
-#generate_cpp_effect PhaseTime.InverseRuntime.writeFloat with_contract scalar_inputs as TimeWarpInverseWrite to "build/lean/generated/TimeWarpInverseWrite.hpp"
+#generate_cpp_state PhaseTime.InverseRuntime.readAtomicFloat static_capacity with_contract scalar_inputs
+  as TimeWarpInverseRead to "build/lean/generated/TimeWarpInverseRead.hpp"
+#generate_cpp_record PhaseTime.InverseRuntime.WriterState as TimeWarpWriterState to "build/lean/generated/TimeWarpWriterState.hpp"
+#generate_cpp_state PhaseTime.InverseRuntime.writeFloat static_capacity with_contract scalar_inputs
+  as TimeWarpInverseWrite to "build/lean/generated/TimeWarpInverseWrite.hpp"
+#generate_cpp_state PhaseTime.InverseRuntime.clearAtomicCell static_capacity scalar_inputs
+  as TimeWarpInverseClear to "build/lean/generated/TimeWarpInverseClear.hpp"
+#generate_cpp_state PhaseTime.InverseRuntime.initializeAtomic static_capacity
+  as TimeWarpInverseInitialize to "build/lean/generated/TimeWarpInverseInitialize.hpp"
+
+/-- error: C++ codegen: state action is already exported or its C++ name is in use -/
+#guard_msgs in
+#generate_cpp_state PhaseTime.InverseRuntime.initializeAtomic static_capacity
+  as DuplicateInitialization to "build/lean/codegen-test/fixtures/DuplicateInitialization.hpp"
+
+/-- error: C++ codegen: state action is already exported or its C++ name is in use -/
+#guard_msgs in
+#generate_cpp_state PhaseTime.InverseRuntime.Tests.writeOwned owning with_contract
+  as TimeWarpInverseInitialize to "build/lean/codegen-test/fixtures/TimeWarpInverseInitialize.hpp"
 
 #generate_cpp_state PhaseTime.ClockRuntime.advance as PhaseClockStep to "build/lean/generated/PhaseClockStep.hpp"
 #generate_cpp_view PhaseTime.ClockRuntime.transportPhase as PhaseClockTransportPhase to "build/lean/generated/PhaseClockTransportPhase.hpp"

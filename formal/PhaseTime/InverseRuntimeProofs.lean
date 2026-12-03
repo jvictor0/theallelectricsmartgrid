@@ -89,6 +89,72 @@ theorem read_interval_sound (F : ℝ → ℝ) (lo hi now q cutoff t : ℝ) (s : 
       FixedCell.interpolation_phase_error F lo hi now q s.piece certified covers,
       exactTime, exactBound.trans certified.causal, exactPhase⟩
 
+/-- A successful read has a preimage within the duration of its certified
+    traversal. The timestamp unit is inherited from the input observations. -/
+theorem read_interval_preimage_time_error (F : ℝ → ℝ) (lo hi now q cutoff t : ℝ) (s : Interval ℝ)
+    (certified : FixedCell.Certified F lo hi now s.piece)
+    (found : readInterval s.left s.rightPhase s.rightTime q cutoff = some t) :
+    ∃ exactTime ≤ now, F exactTime = q ∧ |t - exactTime| ≤ s.piece.right.time - s.piece.left.time := by
+  obtain ⟨covers, _, atEntry | interpolated⟩ :=
+    read_interval_refines s q cutoff t certified.phaseOrder found
+  · obtain ⟨rfl, rfl⟩ := atEntry
+    exact ⟨s.left.time, certified.timeOrder.trans certified.causal, certified.leftExact,
+      by simpa using sub_nonneg.mpr certified.timeOrder⟩
+  · subst t
+    obtain ⟨exactTime, lower, upper, phase⟩ :=
+      FixedCell.exact_preimage_exists F lo hi now q s.piece certified covers
+    have bounds := FixedCell.interpolation_time_bounds s.piece q certified.phaseOrder certified.timeOrder covers
+    refine ⟨exactTime, upper.trans certified.causal, phase, abs_le.mpr ⟨?_, ?_⟩⟩ <;>
+      linarith [bounds.1, bounds.2]
+
+private theorem read_interval_at_entry (s : Interval ℝ) (cutoff t : ℝ)
+    (found : readInterval s.left s.rightPhase s.rightTime s.left.phase cutoff = some t) :
+    t = s.left.time := by
+  by_cases allowed : s.left.time ≤ cutoff
+  · simpa [readInterval, readIntervalWith, entryInRange, allowed] using found.symm
+  · simp [readInterval, readIntervalWith, entryInRange, allowed] at found
+
+/-- On the same phase interval, real-arithmetic reads cannot amplify errors
+    in the selected endpoint timestamps. Both reads must succeed. -/
+theorem read_interval_endpoint_time_error (base shifted : Interval ℝ) (q cutoff t shiftedTime ε : ℝ)
+    (leftPhase : shifted.left.phase = base.left.phase)
+    (rightPhase : shifted.piece.right.phase = base.piece.right.phase)
+    (ordered : base.piece.left.phase ≤ base.piece.right.phase)
+    (leftError : |shifted.left.time - base.left.time| ≤ ε)
+    (rightError : |shifted.piece.right.time - base.piece.right.time| ≤ ε)
+    (baseRead : readInterval base.left base.rightPhase base.rightTime q cutoff = some t)
+    (shiftedRead : readInterval shifted.left shifted.rightPhase shifted.rightTime q cutoff = some shiftedTime) :
+    |shiftedTime - t| ≤ ε := by
+  by_cases atEntry : q = base.left.phase
+  · have a := read_interval_at_entry base cutoff t (by simpa [atEntry] using baseRead)
+    have b := read_interval_at_entry shifted cutoff shiftedTime (by simpa [atEntry, leftPhase] using shiftedRead)
+    rwa [a, b]
+  have adjustedOrder : shifted.piece.left.phase ≤ shifted.piece.right.phase := by
+    change shifted.left.phase ≤ shifted.piece.right.phase
+    rwa [leftPhase, rightPhase]
+  obtain ⟨covers, _, baseResult⟩ := read_interval_refines base q cutoff t ordered baseRead
+  obtain ⟨_, _, shiftedResult⟩ := read_interval_refines shifted q cutoff shiftedTime adjustedOrder shiftedRead
+  have a := baseResult.resolve_left (fun h => atEntry h.1)
+  have b := shiftedResult.resolve_left (fun h => atEntry (h.1.trans leftPhase))
+  rw [a, b]
+  by_cases atEnd : q = base.piece.right.phase
+  · simpa [FixedCell.interpolate, rightPhase, atEnd] using rightError
+  have beforeEnd : q ≠ shifted.piece.right.phase := by rwa [rightPhase]
+  simp only [FixedCell.interpolate, if_neg atEnd, if_neg beforeEnd]
+  have span : 0 < base.piece.right.phase - base.left.phase := by
+    exact sub_pos.mpr ((lt_of_le_of_ne covers.1 (Ne.symm atEntry)).trans_le covers.2)
+  let α := (q - base.left.phase) / (base.piece.right.phase - base.left.phase)
+  have nonnegative : 0 ≤ α := div_nonneg (sub_nonneg.mpr covers.1) span.le
+  have atMostOne : α ≤ 1 := (div_le_one span).2 (sub_le_sub_right covers.2 _)
+  change |shifted.left.time + ((q - shifted.left.phase) / (shifted.piece.right.phase - shifted.left.phase)) *
+    (shifted.piece.right.time - shifted.left.time) - (base.left.time + α * (base.piece.right.time - base.left.time))| ≤ ε
+  rw [leftPhase, rightPhase]
+  have bound := InverseGrid.interpolation_endpoint_error base.left.time base.piece.right.time
+    (shifted.left.time - base.left.time) (shifted.piece.right.time - base.piece.right.time)
+    α ε nonnegative atMostOne leftError rightError
+  convert bound using 2
+  ring
+
 theorem read_cell_sound (F : ℝ → ℝ) (lo hi now q cutoff t : ℝ)
     (cell : Cell ℝ ℝ) (seed : Option ℝ) (frontier : Option (Point ℝ)) (index : Int)
     (width : lo ≤ hi)

@@ -91,6 +91,7 @@ import DSP.WanderingRandomLFO.Distribution
 import DSP.WanderingRandomLFO.FramedProofs
 import DSP.WanderingRandomLFO.SamplingProofs
 import DSP.FourierStorage
+import DSP.Atomic
 import DSP.AdaptiveWaveTable.Build
 import DSP.VectorPhaseShaper.Processor
 import DSP.DualWaveShapingVCO

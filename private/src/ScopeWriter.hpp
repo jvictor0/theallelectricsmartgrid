@@ -143,23 +143,29 @@ struct ScopeWriter
 
     void ObserveTime()
     {
-        if (!m_timeWarpSource || !m_timeWarpSource->m_hasObservation
-            || m_observedRealTime == m_timeWarpSource->m_observedRealTime)
+        if (!m_timeWarpSource || !m_timeWarpSource->m_writer.m_observations.m_present)
+        {
+            return;
+        }
+
+        const auto& observations = m_timeWarpSource->m_writer.m_observations.m_value;
+        const auto& observation = observations.m_current;
+        if (m_observedRealTime == observation.m_time)
         {
             return;
         }
 
         if (!std::isfinite(m_observedRealTime))
         {
-            m_firstSample = m_timeWarpSource->m_observedRealTime
-                - static_cast<double>(m_index * m_decimation + m_subIndex);
+            m_firstSample = observation.m_time - static_cast<double>(m_index * m_decimation + m_subIndex);
         }
 
-        m_observedRealTime = m_timeWarpSource->m_observedRealTime;
-        m_warpedTime = m_timeWarpSource->m_observedWarpedTime;
-        double elapsed = m_observedRealTime - m_timeWarpSource->m_previousObservedRealTime;
+        const auto& previous = observations.m_preceding;
+        m_observedRealTime = observation.m_time;
+        m_warpedTime = observation.m_phase;
+        double elapsed = m_observedRealTime - previous.m_time;
         m_warpedStep = elapsed > 0.0
-            ? (m_warpedTime - m_timeWarpSource->m_previousObservedWarpedTime) / elapsed : 0.0;
+            ? (m_warpedTime - previous.m_phase) / elapsed : 0.0;
         if (m_warpedStep >= 0.0 || m_warpedTime >= m_nextUndoTime)
         {
             return;
@@ -468,7 +474,7 @@ struct ScopeWriter
         {
             m_publishedRealTime.store(m_observedRealTime);
             m_publishedWarpedTime.store(m_warpedTime);
-            m_publishedOldestWarpedTime.store(m_timeWarpSource->m_oldestWarpedTime);
+            m_publishedOldestWarpedTime.store(m_timeWarpSource->OldestWarpedTime());
         }
 
         m_publishedIndex.store(m_index);

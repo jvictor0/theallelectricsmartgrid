@@ -23,11 +23,11 @@ void CompareInverseWrites(const std::vector<double>& phases, double origin)
         double time = origin + n;
         current.Write(phases[n], time);
         landed.Write(phases[n], time);
-        DOCTEST_REQUIRE(SameInverseValue(current.m_seedPhase.load(), landed.m_seedPhase.load()));
-        DOCTEST_REQUIRE(SameInverseValue(current.m_frontierPhase.load(), landed.m_frontierPhase.load()));
-        DOCTEST_REQUIRE(SameInverseValue(current.m_frontierTime.load(), landed.m_frontierTime.load()));
-        DOCTEST_REQUIRE(current.m_oldestWarpedTime == landed.m_oldestWarpedTime);
-        DOCTEST_REQUIRE(current.m_islandReassignments == landed.m_islandReassignments);
+        DOCTEST_REQUIRE(SameInverseValue(current.m_payload.m_seedPhase.load(), landed.m_seedPhase.load()));
+        DOCTEST_REQUIRE(SameInverseValue(current.m_payload.m_frontierPhase.load(), landed.m_frontierPhase.load()));
+        DOCTEST_REQUIRE(SameInverseValue(current.m_payload.m_frontierTime.load(), landed.m_frontierTime.load()));
+        DOCTEST_REQUIRE(current.OldestWarpedTime() == landed.OldestWarpedTime());
+        DOCTEST_REQUIRE(current.m_writer.m_islandReassignments == landed.m_islandReassignments);
         for (size_t k = 0; k < 4 * (Size + 2); ++k)
         {
             double query = std::floor(phases[n]) - Size - 1 + .25 * k;
@@ -76,8 +76,8 @@ DOCTEST_TEST_CASE("Inverse writes: stale inactive payload cannot leak after repl
     inverse.Write(16, 16);
     for (size_t slot = 0; slot < 16; ++slot)
     {
-        inverse.m_turnTime[slot].store(-1e30f);
-        inverse.m_currentRightTime[slot].store(1e30f);
+        inverse.m_payload.m_startDelta[slot].store(-1e30f);
+        inverse.m_payload.m_endDelta[slot].store(1e30f);
     }
 
     inverse.Write(0, 17);

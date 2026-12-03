@@ -73,7 +73,7 @@ variable {n : Nat} {F : ℝ → ℝ} {res : ℝ} {s : State ℝ ℝ n} {previous
 def left (previous : Point ℝ) (res : ℝ) : Point ℝ := { previous with phase := previous.phase * res }
 def right (next : Point ℝ) (res : ℝ) : Point ℝ := { next with phase := next.phase * res }
 def opened (s : State ℝ ℝ n) (previous next : Point ℝ) (res : ℝ) : Published ℝ ℝ n :=
-  let observed := { s with previous := some next }
+  let observed := (s.observe next)
   (if !s.hasForward || s.descending then beginBranch observed (left previous res) else observed).payload
 def first (previous : Point ℝ) (res : ℝ) : Int := ⌈(left previous res).phase⌉
 def last (next : Point ℝ) (res : ℝ) : Int := ⌊(right next res).phase⌋
@@ -657,10 +657,7 @@ theorem SampledWrites.frontier_matches_if_not_descending {n : Nat} {F : ℝ → 
     subst previous
     cases prior : s.previous with
     | none =>
-      have noPayload : s.payload = {} := by
-        cases history with
-        | empty => rfl
-        | observe => simp [write_previous] at prior
+      have noPayload : s.payload = {} := congrArg State.payload (history.empty_without_previous prior)
       simp [write, prior, noPayload] at live
     | some previous =>
       by_cases increasing : previous.phase < next.phase
@@ -737,12 +734,13 @@ private theorem seed_start : CheckSeedStart := by
     s.payload.seed.any (fun p => (⌊p⌋ == i) && decide (start.phase < p))) = true at reset
   have opened : Rise.opened s previous next res = { p with frontier := some start } := by
     simp only [Rise.opened, opens, if_true]
-    change (beginBranch { s with previous := some next } start).payload =
+    change (beginBranch (s.observe next) start).payload =
       { p with frontier := some start }
     have offGrid : (start.phase == (Arithmetic.ofIndex (Arithmetic.floor start.phase) : ℝ)) = false := by
       simpa [real_index, real_floor, show ⌊start.phase⌋ = i from rfl] using notGrid
     unfold beginBranch
-    simp only [Id.run, pure, offGrid, Bool.false_eq_true, if_false]
+    simp only [Id.run, pure, offGrid, Bool.false_eq_true, if_false, State.observe_payload,
+      State.observe_highest]
     rw [show (!retained s.highest n (Arithmetic.floor start.phase) ||
       (s.payload.cells.get (wrap n (Arithmetic.floor start.phase))).base.isNone ||
       s.payload.seed.any (fun phase => (Arithmetic.floor phase == Arithmetic.floor start.phase) &&
@@ -882,7 +880,7 @@ private theorem older_slot : CheckOlderSlot := by
       omega
     dsimp only [opened, Rise.opened]
     split
-    · exact (beginBranch_other_slot { s with previous := some next } left slot aliases).imp_right And.left
+    · exact (beginBranch_other_slot (s.observe next) left slot aliases).imp_right And.left
     · exact Or.inl ⟨rfl, rfl⟩
   change (scattered.cells.get slot = s.payload.cells.get slot ∧
     seedAtSlot scattered slot = seedAtSlot s.payload slot) ∨
@@ -1047,7 +1045,7 @@ private theorem reuse_slot : CheckReuseSlot := by
   let i := Rise.startIndex previous res
   let slot := wrap n i
   let cell := s.payload.cells.get slot
-  let observed := { s with previous := some next }
+  let observed := (s.observe next)
   have notGrid : start.phase ≠ (i : ℝ) := ne_of_gt fractional
   have offGrid : (start.phase == (Arithmetic.ofIndex (Arithmetic.floor start.phase) : ℝ)) = false := by
     exact beq_eq_false_iff_ne.mpr notGrid
@@ -1060,7 +1058,8 @@ private theorem reuse_slot : CheckReuseSlot := by
   change ((beginBranch observed start).payload.cells.get slot = reopenVisit i old start cell ∧
     seedAtSlot (beginBranch observed start).payload slot = seedAtSlot s.payload slot)
   unfold beginBranch
-  simp only [Id.run, pure, offGrid, Bool.false_eq_true, if_false]
+  simp only [Id.run, pure, offGrid, Bool.false_eq_true, if_false, observed, State.observe_payload,
+    State.observe_highest]
   rw [noReset']
   simp only [Bool.false_eq_true, if_false]
   have indexEq : Arithmetic.floor start.phase = i := rfl
@@ -1068,7 +1067,7 @@ private theorem reuse_slot : CheckReuseSlot := by
     change (↑(i + 1 : Int) : ℝ) = _
     push_cast
     rfl
-  simp only [indexEq, show observed.payload = s.payload from rfl, frontierEq]
+  simp only [indexEq, frontierEq]
   dsimp only [slot, cell]
   generalize stored : s.payload.cells.get (wrap n i) = rawCell
   have enc (base : ℝ) : Arithmetic.encode base start.time = start.time - base := rfl
@@ -1100,11 +1099,112 @@ theorem first_predecessor_certified : FirstPredecessorCertified := by
     simpa using segment.2 1 (by norm_num) le_rfl
   have nextHistory : SampledWrites F res n (write s res next) :=
     history.observe next onTrajectory (by simpa [prior] using segment)
-  exact nextHistory.retained_cells_certified continuous positive next (by simp [write_previous])
-    query retained interval selected
+  have latest : next ∈ (write s res next).previous :=
+    (write_previous s res next).symm ▸ Option.mem_some_iff.mpr rfl
+  exact nextHistory.retained_cells_certified continuous positive next latest query retained interval selected
 
 theorem reachable_read_soundness : ReachableReadSoundness :=
   reachable_read_soundness_of_predecessor first_predecessor_certified
+
+/-- Opening a fractional branch publishes the old observation as the
+    frontier. The new cell has an open-visit certificate and any older
+    retained cell that can still be read has its original certificate. -/
+theorem opened_branch_read_sound {n : Nat} {F : ℝ → ℝ} {res : ℝ}
+    {s : State ℝ ℝ n} {previous next : Point ℝ}
+    (history : SampledWrites F res n s) (rise : Rise F res s previous next)
+    (opens : (!s.hasForward || s.descending) = true) (fractional : Rise.startsInside previous res)
+    {query cutoff time : ℝ}
+    (retained : let i := Rise.startIndex previous res
+      max i (s.highest.getD i) - (n : Int) ≤ ⌊query⌋)
+    (below : query ≤ (Rise.left previous res).phase)
+    (found : read (Rise.opened s previous next res) query cutoff = some time) :
+    time ≤ previous.time ∧ time ≤ cutoff ∧ |F time - query| ≤ 1 ∧
+      ∃ exactTime ≤ previous.time, F exactTime = query := by
+  let edge := Rise.left previous res
+  let i := Rise.startIndex previous res
+  let output := Rise.opened s previous next res
+  let j := ⌊query⌋
+  change max i (s.highest.getD i) - (n : Int) ≤ j at retained
+  have member : previous ∈ s.previous := by simp [rise.prior]
+  have exactPhase : F edge.time = edge.phase := history.previous_exact member
+  have offGrid : (edge.phase == (Arithmetic.ofIndex (Arithmetic.floor edge.phase) : ℝ)) = false := by
+    have unequal : edge.phase ≠ (⌊edge.phase⌋ : Int) := ne_of_gt fractional
+    simpa [real_index, real_floor] using unequal
+  have opened : output = (beginBranch (s.observe next) edge).payload := by
+    simp [output, Rise.opened, opens, edge]
+  have frontier : output.frontier = some edge := by
+    rw [opened]
+    unfold beginBranch
+    simp only [Id.run, pure, offGrid, Bool.false_eq_true, if_false]
+    repeat first | rfl | split
+  change readCell (output.cells.get (wrap n j)) output.seed output.frontier j query cutoff = some time at found
+  rw [frontier] at found
+  by_cases atEdge : query = edge.phase
+  · simp only [readCell, atEdge, beq_self_eq_true, if_true] at found
+    by_cases cut : edge.time ≤ cutoff
+    · have eq : edge.time = time := by simpa [timeWithinCutoff, real_le, cut] using found
+      subst time
+      exact ⟨le_rfl, cut, by simp [atEdge, exactPhase], edge.time, le_rfl, exactPhase.trans atEdge.symm⟩
+    · simp [timeWithinCutoff, real_le, cut] at found
+  have different : (query == edge.phase) = false := beq_eq_false_iff_ne.mpr atEdge
+  simp only [readCell, different, Bool.false_eq_true, if_false] at found
+  cases selected : selectInterval (output.cells.get (wrap n j)) output.seed (some edge) j query with
+  | none => simp [selected] at found
+  | some interval =>
+    have lookup : readInterval interval.left interval.rightPhase interval.rightTime query cutoff = some time := by
+      simpa only [selected, Option.bind] using found
+    suffices certified : FixedCell.Certified F (j : ℝ) ((j : ℝ) + 1) previous.time interval.piece by
+      simpa using read_interval_sound F (j : ℝ) ((j : ℝ) + 1) previous.time query cutoff time
+        interval certified lookup
+    have jLe : j ≤ i := Int.floor_le_floor below
+    by_cases same : j = i
+    · have visit : Rise.startOpen F s previous next res := by
+        cases reset : Rise.shouldSeed s previous res with
+        | true => exact seed_start history rise fractional opens reset
+        | false =>
+          exact reuse_of_cases reuse_slot reopen_open reopen_closed history
+            (history.visits rise.continuous rise.positive) rise fractional opens reset
+      rw [same, select_with_seedAtSlot] at selected
+      rw [same]
+      exact visit.selected (Int.lt_floor_add_one edge.phase) selected
+    have older : j < i := lt_of_le_of_ne jLe same
+    have lower : i - (n : Int) ≤ j := by
+      have bound : i ≤ max i (s.highest.getD i) := le_max_left _ _
+      omega
+    have distinct : wrap n j ≠ wrap n (Arithmetic.floor edge.phase) := by
+      intro aliases
+      exact same (wrap_injective_on_retained_window n i j i lower jLe (by omega) le_rfl aliases)
+    have before : (j : ℝ) + 1 ≤ edge.phase := by
+      have h : (j : ℝ) + 1 ≤ (i : ℝ) := by exact_mod_cast (show j + 1 ≤ i by omega)
+      exact h.trans (Int.floor_le edge.phase)
+    have nearby := beginBranch_other_slot (s.observe next) edge (wrap n j) distinct
+    rw [← opened] at nearby
+    rw [selectInterval_above_cell _ _ _ _ _ (by simpa using before), select_with_seedAtSlot] at selected
+    rcases nearby with ⟨cell, seed⟩ | cleared
+    · change output.cells.get (wrap n j) = s.payload.cells.get (wrap n j) at cell
+      change seedAtSlot output (wrap n j) = seedAtSlot s.payload (wrap n j) at seed
+      rw [cell, seed] at selected
+      cases oldHigh : s.highest with
+      | none =>
+        have empty := (history.empty_inverse_without_highest oldHigh).1
+        simp [empty, Vector.get, selectInterval] at selected
+      | some high =>
+        have covers := history.highest_covers_previous rise.positive member
+          (show high ∈ s.highest by simp [oldHigh])
+        have oldLower : high - (n : Int) ≤ j := by
+          have bound : high ≤ max i (s.highest.getD i) := by simp [oldHigh]
+          omega
+        have oldRetained : RetainedQuery s res query :=
+          ⟨high, previous, oldHigh, rise.prior, oldLower, jLe.trans covers, below⟩
+        have oldAbove point (live : point ∈ s.payload.frontier) : (j : ℝ) + 1 ≤ point.phase :=
+          before.trans (history.previous_phase_le_frontier rise.positive member live)
+        have oldSelected : selectInterval (s.payload.cells.get (wrap n j)) s.payload.seed
+            s.payload.frontier j query = some interval := by
+          rw [selectInterval_above_cell _ _ _ _ _ oldAbove, select_with_seedAtSlot]
+          exact selected
+        exact history.retained_cells_certified rise.continuous rise.positive previous member query
+          oldRetained interval oldSelected
+    · simp [cleared.1, selectInterval] at selected
 
 end
 end PhaseTime.InverseRuntime

@@ -133,7 +133,8 @@ lean-inverse-codegen:
 	"$(REPO_ROOT)/scripts/lean.sh" build PhaseTime.InverseCodegenTests PhaseTime.ClockRuntime PhaseTime.TopologyRuntime PhaseTime.TheoryOfTimeRuntime
 	"$(REPO_ROOT)/scripts/lean.sh" env lean -DwarningAsError=true "$(REPO_ROOT)/formal/GenerateTimeWarpInverse.lean"
 
-INVERSE_HEADERS := TimeWarpInverseRead TimeWarpInverseWrite PhaseClockStep PhaseClockTransportPhase TheoryOfTimeHistory \
+INVERSE_HEADERS := TimeWarpInverseRead TimeWarpInverseWrite TimeWarpInverseClear TimeWarpInverseInitialize \
+	TimeWarpWriterState PhaseClockStep PhaseClockTransportPhase TheoryOfTimeHistory \
 	TheoryOfTimeTickPosition TheoryOfTimeRhythmPosition TheoryOfTimeResetCount \
 	TheoryOfTimeRhythmSlot TheoryOfTimeBaseStep \
 	TheoryOfTimeMonoLFO TheoryOfTimeCoreStep TheoryOfTimeStep TheoryOfTimeInitBase TheoryOfTimeInitModulator \
@@ -149,7 +150,8 @@ lean-inverse-test: lean-inverse-codegen
 	for header in $(INVERSE_HEADERS); do \
 		cmp "$(REPO_ROOT)/build/lean/generated/$$header.hpp" "$(REPO_ROOT)/formal/PhaseTime/generated/$$header.hpp" || exit 1; \
 	done
-	"$(REPO_ROOT)/scripts/lean.sh" build PhaseTime.InverseIndexProofs PhaseTime.InverseTimestampBounds time_warp_inverse_reference
+	"$(REPO_ROOT)/scripts/lean.sh" build PhaseTime.InversePublishedPrefix PhaseTime.InverseAtomicWriterProofs \
+		time_warp_inverse_reference
 	python3 "$(REPO_ROOT)/scripts/test_time_warp_inverse.py"
 
 lean-test:

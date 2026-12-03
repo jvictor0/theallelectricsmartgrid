@@ -80,7 +80,8 @@ struct PhaseGridTimeWarpInverter : TimeWarpSource
         if (timeLowIndex < timeHighIndex)
         {
             m_highestWrittenIndex = std::max(m_highestWrittenIndex, static_cast<double>(timeHighIndex - 1));
-            m_oldestWarpedTime = (m_highestWrittenIndex - static_cast<double>(x_maxSamples - 1)) / m_resolution;
+            m_writer.m_window = {true, {static_cast<int64_t>(m_highestWrittenIndex),
+                (m_highestWrittenIndex - static_cast<double>(x_maxSamples - 1)) / m_resolution}};
         }
     }
 
@@ -90,11 +91,11 @@ struct PhaseGridTimeWarpInverter : TimeWarpSource
     void Write(double warpedTime, double realTime)
     {
         assert(std::isfinite(warpedTime) && std::isfinite(realTime));
-        m_previousObservedRealTime = m_hasObservation ? m_observedRealTime : realTime;
-        m_previousObservedWarpedTime = m_hasObservation ? m_observedWarpedTime : warpedTime;
-        m_observedWarpedTime = warpedTime;
-        m_observedRealTime = realTime;
-        m_hasObservation = true;
+        const bool previousObservation = m_writer.m_observations.m_present;
+        const auto& previous = m_writer.m_observations.m_value.m_current;
+        m_writer.m_observations = {true, {{warpedTime, realTime},
+            {previousObservation ? previous.m_phase : warpedTime,
+                previousObservation ? previous.m_time : realTime}}};
         if (warpedTime < m_lastWarpedTime)
         {
             m_descending = true;

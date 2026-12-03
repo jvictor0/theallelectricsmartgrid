@@ -42,6 +42,21 @@ def gridLowerEdge (highest extra : GridIndex) : Int :=
 
 variable {R : Type} [arithmetic : Arithmetic R] {n : Nat}
 
+/-- Normalize a signed cell index using the capacity supplied to the writer. -/
+def gridSlot (extra : GridIndex) (capacity : 0 ≤ extra.val) (index : Int) : Nat :=
+  let modulus := gridNext extra
+  have hmod : modulus = extra.val + 1 := rfl
+  have positive : 0 < modulus := by omega
+  let residue := Index.floorMod index modulus positive
+  have nonnegative : 0 ≤ residue := Int.emod_nonneg _ (by omega)
+  Index.toNat residue nonnegative
+
+theorem gridSlot_eq_wrap (extra : GridIndex) (positive : 0 ≤ extra.val)
+    (capacity : extra.val = Int.ofNat n) :
+    gridSlot extra positive = fun index => (wrap n index).val := by
+  funext index
+  simp [gridSlot, gridNext, Index.add, Index.floorMod, Index.toNat, wrap, capacity]
+
 /-- The cursor may reach the exclusive right edge after its last batch. -/
 abbrev GridCursor (first last : GridIndex) :=
   { index : Int // first.val ≤ index ∧ index ≤ last.val + 1 }
@@ -59,8 +74,11 @@ def gridRemaining (first last : GridIndex) (cursor : GridCursor first last) : In
   let room := Index.sub last.val cursor.val (cursorRoomFits first last cursor).1
   Index.add room 1 (cursorRoomFits first last cursor).2
 
+variable {S : Type} [Access R n S]
+
 def boundedScatterStepM (left right : Point R) (first last : GridIndex)
-    (cursor : GridCursor first last) : Action R n (ForInStep (GridCursor first last)) := do
+    (cursor : GridCursor first last) (slot : Int → Nat := fun index => (wrap n index).val) :
+    StateM S (ForInStep (GridCursor first last)) := do
   let remaining := gridRemaining first last cursor
   if active : remaining > 0 then
     let capacity : Int := Index.ofNat batchCapacity (offsetFits batchCapacity (by decide))
@@ -97,20 +115,21 @@ def boundedScatterStepM (left right : Point R) (first last : GridIndex)
         unfold GridBound gridLimit at hf hl
         unfold Index.Fits
         omega)
-    commitBatchUsingM left right cursor.val extra bounded predecessor indexAt
+    commitBatchUsingM left right cursor.val extra bounded predecessor indexAt slot
     let next := Index.add cursor.val count hnext
     have hnextVal : next = cursor.val + count := rfl
     return .yield ⟨next, by omega⟩
   else
     return .done cursor
 
-def boundedScatterM (left right : Point R) (first last : GridIndex) : Action R n PUnit := do
+def boundedScatterM (left right : Point R) (first last : GridIndex)
+    (slot : Int → Nat := fun index => (wrap n index).val) : StateM S PUnit := do
   if available : first.val ≤ last.val then
     let cursor : GridCursor first last := ⟨first.val, by omega⟩
     let remaining := gridRemaining first last cursor
     have hremaining : remaining = last.val - first.val + 1 := rfl
     let fuel := Index.toNat remaining (by omega)
-    let _ ← DSP.foldUntilM fuel (boundedScatterStepM left right first last) cursor
+    let _ ← DSP.foldUntilM fuel (fun cursor => boundedScatterStepM left right first last cursor slot) cursor
     pure ()
 
 end PhaseTime.InverseRuntime

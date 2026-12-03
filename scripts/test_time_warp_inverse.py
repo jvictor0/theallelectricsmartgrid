@@ -60,18 +60,33 @@ def timestamp_boundary_trace():
 def main():
     for name in ("TimeWarpInverseRead.hpp", "TimeWarpInverseWrite.hpp"):
         code = (ROOT / "formal/PhaseTime/generated" / name).read_text()
-        integer_helper = re.search(r"CodegenInteger::\w+", code)
-        if integer_helper:
-            raise AssertionError(f"{name} emitted an unexpected integer helper: {integer_helper[0]}")
-        if name == "TimeWarpInverseRead.hpp" and "std::isfinite(" in code:
-            raise AssertionError(f"{name} emitted a numerical finiteness check")
+        integer_helpers = set(re.findall(r"CodegenInteger::\w+", code))
+        expected_helpers = {"CodegenInteger::FloorMod"}
+        if integer_helpers != expected_helpers:
+            raise AssertionError(f"{name} emitted unexpected integer helpers: {integer_helpers}")
+        if name == "TimeWarpInverseRead.hpp":
+            revisions = [match.start() for match in re.finditer(r"state\.m_payload\.m_revision\.load\(\)", code)]
+            payload = [match.start() for match in re.finditer(
+                r"state\.m_payload\.m_(?!revision)\w+(?:\[[^\]]+\])?\.load\(\)", code)]
+            if len(revisions) != 2 or not payload or not all(
+                    revisions[0] < load < revisions[1] for load in payload):
+                raise AssertionError("Every payload load must be inside the generated revision check")
         if name == "TimeWarpInverseWrite.hpp" and (
-            "Process(State& state, double input_m_phase, double input_m_time)" not in code
-            or "state.LoadPrevious()" not in code
-            or "state.GridResolution()" not in code
+            "Process(State& state, double input_m_phase, double input_m_time, double input_m_resolution,"
+            not in code
+            or "state.m_writer.m_observations.m_value.m_current" not in code
+            or "state.m_writer.m_observations.m_value.m_preceding" not in code
+            or "state.m_writer.m_window.m_value.m_highest" not in code
+            or "state.m_writer.m_window.m_value.m_oldest" not in code
+            or "state.m_payload.m_revision.store(" not in code
         ):
-            raise AssertionError(f"{name} did not pass the observation separately from writer state")
+            raise AssertionError(f"{name} did not use scalar inputs and generated writer fields")
         if name == "TimeWarpInverseWrite.hpp":
+            for field in ("observations", "window"):
+                if code.count(f"state.m_writer.m_{field}.m_present =") != 1:
+                    raise AssertionError(f"The generated writer must store one presence flag for {field}")
+            if not re.search(r"state\.m_payload\.m_base\[[^\]]+\]\.store\(", code):
+                raise AssertionError("The generated writer must store directly into atomic columns")
             scratch = re.findall(r"std::array<double, 8> (\w+);", code)
             if len(scratch) != 1:
                 raise AssertionError("Scatter must allocate only one timestamp scratch array")

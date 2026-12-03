@@ -141,20 +141,36 @@ to the cell and scalar-traversal theorems. Its executable instantiation uses
 [InverseStorage.lean](InverseStorage.lean) defines the writer, branch entry,
 batched scatter, and payload reader as Lean state actions. [InverseCodegen.lean](InverseCodegen.lean)
 specializes these actions for the common C++ emitter. Both Theory of Time
-inverses use the generated reader and writer. The C++ adapter supplies ring
-addressing, sentinel encoding, atomic storage, and the reader's revision retry.
+inverses use the generated reader and writer. [InverseAtomic.lean](InverseAtomic.lean)
+defines the atomic columns, bounded signed ring addressing, and sentinel
+encoding. The shared atomic cell and buffer bindings lower explicit Lean
+actions to sequentially consistent C++ loads and stores. The C++ adapter owns
+the memory and repeats failed reader attempts. It aligns the seed, frontier,
+and revision fields together so publishing a revision touches one cache line
+for this metadata on 64- and 128-byte cache-line systems.
 
 [InverseStorageProofs.lean](InverseStorageProofs.lean) proves that completed
 writes and payload reads agree with the runtime model. This connects the
 exact-real interpretation of the exported algorithms to the reachable-read
-theorem. The proof projects out the revision counter and the captured view's
-observation bookkeeping.
+theorem. The writer equality includes the observation bookkeeping and view
+lower bound. [InverseAtomicWriterProofs.lean](InverseAtomicWriterProofs.lean) follows the
+generated writer through branch opening, every scatter batch, and final
+frontier publication. At each closed revision the atomic fields decode to
+the same state as the logical writer. The writer preserves the seed index
+and the timestamp ranges needed by the reader. The two revision clocks
+agree. Each section starts at an even revision, advances to odd, and closes
+at the next even revision. [InverseAtomicProofs.lean](InverseAtomicProofs.lean)
+connects an accepted atomic read to the sequential inverse on that snapshot.
+The reader proof assumes sequentially consistent scalar accesses and a
+revision that does not wrap during an attempt.
 
 [InverseIndex.lean](InverseIndex.lean) proves the integer bounds used by the
 generated scatter loop, including the exclusive end cursor, predecessor,
-batch offsets, and ring retention edge. The generated writer loads the
-previous observation, highest edge, capacity, and resolution from storage.
-C++ passes the new phase and time as two scalar arguments. Debug
+batch offsets, and ring retention edge. The generated writer reads the
+previous observation and highest edge from its writer record. The current
+and preceding observations share one presence flag. The highest edge and
+oldest retained phase share one presence flag. C++ passes
+the phase, time, resolution, and capacity minus one as scalar arguments. Debug
 assertions check that the current, previous, and queried phases after scaling
 are within ±2⁵². This range gives the floor and ceiling conversions headroom.
 The seed stores its integer cell index with its phase under the same revision.
@@ -164,6 +180,19 @@ final reads all lie in that prefix.
 
 [InverseIndexProofs.lean](InverseIndexProofs.lean) connects the bounded reader
 and writer to the existing Lean state actions under that input contract.
+[InversePublishedPrefix.lean](InversePublishedPrefix.lean) proves the
+exact-arithmetic read bounds at branch opening and after every published
+grid batch. Each positive prefix through a grid edge beyond the left
+observation has the same reader-visible payload as a write ending at that
+edge. When the only published edge is the left observation, older retained
+cells use their prior certificates. A successful retained query at or below
+the published frontier has phase error at most one cell. The returned time
+respects the cutoff and the frontier time, and an exact preimage exists by
+the frontier time.
+With at most eight cells of forward travel per sample, a grid batch finishes
+the scatter unless it leaves a single edge at the right endpoint. The
+remaining-edge case requires both observations to lie on grid edges exactly
+eight cells apart.
 
 The resolution is a power of two at least one. Both Theory of Time inverses
 specialize their writers for 2¹⁸ grid cells per phase unit. The shared view
@@ -182,14 +211,74 @@ binary32 rounding that fixes representable values. Theory of Time gets
 observed sample times from the 64-bit `SampleTimer` counter, which fits the
 inclusive ±2⁶⁴ observation bound after conversion to double. The proof gives
 headroom for every stored double timestamp (±2⁶⁶), stored float delta (±2⁶⁷),
-and decoded sum (±2⁶⁸). Debug assertions check the observation and native store
-contracts. Seed and frontier writes use observed times, scatter puts the
-interpolated times into base and fallback slots, and replacement stores use
-the bounded encoder. Clearing a slot initializes the inactive start delta to
-zero. Its presence comes from the replacement cut. A coherent read uses the
+and decoded sum (±2⁶⁸). Debug assertions check the observation at the C++
+handoff. [InverseAtomicWriterRounding.lean](InverseAtomicWriterRounding.lean)
+transfers the real-valued bounds through the native rounding and conversion
+contracts. It proves the seed phase is in grid range and the stored index
+converts back to its floor. Seed and frontier writes use observed times,
+scatter puts the interpolated times into base and fallback slots, and
+replacement stores use the bounded encoder. The C++17 atomic buffer elements
+are value-constructed with zero before the generated initializer marks empty
+columns with NaN. The inactive start delta stays zero when clearing a slot.
+Its presence comes from the replacement cut. A coherent read uses the
 same slots, presence tests, and interpolation as the checked Lean reference.
 The generated decoder adds a present delta to its base with no numerical
 guard. NaN represents absent storage and missing lookup results.
+
+The native timestamp range permits more than one cell of rounding error.
+For example, take `T = 2^50` and resolution `2^18`. The generated C++ returns
+`T` for a query at grid phase `2` after observations at grid phases `0` and
+`32` at times `T` and `T + 1`. The affine trajectory at `T` has grid phase
+`0`, so the returned timestamp is two cells from the query. The exact
+answer is `T + 1/16`, between adjacent binary64 timestamps.
+
+The same binary64 failure occurs within 24 hours with a steeper segment.
+At `T = 2^33` engine samples (about 12.4 hours), advance from grid phase `0`
+to `2^21` in one sample. Query grid phase `2^21 - 2` with cutoff `T + 1`.
+The exact time `T + 1 - 2^-20` is halfway between adjacent doubles and rounds
+to `T + 1`, yielding a two-cell phase error.
+
+Replacement timestamps give a shorter counterexample with smaller phase
+changes. Start at grid phase `0` at sample `0` and hold grid phase `4`
+from sample `1` through `2^24`. Write grid phase `0.5` at sample `2^24 + 1`
+and grid phase `4.5` one sample later. Query grid phase `0.5` with cutoff
+`2^24 + 2`. The replacement's base timestamp is zero and its binary32
+start delta rounds `2^24 + 1` down to `2^24`. The returned sample is at
+grid phase `4`, an error of 3.5 cells after about 87.4 seconds.
+
+The time bounds in [InverseRuntimeProofs.lean](InverseRuntimeProofs.lean) use
+exact arithmetic on the shared reader. If two successful reads use the same
+phase endpoints and each timestamp changes by at most `k` samples, their
+outputs differ by at most `k` samples. For a true phase crossing, the bound
+is the duration of the selected certified traversal. For example, rise from
+grid phase `0` at sample `0` to `0.75` at sample `1`, hold until sample
+`191999`, then reach phase `1` at sample `192000`. A query at phase `0.5`
+interpolates to sample `96000`. The true crossing was at sample `2/3`.
+
+For the first 24 hours on the 192 kHz sample counter, a successful native
+read differs from the same successful exact-model read by less than
+`2.001` engine samples under the following rounding budget. The comparison
+uses the same observed phases, published revision, and selected phase
+interval. Replacement endpoints are at most `2^25 + 64` samples from their
+fallback base. This is the same-cell span from a two-cycle modulation swing
+and the minimum internal tempo during uninterrupted base-clock progress.
+
+With IEEE round-to-nearest, the binary64 phase fraction has absolute error
+at most `2^-50`. The two phase differences each have relative error at most
+`2^-53` (subnormal differences between binary64 operands are exact), and the
+division rounds a fraction in `[0, 1]`. Time intermediates stay within
+`2^35` samples, giving at most `2^-19` absolute rounding error per time
+operation. The fraction error times the full timestamp span, plus three
+time-operation errors, is below `2^-14` for each interpolation.
+
+The replacement delta stays below `2^26` samples in magnitude, where
+binary32 spacing is at most four samples. Conversion contributes at most
+two samples. The two binary64 operations for encoding and decoding add at
+most `2 * 2^-19`. The same fallback base cancels in the encode/decode
+difference. Combining the grid-edge interpolation, timestamp storage, and
+lookup interpolation gives `2 + 2 * 2^-14 + 2 * 2^-19 < 2.001`. This
+budget is about half a host sample at 4× oversampling. A native replacement
+read with a base-relative delta of `2^25 + 2` reproduces a two-sample error.
 
 `make lean-inverse-test` checks header regeneration and compares native Lean,
 generated C++, and the frozen C++ reference on identical observation and query
@@ -303,9 +392,10 @@ between two counter loads. An unchanged even counter proves all the loaded field
 and the computation using them, equal one committed snapshot. Natural-number
 revisions assume the native 64-bit counter does not wrap during one read attempt.
 
-`TimeWarpInverter::ReadInverse` implements exactly that loop, busy-waiting on odd
-or changed revisions without an attempt limit. The audio thread never waits for
-readers and calls its own lookups outside write sections. Each section covers a
+`TimeWarpInverter::ReadInverse` repeats the generated `checkedReadM` attempt,
+busy-waiting on odd or changed revisions without an attempt limit. The audio
+thread never waits for readers and calls its own lookups outside write sections.
+Each `revisionSectionM` covers a
 bounded branch/seed transition, a fixed-capacity batch of crossed-grid boundaries,
 or the final frontier pair. Interpolation arithmetic and the unbounded scatter
 loop lie outside these sections. An intermediate committed state represents a

@@ -1,11 +1,13 @@
 #pragma once
 
+#include "AtomicStorage.hpp"
 #include "MultiChannelNumber.hpp"
 #include "PhaseUtils.hpp"
 #include "TimeWarpView.hpp"
+#include "../../formal/PhaseTime/generated/TimeWarpInverseClear.hpp"
+#include "../../formal/PhaseTime/generated/TimeWarpInverseInitialize.hpp"
 #include "../../formal/PhaseTime/generated/TimeWarpInverseRead.hpp"
 #include "../../formal/PhaseTime/generated/TimeWarpInverseWrite.hpp"
-#include <atomic>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
@@ -24,46 +26,36 @@ struct TimeWarpInverter : TimeWarpSource
     static_assert(MaxSamples > 0 && MaxSamples <= x_gridLimit);
     static_assert(FixedResolution == 0 || (FixedResolution & (FixedResolution - 1)) == 0);
     static constexpr size_t x_maxSamples = MaxSamples;
+    static constexpr size_t x_capacity = MaxSamples;
     static constexpr size_t x_fixedResolution = FixedResolution;
     static constexpr size_t x_maxCellPieces = 2;
     static constexpr double x_observationTimeLimit = 0x1p64;
     static constexpr double x_storedTimeLimit = 0x1p66;
     static constexpr float x_deltaLimit = 0x1p67f;
     static constexpr double x_missing = std::numeric_limits<double>::quiet_NaN();
-    static_assert(std::atomic<double>::is_always_lock_free);
-    static_assert(std::atomic<float>::is_always_lock_free);
-    static_assert(std::atomic<int64_t>::is_always_lock_free);
     static constexpr size_t x_payloadBytes = MaxSamples
-        * (3 * sizeof(std::atomic<double>) + 2 * sizeof(std::atomic<float>));
+        * (3 * sizeof(AtomicCell<double>) + 2 * sizeof(AtomicCell<float>));
 
-    std::atomic<double> m_writeHeadInverse[MaxSamples];
-    std::atomic<double> m_fallbackRightTime[MaxSamples];
-    std::atomic<double> m_turnPhase[MaxSamples];
-    std::atomic<float> m_turnTime[MaxSamples];
-    std::atomic<float> m_currentRightTime[MaxSamples];
+    struct Payload
+    {
+        AtomicBuffer<double, MaxSamples> m_base;
+        AtomicBuffer<double, MaxSamples> m_fallback;
+        AtomicBuffer<double, MaxSamples> m_cut;
+        AtomicBuffer<float, MaxSamples> m_startDelta;
+        AtomicBuffer<float, MaxSamples> m_endDelta;
 
-    // All shared accesses are sequentially consistent. Readers retry until
-    // they see one unchanged even revision. Each scatter section covers at
-    // most eight grid edges and their final frontier. The single
-    // audio writer does not wait for readers. See PhaseTime/Concurrency.lean
-    // and PhaseTime/WriteOptimization.lean.
-    //
-    std::atomic<uint64_t> m_revision{0};
-    uint64_t m_writerRevision = 0;
-    std::atomic<double> m_frontierPhase{x_missing};
-    std::atomic<double> m_frontierTime{x_missing};
+        // Keep the publication fields within one 64- or 128-byte cache line
+        // independently of the writer record and ring sizes.
+        //
+        alignas(64) AtomicCell<double> m_seedPhase{x_missing};
+        AtomicCell<int64_t> m_seedIndex{0};
+        AtomicCell<double> m_frontierPhase{x_missing};
+        AtomicCell<double> m_frontierTime{x_missing};
+        AtomicCell<uint64_t> m_revision{0};
+        uint64_t m_writerRevision = 0;
+    };
 
-    // Only the first partial entry at the lowest observed cell needs a non-grid
-    // left endpoint. Entering through a grid edge retires this exception.
-    // The index and phase are published together under the revision counter.
-    //
-    std::atomic<double> m_seedPhase{x_missing};
-    std::atomic<int64_t> m_seedIndex{0};
-    size_t m_islandReassignments = 0;
-    int64_t m_highestWrittenIndex = 0;
-    bool m_hasHighest = false;
-    bool m_descending = false;
-    bool m_hasForward = false;
+    Payload m_payload;
 
     TimeWarpInverter()
         : TimeWarpSource(MaxSamples, FixedResolution == 0 ? 1.0 : static_cast<double>(FixedResolution))
@@ -84,60 +76,18 @@ struct TimeWarpInverter : TimeWarpSource
 
     void InitializeCells()
     {
-        for (size_t slot = 0; slot < MaxSamples; ++slot)
-        {
-            ClearCell(slot);
-        }
+        TimeWarpInverseInitialize::Process(*this, x_missing);
+    }
+
+    void ClearCell(size_t slot)
+    {
+        assert(slot < MaxSamples);
+        TimeWarpInverseClear::Process(*this, slot, x_missing);
     }
 
     static size_t WrapIndex(int64_t index)
     {
         return static_cast<size_t>(PhaseUtils::FloorMod(index, static_cast<int64_t>(MaxSamples)));
-    }
-
-    void BeginWrite()
-    {
-        assert((m_writerRevision & 1) == 0);
-        m_revision.store(++m_writerRevision);
-    }
-
-    void EndWrite()
-    {
-        assert((m_writerRevision & 1) != 0);
-        m_revision.store(++m_writerRevision);
-    }
-
-    void ClearCell(size_t slot)
-    {
-        m_writeHeadInverse[slot].store(x_missing);
-        m_fallbackRightTime[slot].store(x_missing);
-        m_turnPhase[slot].store(x_missing);
-        m_turnTime[slot].store(0.0f);
-        m_currentRightTime[slot].store(static_cast<float>(x_missing));
-    }
-
-    template<typename Value>
-    struct OptionalField
-    {
-        bool m_present;
-        Value m_value;
-    };
-
-    struct Point
-    {
-        double m_phase;
-        double m_time;
-    };
-
-    struct SeedEntry
-    {
-        double m_phase;
-        int64_t m_index;
-    };
-
-    static int64_t CapacityMinusOne()
-    {
-        return static_cast<int64_t>(MaxSamples - 1);
     }
 
     constexpr double GridResolution() const
@@ -152,189 +102,21 @@ struct TimeWarpInverter : TimeWarpSource
         }
     }
 
-    static bool SameSlot(int64_t a, int64_t b)
-    {
-        return WrapIndex(a) == WrapIndex(b);
-    }
-
-    static OptionalField<double> FiniteField(double value)
-    {
-        return {std::isfinite(value), value};
-    }
-
-    OptionalField<double> LoadBase(int64_t index) const
-    {
-        return FiniteField(m_writeHeadInverse[WrapIndex(index)].load());
-    }
-
-    OptionalField<double> LoadFallback(int64_t index) const
-    {
-        return FiniteField(m_fallbackRightTime[WrapIndex(index)].load());
-    }
-
-    OptionalField<double> LoadCut(int64_t index) const
-    {
-        return FiniteField(m_turnPhase[WrapIndex(index)].load());
-    }
-
-    OptionalField<float> LoadStartDelta(int64_t index) const
-    {
-        return {true, m_turnTime[WrapIndex(index)].load()};
-    }
-
-    OptionalField<float> LoadEndDelta(int64_t index) const
-    {
-        float value = m_currentRightTime[WrapIndex(index)].load();
-        return {std::isfinite(value), value};
-    }
-
-    OptionalField<SeedEntry> LoadSeed() const
-    {
-        const double phase = m_seedPhase.load();
-        if (std::isfinite(phase))
-        {
-            return {true, {phase, m_seedIndex.load()}};
-        }
-
-        return {false, {}};
-    }
-
-    OptionalField<Point> LoadFrontier() const
-    {
-        double phase = m_frontierPhase.load();
-        double time = m_frontierTime.load();
-        return {std::isfinite(time), {phase, time}};
-    }
-
-    OptionalField<Point> LoadPrevious() const
-    {
-        return {m_hasObservation, {m_observedWarpedTime, m_observedRealTime}};
-    }
-
-    OptionalField<int64_t> LoadHighest() const
-    {
-        return {m_hasHighest, m_highestWrittenIndex};
-    }
-
-    bool HasForward() const
-    {
-        return m_hasForward;
-    }
-
-    bool IsDescending() const
-    {
-        return m_descending;
-    }
-
-    void ClearSeed()
-    {
-        m_seedPhase.store(x_missing);
-    }
-
-    void StoreSeed(double phase, int64_t index)
-    {
-        assert(GridPhaseInRange(phase));
-        assert(static_cast<double>(index) == std::floor(phase));
-        m_seedIndex.store(index);
-        m_seedPhase.store(phase);
-    }
-
-    void StoreFrontier(double phase, double time)
-    {
-        assert(std::abs(time) <= x_storedTimeLimit);
-        m_frontierPhase.store(phase);
-        m_frontierTime.store(time);
-    }
-
-    void StoreObservation(double phase, double time)
-    {
-        m_observedWarpedTime = phase;
-        m_observedRealTime = time;
-        m_hasObservation = true;
-    }
-
-    void StorePreviousObservation(double phase, double time)
-    {
-        m_previousObservedWarpedTime = phase;
-        m_previousObservedRealTime = time;
-    }
-
-    void StoreHighest(int64_t index)
-    {
-        m_highestWrittenIndex = index;
-        m_hasHighest = true;
-    }
-
-    void StoreOldest(double phase)
-    {
-        m_oldestWarpedTime = phase;
-    }
-
-    void StoreDirection(bool forward, bool descending)
-    {
-        m_hasForward = forward;
-        m_descending = descending;
-    }
-
-    void MarkDescending()
-    {
-        m_descending = true;
-    }
-
-    void IncrementIslands()
-    {
-        ++m_islandReassignments;
-    }
-
-    void ClearIndex(int64_t index)
-    {
-        ClearCell(WrapIndex(index));
-    }
-
-    // The cut is the presence tag for the relative timestamps.
-    //
-    void PutCell(int64_t index, double time, bool closed, double stop)
-    {
-        assert(std::abs(time) <= x_storedTimeLimit);
-        assert(!closed || std::abs(stop) <= x_storedTimeLimit);
-        size_t slot = WrapIndex(index);
-        m_writeHeadInverse[slot].store(time);
-        m_fallbackRightTime[slot].store(closed ? stop : x_missing);
-        m_turnPhase[slot].store(x_missing);
-    }
-
-    void PutFallback(int64_t index, double time)
-    {
-        assert(std::abs(time) <= x_storedTimeLimit);
-        m_fallbackRightTime[WrapIndex(index)].store(time);
-    }
-
-    void PutReplacement(int64_t index, double phase, float start)
-    {
-        assert(std::abs(start) <= x_deltaLimit);
-        size_t slot = WrapIndex(index);
-        m_turnPhase[slot].store(phase);
-        m_turnTime[slot].store(start);
-        m_currentRightTime[slot].store(static_cast<float>(x_missing));
-    }
-
-    void PutEndDelta(int64_t index, bool closed, float stop)
-    {
-        assert(!closed || std::abs(stop) <= x_deltaLimit);
-        m_currentRightTime[WrapIndex(index)].store(closed ? stop : static_cast<float>(x_missing));
-    }
-
     void Write(double warpedTime, double realTime)
     {
         // The generated writer uses these bounds for its native index arithmetic.
         //
-        assert(GridPhaseInRange(warpedTime * m_resolution));
+        const double resolution = GridResolution();
+        [[maybe_unused]] const double previousPhase = m_writer.m_observations.m_value.m_current.m_phase;
+        [[maybe_unused]] const int64_t highest = m_writer.m_window.m_value.m_highest;
+        assert(GridPhaseInRange(warpedTime * resolution));
         assert(std::abs(realTime) <= x_observationTimeLimit);
-        assert(GridPhaseInRange(m_observedWarpedTime * m_resolution));
-        assert(!(m_observedWarpedTime < warpedTime)
-            || warpedTime * m_resolution - m_observedWarpedTime * m_resolution > 0.0);
-        assert(m_highestWrittenIndex >= -x_gridLimit && m_highestWrittenIndex <= x_gridLimit);
-        TimeWarpInverseWrite::Process(*this, warpedTime, realTime);
+        assert(GridPhaseInRange(previousPhase * resolution));
+        assert(!(previousPhase < warpedTime)
+            || warpedTime * resolution - previousPhase * resolution > 0.0);
+        assert(highest >= -x_gridLimit && highest <= x_gridLimit);
+        TimeWarpInverseWrite::Process(*this, warpedTime, realTime, resolution,
+            static_cast<int64_t>(MaxSamples - 1), x_missing);
     }
 
     static bool GridPhaseInRange(double phase)
@@ -346,26 +128,12 @@ struct TimeWarpInverter : TimeWarpSource
     {
         const double gridPhase = warpedTime * GridResolution();
         assert(GridPhaseInRange(gridPhase));
-        struct Input
-        {
-            double m_phase;
-            double m_cutoff;
-            double m_missing;
-        };
-
         for (;;)
         {
-            uint64_t revision = m_revision.load();
-            if (revision & 1)
+            const auto attempt = TimeWarpInverseRead::Process(*this, gridPhase, latestRealTime, x_missing);
+            if (attempt.m_present)
             {
-                continue;
-            }
-
-            double result = TimeWarpInverseRead::Process(*this,
-                Input{gridPhase, latestRealTime, x_missing});
-            if (m_revision.load() == revision)
-            {
-                return result;
+                return attempt.m_value;
             }
         }
     }

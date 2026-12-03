@@ -54,14 +54,69 @@ structure Published (R D : Type) (extraCapacity : Nat) where
   seed : Option R := none
   frontier : Option (Point R) := none
 
-structure State (R D : Type) (extraCapacity : Nat) where
-  payload : Published R D extraCapacity := {}
-  highest : Option Int := none
-  previous : Option (Point R) := none
+structure ObservationHistory (R : Type) where
+  current : Point R
+  preceding : Point R
+
+structure RetentionWindow (R : Type) where
+  highest : Int
+  oldest : R
+
+structure WriterState (R : Type) where
+  window : Option (RetentionWindow R) := none
+  observations : Option (ObservationHistory R) := none
   hasForward : Bool := false
   descending : Bool := false
-  islandReassignments : Nat := 0
+  islandReassignments : UInt64 := 0
+
+def WriterState.highest {R : Type} (s : WriterState R) : Option Int := s.window.map (·.highest)
+def WriterState.previous {R : Type} (s : WriterState R) : Option (Point R) := s.observations.map (·.current)
+
+@[simp] theorem WriterState.highest_mk {R : Type} (window : Option (RetentionWindow R))
+    (observations : Option (ObservationHistory R)) (forward descending : Bool) (islands : UInt64) :
+    (WriterState.mk window observations forward descending islands).highest = window.map (·.highest) := rfl
+
+@[simp] theorem WriterState.previous_mk {R : Type} (window : Option (RetentionWindow R))
+    (observations : Option (ObservationHistory R)) (forward descending : Bool) (islands : UInt64) :
+    (WriterState.mk window observations forward descending islands).previous = observations.map (·.current) := rfl
+
+structure State (R D : Type) (extraCapacity : Nat) where
+  payload : Published R D extraCapacity := {}
+  writer : WriterState R := {}
   resolution : Option R := none
+
+section
+
+variable {R D : Type} {n : Nat}
+
+def State.highest (s : State R D n) := s.writer.highest
+def State.previous (s : State R D n) := s.writer.previous
+def State.hasForward (s : State R D n) := s.writer.hasForward
+def State.descending (s : State R D n) := s.writer.descending
+def State.islandReassignments (s : State R D n) := s.writer.islandReassignments
+
+variable (payload : Published R D n) (writer : WriterState R) (resolution : Option R)
+
+@[simp] theorem State.highest_mk : (State.mk payload writer resolution).highest = writer.highest := rfl
+@[simp] theorem State.previous_mk : (State.mk payload writer resolution).previous = writer.previous := rfl
+@[simp] theorem State.hasForward_mk : (State.mk payload writer resolution).hasForward = writer.hasForward := rfl
+@[simp] theorem State.descending_mk : (State.mk payload writer resolution).descending = writer.descending := rfl
+@[simp] theorem State.islandReassignments_mk :
+    (State.mk payload writer resolution).islandReassignments = writer.islandReassignments := rfl
+
+def State.observe (s : State R D n) (observation : Point R) : State R D n :=
+  { s with writer := { s.writer with
+      observations := some ⟨observation, s.previous.getD observation⟩ } }
+
+variable (s : State R D n) (observation : Point R)
+
+@[simp] theorem State.observe_payload : (s.observe observation).payload = s.payload := rfl
+@[simp] theorem State.observe_highest : (s.observe observation).highest = s.highest := rfl
+@[simp] theorem State.observe_previous : (s.observe observation).previous = some observation := rfl
+@[simp] theorem State.observe_hasForward : (s.observe observation).hasForward = s.hasForward := rfl
+@[simp] theorem State.observe_descending : (s.observe observation).descending = s.descending := rfl
+
+end
 
 def State.gridResolution {n : Nat} (s : State Float Float32 n) : Float :=
   s.resolution.getD 1.0
@@ -203,7 +258,8 @@ def beginBranch (s : State R arithmetic.Delta n) (edge : Point R) :
     if cell.replacement.any (fun old => arithmetic.lt old.cut branch.cut) then
       islands := islands + 1
     payload := { payload with cells := payload.cells.set slot { cell with replacement := some branch } }
-  return { s with payload := { payload with frontier := some edge }, islandReassignments := islands }
+  return { s with payload := { payload with frontier := some edge },
+                  writer := { s.writer with islandReassignments := islands } }
 
 def batchCapacity : Nat := 8
 
@@ -241,7 +297,7 @@ decreasing_by
 
 def write (s : State R arithmetic.Delta n) (resolution : R) (observation : Point R) :
     State R arithmetic.Delta n :=
-  let observed := { s with previous := some observation }
+  let observed := s.observe observation
   match s.previous with
   | none => observed
   | some previous =>
@@ -252,10 +308,15 @@ def write (s : State R arithmetic.Delta n) (resolution : R) (observation : Point
       let first := arithmetic.ceil left.phase
       let last := arithmetic.floor right.phase
       let payload := scatter opened.payload left right first (last - first + 1).toNat
-      { opened with payload := { payload with frontier := some right },
-                    highest := some (max last (s.highest.getD last)),
-                    hasForward := true, descending := false }
-    else if arithmetic.lt observation.phase previous.phase then { observed with descending := true }
+      let highest := max last (s.highest.getD last)
+      { opened with
+        payload := { payload with frontier := some right }
+        writer := { opened.writer with
+          window := some ⟨highest, arithmetic.ofIndex (highest - Int.ofNat n) / resolution⟩
+          hasForward := true
+          descending := false } }
+    else if arithmetic.lt observation.phase previous.phase then
+      { observed with writer := { observed.writer with descending := true } }
     else observed
 
 end PhaseTime.InverseRuntime

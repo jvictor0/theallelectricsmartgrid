@@ -42,11 +42,11 @@ DOCTEST_TEST_CASE("Phase inverse: tempo changes preserve history and forward rev
         inverse.Write(phase, 100.0 + sample);
     }
 
-    TimeWarpView published{&inverse, 132.0, 1.5, inverse.m_oldestWarpedTime};
+    TimeWarpView published{&inverse, 132.0, 1.5, inverse.OldestWarpedTime()};
     DOCTEST_CHECK(published.GetRealTime(0.5) == 108.0);
     DOCTEST_CHECK(published.GetRealTime(1.25) == 124.0);
     inverse.Write(0.25, 133.0);
-    TimeWarpView reversed{&inverse, 133.0, 0.25, inverse.m_oldestWarpedTime};
+    TimeWarpView reversed{&inverse, 133.0, 0.25, inverse.OldestWarpedTime()};
     DOCTEST_CHECK(reversed.GetRealTime(0.125) == 102.0);
     DOCTEST_CHECK(std::isnan(reversed.GetRealTime(0.5)));
     inverse.Write(0.75, 134.0);

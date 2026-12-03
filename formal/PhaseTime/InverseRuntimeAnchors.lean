@@ -36,10 +36,7 @@ theorem SampledWrites.stateAnchors {n : Nat} {F : ℝ → ℝ} {resolution : ℝ
     have exactLT (a b : ℝ) : Arithmetic.lt a b = decide (a < b) := rfl
     cases hp : s.previous with
     | none =>
-      have empty : s = {} := by
-        cases history with
-        | empty => rfl
-        | observe _ _ _ _ => simp [write_previous] at hp
+      have empty := history.empty_without_previous hp
       subst s
       exact ⟨fun _ => none, anchors_empty _, fun _ _ => rfl, by simp [write]⟩
     | some previous =>
@@ -64,7 +61,7 @@ theorem SampledWrites.stateAnchors {n : Nat} {F : ℝ → ℝ} {resolution : ℝ
           | some old =>
             have ho : old ≤ highest := by simp [highest, h]
             exact retained old (by simp [h]) previous member i (by omega) hhi tag htag
-        let observed := {s with previous := some observation}
+        let observed := (s.observe observation)
         let opened := if !s.hasForward || s.descending then beginBranch observed left else observed
         have openedAnchors :
             ∃ tags, TracksAnchors At opened.payload tags ∧ RetainedOwners tags highest ⌊left.phase⌋ := by
@@ -102,7 +99,8 @@ theorem SampledWrites.stateAnchors {n : Nat} {F : ℝ → ℝ} {resolution : ℝ
           simpa [nextPrevious, At, seedAtSlot] using ht
         · simp [write, hp, exactLT, forward]
         · rw [nextPrevious]
-          simp only [write, hp, exactLT, forward, decide_true, if_true, Option.mem_some_iff]
+          simp only [write, hp, exactLT, forward, decide_true, if_true, State.highest_mk,
+            WriterState.highest_mk, Option.map_some, Option.mem_some_iff]
           intro H hH p hP
           subst H
           subst p
@@ -134,10 +132,7 @@ theorem SampledWrites.cuts {n : Nat} {F : ℝ → ℝ} {resolution : ℝ}
     have exactLT (a b : ℝ) : Arithmetic.lt a b = decide (a < b) := rfl
     cases hp : s.previous with
     | none =>
-      have empty : s = {} := by
-        cases history with
-        | empty => rfl
-        | observe _ _ _ _ => simp [write_previous] at hp
+      have empty := history.empty_without_previous hp
       subst s
       exact cuts_empty _
     | some previous =>
@@ -153,7 +148,7 @@ theorem SampledWrites.cuts {n : Nat} {F : ℝ → ℝ} {resolution : ℝ}
         let right := {observation with phase := observation.phase * resolution}
         let first : Int := ⌈left.phase⌉
         let last : Int := ⌊right.phase⌋
-        let observed := {s with previous := some observation}
+        let observed := (s.observe observation)
         let opened := if !s.hasForward || s.descending then beginBranch observed left else observed
         have openedCuts : TracksCuts At opened.payload := by
           dsimp only [opened]

@@ -69,6 +69,16 @@ theorem write_previous {n : Nat} (s : State ℝ ℝ n) (resolution : ℝ)
       · rfl
     · split <;> rfl
 
+theorem SampledWrites.empty_without_previous {n : Nat} {F : ℝ → ℝ}
+    {resolution : ℝ} {s : State ℝ ℝ n} (history : SampledWrites F resolution n s)
+    (prior : s.previous = none) : s = {} := by
+  cases history with
+  | empty => rfl
+  | @observe earlier _ observation _ _ =>
+    change (write earlier resolution observation).previous = none at prior
+    rw [write_previous] at prior
+    cases prior
+
 theorem SampledWrites.highest_covers_previous {n : Nat} {F : ℝ → ℝ} {resolution : ℝ}
     {s : State ℝ ℝ n} (history : SampledWrites F resolution n s)
     (resolutionPositive : 0 < resolution) {previous : Point ℝ} {highest : Int}
@@ -83,10 +93,7 @@ theorem SampledWrites.highest_covers_previous {n : Nat} {F : ℝ → ℝ} {resol
     have exactFloor (a : ℝ) : Arithmetic.floor a = ⌊a⌋ := rfl
     cases prior : s.previous with
     | none =>
-      have noHigh : s.highest = none := by
-        cases history with
-        | empty => rfl
-        | observe => simp [write_previous] at prior
+      have noHigh : s.highest = none := by rw [history.empty_without_previous prior]; rfl
       simp [write, prior, noHigh] at upper
     | some previous =>
       by_cases forward : previous.phase < observation.phase
@@ -471,8 +478,8 @@ theorem write_crossed_cell_certified {n : Nat} {F : ℝ → ℝ} {resolution : �
   let left := { previous with phase := previous.phase * resolution }
   let right := { observation with phase := observation.phase * resolution }
   let opened := if !s.hasForward || s.descending then
-      beginBranch { s with previous := some observation } left
-    else { s with previous := some observation }
+      beginBranch (s.observe observation) left
+    else (s.observe observation)
   let first : Int := ⌈left.phase⌉
   let last : Int := ⌊right.phase⌋
   let index : Int := ⌊query⌋
@@ -578,7 +585,7 @@ theorem SampledWrites.read_sound_crossed {n : Nat} {F : ℝ → ℝ} {resolution
   exact write_crossed_cell_certified s prior segment continuous resolutionPositive forward
     retained crossed selected
 
-private theorem selectInterval_above_cell (cell : Cell ℝ ℝ) (seed : Option ℝ)
+theorem selectInterval_above_cell (cell : Cell ℝ ℝ) (seed : Option ℝ)
     (frontier : Option (Point ℝ)) (index : Int) (query : ℝ)
     (above : ∀ edge ∈ frontier, (index : ℝ) + 1 ≤ edge.phase) :
     selectInterval cell seed frontier index query = selectInterval cell seed none index query := by
@@ -630,8 +637,8 @@ on a grid edge. Both frontiers are beyond such a cell. -/
 theorem retainedCellsCertified_older {n : Nat} {F : ℝ → ℝ} {resolution : ℝ}
     {s : State ℝ ℝ n} (history : SampledWrites F resolution n s)
     (certified : RetainedCellsCertified F resolution s)
-    {previous observation : Point ℝ} (prior : s.previous = some previous)
-    (timeOrder : previous.time ≤ observation.time) (resolutionPositive : 0 < resolution)
+    {previous observation : Point ℝ} {now : ℝ} (prior : s.previous = some previous)
+    (timeOrder : previous.time ≤ now) (resolutionPositive : 0 < resolution)
     (forward : previous.phase < observation.phase) {query : ℝ}
     (retained : RetainedQuery (write s resolution observation) resolution query)
     (older : ⌊query⌋ < ⌈previous.phase * resolution⌉ - 1 ∨
@@ -642,10 +649,10 @@ theorem retainedCellsCertified_older {n : Nat} {F : ℝ → ℝ} {resolution : �
       selectInterval (payload.cells.get (wrap n ⌊query⌋)) payload.seed
         payload.frontier ⌊query⌋ query = some interval) :
     FixedCell.Certified F (⌊query⌋ : Int) ((⌊query⌋ : Int) + (1 : ℝ))
-      observation.time interval.piece := by
+      now interval.piece := by
   let left := { previous with phase := previous.phase * resolution }
   let right := { observation with phase := observation.phase * resolution }
-  let observed := { s with previous := some observation }
+  let observed := (s.observe observation)
   let opened := if !s.hasForward || s.descending then beginBranch observed left else observed
   let first : Int := ⌈left.phase⌉
   let last : Int := ⌊right.phase⌋
@@ -879,7 +886,7 @@ private theorem write_first_fractional_cell_certified {n : Nat} {F : ℝ → ℝ
       observation.time interval.piece := by
   let left := { previous with phase := previous.phase * resolution }
   let right := { observation with phase := observation.phase * resolution }
-  let observed := { s with previous := some observation, hasForward := false }
+  let observed := s.observe observation
   let first : Int := ⌈left.phase⌉
   let last : Int := ⌊right.phase⌋
   let index : Int := ⌊left.phase⌋
@@ -908,8 +915,8 @@ private theorem write_first_fractional_cell_certified {n : Nat} {F : ℝ → ℝ
       (beginBranch observed left).payload = seedCell input left := by
     have notGrid : left.phase ≠ (index : ℝ) := ne_of_gt fractional'
     simp [beginBranch, observed, exactFloor, exactIndex, show ⌊left.phase⌋ = index from rfl,
-      notGrid, noHigh, input, seedCell, assignCell]
-    cases s.payload.seed <;> rfl
+      notGrid, noHigh, InverseRuntime.retained, input, seedCell, assignCell]
+    cases s.payload.seed <;> exact ⟨rfl, rfl⟩
   have forwardFlag := (history.empty_inverse_without_highest noHigh).2
   have payload : (write s resolution observation).payload = { scattered with frontier := some right } := by
     simp only [write, prior, exactLT, forward, decide_true, if_true, forwardFlag, Bool.not_false,
@@ -957,10 +964,7 @@ theorem SampledWrites.retained_cells_certified_of_predecessor
   | @observe s history observation _ allSegments ih =>
     cases prior : s.previous with
     | none =>
-      have noHigh : s.highest = none := by
-        cases history with
-        | empty => rfl
-        | observe => simp [write_previous] at prior
+      have noHigh : s.highest = none := by rw [history.empty_without_previous prior]; rfl
       intro _ _ _ retained
       obtain ⟨highest, _, bound, _, _, _, _⟩ := retained
       simp [write, prior, noHigh] at bound

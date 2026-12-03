@@ -32,6 +32,7 @@ private theorem captured_ring_selects_wrong_cell :
     rw [scatter]
     simp
   norm_num [stateAt3, stateAt1, write, beginBranch, retained,
+    State.observe, State.previous, State.highest, State.hasForward, State.descending,
     scatter_two, commitBatch, commitTail, batchCapacity, assignCell, finishCell, edgeAt, interpolate, interpolateUsing,
     selectInterval, retireSeed, toNat_two, wrap_one_two, wrap_one_three, wrap,
     le_simp, lt_simp, floor_simp, ceil_simp, idx_simp]
@@ -45,7 +46,8 @@ private theorem captured_ring_rejects_stale_read :
   have index : Arithmetic.floor (1/2 : ℝ) = 0 := by norm_num [floor_simp]
   simp only [read, index]
   have frontier : stateAt3.payload.frontier = some ⟨3, 3⟩ := by
-    norm_num [stateAt3, stateAt1, write, beginBranch, floor_simp, idx_simp, lt_simp]
+    norm_num [stateAt3, stateAt1, write, beginBranch, State.observe, State.previous, State.highest,
+      State.hasForward, State.descending, floor_simp, idx_simp, lt_simp]
   have selected := captured_ring_selects_wrong_cell
   rw [frontier] at selected ⊢
   simp only [readCell]

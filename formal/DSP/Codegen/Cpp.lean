@@ -50,6 +50,7 @@ structure StateExport extends RecordExport where
   borrowed : Bool := false
   scalarInputs : Bool := false
   packed : Bool := false
+  staticCapacity : Bool := false
   interpretations : Nat := 0
 
 structure ViewExport extends RecordExport where
@@ -516,7 +517,7 @@ partial def cppElementType (shape : Shape) (packed : Bool := false) : MetaM Stri
     let types ← fields.toList.mapM fun (_, field) => cppElementType field true
     return s!"std::tuple<{String.intercalate ", " types}>"
 
-private def nativeStorageShape (type : Expr) (numberType : Option Expr) : MetaM (Option Shape) := do
+private def nativeStorageShape (type : Expr) (numberType capacity : Option Expr) : MetaM (Option Shape) := do
   let some binding := storageBindings.find? (type.getAppFn.isConstOf ·.source) | return none
   let args := type.getAppArgs
   unless binding.parameters.all (fun
@@ -526,9 +527,16 @@ private def nativeStorageShape (type : Expr) (numberType : Option Expr) : MetaM 
   let parameters ← binding.parameters.toList.mapM fun param =>
     match param with
     | .number _ => pure "Number"
+    | .scalar i => do
+      let some arg := args[i]? | throwError "C++ codegen: missing native scalar storage parameter"
+      let type ← whnf arg
+      unless #[``Float, ``Float32, ``Bool, ``Int, ``UInt64].any type.isConstOf do
+        throwError "C++ codegen: unsupported atomic scalar type {type}"
+      scalarType type none
     | .channels => pure "Size"
     | .natural i => do
       let some arg := args[i]? | throwError "C++ codegen: missing native storage parameter"
+      if capacity == some arg then return "State::x_capacity"
       let .lit (.natVal n) ← whnf arg
         | throwError "C++ codegen: native storage capacity must be static: {arg}"
       pure (toString n)
@@ -538,22 +546,22 @@ private def nativeStorageShape (type : Expr) (numberType : Option Expr) : MetaM 
 
 partial def fieldShape (type : Expr) (numberType : Option Expr)
     (numberName : String := "Vector") (nativeStorage : Bool := false)
-    (laneCount : Option Expr := none) : MetaM Shape := do
+    (laneCount : Option Expr := none) (capacity : Option Expr := none) : MetaM Shape := do
   let reduced ← whnf type
   if nativeStorage then
-    if let some shape ← nativeStorageShape type numberType then return shape
+    if let some shape ← nativeStorageShape type numberType capacity then return shape
     if reduced != type then
-      if let some shape ← nativeStorageShape reduced numberType then return shape
+      if let some shape ← nativeStorageShape reduced numberType capacity then return shape
   let type := reduced
   if let some type ← genericCppType type numberType then
     return .scalar (if type == "Vector" then numberName else type)
   if type.isConstOf ``PUnit then return .record #[]
   if type.isAppOfArity ``Option 1 then
-    return .optional (← fieldShape type.getAppArgs[0]! numberType numberName nativeStorage laneCount)
+    return .optional (← fieldShape type.getAppArgs[0]! numberType numberName nativeStorage laneCount capacity)
   if type.isAppOfArity ``BitVec 1 then
     return .scalar (bitTableWordType (← bitVecWidth type.getAppArgs[0]!))
   if type.isAppOfArity ``Subtype 2 then
-    return ← fieldShape type.getAppArgs[0]! numberType numberName nativeStorage laneCount
+    return ← fieldShape type.getAppArgs[0]! numberType numberName nativeStorage laneCount capacity
   if type.isAppOfArity ``PackedIndex 2 then
     let .lit (.natVal bound) ← whnf type.getAppArgs[1]!
       | throwError "C++ codegen: expected a literal packed index bound"
@@ -566,16 +574,16 @@ partial def fieldShape (type : Expr) (numberType : Option Expr)
     let args := type.getAppArgs
     let .lit (.natVal count) ← whnf args[1]!
       | throwError "C++ codegen: indexed array capacity must be a literal: {args[1]!}"
-    let element ← fieldShape args[0]! numberType numberName nativeStorage laneCount
+    let element ← fieldShape args[0]! numberType numberName nativeStorage laneCount capacity
     return .indexed s!"std::array<{← cppElementType element true}, {count}>" element
   if let .forallE _ domain body _ := type then
     unless !body.hasLooseBVars do throwError "C++ codegen: dependent vector elements are unsupported"
     let domain ← whnf domain
     if domain.isAppOfArity ``Fin 1 && laneCount == some domain.getAppArgs[0]! then
-      return .lanes (← fieldShape body numberType numberName nativeStorage laneCount)
+      return .lanes (← fieldShape body numberType numberName nativeStorage laneCount capacity)
     let size := (← tableDomain domain).size
     if (← whnf body).isConstOf ``Bool then return bitTableShape size
-    return .vector size (← fieldShape body numberType numberName nativeStorage laneCount)
+    return .vector size (← fieldShape body numberType numberName nativeStorage laneCount capacity)
   if #[``Float, ``Float32, ``Bool, ``Nat, ``Int, ``Rat, ``UInt8, ``UInt64].any type.isConstOf ||
       type.isAppOfArity ``Fin 1 then
     return .scalar (← scalarType type numberType)
@@ -596,7 +604,7 @@ partial def fieldShape (type : Expr) (numberType : Option Expr)
       if fields.any (fun f : String × Shape => f.1 == member) then
         throwError "C++ codegen: duplicate C++ field name {member}"
       let fieldType ← inferType (.proj name i value)
-      fields := fields.push (member, ← fieldShape fieldType numberType numberName nativeStorage laneCount)
+      fields := fields.push (member, ← fieldShape fieldType numberType numberName nativeStorage laneCount capacity)
     return .record fields
 
 def memberPlace (base field : String) (index : Nat) (packed : Bool) : String :=
@@ -649,7 +657,8 @@ private def compilerPrimitive (name : Name) : Bool :=
     ``Float.add, ``Float.sub, ``Float.mul, ``Float.div, ``Float.neg,
     ``Float32.add, ``Float32.sub, ``Float32.mul, ``Float32.div, ``Float32.neg,
     ``Float32.toFloat, ``Float.toFloat32,
-    ``UInt64.ofNat, ``UInt64.add, ``UInt64.sub, ``UInt64.mul, ``UInt64.xor, ``UInt64.shiftRight, ``UInt64.toFloat,
+    ``UInt64.ofNat, ``UInt64.add, ``UInt64.sub, ``UInt64.mul, ``UInt64.land, ``UInt64.xor, ``UInt64.shiftRight,
+    ``UInt64.toFloat,
     ``UInt64.decEq, ``Int.ofNat, ``Int.negSucc, ``Int.toNat, ``Nat.succ,
     ``Float.toInt64, ``Int64.toInt, ``Int64.ofInt, ``Int64.toFloat,
     ``Rat.add, ``Rat.sub, ``Rat.mul, ``Rat.div, ``Rat.neg,
@@ -2082,7 +2091,11 @@ partial def evaluate (expression : Expr) (locals : Locals)
         else callArgument value
       unless version == (← get).stateVersion do
         throwError "C++ codegen: a storage argument invalidated the current state"
-      let call := s!"{receiver}.{effect.method}({String.intercalate ", " arguments.toList})"
+      let (callReceiver, arguments) ← if effect.indexed then do
+        let some index := arguments[0]? | throwError "C++ codegen: indexed storage needs a slot"
+        pure (s!"{receiver}[{index}]", arguments.extract 1 arguments.size)
+      else pure (receiver, arguments)
+      let call := s!"{callReceiver}.{effect.method}({String.intercalate ", " arguments.toList})"
       let result ← whnf (← inferType e)
       unless result.isAppOfArity ``Prod 2 do throwError "C++ codegen: invalid state operation result"
       let output ← whnf result.getAppArgs[0]!
@@ -2398,7 +2411,7 @@ partial def evaluate (expression : Expr) (locals : Locals)
       return result
     | none => pure ()
     if let some (_, operation) := #[(``UInt64.add, "+"), (``UInt64.sub, "-"), (``UInt64.mul, "*"),
-        (``UInt64.xor, "^"), (``UInt64.shiftRight, ">>")].find? (fun entry => entry.1 == name) then
+        (``UInt64.land, "&"), (``UInt64.xor, "^"), (``UInt64.shiftRight, ">>")].find? (fun entry => entry.1 == name) then
       let (_, left) ← scalar (← evaluate args[0]! locals)
       let (_, right) ← scalar (← evaluate args[1]! locals)
       let right := if operation == ">>" then s!"({right} & 63ULL)" else right
@@ -2898,12 +2911,19 @@ The action returns its Lean result, with `PUnit` emitted as `void`. -/
 def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := false)
     (outlined : Bool := false) (generic : Bool := false) (declareState : Bool := false)
     (entryContract : Bool := false)
-    (scalarInputs : Bool := false) (callable : Bool := false) (borrowInput : Bool := false) : MetaM String := do
+    (scalarInputs : Bool := false) (callable : Bool := false) (borrowInput : Bool := false)
+    (staticCapacity : Bool := false) : MetaM String := do
   unless validIdentifier cppName do throwError "C++ codegen: invalid state view export name"
   let info ← getConstInfo function
   unless info.levelParams.isEmpty do throwError "C++ codegen: state export needs a specialized action"
   forallTelescopeReducing info.type fun parameters resultType => do
     let values ← entryParameters parameters entryContract
+    let capacity ← if staticCapacity then do
+      unless values.size == 3 && (← inferType values[0]!).isConstOf ``Nat do
+        throwError "C++ codegen: expected a static capacity before input and state"
+      pure (some values[0]!)
+    else pure none
+    let values := if staticCapacity then values.extract 1 values.size else values
     -- A concrete storage interpretation may be used by an allowlisted action.
     -- Its dictionary is never part of the native function signature.
     let values ← if generic then pure values else do
@@ -2945,7 +2965,8 @@ def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := fal
       let inputParameterType := if viewInput then "InputView" else "Input"
       pure (readValue shape "input", if noInput then "" else s!", [[maybe_unused]] const {inputParameterType}& input")
     let recordState ← if ownRecord then do
-      let storage ← fieldShape (← inferType state) numberType (nativeStorage := true) (laneCount := laneCount)
+      let storage ← fieldShape (← inferType state) numberType (nativeStorage := true)
+        (laneCount := laneCount) (capacity := capacity)
       let .record _ := storage | throwError "C++ codegen: state export expects record storage"
       pure (some storage)
     else do
@@ -2964,13 +2985,16 @@ def generateEffect (function : Name) (cppName : String) (ownRecord : Bool := fal
       | _ => cppElementType outputShape
     let env ← getEnv
     let stateCalls := (stateExports.getState env).toList.toArray.filter fun (source, target) =>
-      source != function && target.borrowed == !ownRecord && (!target.packed || generic)
+      source != function && !target.staticCapacity && target.borrowed == !ownRecord &&
+        (!target.packed || generic)
     let viewCalls := (viewExports.getState env).toList.toArray
     let transforms ← parameters.filterM isTransform
     let (_, emission) ← (do
       let destination := recordState.elim Destination.value (Destination.action · "state")
       let locals := [(input.fvarId!, inputValue), (state.fvarId!, .borrowed "state" 0)]
       let locals := laneCount.elim locals fun width => (width.fvarId!, .scalar "size_t" "Size") :: locals
+      let locals := capacity.elim locals fun size =>
+        (size.fvarId!, .scalar "size_t" "State::x_capacity") :: locals
       let result ← evaluate (mkAppN (mkConst function) parameters)
         locals destination
       let .record fields _ := result | throwError "C++ codegen: state action did not return a value and state"
@@ -3394,20 +3418,27 @@ elab "#generate_cpp_effect_generic " function:ident " as " cppName:ident " to " 
 
 private def exportStateAction (source : Name) (cppName path : String)
     (outlined : Bool) (declareState : Bool := false) (borrowInput : Bool := false)
-    (entryContract : Bool := false) : CommandElabM Unit := do
+    (entryContract : Bool := false) (scalarInputs : Bool := false)
+    (staticCapacity : Bool := false) : CommandElabM Unit := do
   let output : System.FilePath := path
   let header ← checkStateExport source cppName output
   let code ← liftTermElabM <| generateEffect source cppName
     (ownRecord := true) (outlined := outlined) (declareState := declareState) (borrowInput := borrowInput)
-    (entryContract := entryContract)
+    (entryContract := entryContract) (scalarInputs := scalarInputs) (staticCapacity := staticCapacity)
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
   let interpretations ← liftTermElabM <| transformCount source
-  modifyEnv fun env => stateExports.addEntry env (source, { cppName, header, interpretations })
+  modifyEnv fun env => compiledActions.addEntry env source
+  modifyEnv fun env => stateExports.addEntry env
+    (source, { cppName, header, interpretations, scalarInputs, staticCapacity })
   logInfo m!"Generated {output} from {source} as an in-place record state action"
 
-elab "#generate_cpp_state " function:ident " as " cppName:ident " to " path:str : command =>
+elab "#generate_cpp_state " function:ident capacity:(&"static_capacity")?
+    contract:(&"with_contract")? scalarInputs:(&"scalar_inputs")?
+    " as " cppName:ident " to " path:str : command =>
   exportStateAction function.getId cppName.getId.toString path.getString false
+    (entryContract := contract.isSome) (scalarInputs := scalarInputs.isSome)
+    (staticCapacity := capacity.isSome)
 
 elab "#generate_cpp_state " function:ident " outlined " "as " cppName:ident " to " path:str : command =>
   exportStateAction function.getId cppName.getId.toString path.getString true

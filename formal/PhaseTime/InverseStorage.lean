@@ -2,6 +2,7 @@ import PhaseTime.InverseRuntime
 import DSP.Codegen.Control
 import DSP.Codegen.Index
 import DSP.Codegen.Scratch
+import DSP.StateFocus
 
 namespace PhaseTime.InverseRuntime
 
@@ -14,14 +15,43 @@ structure SeedEntry (R : Type) where
   phase : R
   index : Int
 
+/-- The state interface used by the ring algorithm. The proof model and the
+    atomic layout interpret the same branch, scatter, and lookup actions. -/
+class Access (R : outParam Type) [arithmetic : Arithmetic R] (n : outParam Nat) (S : Type) where
+  beginRevision : StateM S PUnit
+  endRevision : StateM S PUnit
+  capacityMinusOne : StateM S Int
+  base : Int → StateM S (Option R)
+  fallback : Int → StateM S (Option R)
+  cut : Int → StateM S (Option R)
+  startDelta : Int → StateM S (Option arithmetic.Delta)
+  endDelta : Int → StateM S (Option arithmetic.Delta)
+  seed : StateM S (Option (SeedEntry R))
+  frontier : StateM S (Option (Point R))
+  previous : StateM S (Option (Point R))
+  highest : StateM S (Option Int)
+  hasForward : StateM S Bool
+  descending : StateM S Bool
+  clearSeed : StateM S PUnit
+  storeSeed : (phase : R) → {i : Int // i = arithmetic.floor phase} → StateM S PUnit
+  storeFrontier : R → R → StateM S PUnit
+  storeObservation : Point R → Point R → StateM S PUnit
+  storeWindow : Int → R → StateM S PUnit
+  storeDirection : Bool → Bool → StateM S PUnit
+  markDescending : StateM S PUnit
+  incrementIslands : StateM S PUnit
+  clearCell : Int → StateM S PUnit
+  putCell : Int → R → Bool → R → StateM S PUnit
+  putFallback : Int → R → StateM S PUnit
+  putReplacement : Int → R → arithmetic.Delta → StateM S PUnit
+  putEndDelta : Int → Bool → arithmetic.Delta → StateM S PUnit
+
 namespace Storage
 
 def beginRevision : Action R n PUnit := pure ()
 def endRevision : Action R n PUnit := pure ()
 
 def capacityMinusOne : Action R n Int := pure (Int.ofNat n)
-
-def gridResolution : Action Float n Float := fun s => (s.gridResolution, s)
 
 def base (index : Int) : Action R n (Option R) :=
   fun s => ((s.payload.cells.get (wrap n index)).base, s)
@@ -41,13 +71,20 @@ def endDelta (index : Int) : Action R n (Option arithmetic.Delta) :=
 def seed : Action R n (Option (SeedEntry R)) :=
   fun s => (s.payload.seed.map (fun phase => ⟨phase, arithmetic.floor phase⟩), s)
 def frontier : Action R n (Option (Point R)) := fun s => (s.payload.frontier, s)
-def previous : Action R n (Option (Point R)) := fun s => (s.previous, s)
-def highest : Action R n (Option Int) := fun s => (s.highest, s)
-def hasForward : Action R n Bool := fun s => (s.hasForward, s)
-def descending : Action R n Bool := fun s => (s.descending, s)
 
-def sameSlot (a b : Int) : Action R n Bool :=
-  pure (wrap n a == wrap n b)
+def writerAction {A : Type} (action : StateM (WriterState R) A) : Action R n A :=
+  DSP.focus State.writer (fun s writer => { s with writer }) action
+
+@[simp] theorem writerAction_run {A : Type} (action : StateM (WriterState R) A)
+    (s : State R arithmetic.Delta n) :
+    (writerAction action).run s =
+      let result := action.run s.writer
+      (result.1, { s with writer := result.2 }) := rfl
+
+def previous : Action R n (Option (Point R)) := writerAction (do return (← get).previous)
+def highest : Action R n (Option Int) := writerAction (do return (← get).highest)
+def hasForward : Action R n Bool := writerAction (do return (← get).hasForward)
+def descending : Action R n Bool := writerAction (do return (← get).descending)
 
 def clearSeed : Action R n PUnit :=
   fun s => (⟨⟩, { s with payload.seed := none })
@@ -58,26 +95,20 @@ def storeSeed (phase : R) (_index : {i : Int // i = arithmetic.floor phase}) : A
 def storeFrontier (phase time : R) : Action R n PUnit :=
   fun s => (⟨⟩, { s with payload.frontier := some ⟨phase, time⟩ })
 
-def storePrevious (phase time : R) : Action R n PUnit :=
-  fun s => (⟨⟩, { s with previous := some ⟨phase, time⟩ })
+def storeObservation (observation preceding : Point R) : Action R n PUnit :=
+  writerAction (modify fun s => { s with observations := some ⟨observation, preceding⟩ })
 
-/-- The previous observation used by the app's captured view is outside State. -/
-def storeViewPrevious (_phase _time : R) : Action R n PUnit := pure ()
-
-def storeHighest (index : Int) : Action R n PUnit :=
-  fun s => (⟨⟩, { s with highest := some index })
-
-/-- The normalized lower bound for the app's captured view is outside State. -/
-def storeOldest (_phase : R) : Action R n PUnit := pure ()
+def storeWindow (highest : Int) (oldest : R) : Action R n PUnit :=
+  writerAction (modify fun s => { s with window := some ⟨highest, oldest⟩ })
 
 def storeDirection (forward descending : Bool) : Action R n PUnit :=
-  fun s => (⟨⟩, { s with hasForward := forward, descending })
+  writerAction (modify fun s => { s with hasForward := forward, descending })
 
 def markDescending : Action R n PUnit :=
-  fun s => (⟨⟩, { s with descending := true })
+  writerAction (modify fun s => { s with descending := true })
 
 def incrementIslands : Action R n PUnit :=
-  fun s => (⟨⟩, { s with islandReassignments := s.islandReassignments + 1 })
+  writerAction (modify fun s => { s with islandReassignments := s.islandReassignments + 1 })
 
 def clearCell (index : Int) : Action R n PUnit :=
   fun s => (⟨⟩, { s with payload.cells := s.payload.cells.set (wrap n index) {} })
@@ -110,9 +141,46 @@ def putEndDelta (index : Int) (closed : Bool) (stop : arithmetic.Delta) : Action
 
 end Storage
 
-open Storage in
+@[reducible] instance modelAccess : Access R n (State R arithmetic.Delta n) where
+  beginRevision := Storage.beginRevision
+  endRevision := Storage.endRevision
+  capacityMinusOne := Storage.capacityMinusOne
+  base := Storage.base
+  fallback := Storage.fallback
+  cut := Storage.cut
+  startDelta := Storage.startDelta
+  endDelta := Storage.endDelta
+  seed := Storage.seed
+  frontier := Storage.frontier
+  previous := Storage.previous
+  highest := Storage.highest
+  hasForward := Storage.hasForward
+  descending := Storage.descending
+  clearSeed := Storage.clearSeed
+  storeSeed := Storage.storeSeed
+  storeFrontier := Storage.storeFrontier
+  storeObservation := Storage.storeObservation
+  storeWindow := Storage.storeWindow
+  storeDirection := Storage.storeDirection
+  markDescending := Storage.markDescending
+  incrementIslands := Storage.incrementIslands
+  clearCell := Storage.clearCell
+  putCell := Storage.putCell
+  putFallback := Storage.putFallback
+  putReplacement := Storage.putReplacement
+  putEndDelta := Storage.putEndDelta
+
+variable {S : Type} [Access R n S]
+
+open Access in
+def revisionSectionM (body : StateM S PUnit) : StateM S PUnit := do
+  beginRevision
+  body
+  endRevision
+
+open Access in
 def loadIntervalM (index : Int) (origin query : R) (decode : R → arithmetic.Delta → Option R) :
-    Action R n (R × Option R × Option R) := do
+    StateM S (R × Option R × Option R) := do
   let branch ← cut index
   if branch.any (fun phase => arithmetic.le phase query) then
     let start ← startDelta index
@@ -141,9 +209,9 @@ def readLoaded (index : Int) (loaded : R × Option R × Option R)
     (last : Option (Point R)) (query cutoff : R) : Option R :=
   readLoadedTo (arithmetic.ofIndex (index + 1)) loaded last query cutoff
 
-open Storage in
+open Access in
 def readPayloadUsingM (query cutoff : R) (indexAt : Unit → Int)
-    (rightOf : Int → R) (decode : R → arithmetic.Delta → Option R) : Action R n (Option R) := do
+    (rightOf : Int → R) (decode : R → arithmetic.Delta → Option R) : StateM S (Option R) := do
   let last ← frontier
   if last.any (fun edge => query == edge.phase) then
     return last.bind fun edge => timeWithinCutoff edge.time cutoff
@@ -153,36 +221,38 @@ def readPayloadUsingM (query cutoff : R) (indexAt : Unit → Int)
     let loaded ← loadIntervalM index origin query decode
     return readLoadedTo (rightOf index) loaded last query cutoff
 
-def readPayloadM (query cutoff : R) : Action R n (Option R) :=
+def readPayloadM (query cutoff : R) : StateM S (Option R) :=
   readPayloadUsingM query cutoff (fun _ => arithmetic.floor query)
     (fun index => arithmetic.ofIndex (index + 1)) arithmetic.decode
 
-open Storage in
-def retireSeedM (index : Int) : Action R n PUnit := do
+open Access in
+def retireSeedM (index : Int) (slot : Int → Nat := fun index => (wrap n index).val) : StateM S PUnit := do
   if let some entry ← seed then
-    if ← sameSlot entry.index index then clearSeed
+    if slot entry.index == slot index then clearSeed
 
-open Storage in
-def assignCellM (index : Int) (time : R) (closed : Bool) (stop : R) : Action R n PUnit := do
-  retireSeedM index
+open Access in
+def assignCellM (index : Int) (time : R) (closed : Bool) (stop : R)
+    (slot : Int → Nat := fun index => (wrap n index).val) : StateM S PUnit := do
+  retireSeedM index slot
   putCell index time closed stop
 
-open Storage in
-def clearSeedCellM : Action R n PUnit := do
+open Access in
+def clearSeedCellM : StateM S PUnit := do
   if let some entry ← seed then clearCell entry.index
 
-open Storage in
+open Access in
 def seedCellAtM (edge : Point R) (index : Int)
-    (hindex : index = arithmetic.floor edge.phase) : Action R n PUnit := do
+    (hindex : index = arithmetic.floor edge.phase)
+    (slot : Int → Nat := fun index => (wrap n index).val) : StateM S PUnit := do
   clearSeedCellM
-  assignCellM index edge.time false edge.time
+  assignCellM index edge.time false edge.time slot
   storeSeed edge.phase ⟨index, hindex⟩
 
-def seedCellM (edge : Point R) : Action R n PUnit :=
+def seedCellM (edge : Point R) : StateM S PUnit :=
   seedCellAtM edge (arithmetic.floor edge.phase) rfl
 
-open Storage in
-def finishCellM (index : Int) (time : R) : Action R n PUnit := do
+open Access in
+def finishCellM (index : Int) (time : R) : StateM S PUnit := do
   let initialEnd ← fallback index
   if initialEnd.isNone then
     putFallback index time
@@ -192,16 +262,17 @@ def finishCellM (index : Int) (time : R) : Action R n PUnit := do
     else
       putEndDelta index false (arithmetic.encode time time)
 
-open Storage in
+open Access in
 def prepareBranchUsingM (edge : Point R) (index : Int) (hindex : index = arithmetic.floor edge.phase)
-    (checkRetention : Action R n Bool) (rightPhase : Unit → R) : Action R n PUnit := do
+    (checkRetention : StateM S Bool) (rightPhase : Unit → R)
+    (slot : Int → Nat := fun index => (wrap n index).val) : StateM S PUnit := do
   let retained ← checkRetention
   let origin ← base index
   let entry ← seed
   let belowSeed := entry.any fun stored =>
     if stored.index = index then arithmetic.lt edge.phase stored.phase else false
   if !retained || origin.isNone || belowSeed then
-    seedCellAtM edge index hindex
+    seedCellAtM edge index hindex slot
   else if (← fallback index).isSome then
     if let some time := origin then
       let oldCut ← cut index
@@ -214,10 +285,10 @@ def prepareBranchUsingM (edge : Point R) (index : Int) (hindex : index = arithme
         if oldCut.any (fun old => arithmetic.lt old edge.phase) then incrementIslands
         putReplacement index edge.phase (arithmetic.encode time edge.time)
 
-open Storage in
-def prepareBranchM (edge : Point R) : Action R n PUnit :=
+open Access in
+def prepareBranchM (edge : Point R) : StateM S PUnit :=
   let index := arithmetic.floor edge.phase
-  let checkRetention : Action R n Bool := do
+  let checkRetention : StateM S Bool := do
     let last ← highest
     let extra ← capacityMinusOne
     return last.any fun hi =>
@@ -226,15 +297,14 @@ def prepareBranchM (edge : Point R) : Action R n PUnit :=
       else false
   prepareBranchUsingM edge index rfl checkRetention (fun _ => arithmetic.ofIndex (index + 1))
 
-open Storage in
-def beginBranchUsingM (edge : Point R) (index : Int) (prepare : Action R n PUnit) : Action R n PUnit := do
+open Access in
+def beginBranchUsingM (edge : Point R) (index : Int) (prepare : StateM S PUnit) : StateM S PUnit := do
   if edge.phase == arithmetic.ofIndex index then return ()
-  beginRevision
-  prepare
-  storeFrontier edge.phase edge.time
-  endRevision
+  revisionSectionM do
+    prepare
+    storeFrontier edge.phase edge.time
 
-def beginBranchM (edge : Point R) : Action R n PUnit :=
+def beginBranchM (edge : Point R) : StateM S PUnit :=
   let index := arithmetic.floor edge.phase
   beginBranchUsingM edge index (prepareBranchM edge)
 
@@ -255,35 +325,35 @@ def batchTimes (left right : Point R) (first : Int) (extra : Nat)
   batchTimesUsing left right extra bounded (fun offset _ => first + Int.ofNat offset)
 
 def finishPredecessorAtM (left : Point R) (first : Int) (time : R)
-    (predecessor : Unit → Int) : Action R n PUnit :=
+    (predecessor : Unit → Int) : StateM S PUnit :=
   if arithmetic.lt left.phase (arithmetic.ofIndex first) then finishCellM (predecessor ()) time
   else pure ()
 
-def finishPredecessorM (left : Point R) (first : Int) (time : R) : Action R n PUnit :=
+def finishPredecessorM (left : Point R) (first : Int) (time : R) : StateM S PUnit :=
   finishPredecessorAtM left first time (fun _ => first - 1)
 
-open Storage in
+open Access in
 def commitBatchUsingM (left right : Point R) (first : Int) (extra : Nat)
     (bounded : extra < batchCapacity) (predecessor : Unit → Int)
-    (indexAt : (offset : Nat) → offset ≤ extra → Int) : Action R n PUnit := do
+    (indexAt : (offset : Nat) → offset ≤ extra → Int)
+    (slot : Int → Nat := fun index => (wrap n index).val) : StateM S PUnit := do
   let times := batchTimesUsing left right extra bounded indexAt
-  beginRevision
-  finishPredecessorAtM left first (times.get ⟨0, by decide⟩ (Nat.zero_lt_succ _)) predecessor
-  Fin.foldlM extra (fun () i =>
-    have hi := i.isLt
-    let next := DSP.Codegen.Index.addNat i.val 1 (by unfold batchCapacity at bounded; omega)
-    have hnext : next < extra + 1 := by unfold next DSP.Codegen.Index.addNat; omega
-    assignCellM (indexAt i.val (by omega))
-      (times.get ⟨i.val, by omega⟩ (by change i.val < extra + 1; omega)) true
-      (times.get ⟨next, by omega⟩ hnext)) ()
-  let finalIndex := indexAt extra (Nat.le_refl extra)
-  let finalTime := times.get ⟨extra, bounded⟩ (Nat.lt_succ_self _)
-  assignCellM finalIndex finalTime false finalTime
-  storeFrontier (arithmetic.ofIndex finalIndex) finalTime
-  endRevision
+  revisionSectionM do
+    finishPredecessorAtM left first (times.get ⟨0, by decide⟩ (Nat.zero_lt_succ _)) predecessor
+    Fin.foldlM extra (fun () i =>
+      have hi := i.isLt
+      let next := DSP.Codegen.Index.addNat i.val 1 (by unfold batchCapacity at bounded; omega)
+      have hnext : next < extra + 1 := by unfold next DSP.Codegen.Index.addNat; omega
+      assignCellM (indexAt i.val (by omega))
+        (times.get ⟨i.val, by omega⟩ (by change i.val < extra + 1; omega)) true
+        (times.get ⟨next, by omega⟩ hnext) slot) ()
+    let finalIndex := indexAt extra (Nat.le_refl extra)
+    let finalTime := times.get ⟨extra, bounded⟩ (Nat.lt_succ_self _)
+    assignCellM finalIndex finalTime false finalTime slot
+    storeFrontier (arithmetic.ofIndex finalIndex) finalTime
 
 def commitBatchM (left right : Point R) (first : Int) (extra : Nat)
-    (bounded : extra < batchCapacity) : Action R n PUnit :=
+    (bounded : extra < batchCapacity) : StateM S PUnit :=
   commitBatchUsingM left right first extra bounded (fun _ => first - 1)
     (fun offset _ => first + Int.ofNat offset)
 
@@ -292,7 +362,7 @@ structure BatchCursor where
   remaining : Int
 
 def scatterStepM (left right : Point R) (cursor : BatchCursor) :
-    Action R n (ForInStep BatchCursor) :=
+    StateM S (ForInStep BatchCursor) :=
   if cursor.remaining ≤ 0 then pure (.done cursor)
   else do
     let capacity := Int.ofNat batchCapacity
@@ -303,30 +373,27 @@ def scatterStepM (left right : Point R) (cursor : BatchCursor) :
     commitBatchM left right cursor.index (count - 1).toNat bounded
     pure (.yield ⟨cursor.index + count, cursor.remaining - count⟩)
 
-def scatterM (left right : Point R) (index remaining : Int) : Action R n PUnit := do
+def scatterM (left right : Point R) (index remaining : Int) : StateM S PUnit := do
   let _ ← DSP.foldUntilM remaining.toNat (scatterStepM left right) ⟨index, remaining⟩
   pure ()
 
-open Storage in
-def openVisitUsingM (openBranchAtStart : Action R n PUnit) : Action R n PUnit := do
+open Access in
+def openVisitUsingM (openBranchAtStart : StateM S PUnit) : StateM S PUnit := do
   let openBranch ← do
     if ← hasForward then descending else pure true
   if openBranch then openBranchAtStart
 
-def openVisitM (left : Point R) : Action R n PUnit :=
+def openVisitM (left : Point R) : StateM S PUnit :=
   openVisitUsingM (beginBranchM left)
 
-open Storage in
-def publishForwardM (right : Point R) (highest : Int) (oldest : R) : Action R n PUnit := do
-  storeHighest highest
-  storeOldest oldest
-  beginRevision
-  storeFrontier right.phase right.time
-  endRevision
+open Access in
+def publishForwardM (right : Point R) (highest : Int) (oldest : R) : StateM S PUnit := do
+  storeWindow highest oldest
+  revisionSectionM (storeFrontier right.phase right.time)
   storeDirection true false
 
-open Storage in
-def writeForwardM (resolution : R) (left right : Point R) : Action R n PUnit := do
+open Access in
+def writeForwardM (resolution : R) (left right : Point R) : StateM S PUnit := do
   let high ← highest
   let extra ← capacityMinusOne
   openVisitM left
@@ -337,20 +404,19 @@ def writeForwardM (resolution : R) (left right : Point R) : Action R n PUnit := 
   let newest := if hi ≤ last then last else hi
   publishForwardM right newest (arithmetic.ofIndex (newest - extra) / resolution)
 
-open Storage in
+open Access in
 def writeObservedM (observation old : Point R) (hasPrior : Bool)
-    (forward : arithmetic.lt old.phase observation.phase = true → Action R n PUnit) : Action R n PUnit := do
+    (forward : arithmetic.lt old.phase observation.phase = true → StateM S PUnit) : StateM S PUnit := do
   let preceding := if hasPrior then old else observation
-  storeViewPrevious preceding.phase preceding.time
-  storePrevious observation.phase observation.time
+  storeObservation observation preceding
   if hasPrior then
     if advances : arithmetic.lt old.phase observation.phase then
       forward advances
     else if arithmetic.lt observation.phase old.phase then
       markDescending
 
-open Storage in
-def writeM (resolution : R) (observation : Point R) : Action R n PUnit := do
+open Access in
+def writeM (resolution : R) (observation : Point R) : StateM S PUnit := do
   let prior ← previous
   let old := prior.getD observation
   let left := { old with phase := old.phase * resolution }

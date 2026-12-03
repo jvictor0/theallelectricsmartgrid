@@ -128,11 +128,11 @@ DOCTEST_TEST_CASE("DelayWarp: fractional inverse lookup stays between its adjace
 {
     auto storage = std::make_unique<Inverter>();
     auto& inverter = *storage;
-    inverter.m_writeHeadInverse[x_testSize - 1] = -1000;
-    inverter.m_writeHeadInverse[0] = 100;
-    inverter.m_writeHeadInverse[1] = 101;
-    inverter.m_fallbackRightTime[0] = 101;
-    inverter.m_writeHeadInverse[2] = 9000;
+    inverter.m_payload.m_base[x_testSize - 1] = -1000;
+    inverter.m_payload.m_base[0] = 100;
+    inverter.m_payload.m_base[1] = 101;
+    inverter.m_payload.m_fallback[0] = 101;
+    inverter.m_payload.m_base[2] = 9000;
     DOCTEST_CHECK(inverter.GetRealTime(0.5) == doctest::Approx(100.5));
     DOCTEST_CHECK(inverter.GetRealTime(-65535.5) == doctest::Approx(100.5));
 }
@@ -153,14 +153,14 @@ DOCTEST_TEST_CASE("DelayWarp: reversal preserves old history until forward motio
         inverter.Write(position, realTime++);
     }
 
-    DOCTEST_CHECK(inverter.m_descending);
+    DOCTEST_CHECK(inverter.m_writer.m_descending);
     DOCTEST_CHECK(inverter.GetRealTime(60) - x_realBase == doctest::Approx(60).epsilon(1e-7));
     for (int position = 51; position <= 70; ++position)
     {
         inverter.Write(position, realTime++);
     }
 
-    DOCTEST_CHECK_FALSE(inverter.m_descending);
+    DOCTEST_CHECK_FALSE(inverter.m_writer.m_descending);
     DOCTEST_CHECK(inverter.GetRealTime(60) - x_realBase == doctest::Approx(151).epsilon(1e-7));
     DOCTEST_CHECK(inverter.GetRealTime(80) - x_realBase == doctest::Approx(80).epsilon(1e-7));
 }
@@ -304,12 +304,12 @@ DOCTEST_TEST_CASE("DelayWarp: the requested frame end is bounded by the recorded
     double frameEnd = x_frontier;
     DOCTEST_SUBCASE("A future request is bounded after applying the offset")
     {
-        inverter->m_writeHeadInverse[10] = 99900.25;
+        inverter->m_payload.m_base[10] = 99900.25;
     }
 
     DOCTEST_SUBCASE("A fractional request near the writer stays ahead of the final sample")
     {
-        inverter->m_writeHeadInverse[10] = 99499.25;
+        inverter->m_payload.m_base[10] = 99499.25;
         frameEnd = 99999.75;
     }
 
@@ -336,7 +336,7 @@ DOCTEST_TEST_CASE("DelayWarp: frame ends advance at the requested speed near the
     for (size_t launch = 0; launch < 4; ++launch)
     {
         double frontier = 100000.0 + launch * x_hop;
-        inverter->m_writeHeadInverse[10] = 99600.0 + launch * x_hop * 1.1;
+        inverter->m_payload.m_base[10] = 99600.0 + launch * x_hop * 1.1;
         observed.m_lastRead = -std::numeric_limits<double>::infinity();
         grains->m_samplesToNextGrain = 0;
         grains->Process(10, 0.0f, input, frontier);

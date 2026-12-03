@@ -1,5 +1,7 @@
 #pragma once
 
+#include "../../formal/PhaseTime/generated/TimeWarpWriterState.hpp"
+
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -12,12 +14,7 @@ struct TimeWarpSource
 {
     const size_t m_capacity;
     const double m_resolution;
-    double m_observedRealTime = 0.0;
-    double m_previousObservedRealTime = 0.0;
-    double m_observedWarpedTime = 0.0;
-    double m_previousObservedWarpedTime = 0.0;
-    double m_oldestWarpedTime = -std::numeric_limits<double>::infinity();
-    bool m_hasObservation = false;
+    TimeWarpWriterState<double> m_writer{};
 
     explicit TimeWarpSource(size_t capacity)
         : TimeWarpSource(capacity, 1.0)
@@ -33,6 +30,12 @@ struct TimeWarpSource
 
     virtual ~TimeWarpSource() = default;
     virtual double ReadInverse(double warpedTime, double latestRealTime) const = 0;
+
+    double OldestWarpedTime() const
+    {
+        return m_writer.m_window.m_present ? m_writer.m_window.m_value.m_oldest
+                                           : -std::numeric_limits<double>::infinity();
+    }
 };
 
 struct TimeWarpView

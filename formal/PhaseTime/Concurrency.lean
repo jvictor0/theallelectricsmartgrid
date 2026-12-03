@@ -15,7 +15,7 @@ structure State (Field Value : Type) where
   revision : Nat
   payload : Field → Value
 
--- @cpp snapshot_write: one writer, BeginWrite / scalar stores / EndWrite.
+-- @cpp snapshot_write: the writer runs scalar stores inside a revision section.
 inductive Step {Field Value : Type} : State Field Value → State Field Value → Prop
   | idle (s) : Step s s
   | beginWrite (s) (h : s.revision % 2 = 0) :

@@ -517,7 +517,7 @@ void Correctness(std::ostream& output, const Trace& trace, const std::string& na
     priorScope.Print(output, name, "prior_scope_time_host_frames");
     output << "{\"case\":\"" << name << "\",\"kind\":\"storage\",\"payload_bytes\":" << Current::x_payloadBytes
         << ",\"max_cell_pieces\":" << Current::x_maxCellPieces
-        << ",\"island_reassignments\":" << current->m_islandReassignments
+        << ",\"island_reassignments\":" << current->m_writer.m_islandReassignments
         << ",\"noncausal\":" << noncausal
         << ",\"max_phase_error_cells\":" << maxPhaseError
         << ",\"over_one_cell\":" << overCell << "}" << std::endl;
@@ -895,9 +895,9 @@ void Inspect(std::ostream& output, const Trace& trace, size_t sample, double q)
         old->Write(trace.m_phase[n] * trace.m_period, n);
         current->Write(trace.m_phase[n], n);
         reference.Advance(n);
-        std::array<double, 5> state{current->m_writeHeadInverse[slot].load(),
-            current->m_fallbackRightTime[slot].load(), current->m_turnPhase[slot].load(),
-            current->m_turnTime[slot].load(), current->m_currentRightTime[slot].load()};
+        std::array<double, 5> state{current->m_payload.m_base[slot].load(),
+            current->m_payload.m_fallback[slot].load(), current->m_payload.m_cut[slot].load(),
+            current->m_payload.m_startDelta[slot].load(), current->m_payload.m_endDelta[slot].load()};
         bool changed = false;
         for (size_t i = 0; i < state.size(); ++i)
         {
@@ -948,8 +948,8 @@ void Inspect(std::ostream& output, const Trace& trace, size_t sample, double q)
         }
     }
 
-    double first = current->m_writeHeadInverse[Current::WrapIndex(index)].load();
-    double second = current->m_fallbackRightTime[slot].load();
+    double first = current->m_payload.m_base[Current::WrapIndex(index)].load();
+    double second = current->m_payload.m_fallback[slot].load();
     output << "{\"kind\":\"inspection\",\"sample\":" << sample << ",\"q\":" << q
         << ",\"brute_engine_time\":" << JSONNumber(brute) << ",\"reference_engine_time\":" << JSONNumber(exact)
         << ",\"old_engine_time\":" << JSONNumber(old->GetRealTime(q * trace.m_period))
@@ -962,30 +962,30 @@ void Inspect(std::ostream& output, const Trace& trace, size_t sample, double q)
     // Inspect the selected fixed-cell traversal. The latest-forward oracle is
     // a timestamp diagnostic; reassignment may deliberately choose an older run.
     //
-    double seed = current->m_seedPhase.load();
+    double seed = current->m_payload.m_seedPhase.load();
     double lowPhase = std::floor(seed) == index ? seed : static_cast<double>(index);
     double highPhase = static_cast<double>(index) + 1;
     double lowTime = first;
     double highTime = second;
-    double turn = current->m_turnPhase[slot].load();
+    double turn = current->m_payload.m_cut[slot].load();
     bool replacement = std::isfinite(turn) && q * TheoryOfTime::x_phaseResolution >= turn;
     if (replacement)
     {
         lowPhase = turn;
-        lowTime = first + current->m_turnTime[slot].load();
-        highTime = first + current->m_currentRightTime[slot].load();
+        lowTime = first + current->m_payload.m_startDelta[slot].load();
+        highTime = first + current->m_payload.m_endDelta[slot].load();
     }
 
-    double frontier = current->m_frontierPhase.load();
+    double frontier = current->m_payload.m_frontierPhase.load();
     if (!std::isfinite(highTime) && lowPhase <= frontier && frontier < highPhase)
     {
         highPhase = frontier;
-        highTime = current->m_frontierTime.load();
+        highTime = current->m_payload.m_frontierTime.load();
     }
 
     output << "{\"kind\":\"cell_inspection\",\"replacement\":" << (replacement ? "true" : "false")
         << ",\"turn_cells\":" << JSONNumber(turn)
-        << ",\"island_reassignments\":" << current->m_islandReassignments << "}" << std::endl;
+        << ",\"island_reassignments\":" << current->m_writer.m_islandReassignments << "}" << std::endl;
     if (std::isfinite(exact))
     {
         size_t runFirst = static_cast<size_t>(std::floor(exact));

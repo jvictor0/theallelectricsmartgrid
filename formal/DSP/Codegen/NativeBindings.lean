@@ -1,4 +1,5 @@
 import Lean
+import DSP.Atomic
 import DSP.ChannelMean
 import DSP.DelayBuffer.Quad
 import DSP.DelayMath
@@ -27,10 +28,12 @@ structure StateBinding where
   arguments : Nat
   generated : Array Name := #[]
   interpretation : Option StateInterpretation := none
+  indexed : Bool := false
 
 /-- Template parameters for a registered native state member. -/
 inductive StorageParameter where
   | number (argument : Nat)
+  | scalar (argument : Nat)
   | channels
   | natural (argument : Nat)
 
@@ -206,6 +209,12 @@ def nativeBindings : Array NativeBinding := #[
     #[.number 1, .channels, .natural 0]⟩,
   .storage ⟨`PhaseTime.InverseRuntime.OwnedInverter, "TimeWarpInverter", "TimeWarpInverter.hpp",
     #[.natural 0, .natural 1]⟩,
+  .storage ⟨``Atomic.Cell, "AtomicCell", "AtomicStorage.hpp", #[.scalar 0]⟩,
+  .storage ⟨``Atomic.Buffer, "AtomicBuffer", "AtomicStorage.hpp", #[.scalar 0, .natural 1]⟩,
+  native ``Atomic.load "load" 0,
+  native ``Atomic.store "store" 1,
+  .action { source := ``Atomic.loadAt, method := "load", arguments := 1, indexed := true },
+  .action { source := ``Atomic.storeAt, method := "store", arguments := 2, indexed := true },
   native `DSP.DelayBuffer.readWrappedAge "ReadWrappedAge" 1,
   native `DSP.DelayBuffer.readAgeOffsets "ReadAgeOffsets" 2,
   native `DSP.DelayBuffer.pushFrame "Push" 1,
@@ -213,40 +222,9 @@ def nativeBindings : Array NativeBinding := #[
   .action { source := ``FourierStorage.fft, method := "FFT", arguments := 0, interpretation := some .fourier },
   .action { source := ``FourierStorage.ifft, method := "IFFT", arguments := 0, interpretation := some .fourier },
   .action ⟨`PhaseTime.InverseRuntime.OwnedInverter.write, "Write", 2,
-    #[`PhaseTime.InverseRuntime.writeFloat], none⟩,
+    #[`PhaseTime.InverseRuntime.writeFloat], none, false⟩,
   .action { source := ``PriorityQueueStorage.push, method := "Push", arguments := 2, interpretation := some .priority },
-  .action { source := ``PriorityQueueStorage.pop, method := "TryPop", arguments := 0, interpretation := some .priority },
-  native `PhaseTime.InverseRuntime.Storage.beginRevision "BeginWrite" 0,
-  native `PhaseTime.InverseRuntime.Storage.endRevision "EndWrite" 0,
-  native `PhaseTime.InverseRuntime.Storage.capacityMinusOne "CapacityMinusOne" 0,
-  native `PhaseTime.InverseRuntime.Storage.gridResolution "GridResolution" 0,
-  native `PhaseTime.InverseRuntime.Storage.base "LoadBase" 1,
-  native `PhaseTime.InverseRuntime.Storage.fallback "LoadFallback" 1,
-  native `PhaseTime.InverseRuntime.Storage.cut "LoadCut" 1,
-  native `PhaseTime.InverseRuntime.Storage.startDelta "LoadStartDelta" 1,
-  native `PhaseTime.InverseRuntime.Storage.endDelta "LoadEndDelta" 1,
-  native `PhaseTime.InverseRuntime.Storage.seed "LoadSeed" 0,
-  native `PhaseTime.InverseRuntime.Storage.frontier "LoadFrontier" 0,
-  native `PhaseTime.InverseRuntime.Storage.previous "LoadPrevious" 0,
-  native `PhaseTime.InverseRuntime.Storage.highest "LoadHighest" 0,
-  native `PhaseTime.InverseRuntime.Storage.hasForward "HasForward" 0,
-  native `PhaseTime.InverseRuntime.Storage.descending "IsDescending" 0,
-  native `PhaseTime.InverseRuntime.Storage.sameSlot "SameSlot" 2,
-  native `PhaseTime.InverseRuntime.Storage.clearSeed "ClearSeed" 0,
-  native `PhaseTime.InverseRuntime.Storage.storeSeed "StoreSeed" 2,
-  native `PhaseTime.InverseRuntime.Storage.storeFrontier "StoreFrontier" 2,
-  native `PhaseTime.InverseRuntime.Storage.storePrevious "StoreObservation" 2,
-  native `PhaseTime.InverseRuntime.Storage.storeViewPrevious "StorePreviousObservation" 2,
-  native `PhaseTime.InverseRuntime.Storage.storeHighest "StoreHighest" 1,
-  native `PhaseTime.InverseRuntime.Storage.storeOldest "StoreOldest" 1,
-  native `PhaseTime.InverseRuntime.Storage.storeDirection "StoreDirection" 2,
-  native `PhaseTime.InverseRuntime.Storage.markDescending "MarkDescending" 0,
-  native `PhaseTime.InverseRuntime.Storage.incrementIslands "IncrementIslands" 0,
-  native `PhaseTime.InverseRuntime.Storage.clearCell "ClearIndex" 1,
-  native `PhaseTime.InverseRuntime.Storage.putCell "PutCell" 4,
-  native `PhaseTime.InverseRuntime.Storage.putFallback "PutFallback" 2,
-  native `PhaseTime.InverseRuntime.Storage.putReplacement "PutReplacement" 3,
-  native `PhaseTime.InverseRuntime.Storage.putEndDelta "PutEndDelta" 3]
+  .action { source := ``PriorityQueueStorage.pop, method := "TryPop", arguments := 0, interpretation := some .priority }]
 
 def stateBindings : Array StateBinding := nativeBindings.filterMap fun
   | .action binding => some binding
