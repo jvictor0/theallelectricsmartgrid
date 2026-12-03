@@ -43,7 +43,7 @@ struct SubAmpRig
         {
             m_phase += 100.0 / SampleTimer::x_sampleRate;
             m_phase -= std::floor(m_phase);
-            m_amp.Process(m_input, 1.0f, static_cast<float>(0.25 * std::sin(2 * M_PI * m_phase)));
+            m_amp.Process(m_input, 1.0f, static_cast<float>(std::sin(2 * M_PI * m_phase)));
             energy += m_amp.m_subOut * m_amp.m_subOut;
         }
 
@@ -66,12 +66,12 @@ DOCTEST_TEST_CASE("Sub: envelope rise and fall have independent exponential time
         DOCTEST_CHECK(rig.m_input.m_subRiseSeconds.m_expParam == doctest::Approx(riseSeconds));
         DOCTEST_CHECK(rig.m_input.m_subFallSeconds.m_expParam == doctest::Approx(fallSeconds));
         rig.RunSamples(static_cast<size_t>(std::lround(riseSeconds * SampleTimer::x_sampleRate)));
-        DOCTEST_CHECK(rig.m_amp.m_subSlew.m_output == doctest::Approx(1.0 - std::exp(-1.0)).epsilon(0.002));
+        DOCTEST_CHECK(rig.m_amp.m_subEnvelope == doctest::Approx(1.0 - std::exp(-1.0)).epsilon(0.002));
         DOCTEST_CHECK(rig.m_amp.m_output == doctest::Approx(1.0f));
-        double envelope = rig.m_amp.m_subSlew.m_output;
+        double envelope = rig.m_amp.m_subEnvelope;
         rig.m_amp.m_subRunning[0] = false;
         rig.RunSamples(static_cast<size_t>(std::lround(fallSeconds * SampleTimer::x_sampleRate)));
-        DOCTEST_CHECK(rig.m_amp.m_subSlew.m_output == doctest::Approx(envelope * std::exp(-1.0)).epsilon(0.002));
+        DOCTEST_CHECK(rig.m_amp.m_subEnvelope == doctest::Approx(envelope * std::exp(-1.0)).epsilon(0.002));
         DOCTEST_CHECK(rig.m_amp.m_output == doctest::Approx(1.0f));
     }
 }
@@ -85,42 +85,46 @@ DOCTEST_TEST_CASE("Sub: changing slew times retains the envelope and its directi
     const size_t partial = static_cast<size_t>(SampleTimer::SecondsToSamples(0.1));
     const size_t fastest = static_cast<size_t>(SampleTimer::SecondsToSamples(0.001));
     rig.RunSamples(partial);
-    const double rising = rig.m_amp.m_subSlew.m_output;
-    const double fallAlpha = rig.m_amp.m_subSlew.m_slewDown.m_alpha;
+    const double rising = rig.m_amp.m_subEnvelope;
     rig.m_input.m_subRiseSeconds.Update(0.0f);
-    DOCTEST_CHECK(rig.m_amp.m_subSlew.m_output == rising);
+    DOCTEST_CHECK(rig.m_amp.m_subEnvelope == rising);
     rig.RunSamples(fastest);
-    DOCTEST_CHECK(rig.m_amp.m_subSlew.m_slewDown.m_alpha == fallAlpha);
-    DOCTEST_CHECK(rig.m_amp.m_subSlew.m_output ==
+    DOCTEST_CHECK(rig.m_amp.m_subEnvelope ==
         doctest::Approx(1.0 - (1.0 - rising) * std::exp(-1.0)));
     rig.m_amp.m_subRunning[0] = false;
     rig.RunSamples(partial);
-    const double falling = rig.m_amp.m_subSlew.m_output;
-    const double riseAlpha = rig.m_amp.m_subSlew.m_slewUp.m_alpha;
+    const double falling = rig.m_amp.m_subEnvelope;
+    DOCTEST_CHECK(falling == doctest::Approx((1.0 - (1.0 - rising) * std::exp(-1.0)) * std::exp(-0.1 / 5.0)));
     rig.m_input.m_subFallSeconds.Update(0.0f);
-    DOCTEST_CHECK(rig.m_amp.m_subSlew.m_output == falling);
+    DOCTEST_CHECK(rig.m_amp.m_subEnvelope == falling);
     rig.RunSamples(fastest);
-    DOCTEST_CHECK(rig.m_amp.m_subSlew.m_slewUp.m_alpha == riseAlpha);
-    DOCTEST_CHECK(rig.m_amp.m_subSlew.m_output == doctest::Approx(falling * std::exp(-1.0)));
+    DOCTEST_CHECK(rig.m_amp.m_subEnvelope == doctest::Approx(falling * std::exp(-1.0)));
 }
 
-DOCTEST_TEST_CASE("Sub: drive shapes the enveloped oscillator")
+DOCTEST_TEST_CASE("Sub: the envelope scales an independently shaped oscillator")
 {
     GlobalEnv::ResetPerTest();
     SubAmpRig rig;
+    SubAmpRig reference;
     rig.m_input.m_subRiseSeconds.Update(1.0f);
     rig.m_input.m_subDrive.Update(1.0f);
-    SubAmpRig lowDrive;
-    lowDrive.m_input.m_subRiseSeconds.Update(1.0f);
-    const size_t samples = static_cast<size_t>(SampleTimer::SecondsToSamples(0.1));
-    const double highRMS = rig.RunSine(samples);
-    const double lowRMS = lowDrive.RunSine(samples);
-    DOCTEST_CHECK(rig.m_amp.m_subSlew.m_output > 0.09f);
-    DOCTEST_CHECK(rig.m_amp.m_subSlew.m_output < 0.1f);
-    DOCTEST_CHECK(highRMS > 4 * lowRMS);
-    DOCTEST_CHECK(highRMS < 0.2);
-    DOCTEST_CHECK(rig.m_amp.m_subSlew.m_output == lowDrive.m_amp.m_subSlew.m_output);
-    DOCTEST_CHECK(rig.m_amp.m_output == 1.0f);
+    reference.m_input.m_subDrive.Update(1.0f);
+    reference.m_amp.m_subEnvelope = 1.0;
+    for (float shape : {0.0f, 0.5f, 1.0f})
+    {
+        rig.m_input.m_subShape = shape;
+        reference.m_input.m_subShape = shape;
+        for (size_t sample = 0; sample < SampleTimer::x_sampleRate / 50; ++sample)
+        {
+            rig.RunSine(1);
+            reference.RunSine(1);
+            const float envelope = static_cast<float>(rig.m_amp.m_subEnvelope[0]);
+            DOCTEST_CHECK(rig.m_amp.m_subOut[0] == reference.m_amp.m_subOut[0] * envelope);
+        }
+    }
+
+    DOCTEST_CHECK(rig.m_amp.m_subEnvelope[0] > 0.05);
+    DOCTEST_CHECK(rig.m_amp.m_subEnvelope[0] < 0.06);
 }
 
 DOCTEST_TEST_CASE("Sub: volume scales folded audio without changing the envelope or main output")
@@ -128,8 +132,8 @@ DOCTEST_TEST_CASE("Sub: volume scales folded audio without changing the envelope
     GlobalEnv::ResetPerTest();
     SubAmpRig rig;
     SubAmpRig reference;
-    rig.m_amp.m_subSlew.m_output = 1.0f;
-    reference.m_amp.m_subSlew.m_output = 1.0f;
+    rig.m_amp.m_subEnvelope = 1.0;
+    reference.m_amp.m_subEnvelope = 1.0;
     rig.m_input.m_subDrive.Update(1.0f);
     reference.m_input.m_subDrive.Update(1.0f);
     for (float shape : {0.0f, 0.5f, 1.0f})
@@ -142,7 +146,7 @@ DOCTEST_TEST_CASE("Sub: volume scales folded audio without changing the envelope
             const double actual = rig.RunSine(4096);
             const double expected = reference.RunSine(4096) * rig.m_input.m_subGain.m_expParam;
             DOCTEST_CHECK(actual == doctest::Approx(expected).epsilon(0.00001));
-            DOCTEST_CHECK(rig.m_amp.m_subSlew.m_output == 1.0);
+            DOCTEST_CHECK(rig.m_amp.m_subEnvelope == 1.0);
             DOCTEST_CHECK(rig.m_amp.m_output == 1.0f);
         }
     }
@@ -183,7 +187,8 @@ DOCTEST_TEST_CASE("Sub: modulation follows the envelope and shaper before every 
                 DOCTEST_CHECK(rig.m_amp.m_output == doctest::Approx(rig.m_amp.m_voiceModOut[0] * rig.m_input.m_gain.m_expParam[0]));
                 writer->AdvanceIndex();
                 DOCTEST_CHECK(rig.m_amp.m_subModOut == reference.m_amp.m_subOut);
-                DOCTEST_CHECK(rig.m_amp.m_subModOut == rig.m_amp.m_subWavefolder.m_output);
+                DOCTEST_CHECK(rig.m_amp.m_subModOut[0] == rig.m_amp.m_subWavefolder.m_dcBlocker.m_output[0]
+                    * static_cast<float>(rig.m_amp.m_subEnvelope[0]));
                 DOCTEST_CHECK(rig.m_amp.m_subOut == doctest::Approx(rig.m_amp.m_subModOut[0]
                     * 0.25f * rig.m_input.m_subGain.m_expParam[0] * rig.m_input.m_gain.m_expParam[0]));
             }
@@ -263,7 +268,7 @@ DOCTEST_TEST_CASE("Sub: analyzer feed separates the shaped sub from main audio a
     rig.m_amp.m_scopeWriter = voice->m_amp.m_scopeWriter;
     rig.m_amp.m_subScopeWriter = voice->m_amp.m_subScopeWriter;
     rig.m_input.m_gain.m_expParam = 0.5f;
-    rig.m_amp.m_subSlew.m_output = 1.0f;
+    rig.m_amp.m_subEnvelope = 1.0;
     const size_t mainScope = static_cast<size_t>(SmartGridOne::VoiceScopes::PostAmp);
     const size_t subScope = static_cast<size_t>(SmartGridOne::VoiceScopes::Sub);
     rig.RunSamples(1);

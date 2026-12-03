@@ -21,10 +21,12 @@
 #include "RecordingBuffer.hpp"
 #include "SquiggleBoyVoiceConfig.hpp"
 #include "RecordingManager.hpp"
+#include "SubOscillatorVoice.hpp"
 #include "Wavefolder.hpp"
 #include "VCO.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cstring>
 
 struct TheoryOfTime;
@@ -131,14 +133,14 @@ struct SquiggleBoyTrackGeneric
         OPLowPassFilterGeneric<float, Size> m_freqDependentGainSlew;
         Vector m_freqDependentGainTarget;
 
-        BiDirectionalSlewGeneric<Size> m_subSlew;
         Wavefolder m_subWavefolder;
+        MultiChannelNumber<double, Size> m_subEnvelope;
 
         ScopeWriterHolderGeneric<Size> m_scopeWriter;
         ScopeWriterHolderGeneric<Size> m_subScopeWriter;
         ScopeWriterHolderGeneric<Size> m_modulationEnvelopeScopeWriter;
         ScopeWriterHolderGeneric<Size> m_ampEnvelopeScopeWriter;
-        bool m_subRunning[Size];
+        Vector m_subRunning;
 
         struct Input
         {
@@ -193,10 +195,6 @@ struct SquiggleBoyTrackGeneric
             , m_freqDependentGainTarget(Vector::Splat(1))
         {
             m_freqDependentGainSlew.SetAlphaFromNatFreq(SampleTimer::HzToCycPerSamp(250.0));
-            for (size_t i = 0; i < Size; ++i)
-            {
-                m_subRunning[i] = false;
-            }
         }
 
         void WriteEnvelopeScopes()
@@ -255,7 +253,7 @@ struct SquiggleBoyTrackGeneric
                     m_scopeWriter.RecordEndAtVoice(i);
                 }
 
-                m_subRunning[i] = input.m_subTrig[i];
+                m_subRunning[i] = input.m_subTrig[i] ? 1.0f : 0.0f;
             }
 
             Vector freqDependentGain = m_freqDependentGainSlew.Process(m_freqDependentGainTarget);
@@ -285,24 +283,38 @@ struct SquiggleBoyTrackGeneric
                 input.m_ahdInput.m_channels[i].m_amplitude = ampDepth[i];
             }
 
-            constexpr float x_slewTimeToCycles = static_cast<float>(SampleTimer::HzToCycPerSamp(1.0 / (2.0 * M_PI)));
-            m_subSlew.SetSlewUp(Vector::Splat(x_slewTimeToCycles) / input.m_subRiseSeconds.m_expParam);
-            m_subSlew.SetSlewDown(Vector::Splat(x_slewTimeToCycles) / input.m_subFallSeconds.m_expParam);
-            Vector subTarget = ahdEnv;
+            static_assert(SampleTimer::x_samplePeriod / x_subSlewMinSeconds <= 0.05);
+#ifndef NDEBUG
+            // The track and encoder mappings supply a full-scale sine, normalized
+            // Drive and Shape, and positive slew times.
+            //
             for (size_t i = 0; i < Size; ++i)
             {
-                if (!m_subRunning[i])
-                {
-                    subTarget[i] = 0.0f;
-                }
+                assert(-1.0f <= sub[i] && sub[i] <= 1.0f);
+                assert(0.125f <= input.m_subDrive.m_expParam[i] && input.m_subDrive.m_expParam[i] <= 8.0f);
+                assert(0.0f <= input.m_subDrive.m_baseParam[i] && input.m_subDrive.m_baseParam[i] <= 1.0f);
+                assert(0.0f <= input.m_subShape[i] && input.m_subShape[i] <= 1.0f);
+                assert(input.m_subRiseSeconds.m_expParam[i] >= x_subSlewMinSeconds);
+                assert(input.m_subFallSeconds.m_expParam[i] >= x_subSlewMinSeconds);
             }
+#endif
+            using SubCore = SubOscillatorVoice<float, Size>;
+            struct
+            {
+                struct
+                {
+                    Wavefolder& m_wavefolder;
+                    MultiChannelNumber<double, Size>& m_envelope;
+                } m_core;
 
-            Vector subEnvelope = m_subSlew.Process(subTarget);
-            m_subWavefolder.SetGain(input.m_subDrive.m_expParam);
-            Vector shapedSub = m_subWavefolder.Process(sub * subEnvelope, input.m_subShape);
-            m_subModOut = shapedSub;
+                const typename Wavefolder::Table& m_table;
+            } subState{{m_subWavefolder, m_subEnvelope}, *m_subWavefolder.m_fundamentals};
+            const auto subResult = SubCore::Process(subState, typename SubCore::Input{
+                sub, input.m_subDrive.m_expParam, input.m_subDrive.m_baseParam, input.m_subShape, m_subRunning, ahdEnv,
+                Vector::Splat(static_cast<float>(SampleTimer::x_samplePeriod)), input.m_subRiseSeconds.m_expParam,
+                input.m_subFallSeconds.m_expParam, freqDependentGain, input.m_subGain.m_expParam, input.m_gain.m_expParam});
+            m_subModOut = subResult.m_modulation;
             m_voiceModOut = freqDependentGain * ahdEnv * filterOutput;
-            Vector subOut = freqDependentGain * shapedSub * input.m_subGain.m_expParam;
             m_scopeWriter.Write(m_voiceModOut);
             m_subScopeWriter.Write(m_subModOut);
 
@@ -323,7 +335,7 @@ struct SquiggleBoyTrackGeneric
 
             WriteEnvelopeScopes();
 
-            m_subOut = subOut * input.m_gain.m_expParam;
+            m_subOut = subResult.m_audio;
             m_output = m_voiceModOut * input.m_gain.m_expParam;
 
             return m_output;

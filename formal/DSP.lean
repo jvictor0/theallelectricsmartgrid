@@ -95,6 +95,7 @@ import DSP.AdaptiveWaveTable.Build
 import DSP.VectorPhaseShaper.Processor
 import DSP.DualWaveShapingVCO
 import DSP.DualWaveShapingVCO.Proofs
+import DSP.SubOscillator.Proofs
 import DSP.VectorPhaseShaper.Spectrum
 import DSP.VectorPhaseShaper.RuntimeSpectrum
 import DSP.VectorPhaseShaper.AnalogSpectrum

@@ -1,6 +1,7 @@
 #include "doctest.h"
 #include "Wavefolder.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <vector>
@@ -20,11 +21,10 @@ std::array<double, 7> Landmarks(double x)
     return {t, t - t * t * t, t - t * t * s, t - t * s * s, t - s * s * s, s - s * s * s, s};
 }
 
-double RawOutput(float gain, float shape, float input)
+double RawOutput(float drive, float shape, float input)
 {
     Wavefolder folder;
-    folder.SetGain(gain);
-    folder.Process(input, shape);
+    folder.Process(input, drive, shape);
     return folder.m_dcBlocker.m_prevInput;
 }
 
@@ -32,42 +32,45 @@ double RawOutput(float gain, float shape, float input)
 
 DOCTEST_TEST_CASE("Wavefolder: normalized landmarks and continuous adjacent morphs")
 {
-    for (float gain : {0.125f, 0.5f, 0.578f, 0.598f, 0.621f, 1.0f, static_cast<float>(M_PI / 2),
-        2.0f, 2.5f, static_cast<float>(M_PI), 4.0f, static_cast<float>(1.5 * M_PI), 8.0f})
+    for (float drive : {0.0f, 0.27f, 0.5f, 0.72f, 0.81f, 0.9f, 0.966f, 0.998f, 1.0f})
     {
-        // Independently scan the full reachable interval, including interior
-        // peaks and later lobes of the mixed folds.
+        // Project the raw landmarks onto a full sine cycle, independently of
+        // the generated table's knots and quarter-cycle quadrature.
         //
-        std::array<double, 7> peaks{};
-        for (int sample = 0; sample <= 16384; ++sample)
+        const double gain = 0.125 * std::exp2(6.0 * drive);
+        constexpr size_t x_samples = 16384;
+        std::array<double, 7> fundamental{};
+        for (size_t sample = 0; sample < x_samples; ++sample)
         {
-            auto values = Landmarks(gain * sample / 16384.0);
-            for (size_t shape = 0; shape < peaks.size(); ++shape)
+            const double sine = std::sin(2 * M_PI * sample / x_samples);
+            const auto values = Landmarks(gain * sine);
+            for (size_t shape = 0; shape < fundamental.size(); ++shape)
             {
-                peaks[shape] = std::max(peaks[shape], std::abs(values[shape]));
+                fundamental[shape] += 2 * sine * values[shape] / x_samples;
             }
         }
 
         for (float input : {-1.0f, -0.7f, -0.2f, 0.0f, 0.2f, 0.7f, 1.0f})
         {
-            auto values = Landmarks(gain * input);
-            for (size_t shape = 0; shape < peaks.size(); ++shape)
+            const auto values = Landmarks(gain * input);
+            for (size_t shape = 0; shape < fundamental.size(); ++shape)
             {
                 const float position = static_cast<float>(shape) / 6;
-                const double output = RawOutput(gain, position, input);
-                DOCTEST_INFO("gain=" << gain << " shape=" << shape << " input=" << input);
-                DOCTEST_CHECK(output == doctest::Approx(values[shape] / peaks[shape]).epsilon(0.00003).scale(1.0));
+                const double output = RawOutput(drive, position, input);
+                DOCTEST_INFO("drive=" << drive << " shape=" << shape << " input=" << input);
+                DOCTEST_CHECK(std::abs(output - (input + values[shape] - fundamental[shape] * input)) < 0.0021);
                 for (float offset : {-0.000001f, 0.000001f})
                 {
-                    const double neighbor = RawOutput(gain, std::clamp(position + offset, 0.0f, 1.0f), input);
+                    const double neighbor = RawOutput(drive, std::clamp(position + offset, 0.0f, 1.0f), input);
                     DOCTEST_CHECK(std::abs(output - neighbor) < 0.00003);
                 }
 
-                if (shape + 1 < peaks.size())
+                if (shape + 1 < fundamental.size())
                 {
-                    double midpoint = RawOutput(gain, (static_cast<float>(shape) + 0.5f) / 6, input);
-                    double expected = 0.5 * (values[shape] / peaks[shape] + values[shape + 1] / peaks[shape + 1]);
-                    DOCTEST_CHECK(midpoint == doctest::Approx(expected).epsilon(0.00003).scale(1.0));
+                    const double midpoint = RawOutput(drive, (static_cast<float>(shape) + 0.5f) / 6, input);
+                    const double expected = 0.5 * (output
+                        + RawOutput(drive, static_cast<float>(shape + 1) / 6, input));
+                    DOCTEST_CHECK(std::abs(midpoint - expected) < 0.000003);
                 }
             }
         }
@@ -79,54 +82,53 @@ DOCTEST_TEST_CASE("Wavefolder: silent modulation stays within numerical residue 
     Wavefolder folder;
     for (int sample = 0; sample < 1000; ++sample)
     {
-        folder.SetGain(0.125f + 7.875f * sample / 999);
-        DOCTEST_CHECK(std::abs(folder.Process(0.0f, static_cast<float>(sample % 101) / 100)) < 0.00001f);
+        DOCTEST_CHECK(std::abs(folder.Process(0.0f, static_cast<float>(sample) / 999,
+            static_cast<float>(sample % 101) / 100)) < 0.00001f);
     }
 
-    folder.SetGain(1.0f);
     for (size_t sample = 0; sample < 128; ++sample)
     {
-        folder.Process(1.0f, 0.0f);
+        folder.Process(1.0f, 0.5f, 0.0f);
     }
 
     const double alpha = std::exp(-2 * M_PI * 5 / SampleTimer::x_sampleRate);
     DOCTEST_CHECK(folder.m_dcBlocker.m_alpha == doctest::Approx(alpha).epsilon(0.0000001));
-    double tail = folder.Process(0.0f, 0.0f);
+    double tail = folder.Process(0.0f, 0.5f, 0.0f);
     DOCTEST_REQUIRE(std::abs(tail) > 0.0001);
     const size_t samples = static_cast<size_t>(SampleTimer::SecondsToSamples(0.1));
     for (size_t sample = 0; sample < samples; ++sample)
     {
-        folder.SetGain(sample % 2 == 0 ? 8.0f : 0.125f);
-        folder.Process(0.0f, static_cast<float>(sample % 101) / 100);
+        folder.Process(0.0f, sample % 2 == 0 ? 1.0f : 0.0f, static_cast<float>(sample % 101) / 100);
     }
 
-    DOCTEST_CHECK(folder.m_output == doctest::Approx(tail * std::exp(-M_PI)).epsilon(0.002));
+    DOCTEST_CHECK(folder.m_dcBlocker.m_output == doctest::Approx(tail * std::exp(-M_PI)).epsilon(0.002));
 }
 
-DOCTEST_TEST_CASE("Wavefolder: odd landmarks retain the fundamental at low gain")
+DOCTEST_TEST_CASE("Wavefolder: preserves a positive unit fundamental and odd symmetry")
 {
     constexpr size_t x_period = SampleTimer::x_sampleRate / 100;
     constexpr size_t x_settle = SampleTimer::x_sampleRate;
     constexpr size_t x_capture = 8 * x_period;
     for (size_t shape = 0; shape < Wavefolder::x_numShapes; ++shape)
     {
-        for (float gain : {0.125f, 2.0f, 8.0f})
+        for (float drive : {0.0f, 0.5f, 0.92f, 1.0f})
         {
             Wavefolder folder;
-            folder.SetGain(gain);
             std::vector<double> signal(x_capture);
             double mean = 0;
             double rms = 0;
+            double signedFundamental = 0;
             for (size_t sample = 0; sample < x_settle + x_capture; ++sample)
             {
                 float input = static_cast<float>(std::sin(2 * M_PI * (sample % x_period) / x_period));
-                double output = folder.Process(input, static_cast<float>(shape) / 6);
+                double output = folder.Process(input, drive, static_cast<float>(shape) / 6);
                 DOCTEST_REQUIRE(std::isfinite(output));
                 if (sample >= x_settle)
                 {
                     signal[sample - x_settle] = output;
                     mean += output / x_capture;
                     rms += output * output / x_capture;
+                    signedFundamental += 2 * folder.m_dcBlocker.m_prevInput[0] * input / x_capture;
                 }
             }
 
@@ -152,12 +154,13 @@ DOCTEST_TEST_CASE("Wavefolder: odd landmarks retain the fundamental at low gain"
                 }
             }
 
-            DOCTEST_INFO("shape=" << shape << " gain=" << gain << " mean=" << mean);
+            DOCTEST_INFO("shape=" << shape << " drive=" << drive << " mean=" << mean);
             DOCTEST_CHECK(std::abs(mean) < 0.0005);
             DOCTEST_CHECK(rms > 0.01);
             DOCTEST_CHECK(evenEnergy < 0.000001 * oddEnergy);
             DOCTEST_CHECK(oddEnergy > 0.01);
-            if (gain == 0.125f)
+            DOCTEST_CHECK(std::abs(signedFundamental - 1.0) < 0.0021);
+            if (drive == 0.0f)
             {
                 DOCTEST_CHECK(fundamentalEnergy > 0.99 * oddEnergy);
             }
@@ -169,26 +172,25 @@ DOCTEST_TEST_CASE("Wavefolder: trio lanes match mono processors during independe
 {
     TrioWavefolder trio;
     Wavefolder mono[3];
+    DOCTEST_CHECK(trio.m_fundamentals == mono[0].m_fundamentals);
     double difference[3]{};
     double magnitude[3]{};
     for (size_t sample = 0; sample < 12000; ++sample)
     {
         TrioWavefolder::Vector input;
-        TrioWavefolder::Vector gain;
+        TrioWavefolder::Vector drive;
         TrioWavefolder::Vector shape;
         for (size_t lane = 0; lane < 3; ++lane)
         {
             input[lane] = static_cast<float>(std::sin(0.017 * (lane + 1) * sample));
-            gain[lane] = 0.125f + 7.875f * static_cast<float>((sample / 31 + 23 * lane) % 101) / 100;
+            drive[lane] = static_cast<float>((sample / 31 + 23 * lane) % 101) / 100;
             shape[lane] = static_cast<float>((sample / 17 + 37 * lane) % 101) / 100;
         }
 
-        trio.SetGain(gain);
-        auto output = trio.Process(input, shape);
+        auto output = trio.Process(input, drive, shape);
         for (size_t lane = 0; lane < 3; ++lane)
         {
-            mono[lane].SetGain(gain[lane]);
-            double expected = mono[lane].Process(input[lane], shape[lane]);
+            double expected = mono[lane].Process(input[lane], drive[lane], shape[lane]);
             DOCTEST_REQUIRE(std::isfinite(output[lane]));
             difference[lane] = std::max(difference[lane], std::abs(output[lane] - expected));
             magnitude[lane] = std::max(magnitude[lane], std::abs(expected));

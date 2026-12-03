@@ -43,6 +43,7 @@ import DSP.PolyXFader
 import DSP.AdaptiveWaveTable.Build
 import DSP.VectorPhaseShaper.Processor
 import DSP.DualWaveShapingVCO
+import DSP.SubOscillator
 import DSP.AHD.Playback
 import Nonagon.Runtime
 
@@ -64,6 +65,17 @@ set_option dsp.codegen.requireDirectTabulation true
   to "build/lean/generated/VectorPhaseControls.hpp"
 #generate_cpp_state_generic DSP.VectorPhaseShaper.advance as VectorPhaseClock
   to "build/lean/generated/VectorPhaseClock.hpp"
+
+#generate_cpp_state_generic DSP.SubOscillator.oscillate as SubOscillatorClock
+  to "build/lean/generated/SubOscillatorClock.hpp"
+#generate_cpp_state_generic DSP.SubOscillator.process owning with_contract as SubOscillatorVoice
+  to "build/lean/generated/SubOscillatorVoice.hpp"
+#generate_cpp_state DSP.Wavefolder.prepareFundamentals owning as WavefolderFundamentals
+  to "build/lean/generated/WavefolderFundamentals.hpp"
+#generate_cpp_state_generic DSP.Wavefolder.processTable owning with_contract as WavefolderProcess
+  to "build/lean/generated/WavefolderProcess.hpp"
+#generate_cpp_state_generic DSP.Wavefolder.setDCAlpha owning as WavefolderDCAlpha
+  to "build/lean/generated/WavefolderDCAlpha.hpp"
 
 #generate_cpp_record DSP.AHD.Memory as AHDMemory to "build/lean/generated/AHDMemory.hpp"
 #generate_cpp_state DSP.AHD.processFloat as AHDProcess to "build/lean/generated/AHDProcess.hpp"
