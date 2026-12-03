@@ -182,7 +182,7 @@ DOCTEST_TEST_CASE("Spectral markers: pitch curves require a finite positive cent
         juce::Graphics graphics(renderer);
         component.Draw(graphics, image.getBounds());
         size_t baseStrokes = renderer.m_numStrokes;
-        DOCTEST_CHECK(baseStrokes == 3 * SourceMixer::x_numSources);
+        DOCTEST_CHECK(baseStrokes == SourceMixer::x_numSources);
         voice.m_pitchCenter.store(x_activeOmega);
         component.Draw(graphics, image.getBounds());
         DOCTEST_CHECK(renderer.m_numStrokes == 2 * baseStrokes + 1);

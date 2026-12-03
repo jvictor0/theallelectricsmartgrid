@@ -731,26 +731,6 @@ struct QuadAnalyserComponent : public SmartGridOneMainVisualizerComponent
         }
     }
 
-    struct QuadDFTFn
-    {
-        QuadWindowedFFT* m_quadWindowedFFT;
-        size_t m_speakerIx;
-        float m_halfBucketRatio;
-
-        QuadDFTFn(QuadWindowedFFT* quadWindowedFFT, size_t speakerIx)
-            : m_quadWindowedFFT(quadWindowedFFT)
-            , m_speakerIx(speakerIx)
-            , m_halfBucketRatio(PathDrawer::LogHalfBucketRatio())
-        {
-        }
-
-        float operator()(float freq) const
-        {
-            return PathDrawer::NormalizeDb(m_quadWindowedFFT->GetPeakMagDb(m_speakerIx,
-                freq / m_halfBucketRatio, freq * m_halfBucketRatio));
-        }
-    };
-
     // The axis and damping filters use engine-rate frequencies. The partial
     // machine's transfer function takes host-rate frequencies.
     //
@@ -870,9 +850,8 @@ struct QuadAnalyserComponent : public SmartGridOneMainVisualizerComponent
             {
                 size_t speakerIx = y == 0 ? 3 - x : x;
                 PathDrawer pathDrawer(height / 2, width / 2, width * x / 2, height * (1 - y) / 2);
-                QuadDFTFn fn(&m_quadWindowedFFT[fftIx], speakerIx);
                 juce::Colour juceColor(color.m_red, color.m_green, color.m_blue);
-                pathDrawer.DrawPath(g, juceColor, fn);
+                pathDrawer.DrawWindowedDFT(g, juceColor, &m_quadWindowedFFT[fftIx], speakerIx);
 
                 if (response)
                 {

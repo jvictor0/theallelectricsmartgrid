@@ -213,7 +213,8 @@ struct SourceMixerFrequencyComponent : public SmartGridOneMainVisualizerComponen
 
             PathDrawer pathDrawer(height, width, 0, 0);
             SmartGrid::Color color = TheNonagonSmartGrid::VoiceColor(i);
-            pathDrawer.DrawPath(g, J(color), VShapeDrawFn(&deepVocoderUIState->m_voiceUIState[i]));
+            pathDrawer.DrawPath(g, J(color), PathDrawer::Floor::Draw,
+                VShapeDrawFn(&deepVocoderUIState->m_voiceUIState[i]));
         }
     }
 };

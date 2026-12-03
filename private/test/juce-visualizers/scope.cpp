@@ -97,6 +97,41 @@ DOCTEST_TEST_CASE("Spectrum axis: fixed low frequency through engine Nyquist wit
         QuadAnalyserComponent::Type::Delay) == doctest::Approx(engineFrequency));
 }
 
+DOCTEST_TEST_CASE("Analyser: spectrum traces break at the display floor")
+{
+    constexpr int x_width = PathDrawer::x_numPoints - 1;
+    constexpr int x_height = 60;
+    constexpr int x_left = 10;
+    constexpr int x_top = 10;
+    constexpr int x_traceY = x_top + x_height / 2;
+    constexpr int x_floorY = x_top + x_height;
+    constexpr size_t x_fftBins = WindowedFFT::Transform::x_maxComponents;
+    const auto peak = WindowedFFT::Vector::Splat(0.03162278f);
+    WindowedFFT fft;
+    PathDrawer drawer(x_height, x_width, x_left, x_top);
+    drawer.m_logX = false;
+    for (int point : {100, 101, 102, 500, 501, 502, 700})
+    {
+        auto bin = std::lround(static_cast<float>(point) * x_fftBins / x_width);
+        fft.m_filters[bin].m_output = peak;
+    }
+
+    fft.m_filters[x_fftBins - 1].m_output = peak;
+
+    juce::Image image(juce::Image::ARGB, x_left + x_width + 10, x_floorY + 10, true);
+    juce::Graphics graphics(image);
+    drawer.DrawWindowedDFT(graphics, juce::Colours::white, &fft);
+
+    DOCTEST_CHECK(image.getPixelAt(x_left + 101, x_traceY).getAlpha() > 32);
+    DOCTEST_CHECK(image.getPixelAt(x_left + 501, x_traceY).getAlpha() > 32);
+    DOCTEST_CHECK(image.getPixelAt(x_left + 700, x_traceY).getAlpha() > 32);
+    DOCTEST_CHECK(image.getPixelAt(x_left + x_width - 1, x_traceY).getAlpha() > 32);
+
+    DOCTEST_CHECK(image.getPixelAt(x_left + 300, x_traceY).getAlpha() == 0);
+    DOCTEST_CHECK(image.getPixelAt(x_left + 300, x_floorY).getAlpha() == 0);
+    DOCTEST_CHECK(image.getPixelAt(x_left + x_width, x_floorY - 5).getAlpha() == 0);
+}
+
 DOCTEST_TEST_CASE("Analyser: spectrum and oversampled response share the frequency axis")
 {
     bool logX = true;

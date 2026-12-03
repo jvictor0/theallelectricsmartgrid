@@ -14,6 +14,12 @@
 
 struct PathDrawer
 {
+    enum class Floor
+    {
+        Draw,
+        Skip,
+    };
+
     static constexpr size_t x_numPoints = 1024;
     static constexpr float x_minFrequency = 1.0f / (2.0f * WindowedFFT::Transform::x_tableSize);
     static constexpr float x_maxFrequency = 0.5f;
@@ -91,7 +97,7 @@ struct PathDrawer
     }
 
     template<typename Fn>
-    void DrawPath(juce::Graphics& g, juce::Colour colour, Fn fn)
+    void DrawPath(juce::Graphics& g, juce::Colour colour, Floor floor, Fn fn)
     {
         juce::Path path;
 
@@ -113,15 +119,36 @@ struct PathDrawer
             yOffset = -minY;
         }
 
+        size_t runLength = 0;
+        auto finishSpectrumRun = [&]
+        {
+            if (runLength == 1)
+            {
+                // A lone visible bin needs a short stroke of its own.
+                //
+                auto point = path.getCurrentPosition();
+                float halfBinWidth = m_width / (2 * (x_numPoints - 1));
+                path.startNewSubPath(std::max(m_xMin, point.x - halfBinWidth), point.y);
+                path.lineTo(std::min(m_xMin + m_width, point.x + halfBinWidth), point.y);
+            }
+
+            runLength = 0;
+        };
+
         for (size_t j = 0; j < x_numPoints; ++j)
         {
             float xIn = m_logX ? m_bucketExpX[j] : static_cast<float>(j);
             float y = fn(xIn);
-            y = yScale * y + yOffset;
-            float screenY = m_height * (1 - y);
+            if (floor == Floor::Skip && y <= 0.0f)
+            {
+                finishSpectrumRun();
+                continue;
+            }
+
+            float screenY = m_height * (1 - (yScale * y + yOffset));
             float x = static_cast<float>(j) / static_cast<float>(x_numPoints - 1);
             float screenX = m_width * x;
-            if (j == 0)
+            if (runLength == 0)
             {
                 path.startNewSubPath(m_xMin + screenX, m_yMin + screenY);
             }
@@ -129,9 +156,24 @@ struct PathDrawer
             {
                 path.lineTo(m_xMin + screenX, m_yMin + screenY);
             }
+
+            ++runLength;
         }
-    
-        path.lineTo(m_xMin + m_width, m_yMin + m_height);
+
+        if (floor == Floor::Skip)
+        {
+            finishSpectrumRun();
+        }
+        else
+        {
+            path.lineTo(m_xMin + m_width, m_yMin + m_height);
+        }
+
+        if (path.isEmpty())
+        {
+            return;
+        }
+
         g.setColour(colour);
         g.strokePath(path, juce::PathStrokeType(1.0f));
     }
@@ -173,7 +215,7 @@ struct PathDrawer
     void DrawWindowedDFT(juce::Graphics& g, juce::Colour colour, WindowedFFTGeneric<Size>* windowedFFT, size_t lane)
     {
         WindowedDFTFn<Size> fn(windowedFFT, lane, *this);
-        DrawPath(g, colour, fn);
+        DrawPath(g, colour, Floor::Skip, fn);
     }
 
     static float LogHalfBucketRatio()
@@ -214,7 +256,7 @@ struct PathDrawer
         float freqScale)
     {
         FrequencyResponseFn fn(&transferFunction, freqScale * FrequencyAxisScale());
-        DrawPath(g, colour, fn);
+        DrawPath(g, colour, Floor::Draw, fn);
     }
 
     void PrepareSampledResponse(SampledResponsePlot& plot, SampledTransferFunction& response) const
