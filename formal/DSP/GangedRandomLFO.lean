@@ -378,6 +378,11 @@ def process (input : ProcessorInput) : StateM (ProcessorState R) Bool :=
 def nextValue (input : ProcessorInput) : StateM (ProcessorState R) R :=
   processWith (lanes := lanes) input fun _ => do pure (← get).playback.output
 
+@[reducible] def processor : StatefulProcessor (ProcessorState R) ProcessorInput Bool := ⟨process (lanes := lanes)⟩
+
+@[reducible] def valueProcessor : StatefulProcessor (ProcessorState R) ProcessorInput R :=
+  ⟨nextValue (lanes := lanes)⟩
+
 end Processor
 
 structure ForecastSample where

@@ -69,12 +69,14 @@ variable {R : Type} {lanes : Nat} [LaneOps R] [Widening R] [ReadLane lanes R]
   [IfLess (WideType R)]
 
 private def render (input : VectorPhaseShaper.Input R) : StateM (Oscillator R lanes) R := do
-  let output ← focus Oscillator.core (fun osc core => {osc with core}) (VectorPhaseShaper.step input)
+  let output : VectorPhaseShaper.Output R ← focus Oscillator.core (fun osc core => {osc with core})
+    (StatefulProcessor.process input)
   modify fun osc => {osc with sample := output.sample, frequency := input.frequency, phaseMod := input.phaseMod}
   pure output.sample
 
 /-- Both feedback signals are captured before rendering either oscillator. -/
-def step (input : Input R) : StateM (State R lanes) (Output R) := do
+def step (input : Input R) (crushRange : TuningRange.unitInterval input.bitCrushAmount) :
+    StateM (State R lanes) (Output R) := do
   let previousFirst ← focus State.first (fun s first => {s with first}) (do pure (← get).sample)
   let previousSecond ← focus State.second (fun s second => {s with second}) (do pure (← get).sample)
   let firstFreq := input.firstFrequency
@@ -87,13 +89,15 @@ def step (input : Input R) : StateM (State R lanes) (Output R) := do
       harmonicLimit secondFreq input.maxFreq input.second.harmonics, input.second.blend, input.bands⟩)
   let quarter := input.fade * 0.25
   let mixed := first * Trig.cos2pi quarter + second * Trig.cos2pi (quarter + 0.75)
-  focus State.reducer (fun s reducer => {s with reducer}) (BitRateReducer.setAmount ⟨input.bitCrushAmount⟩)
-  let sample ← focus State.reducer (fun s reducer => {s with reducer}) (BitRateReducer.process mixed)
+  let sample : R ← focus State.reducer (fun s reducer => {s with reducer})
+    (Processor.tuned (⟨⟨input.bitCrushAmount⟩, crushRange⟩ :
+      CertifiedSpec (BitRateReducer.Amount R) BitRateReducer.Amount.Valid) mixed)
   pure ⟨sample, first * 0.5 + 0.5, second * 0.5 + 0.5⟩
 
 /-- The recorded phase modulation depends only on the incoming samples. -/
-theorem step_feedback (input : Input R) (state : State R lanes) :
-    let next := ((step input).run state).2
+theorem step_feedback (input : Input R) (state : State R lanes)
+    (crushRange : TuningRange.unitInterval input.bitCrushAmount) :
+    let next := ((step input crushRange).run state).2
     next.first.phaseMod = input.first.crossModIndex * state.second.sample ∧
       next.second.phaseMod = state.first.sample * input.second.crossModIndex :=
   ⟨rfl, rfl⟩
@@ -128,16 +132,17 @@ private def morphTiming : GangedRandomLFO.Parameters :=
 variable [LaneOps (WideType R)] [Sub (WideType R)] [Mul (WideType R)]
   [GatherScalars lanes R Float32] [GatherScalars lanes (WideType R) Float]
 
-def process (input : ProcessorInput R) : StateM (ProcessorState R lanes) (Output R) := do
+def process (input : ProcessorInput R) (crushRange : TuningRange.unitInterval input.bitCrushAmount) :
+    StateM (ProcessorState R lanes) (Output R) := do
   let timing := ⟨morphTiming, input.period, input.count⟩
   let first ← focus ProcessorState.firstMorph (fun s firstMorph => { s with firstMorph })
-    (GangedRandomLFO.nextValue (lanes := lanes) timing)
+    ((GangedRandomLFO.valueProcessor (lanes := lanes)).process timing)
   let second ← focus ProcessorState.secondMorph (fun s secondMorph => { s with secondMorph })
-    (GangedRandomLFO.nextValue (lanes := lanes) timing)
+    ((GangedRandomLFO.valueProcessor (lanes := lanes)).process timing)
   focus ProcessorState.core (fun s core => { s with core }) (step (gatherSample := gatherSample)
     ⟨⟨input.first.knobs, input.first.harmonics, input.first.crossModIndex, first⟩,
       ⟨input.second.knobs, input.second.harmonics, input.second.crossModIndex, second⟩,
       input.baseFreq, input.offsetFreqFactor, input.detune, input.fade, input.bitCrushAmount,
-      input.maxFreq, input.scalePerFrequency, input.bands⟩)
+      input.maxFreq, input.scalePerFrequency, input.bands⟩ crushRange)
 
 end DSP.DualWaveShapingVCO

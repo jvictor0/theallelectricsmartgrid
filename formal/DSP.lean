@@ -43,6 +43,7 @@ import DSP.Filters.TPTLadder.Proofs
 import DSP.Transfer.Channels
 import DSP.Analysis.ParallelMixEnergy
 import DSP.Analysis.ForcedResponse
+import DSP.Analysis.Fourier
 import DSP.Analysis.QuarticStability
 import DSP.Analysis.ExpectedAllPass
 import DSP.Filters.Channels

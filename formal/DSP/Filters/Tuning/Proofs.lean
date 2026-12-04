@@ -1,9 +1,17 @@
 import DSP.Filters.Tuning
 import DSP.Transcendental.Real
 import DSP.Filters.Responses.Channels
+import DSP.Filters.TPTSVF.Runtime
+import DSP.IfLess.Real
+import DSP.Widening.Real
 
 noncomputable section
 namespace DSP
+
+@[simp] theorem TuningRange.allLT_real (left right : ℝ) : allLT left right ↔ left < right := by
+  classical
+  by_cases h : left < right <;> simp [allLT, IfLess.ifLess, LaneOps.anyDifferent, h]
+
 namespace Tuning
 
 /-- Open digital tuning interval. Frequencies at DC/Nyquist are response
@@ -65,6 +73,10 @@ end OnePoleTPTLowPass
 namespace TPTSVF
 def LogicalSpec.Valid (spec : LogicalSpec ℝ) : Prop :=
   Tuning.ValidCutoff spec.cutoff ∧ 0 < spec.q
+
+theorem Runtime.validSpec_real (spec : LogicalSpec ℝ) : Runtime.validSpec spec ↔ spec.Valid := by
+  have half : (0.5 : ℝ) = 1 / 2 := by norm_num
+  simp [Runtime.validSpec, LogicalSpec.Valid, TuningRange.cutoff, Tuning.ValidCutoff, half]
 
 theorem computeCoefficients_tuned (spec : LogicalSpec ℝ) (state : TPTSVF ℝ)
     (h : spec.Valid) : (computeCoefficients spec state).Tuned (Tuning.warp spec.cutoff) := by

@@ -41,8 +41,9 @@ theorem installTree_save (t : Topology) (c : TreeData (PreparedSection R) t)
     simp only [installTree, restoreTree, saveTree, installPhase_save, hl, hh,
       installSection, TPTSVF.Runtime.save, TPTSVF.Runtime.restore]
 
-theorem install_save {n : Nat} (c : PreparedSpec n R) (s : LinkwitzRileySplitter.State n R) :
-    installPrepared c (save s) = save (LinkwitzRileySplitter.installPrepared c s) := by
+theorem install_save {n : Nat} [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R]
+    (c : CertifiedSpec (PreparedSpec n R) PreparedSpec.Valid) (s : LinkwitzRileySplitter.State n R) :
+    installPrepared c (save s) = save (LinkwitzRileySplitter.installPrepared c.val s) := by
   simp only [installPrepared, LinkwitzRileySplitter.installPrepared, save, restore, installTree_save]
 
 theorem resetPhase_save (t : Topology) (s : LinkwitzRileySplitter.PhaseState R t) :

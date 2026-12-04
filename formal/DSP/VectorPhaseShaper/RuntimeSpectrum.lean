@@ -137,11 +137,6 @@ theorem runtime_fixedSpectrum (state : State (Lanes lanes) lanes) (input : Input
   simp_rw [sampleAtPhase_eq state input h lane hf, phaseWaveform, Complex.ofReal_neg]
   exact coefficient_interpolate _ bins amplitude grid _ (measurable_phaseWarp input lane hd) n
 
-/-- Unnormalized finite-window Fourier projection at a frequency in turns
-per engine sample. -/
-def windowSpectrum (signal : ℕ → ℂ) (count : ℕ) (frequency : ℝ) : ℂ :=
-  ∑ t ∈ Finset.range count, signal t * tone (-frequency * (t : ℝ))
-
 /-- Exact spectral projection of the actual sample stream under arbitrary
 time-varying height, duty, phase modulation, and frequency. The grid spectrum
 may be supplied per sample, or held frozen across the window. -/

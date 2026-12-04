@@ -765,7 +765,7 @@ struct TPTSVF
         return v173;
     }
 
-    // Coefficients generated from DSP.TPTSVF.Runtime.tuneFloat.
+    // Coefficients generated from DSP.TPTSVF.Runtime.tuneCertifiedFloat.
     //
 
     struct LogicalSpec
@@ -809,7 +809,7 @@ struct TPTSVF
         return result;
     }
 
-    // Prepared coefficients generated from DSP.TPTSVF.Runtime.tunePreparedFloat.
+    // Prepared coefficients generated from DSP.TPTSVF.Runtime.tunePreparedCertifiedFloat.
     //
 
     struct PreparedCoefficients

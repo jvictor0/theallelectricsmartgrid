@@ -1,6 +1,6 @@
 #pragma once
 
-// Generated from DSP.TunedDecayComb.Runtime.setParams. Do not edit.
+// Generated from DSP.TunedDecayComb.Runtime.setParamsCertified. Do not edit.
 // This backend is validated by tests; it is not a verified compiler.
 //
 // Compile with strict floating-point arithmetic and implicit contraction disabled.

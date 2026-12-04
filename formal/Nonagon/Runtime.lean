@@ -1,5 +1,6 @@
 import Nonagon.Processor
 import Nonagon.MelodyView
+import DSP.Processor
 
 namespace Nonagon.Runtime
 
@@ -11,6 +12,8 @@ structure ProcessInput where
 
 def process (input : ProcessInput) : StateM (NonagonState Float Float) (ProcessOutput Float) :=
   Nonagon.process input.settings input.anyChange input.change input.sample
+
+instance : DSP.StatefulProcessor (NonagonState Float Float) ProcessInput (ProcessOutput Float) := ⟨process⟩
 
 structure InitInput where
   matrix : LogicMatrixConfig

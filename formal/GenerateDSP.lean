@@ -54,7 +54,7 @@ set_option dsp.codegen.requireDirectTabulation true
 #generate_cpp_state_generic DSP.AdaptiveWaveTable.read as MorphingWaveTableRead to "build/lean/generated/MorphingWaveTableRead.hpp"
 #generate_cpp_state_generic DSP.AdaptiveWaveTable.buildNext as AdaptiveWaveTableBuildLevel to "build/lean/generated/AdaptiveWaveTableBuildLevel.hpp"
 #generate_cpp_state_generic DSP.VectorPhaseShaper.step as VectorPhaseShaperStep to "build/lean/generated/VectorPhaseShaperStep.hpp"
-#generate_cpp_state_generic DSP.BitRateReducer.setAmount owning as BitRateReducerSetAmount to "build/lean/generated/BitRateReducerSetAmount.hpp"
+#generate_cpp_state_generic DSP.BitRateReducer.setAmountCertified owning with_contract as BitRateReducerSetAmount to "build/lean/generated/BitRateReducerSetAmount.hpp"
 #generate_cpp_state_generic DSP.BitRateReducer.process as BitRateReducerProcess to "build/lean/generated/BitRateReducerProcess.hpp"
 
 #generate_cpp_preparation_generic DSP.VectorPhaseShaper.warp as VectorPhaseWarp
@@ -84,10 +84,10 @@ set_option dsp.codegen.requireDirectTabulation true
 
 #generate_cpp_state_generic DSP.SampleRateReducer.processConfigured owning
   as SampleRateReducerCoreGeneric to "build/lean/generated/SampleRateReducerCoreGeneric.hpp"
-#generate_cpp_state_generic DSP.VoiceShape.ladder owning as VoiceShapeLadder to "build/lean/generated/VoiceShapeLadder.hpp"
-#generate_cpp_state_generic DSP.VoiceShape.svf owning as VoiceShapeSVF to "build/lean/generated/VoiceShapeSVF.hpp"
-#generate_cpp_state_generic DSP.VoiceShape.tuneLadder owning as VoiceShapeLadderTuning to "build/lean/generated/VoiceShapeLadderTuning.hpp"
-#generate_cpp_state_generic DSP.VoiceShape.tuneSVF owning as VoiceShapeSVFTuning to "build/lean/generated/VoiceShapeSVFTuning.hpp"
+#generate_cpp_state_generic DSP.VoiceShape.ladder owning with_contract as VoiceShapeLadder to "build/lean/generated/VoiceShapeLadder.hpp"
+#generate_cpp_state_generic DSP.VoiceShape.svf owning with_contract as VoiceShapeSVF to "build/lean/generated/VoiceShapeSVF.hpp"
+#generate_cpp_state_generic DSP.VoiceShape.tuneLadder owning with_contract as VoiceShapeLadderTuning to "build/lean/generated/VoiceShapeLadderTuning.hpp"
+#generate_cpp_state_generic DSP.VoiceShape.tuneSVF owning with_contract as VoiceShapeSVFTuning to "build/lean/generated/VoiceShapeSVFTuning.hpp"
 #generate_cpp_state_generic DSP.VoiceShape.ladderSnapshot owning as VoiceShapeLadderSnapshot to "build/lean/generated/VoiceShapeLadderSnapshot.hpp"
 #generate_cpp_state_generic DSP.VoiceShape.svfSnapshot owning as VoiceShapeSVFSnapshot to "build/lean/generated/VoiceShapeSVFSnapshot.hpp"
 #generate_cpp_state_generic DSP.SourceMixer.capture as SourceMixerSnapshot to "build/lean/generated/SourceMixerSnapshot.hpp"
@@ -160,7 +160,7 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_state_generic DSP.GangedRandomLFO.tick owning as GangedRandomLFOPlayback to "build/lean/generated/GangedRandomLFOPlayback.hpp"
 #generate_cpp_state_generic DSP.GangedRandomLFO.install as GangedRandomLFOInstall to "build/lean/generated/GangedRandomLFOInstall.hpp"
 #generate_cpp_state_generic DSP.GangedRandomLFO.process as GangedRandomLFOProcess to "build/lean/generated/GangedRandomLFOProcess.hpp"
-#generate_cpp_state_generic DSP.DualWaveShapingVCO.process as DualWaveShapingVCOStep to "build/lean/generated/DualWaveShapingVCOStep.hpp"
+#generate_cpp_state_generic DSP.DualWaveShapingVCO.process with_contract as DualWaveShapingVCOStep to "build/lean/generated/DualWaveShapingVCOStep.hpp"
 #generate_cpp_view_callable DSP.GangedRandomLFO.forecastFloat as GangedRandomLFOForecast to "build/lean/generated/GangedRandomLFOForecast.hpp"
 #generate_cpp_view_callable DSP.GangedRandomLFO.evaluateHistoryFloat as GangedRandomLFOHistorySample to "build/lean/generated/GangedRandomLFOHistorySample.hpp"
 
@@ -172,7 +172,7 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeFramed64 as SquiggleBoyQuadReverbInitFramed64 to "build/lean/generated/SquiggleBoyQuadReverbInitFramed64.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeSample32 as SquiggleBoyQuadReverbInitEverySample to "build/lean/generated/SquiggleBoyQuadReverbInitEverySample.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeSample64 as SquiggleBoyQuadReverbInitEverySample64 to "build/lean/generated/SquiggleBoyQuadReverbInitEverySample64.hpp"
-#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.tuneFramed as SquiggleBoyQuadReverbTuning to "build/lean/generated/SquiggleBoyQuadReverbTuning.hpp"
+#generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.tuneFramedCertified with_contract as SquiggleBoyQuadReverbTuning to "build/lean/generated/SquiggleBoyQuadReverbTuning.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.snapshotFramed owning
   as QuadReverbDampingSnapshot to "build/lean/generated/QuadReverbDampingSnapshot.hpp"
 set_option maxHeartbeats 12000000 in
@@ -248,7 +248,7 @@ set_option maxHeartbeats 12000000 in
   as TunedDecayCombProcess to "build/lean/generated/TunedDecayCombProcess.hpp"
 #generate_cpp_state_generic DSP.TunedDecayComb.Runtime.init
   as TunedDecayCombInitialize to "build/lean/generated/TunedDecayCombInitialize.hpp"
-#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.setParams scalar_inputs
+#generate_cpp_state_generic DSP.TunedDecayComb.Runtime.setParamsCertified with_contract scalar_inputs
   as TunedDecayCombSetParams to "build/lean/generated/TunedDecayCombSetParams.hpp"
 #generate_cpp_state_generic DSP.TunedDecayComb.Runtime.reset
   as TunedDecayCombReset to "build/lean/generated/TunedDecayCombReset.hpp"
@@ -256,7 +256,7 @@ set_option maxHeartbeats 12000000 in
   as TunedDecayCombSnapshot to "build/lean/generated/TunedDecayCombSnapshot.hpp"
 #generate_cpp_state_generic DSP.TunedDecayComb.Runtime.resonance
   as TunedDecayCombResonance to "build/lean/generated/TunedDecayCombResonance.hpp"
-#generate_cpp_state_generic DSP.PhysicalModeling.process owning
+#generate_cpp_state_generic DSP.PhysicalModeling.process owning with_contract
   as PhysicalModelingProcess to "build/lean/generated/PhysicalModelingProcess.hpp"
 #generate_cpp_state_generic DSP.PhysicalModeling.init
   as PhysicalModelingInitialize to "build/lean/generated/PhysicalModelingInitialize.hpp"
@@ -276,34 +276,34 @@ set_option maxHeartbeats 12000000 in
 #generate_cpp_preparation DSP.ButterworthDownsampler.prepare8Float
   as ButterworthDownsampler8Prepare to "build/lean/generated/ButterworthDownsampler8Prepare.hpp"
 
-#generate_cpp_sampled_processor_generic DSP.NaiveReuppingLadder.Runtime.process DSP.NaiveReuppingLadder.Runtime.tune
+#generate_cpp_sampled_processor_generic DSP.NaiveReuppingLadder.Runtime.process DSP.NaiveReuppingLadder.Runtime.tuneCertified
   snapshotWith DSP.NaiveReuppingLadder.Runtime.snapshot
   resetWith DSP.NaiveReuppingLadder.Runtime.reset
   as NaiveReuppingLadderCoreGeneric to "build/lean/generated/NaiveReuppingLadderCoreGeneric.hpp"
 
-#generate_cpp_sampled_filter DSP.OnePoleZOHLowPass.stepFloat DSP.OnePoleZOHLowPass.computeCoefficientsFloat
+#generate_cpp_sampled_filter DSP.OnePoleZOHLowPass.stepFloat DSP.OnePoleZOHLowPass.tuneCertifiedFloat
   snapshotWith DSP.OnePoleZOHLowPass.snapshotFloat
   [DSP.OnePoleZOHLowPass.Snapshot.magnitudeSquaredFloat as MagnitudeSquared]
   as OnePoleZOHLowPass to "build/lean/generated/OnePoleZOHLowPass.hpp"
 
-#generate_cpp_sampled_filter DSP.OnePoleTPTLowPass.Runtime.processFloat DSP.OnePoleTPTLowPass.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.OnePoleTPTLowPass.Runtime.processFloat DSP.OnePoleTPTLowPass.Runtime.tuneCertifiedFloat
   snapshotWith DSP.OnePoleTPTLowPass.Runtime.snapshotFloat
   [DSP.OnePoleTPTLowPass.Runtime.Snapshot.magnitudeSquaredFloat as MagnitudeSquared]
   as OnePoleTPTLowPass to "build/lean/generated/OnePoleTPTLowPass.hpp"
 
-#generate_cpp_sampled_filter DSP.OnePoleTPTHighPass.Runtime.processFloat DSP.OnePoleTPTHighPass.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.OnePoleTPTHighPass.Runtime.processFloat DSP.OnePoleTPTHighPass.Runtime.tuneCertifiedFloat
   snapshotWith DSP.OnePoleTPTHighPass.Runtime.snapshotFloat
   [DSP.OnePoleTPTHighPass.Runtime.highPassMagnitudeSquaredFloat as MagnitudeSquared]
   as OnePoleTPTHighPass to "build/lean/generated/OnePoleTPTHighPass.hpp"
 
-#generate_cpp_sampled_filter DSP.TPTBaseWidth.Runtime.processFloat DSP.TPTBaseWidth.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.TPTBaseWidth.Runtime.processFloat DSP.TPTBaseWidth.Runtime.tuneCertifiedFloat
   snapshotWith DSP.TPTBaseWidth.Runtime.snapshotFloat
   [DSP.TPTBaseWidth.Runtime.Snapshot.magnitudeSquaredFloat as MagnitudeSquared]
   as TPTBaseWidth to "build/lean/generated/TPTBaseWidth.hpp"
 
-#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processFloat DSP.TPTSVF.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processFloat DSP.TPTSVF.Runtime.tuneCertifiedFloat
   snapshotWith DSP.TPTSVF.Runtime.snapshotFloat
-  prepared DSP.TPTSVF.Runtime.tunePreparedFloat
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertifiedFloat
   [DSP.TPTSVF.Runtime.Snapshot.lowPassMagnitudeSquaredFloat as LowPassMagnitudeSquared,
     DSP.TPTSVF.Runtime.Snapshot.bandPassMagnitudeSquaredFloat as BandPassMagnitudeSquared,
     DSP.TPTSVF.Runtime.Snapshot.highPassMagnitudeSquaredFloat as HighPassMagnitudeSquared,
@@ -311,57 +311,57 @@ set_option maxHeartbeats 12000000 in
     DSP.TPTSVF.Runtime.Snapshot.allPassMagnitudeSquaredFloat as AllPassMagnitudeSquared]
   as TPTSVF to "build/lean/generated/TPTSVF.hpp"
 
-#generate_cpp_sampled_filter DSP.MorphingTPTSVF.Runtime.processFloat DSP.MorphingTPTSVF.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.MorphingTPTSVF.Runtime.processFloat DSP.MorphingTPTSVF.Runtime.tuneCertifiedFloat
   snapshotWith DSP.MorphingTPTSVF.Runtime.snapshotFloat
   [DSP.MorphingTPTSVF.Runtime.Snapshot.magnitudeSquaredFloat as MagnitudeSquared]
   as MorphingTPTSVF to "build/lean/generated/MorphingTPTSVF.hpp"
 
-#generate_cpp_sampled_filter DSP.TPTSVF4Pole.Runtime.processHighPassFloat DSP.TPTSVF4Pole.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.TPTSVF4Pole.Runtime.processHighPassFloat DSP.TPTSVF4Pole.Runtime.tuneCertifiedFloat
   snapshotWith DSP.TPTSVF4Pole.Runtime.snapshotFloat
   [DSP.TPTSVF4Pole.Runtime.Snapshot.highPassMagnitudeSquaredFloat as MagnitudeSquared]
   as TPTSVF4PoleHighPass to "build/lean/generated/TPTSVF4PoleHighPass.hpp"
 
-#generate_cpp_sampled_filter DSP.TPTSVF4Pole.Runtime.processLowPassFloat DSP.TPTSVF4Pole.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.TPTSVF4Pole.Runtime.processLowPassFloat DSP.TPTSVF4Pole.Runtime.tuneCertifiedFloat
   snapshotWith DSP.TPTSVF4Pole.Runtime.snapshotFloat
   [DSP.TPTSVF4Pole.Runtime.Snapshot.lowPassMagnitudeSquaredFloat as MagnitudeSquared]
   as TPTSVF4PoleLowPass to "build/lean/generated/TPTSVF4PoleLowPass.hpp"
 
-#generate_cpp_sampled_filter DSP.TPTSVF4Pole.Runtime.processBandPassFloat DSP.TPTSVF4Pole.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.TPTSVF4Pole.Runtime.processBandPassFloat DSP.TPTSVF4Pole.Runtime.tuneCertifiedFloat
   snapshotWith DSP.TPTSVF4Pole.Runtime.snapshotFloat
   [DSP.TPTSVF4Pole.Runtime.Snapshot.bandPassMagnitudeSquaredFloat as MagnitudeSquared]
   as TPTSVF4PoleBandPass to "build/lean/generated/TPTSVF4PoleBandPass.hpp"
 
-#generate_cpp_sampled_filter DSP.TPTLadder.Runtime.processFloat DSP.TPTLadder.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.TPTLadder.Runtime.processFloat DSP.TPTLadder.Runtime.tuneCertifiedFloat
   snapshotWith DSP.TPTLadder.Runtime.snapshotFloat
   [DSP.TPTLadder.Runtime.Snapshot.magnitudeSquaredFloat as MagnitudeSquared]
   as TPTLadder to "build/lean/generated/TPTLadder.hpp"
 
 #generate_cpp DSP.Coupled.processorFloat as CoupledProcessor to "build/lean/generated/CoupledProcessor.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.OnePoleZOHLowPass.step DSP.OnePoleZOHLowPass.computeCoefficients
+#generate_cpp_sampled_filter_generic DSP.OnePoleZOHLowPass.step DSP.OnePoleZOHLowPass.tuneCertified
   snapshotWith DSP.OnePoleZOHLowPass.snapshot
   [DSP.OnePoleZOHLowPass.Snapshot.magnitudeSquared as MagnitudeSquared]
   as OnePoleZOHLowPassGeneric to "build/lean/generated/OnePoleZOHLowPassGeneric.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.OnePoleTPTLowPass.Runtime.process DSP.OnePoleTPTLowPass.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.OnePoleTPTLowPass.Runtime.process DSP.OnePoleTPTLowPass.Runtime.tuneCertified
   snapshotWith DSP.OnePoleTPTLowPass.Runtime.snapshot
   [DSP.OnePoleTPTLowPass.Runtime.Snapshot.magnitudeSquared as MagnitudeSquared]
   as OnePoleTPTLowPassGeneric to "build/lean/generated/OnePoleTPTLowPassGeneric.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.OnePoleTPTHighPass.Runtime.process DSP.OnePoleTPTHighPass.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.OnePoleTPTHighPass.Runtime.process DSP.OnePoleTPTHighPass.Runtime.tuneCertified
   snapshotWith DSP.OnePoleTPTHighPass.Runtime.snapshot
   [DSP.OnePoleTPTHighPass.Runtime.highPassMagnitudeSquared as MagnitudeSquared]
   as OnePoleTPTHighPassGeneric to "build/lean/generated/OnePoleTPTHighPassGeneric.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.TPTBaseWidth.Runtime.process DSP.TPTBaseWidth.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.TPTBaseWidth.Runtime.process DSP.TPTBaseWidth.Runtime.tuneCertified
   snapshotWith DSP.TPTBaseWidth.Runtime.snapshot
   prepareUIWith DSP.TPTBaseWidth.Runtime.Snapshot.prepareResponse evaluateWith DSP.TPTBaseWidth.Runtime.PreparedResponse.magnitudeSquared
   [DSP.TPTBaseWidth.Runtime.Snapshot.magnitudeSquared as MagnitudeSquared]
   as TPTBaseWidthGeneric to "build/lean/generated/TPTBaseWidthGeneric.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.process DSP.TPTSVF.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.process DSP.TPTSVF.Runtime.tuneCertified
   snapshotWith DSP.TPTSVF.Runtime.snapshot
-  prepared DSP.TPTSVF.Runtime.tunePrepared
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertified
   [DSP.TPTSVF.Runtime.Snapshot.lowPassMagnitudeSquared as LowPassMagnitudeSquared,
     DSP.TPTSVF.Runtime.Snapshot.bandPassMagnitudeSquared as BandPassMagnitudeSquared,
     DSP.TPTSVF.Runtime.Snapshot.highPassMagnitudeSquared as HighPassMagnitudeSquared,
@@ -369,31 +369,31 @@ set_option maxHeartbeats 12000000 in
     DSP.TPTSVF.Runtime.Snapshot.allPassMagnitudeSquared as AllPassMagnitudeSquared]
   as TPTSVFGeneric to "build/lean/generated/TPTSVFGeneric.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.MorphingTPTSVF.Runtime.process DSP.MorphingTPTSVF.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.MorphingTPTSVF.Runtime.process DSP.MorphingTPTSVF.Runtime.tuneCertified
   snapshotWith DSP.MorphingTPTSVF.Runtime.snapshot
   prepareUIWith DSP.MorphingTPTSVF.Runtime.Snapshot.prepareResponse evaluateWith DSP.MorphingTPTSVF.Runtime.PreparedResponse.magnitudeSquared
   [DSP.MorphingTPTSVF.Runtime.Snapshot.magnitudeSquared as MagnitudeSquared]
   as MorphingTPTSVFGeneric to "build/lean/generated/MorphingTPTSVFGeneric.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.TPTSVF4Pole.Runtime.processHighPass DSP.TPTSVF4Pole.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.TPTSVF4Pole.Runtime.processHighPass DSP.TPTSVF4Pole.Runtime.tuneCertified
   snapshotWith DSP.TPTSVF4Pole.Runtime.snapshot
   prepareUIWith DSP.TPTSVF4Pole.Runtime.Snapshot.prepareHighPass evaluateWith DSP.TPTSVF4Pole.Runtime.PreparedResponse.highPass
   [DSP.TPTSVF4Pole.Runtime.Snapshot.highPassMagnitudeSquared as MagnitudeSquared]
   as TPTSVF4PoleHighPassGeneric to "build/lean/generated/TPTSVF4PoleHighPassGeneric.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.TPTSVF4Pole.Runtime.processLowPass DSP.TPTSVF4Pole.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.TPTSVF4Pole.Runtime.processLowPass DSP.TPTSVF4Pole.Runtime.tuneCertified
   snapshotWith DSP.TPTSVF4Pole.Runtime.snapshot
   prepareUIWith DSP.TPTSVF4Pole.Runtime.Snapshot.prepareLowPass evaluateWith DSP.TPTSVF4Pole.Runtime.PreparedResponse.lowPass
   [DSP.TPTSVF4Pole.Runtime.Snapshot.lowPassMagnitudeSquared as MagnitudeSquared]
   as TPTSVF4PoleLowPassGeneric to "build/lean/generated/TPTSVF4PoleLowPassGeneric.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.TPTSVF4Pole.Runtime.processBandPass DSP.TPTSVF4Pole.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.TPTSVF4Pole.Runtime.processBandPass DSP.TPTSVF4Pole.Runtime.tuneCertified
   snapshotWith DSP.TPTSVF4Pole.Runtime.snapshot
   prepareUIWith DSP.TPTSVF4Pole.Runtime.Snapshot.prepareBandPass evaluateWith DSP.TPTSVF4Pole.Runtime.PreparedResponse.bandPass
   [DSP.TPTSVF4Pole.Runtime.Snapshot.bandPassMagnitudeSquared as MagnitudeSquared]
   as TPTSVF4PoleBandPassGeneric to "build/lean/generated/TPTSVF4PoleBandPassGeneric.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.TPTLadder.Runtime.process DSP.TPTLadder.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.TPTLadder.Runtime.process DSP.TPTLadder.Runtime.tuneCertified
   snapshotWith DSP.TPTLadder.Runtime.snapshot
   [DSP.TPTLadder.Runtime.Snapshot.magnitudeSquared as MagnitudeSquared]
   as TPTLadderGeneric to "build/lean/generated/TPTLadderGeneric.hpp"
@@ -401,10 +401,10 @@ set_option maxHeartbeats 12000000 in
 #generate_cpp_generic DSP.Coupled.processor as CoupledProcessorGeneric to "build/lean/generated/CoupledProcessorGeneric.hpp"
 
 #generate_cpp_tuned_snapshot_generic DSP.LinkwitzRileySplitter.Runtime.process4Band
-  DSP.LinkwitzRileySplitter.Runtime.computeCoefficients4Band DSP.LinkwitzRileySplitter.makeSnapshot4Band
+  DSP.LinkwitzRileySplitter.Runtime.tuneCertified4Band DSP.LinkwitzRileySplitter.Runtime.snapshotCertified4Band
   as LinkwitzRileySplitter4BandGeneric to "build/lean/generated/LinkwitzRileySplitter4BandGeneric.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.MultibandSaturator.Runtime.process4Band DSP.MultibandSaturator.Runtime.tune4Band
+#generate_cpp_sampled_filter_generic DSP.MultibandSaturator.Runtime.process4Band DSP.MultibandSaturator.Runtime.tuneCertified4Band
   snapshotWith DSP.MultibandSaturator.Runtime.snapshot
   resetWith DSP.MultibandSaturator.Runtime.reset4Band
   preparedBank DSP.MultibandSaturator.Runtime.install4Band prepareWith DSP.LinkwitzRileySplitter.prepareSection
@@ -415,71 +415,72 @@ set_option maxHeartbeats 12000000 in
   as MultibandSaturatorSnapshot to "build/lean/generated/MultibandSaturatorSnapshot.hpp"
 #generate_cpp_state_generic DSP.MultibandSaturator.Runtime.prepareSharedCutoffs owning
   as MultibandSaturatorCutoffs to "build/lean/generated/MultibandSaturatorCutoffs.hpp"
-#generate_cpp_state_generic DSP.MultibandSaturator.Runtime.tuneShared as MultibandSaturatorTuning to "build/lean/generated/MultibandSaturatorTuning.hpp"
-#generate_cpp_state_generic DSP.MultibandSaturator.Runtime.tunePacked scalar_inputs
+#generate_cpp_state_generic DSP.MultibandSaturator.Runtime.tuneShared with_contract
+  as MultibandSaturatorTuning to "build/lean/generated/MultibandSaturatorTuning.hpp"
+#generate_cpp_state_generic DSP.MultibandSaturator.Runtime.tunePacked with_contract scalar_inputs
   as MultibandSaturatorPackedTuning to "build/lean/generated/MultibandSaturatorPackedTuning.hpp"
 
-#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processLowPassFloat DSP.TPTSVF.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processLowPassFloat DSP.TPTSVF.Runtime.tuneCertifiedFloat
   snapshotWith DSP.TPTSVF.Runtime.snapshotFloat
-  prepared DSP.TPTSVF.Runtime.tunePreparedFloat
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertifiedFloat
   [DSP.TPTSVF.Runtime.Snapshot.lowPassMagnitudeSquaredFloat as MagnitudeSquared]
   as TPTSVFLowPass to "build/lean/generated/TPTSVFLowPass.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.processLowPass DSP.TPTSVF.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.processLowPass DSP.TPTSVF.Runtime.tuneCertified
   snapshotWith DSP.TPTSVF.Runtime.snapshot
-  prepared DSP.TPTSVF.Runtime.tunePrepared
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertified
   prepareUIWith DSP.TPTSVF.Runtime.Snapshot.prepareLowPass evaluateWith DSP.TPTSVF.Runtime.PreparedResponse.lowPass
   [DSP.TPTSVF.Runtime.Snapshot.lowPassMagnitudeSquared as MagnitudeSquared]
   as TPTSVFLowPassGeneric to "build/lean/generated/TPTSVFLowPassGeneric.hpp"
 
-#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processHighPassFloat DSP.TPTSVF.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processHighPassFloat DSP.TPTSVF.Runtime.tuneCertifiedFloat
   snapshotWith DSP.TPTSVF.Runtime.snapshotFloat
-  prepared DSP.TPTSVF.Runtime.tunePreparedFloat
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertifiedFloat
   [DSP.TPTSVF.Runtime.Snapshot.highPassMagnitudeSquaredFloat as MagnitudeSquared]
   as TPTSVFHighPass to "build/lean/generated/TPTSVFHighPass.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.processHighPass DSP.TPTSVF.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.processHighPass DSP.TPTSVF.Runtime.tuneCertified
   snapshotWith DSP.TPTSVF.Runtime.snapshot
-  prepared DSP.TPTSVF.Runtime.tunePrepared
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertified
   prepareUIWith DSP.TPTSVF.Runtime.Snapshot.prepareHighPass evaluateWith DSP.TPTSVF.Runtime.PreparedResponse.highPass
   [DSP.TPTSVF.Runtime.Snapshot.highPassMagnitudeSquared as MagnitudeSquared]
   as TPTSVFHighPassGeneric to "build/lean/generated/TPTSVFHighPassGeneric.hpp"
 
-#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processBandPassFloat DSP.TPTSVF.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processBandPassFloat DSP.TPTSVF.Runtime.tuneCertifiedFloat
   snapshotWith DSP.TPTSVF.Runtime.snapshotFloat
-  prepared DSP.TPTSVF.Runtime.tunePreparedFloat
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertifiedFloat
   [DSP.TPTSVF.Runtime.Snapshot.bandPassMagnitudeSquaredFloat as MagnitudeSquared]
   as TPTSVFBandPass to "build/lean/generated/TPTSVFBandPass.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.processBandPass DSP.TPTSVF.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.processBandPass DSP.TPTSVF.Runtime.tuneCertified
   snapshotWith DSP.TPTSVF.Runtime.snapshot
-  prepared DSP.TPTSVF.Runtime.tunePrepared
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertified
   prepareUIWith DSP.TPTSVF.Runtime.Snapshot.prepareBandPass evaluateWith DSP.TPTSVF.Runtime.PreparedResponse.bandPass
   [DSP.TPTSVF.Runtime.Snapshot.bandPassMagnitudeSquared as MagnitudeSquared]
   as TPTSVFBandPassGeneric to "build/lean/generated/TPTSVFBandPassGeneric.hpp"
 
-#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processNotchFloat DSP.TPTSVF.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processNotchFloat DSP.TPTSVF.Runtime.tuneCertifiedFloat
   snapshotWith DSP.TPTSVF.Runtime.snapshotFloat
-  prepared DSP.TPTSVF.Runtime.tunePreparedFloat
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertifiedFloat
   [DSP.TPTSVF.Runtime.Snapshot.notchMagnitudeSquaredFloat as MagnitudeSquared]
   as TPTSVFNotch to "build/lean/generated/TPTSVFNotch.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.processNotch DSP.TPTSVF.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.processNotch DSP.TPTSVF.Runtime.tuneCertified
   snapshotWith DSP.TPTSVF.Runtime.snapshot
-  prepared DSP.TPTSVF.Runtime.tunePrepared
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertified
   prepareUIWith DSP.TPTSVF.Runtime.Snapshot.prepareNotch evaluateWith DSP.TPTSVF.Runtime.PreparedResponse.notchOrAllPass
   [DSP.TPTSVF.Runtime.Snapshot.notchMagnitudeSquared as MagnitudeSquared]
   as TPTSVFNotchGeneric to "build/lean/generated/TPTSVFNotchGeneric.hpp"
 
-#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processAllPassFloat DSP.TPTSVF.Runtime.tuneFloat
+#generate_cpp_sampled_filter DSP.TPTSVF.Runtime.processAllPassFloat DSP.TPTSVF.Runtime.tuneCertifiedFloat
   snapshotWith DSP.TPTSVF.Runtime.snapshotFloat
-  prepared DSP.TPTSVF.Runtime.tunePreparedFloat
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertifiedFloat
   [DSP.TPTSVF.Runtime.Snapshot.allPassMagnitudeSquaredFloat as MagnitudeSquared]
   as TPTSVFAllPass to "build/lean/generated/TPTSVFAllPass.hpp"
 
-#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.processAllPass DSP.TPTSVF.Runtime.tune
+#generate_cpp_sampled_filter_generic DSP.TPTSVF.Runtime.processAllPass DSP.TPTSVF.Runtime.tuneCertified
   snapshotWith DSP.TPTSVF.Runtime.snapshot
-  prepared DSP.TPTSVF.Runtime.tunePrepared
+  prepared DSP.TPTSVF.Runtime.tunePreparedCertified
   prepareUIWith DSP.TPTSVF.Runtime.Snapshot.prepareAllPass evaluateWith DSP.TPTSVF.Runtime.PreparedResponse.notchOrAllPass
   [DSP.TPTSVF.Runtime.Snapshot.allPassMagnitudeSquared as MagnitudeSquared]
   as TPTSVFAllPassGeneric to "build/lean/generated/TPTSVFAllPassGeneric.hpp"

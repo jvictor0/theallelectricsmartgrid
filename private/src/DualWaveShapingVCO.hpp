@@ -100,6 +100,7 @@ struct DualWaveShapingVCOGeneric : MachinePadConfig
             assert(0.5f <= input.m_detune[lane] && input.m_detune[lane] <= 2.0f);
             assert(0.0f <= input.m_morphHarmonics[0][lane] && input.m_morphHarmonics[0][lane] <= 1.0f);
             assert(0.0f <= input.m_morphHarmonics[1][lane] && input.m_morphHarmonics[1][lane] <= 1.0f);
+            assert(0.0f <= input.m_bitCrushAmount[lane] && input.m_bitCrushAmount[lane] <= 1.0f);
         }
 #endif
         using Core = DualWaveShapingVCOStep<float, Size>;

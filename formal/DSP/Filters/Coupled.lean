@@ -20,6 +20,9 @@ def processor {R : Type} [OfNat R 0] [Mul R] [FMA R]
 
 def processorFloat : Processor (State Float) (Input Float) (Output Float) := processor
 
+instance {R : Type} [OfNat R 0] [Mul R] [FMA R] : StatefulProcessor (State R) (Input R) (Output R) :=
+  ⟨Processor.action processor⟩
+
 @[simp] theorem processor_state {R : Type} [OfNat R 0] [Mul R] [FMA R]
     (state : State R) (input : Input R) :
     (processor state input).1.q = state.model.advance state.q input.x := by

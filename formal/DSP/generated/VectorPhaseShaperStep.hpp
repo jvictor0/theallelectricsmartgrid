@@ -109,6 +109,7 @@ struct VectorPhaseShaperStep
             v26 = v19;
         }
 
+        const Vector v28 = state.m_controls.m_d;
         const Vector v30 = state.m_controls.m_v;
         const Vector v31 = state.m_clock.m_phase;
         const Vector v32 = (v31 + input.m_frequency);
@@ -140,7 +141,7 @@ struct VectorPhaseShaperStep
         state.m_top.m_offset = v46;
         state.m_dutyScale = v2;
         const Vector v47 = state.m_clock.m_phase;
-        const Vector v48 = (v26 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v48 = (v28 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
         const Vector v49 = (v48 * v2);
         const Vector v50 = (v49 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
         const Vector v51 = (v47 + input.m_phaseMod);

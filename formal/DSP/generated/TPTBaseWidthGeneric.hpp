@@ -158,7 +158,7 @@ struct TPTBaseWidthGeneric
         return v16;
     }
 
-    // Coefficients generated from DSP.TPTBaseWidth.Runtime.tune.
+    // Coefficients generated from DSP.TPTBaseWidth.Runtime.tuneCertified.
     //
 
     struct LogicalSpec

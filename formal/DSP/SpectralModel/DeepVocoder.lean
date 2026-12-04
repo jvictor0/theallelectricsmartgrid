@@ -119,12 +119,15 @@ def analyze {ratio : Nat} [FourierStorage.Transform Float32 4096 4096]
       analyzeVocoder ⟨⟨1e-4⟩, tracking⟩
     updateVoices input.controls
 
+instance {ratio : Nat} [FourierStorage.Transform Float32 4096 4096] :
+    StatefulProcessor (Stream ratio) HopInput PUnit := ⟨analyze⟩
+
 def analyze4 {_ : Type} [FourierStorage.Transform Float32 4096 4096]
     (input : HopInput) : StateM (Stream 4) PUnit :=
-  analyze input
+  StatefulProcessor.process input
 
 def analyze1 {_ : Type} [FourierStorage.Transform Float32 4096 4096]
     (input : HopInput) : StateM (Stream 1) PUnit :=
-  analyze input
+  StatefulProcessor.process input
 
 end DSP.SpectralModel.DeepVocoder

@@ -47,6 +47,15 @@ def process8 {R : Type} [Add R] [Mul R] [FMA R] :
     Processor (FourSections (Section R)) (Sample R) (Sample R) :=
   Cascade.process process4 process4
 
+instance {R : Type} [Add R] [Mul R] [FMA R] : StatefulProcessor (Section R) (Sample R) (Sample R) :=
+  ⟨Processor.action process2⟩
+
+instance {R : Type} [Add R] [Mul R] [FMA R] : StatefulProcessor (Cascade (Section R)) (Sample R) (Sample R) :=
+  ⟨Processor.action process4⟩
+
+instance {R : Type} [Add R] [Mul R] [FMA R] : StatefulProcessor (FourSections (Section R)) (Sample R) (Sample R) :=
+  ⟨Processor.action process8⟩
+
 def Section.reset {R : Type} [OfNat R 0] (state : Section R) : Section R :=
   { state with delay1 := 0, delay2 := 0 }
 

@@ -4,6 +4,7 @@
 
 #include "SampleTimer.hpp"
 
+#include <cassert>
 #include <cstddef>
 
 // Width-independent parts of the shape section: rate constants and the
@@ -43,6 +44,8 @@ struct SquiggleBoyShapeBase : MachinePadConfig
     template <typename Vector>
     static Vector SampleRateReducerFreq(const Vector& baseFreq, const Vector& sampleRateReducerFreq)
     {
-        return baseFreq * sampleRateReducerFreq;
+        const auto rate = baseFreq * sampleRateReducerFreq;
+        assert(Vector::IfLess(Vector(), rate, Vector::Splat(1), Vector()) == Vector::Splat(1));
+        return rate;
     }
 };

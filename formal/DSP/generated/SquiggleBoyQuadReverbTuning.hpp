@@ -1,6 +1,6 @@
 #pragma once
 
-// Generated from DSP.SquiggleBoyQuadReverb.Runtime.tuneFramed. Do not edit.
+// Generated from DSP.SquiggleBoyQuadReverb.Runtime.tuneFramedCertified. Do not edit.
 // This backend is validated by tests; it is not a verified compiler.
 //
 // Compile with strict floating-point arithmetic and implicit contraction disabled.
@@ -49,13 +49,13 @@ struct SquiggleBoyQuadReverbTuning
         const Vector v4 = Math4096::TanPi(v3);
         const Vector v5 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v4);
         const Vector v6 = (v4 / v5);
+        state.m_damping.m_highPass.m_lowPass.m_G = v6;
         const Vector v9 = (input.m_dampingBase * input.m_dampingWidth);
         const Vector v10 = (input.m_dampingBase * input.m_dampingWidth);
         const Vector v11 = Vector::IfLess(v9, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xff7ceep-25f : 0x1fef9db22d0e56p-54)), v10, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xff7ceep-25f : 0x1fef9db22d0e56p-54)));
         const Vector v12 = Math4096::TanPi(v11);
         const Vector v13 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v12);
         const Vector v14 = (v12 / v13);
-        state.m_damping.m_highPass.m_lowPass.m_G = v6;
         state.m_damping.m_lowPass.m_G = v14;
     }
 

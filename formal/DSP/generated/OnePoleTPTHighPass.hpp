@@ -87,7 +87,7 @@ struct OnePoleTPTHighPass
         return v9;
     }
 
-    // Coefficients generated from DSP.OnePoleTPTHighPass.Runtime.tuneFloat.
+    // Coefficients generated from DSP.OnePoleTPTHighPass.Runtime.tuneCertifiedFloat.
     //
 
     struct LogicalSpec

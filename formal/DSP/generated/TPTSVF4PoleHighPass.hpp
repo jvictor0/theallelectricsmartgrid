@@ -379,7 +379,7 @@ struct TPTSVF4PoleHighPass
         return v340;
     }
 
-    // Coefficients generated from DSP.TPTSVF4Pole.Runtime.tuneFloat.
+    // Coefficients generated from DSP.TPTSVF4Pole.Runtime.tuneCertifiedFloat.
     //
 
     struct LogicalSpec

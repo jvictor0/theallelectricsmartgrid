@@ -1,4 +1,5 @@
 import DSP.Nonlinear
+import DSP.TuningSpec
 import DSP.Widening
 
 namespace DSP.Wavefolder
@@ -44,11 +45,11 @@ def landmarks (t s : R) : Landmarks R :=
 def tableSine [OfScientific R] [Trig R] (radians : R) : R :=
   Trig.sin2pi (radians * 0.15915494309189533577)
 
-def dcAlpha [OfScientific R] [ExpDecay R] (samplePeriod : R) : R :=
-  ExpDecay.expNegTwoPi (samplePeriod * 5.0)
+def dcAlpha [OfScientific R] [ExpDecay R] (samplePeriod : TuningQuantity .seconds R) : R :=
+  ExpDecay.expNegTwoPi (samplePeriod.value * 5.0)
 
 def setDCAlpha [OfScientific R] [ExpDecay R] (input : DCInput R) : StateM (State R) PUnit :=
-  modify fun state => {state with dcBlocker := { state.dcBlocker with alpha := dcAlpha input.samplePeriod }}
+  modify fun state => {state with dcBlocker := { state.dcBlocker with alpha := dcAlpha ⟨input.samplePeriod⟩ }}
 
 def segmentPosition [LaneOps R] [IfLess R] (position last : R) : SegmentPosition R :=
   let whole := LaneOps.floor position

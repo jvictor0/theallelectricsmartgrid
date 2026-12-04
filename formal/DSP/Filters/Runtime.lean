@@ -1,4 +1,5 @@
 import DSP.Filters.TPTSVF.Runtime
+import DSP.StateFocus
 
 /-! Compact representations of the existing proved filter steps. Only memories
 needed by later samples are persistent; observations are projected at export.
@@ -25,6 +26,8 @@ def model : Processor (OnePoleTPTLowPass R) (Sample R) (Sample R) :=
 def process : Processor (State R) (Sample R) (Sample R) :=
   Processor.compact model save restore
 
+instance : StatefulProcessor (State R) (Sample R) (Sample R) := ⟨Processor.action process⟩
+
 @[simp] theorem step_restore (s : OnePoleTPTLowPass R) (x : Sample R) :
     OnePoleTPTLowPass.step (restore (save s)) x = OnePoleTPTLowPass.step s x := by
   rfl
@@ -41,6 +44,21 @@ def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
   save (OnePoleTPTLowPass.computeCoefficients spec (restore s))
 
 def tuneFloat := tune (R := Float)
+
+section Coefficients
+variable {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R] [LaneOps R]
+  [Add R] [Div R] [Trig R]
+
+instance : SetsCoefficients (State R) (CutoffSpec R) :=
+  ⟨fun spec => modify (tune ⟨spec.val.value⟩)⟩
+
+def tuneCertified (spec : CertifiedSpec (LogicalSpec R) (fun spec => TuningRange.cutoff ⟨spec.cutoff⟩))
+    (state : State R) : State R :=
+  Processor.install (⟨⟨spec.val.cutoff⟩, spec.property⟩ : CutoffSpec R) state
+
+def tuneCertifiedFloat := tuneCertified (R := Float)
+
+end Coefficients
 
 theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
     (spec : LogicalSpec R) (s : OnePoleTPTLowPass R) :
@@ -68,6 +86,8 @@ def model : Processor (OnePoleTPTHighPass R) (Sample R) (Sample R) :=
 def process : Processor (State R) (Sample R) (Sample R) :=
   Processor.compact model save restore
 
+instance : StatefulProcessor (State R) (Sample R) (Sample R) := ⟨Processor.action process⟩
+
 @[simp] theorem step_restore (s : OnePoleTPTHighPass R) (x : Sample R) :
     OnePoleTPTHighPass.step (restore (save s)) x = OnePoleTPTHighPass.step s x := by
   simp only [save, restore, OnePoleTPTHighPass.step, OnePoleTPTLowPass.Runtime.step_restore]
@@ -84,6 +104,21 @@ def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
   save (OnePoleTPTHighPass.computeCoefficients spec (restore s))
 
 def tuneFloat := tune (R := Float)
+
+section Coefficients
+variable {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R] [LaneOps R]
+  [Add R] [Div R] [Trig R]
+
+instance : SetsCoefficients (State R) (CutoffSpec R) :=
+  ⟨fun spec => modify (tune ⟨spec.val.value⟩)⟩
+
+def tuneCertified (spec : CertifiedSpec (LogicalSpec R) (fun spec => TuningRange.cutoff ⟨spec.cutoff⟩))
+    (state : State R) : State R :=
+  Processor.install (⟨⟨spec.val.cutoff⟩, spec.property⟩ : CutoffSpec R) state
+
+def tuneCertifiedFloat := tuneCertified (R := Float)
+
+end Coefficients
 
 theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
     (spec : LogicalSpec R) (s : OnePoleTPTHighPass R) :
@@ -112,6 +147,8 @@ def model : Processor (TPTBaseWidth R) (Sample R) (Sample R) :=
 def process : Processor (State R) (Sample R) (Sample R) :=
   Processor.compact model save restore
 
+instance : StatefulProcessor (State R) (Sample R) (Sample R) := ⟨Processor.action process⟩
+
 @[simp] theorem step_restore (s : TPTBaseWidth R) (x : Sample R) :
     TPTBaseWidth.step (restore (save s)) x = TPTBaseWidth.step s x := by
   simp only [save, restore, TPTBaseWidth.step, OnePoleTPTHighPass.Runtime.step_restore, OnePoleTPTLowPass.Runtime.step_restore]
@@ -128,6 +165,31 @@ def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
   save (TPTBaseWidth.computeCoefficients spec (restore s))
 
 def tuneFloat := tune (R := Float)
+
+section Coefficients
+variable {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R] [LaneOps R]
+
+structure CoefficientSpec (R : Type) [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R] [LaneOps R] where
+  highPass : CutoffSpec R
+  lowPass : CutoffSpec R
+
+def validSpec (spec : LogicalSpec R) : Prop :=
+  TuningRange.cutoff ⟨spec.highPass.cutoff⟩ ∧ TuningRange.cutoff ⟨spec.lowPass.cutoff⟩
+
+def CoefficientSpec.ofLogical (spec : LogicalSpec R) (valid : validSpec spec) : CoefficientSpec R :=
+  ⟨⟨⟨spec.highPass.cutoff⟩, valid.1⟩, ⟨⟨spec.lowPass.cutoff⟩, valid.2⟩⟩
+
+variable [Add R] [Div R] [Trig R]
+
+instance : SetsCoefficients (State R) (CoefficientSpec R) := ⟨fun spec => do
+  focus State.highPass (fun s highPass => {s with highPass}) (SetsCoefficients.setCoefficients spec.highPass)
+  focus State.lowPass (fun s lowPass => {s with lowPass}) (SetsCoefficients.setCoefficients spec.lowPass)⟩
+
+def tuneCertified (spec : CertifiedSpec (LogicalSpec R) validSpec) (state : State R) : State R :=
+  Processor.install (CoefficientSpec.ofLogical spec.val spec.property) state
+
+def tuneCertifiedFloat := tuneCertified (R := Float)
+end Coefficients
 
 theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
     (spec : LogicalSpec R) (s : TPTBaseWidth R) :
@@ -158,6 +220,8 @@ def model : Processor (MorphingTPTSVF R) (Sample R) (Sample R) :=
 def process : Processor (State R) (Sample R) (Sample R) :=
   Processor.compact model save restore
 
+instance : StatefulProcessor (State R) (Sample R) (Sample R) := ⟨Processor.action process⟩
+
 @[simp] theorem step_restore (s : MorphingTPTSVF R) (x : Sample R) :
     MorphingTPTSVF.step (restore (save s)) x = MorphingTPTSVF.step s x := by
   simp only [save, restore, MorphingTPTSVF.step, TPTSVF.Runtime.step_restore]
@@ -176,6 +240,30 @@ def tune {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [Add R] [Sub R] [Mul R]
   ⟨svf, Trig.cos2pi phase, Trig.sin2pi phase, spec.blend⟩
 
 def tuneFloat := tune (R := Float)
+
+def validSpec {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R] [LaneOps R]
+    (spec : LogicalSpec R) : Prop :=
+  TPTSVF.Runtime.validSpec spec.svf ∧ TuningRange.unitInterval spec.blend
+
+section Coefficients
+variable {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfScientific R] [IfLess R] [LaneOps R]
+  [Add R] [Sub R] [Mul R] [Div R] [FMA R] [Trig R]
+
+instance : SetsCoefficients (State R) (CertifiedSpec (LogicalSpec R) validSpec) := ⟨fun spec => do
+  focus State.svf (fun s svf => {s with svf})
+    (SetsCoefficients.setCoefficients (TPTSVF.Runtime.CoefficientSpec.ofLogical spec.val.svf spec.property.1))
+  let blend := spec.val.blend
+  let phase := MorphingTPTSVF.blendPhase blend
+  modify fun s => {s with blend, cosine := Trig.cos2pi phase, sine := Trig.sin2pi phase}⟩
+
+def tuneCertified (spec : CertifiedSpec (LogicalSpec R) validSpec) (state : State R) : State R :=
+  Processor.install spec state
+
+def tuneCertifiedFloat := tuneCertified (R := Float)
+
+theorem tuneCertified_save (spec : CertifiedSpec (LogicalSpec R) validSpec) (s : MorphingTPTSVF R) :
+    tuneCertified spec (save s) = save (MorphingTPTSVF.computeCoefficients spec.val s) := rfl
+end Coefficients
 
 theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [Add R] [Sub R] [Mul R]
     [Div R] [FMA R] [IfLess R] [Trig R] (spec : LogicalSpec R) (s : MorphingTPTSVF R) :
@@ -207,6 +295,8 @@ def model : Processor (TPTLadder R) (Sample R) (Sample R) :=
 def process : Processor (State R) (Sample R) (Sample R) :=
   Processor.compact model save restore
 
+instance : StatefulProcessor (State R) (Sample R) (Sample R) := ⟨Processor.action process⟩
+
 @[simp] theorem step_restore (s : TPTLadder R) (x : Sample R) :
     TPTLadder.step (restore (save s)) x = TPTLadder.step s x := by
   simp only [save, restore, TPTLadder.step, OnePoleTPTLowPass.Runtime.step_restore]
@@ -224,6 +314,28 @@ def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
   save (TPTLadder.computeCoefficients spec (restore s))
 
 def tuneFloat := tune (R := Float)
+
+section Coefficients
+variable {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 4] [OfScientific R] [IfLess R] [LaneOps R]
+  [Add R] [Div R] [Trig R]
+
+structure CoefficientSpec (R : Type) [OfNat R 0] [OfNat R 1] [OfNat R 4] [OfScientific R]
+    [IfLess R] [LaneOps R] where
+  cutoff : CutoffSpec R
+  feedback : CertifiedSpec R (fun k => TuningRange.allLE 0 k ∧ TuningRange.allLT k 4)
+
+def validSpec (spec : LogicalSpec R) : Prop :=
+  TuningRange.cutoff ⟨spec.cutoff⟩ ∧ TuningRange.allLE 0 spec.feedback ∧ TuningRange.allLT spec.feedback 4
+
+instance : SetsCoefficients (State R) (CoefficientSpec R) :=
+  ⟨fun spec => modify (tune ⟨spec.cutoff.val.value, spec.feedback.val⟩)⟩
+
+def tuneCertified (spec : CertifiedSpec (LogicalSpec R) validSpec) (state : State R) : State R :=
+  Processor.install (⟨⟨⟨spec.val.cutoff⟩, spec.property.1⟩, ⟨spec.val.feedback, spec.property.2⟩⟩ :
+    CoefficientSpec R) state
+
+def tuneCertifiedFloat := tuneCertified (R := Float)
+end Coefficients
 
 theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
     (spec : LogicalSpec R) (s : TPTLadder R) :
@@ -264,6 +376,12 @@ def modelHighPass : Processor (TPTSVF4Pole R) (Sample R) (Sample R) :=
 def processHighPass : Processor (State R) (Sample R) (Sample R) :=
   Processor.compact modelHighPass save restore
 
+structure HighPassOutput (R : Type) where
+  highPass : R
+
+instance : StatefulProcessor (State R) (Sample R) (HighPassOutput R) :=
+  ⟨Processor.action (Processor.mapOutput (fun sample => ⟨sample.x⟩) processHighPass)⟩
+
 theorem simulationHighPass : Processor.Simulation (modelHighPass (R := R)) processHighPass (fun s m => m = save s) := by
   apply Processor.compact_simulation
   intro s x
@@ -292,6 +410,28 @@ def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Tri
   ⟨TPTSVF.Runtime.tune spec.stage1 s.stage1, TPTSVF.Runtime.tune spec.stage2 s.stage2⟩
 
 def tuneFloat := tune (R := Float)
+
+section Coefficients
+variable {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R] [LaneOps R]
+  [Add R] [Mul R] [Div R] [FMA R] [Trig R]
+
+def validSpec (spec : LogicalSpec R) : Prop :=
+  TPTSVF.Runtime.validSpec spec.stage1 ∧ TPTSVF.Runtime.validSpec spec.stage2
+
+instance : SetsCoefficients (State R) (CertifiedSpec (LogicalSpec R) validSpec) := ⟨fun spec => do
+  focus State.stage1 (fun s stage1 => {s with stage1})
+    (SetsCoefficients.setCoefficients (TPTSVF.Runtime.CoefficientSpec.ofLogical spec.val.stage1 spec.property.1))
+  focus State.stage2 (fun s stage2 => {s with stage2})
+    (SetsCoefficients.setCoefficients (TPTSVF.Runtime.CoefficientSpec.ofLogical spec.val.stage2 spec.property.2))⟩
+
+def tuneCertified (spec : CertifiedSpec (LogicalSpec R) validSpec) (state : State R) : State R :=
+  Processor.install spec state
+
+def tuneCertifiedFloat := tuneCertified (R := Float)
+
+theorem tuneCertified_save (spec : CertifiedSpec (LogicalSpec R) validSpec) (s : TPTSVF4Pole R) :
+    tuneCertified spec (save s) = save (TPTSVF4Pole.computeCoefficients spec.val s) := rfl
+end Coefficients
 
 theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
     (spec : LogicalSpec R) (s : TPTSVF4Pole R) :

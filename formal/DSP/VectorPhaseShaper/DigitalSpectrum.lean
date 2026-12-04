@@ -8,7 +8,7 @@ open scoped BigOperators
 
 namespace DSP.VectorPhaseShaper
 
-open AdaptiveWaveTable.RealPlayback
+open AdaptiveWaveTable.RealPlayback DSP.Analysis.Fourier
 open scoped AdaptiveWaveTable.RealPlayback
 
 noncomputable section
@@ -57,9 +57,8 @@ theorem digitalOscillator_windowSpectrum (bins : Finset ℤ) (amplitude : ℕ �
 analog coefficients, including the phase advance before the first read. -/
 theorem digital_fixed_coherentSpectrum (bins : Finset ℤ) (table : ℤ → ℂ)
     (height duty initial : ℝ) (count : ℕ) (hc : 0 < count) (turns bin : ℤ)
-    (series : ∀ x,
-      HasSum (fun k : ℤ => coefficient (fixedOscillator bins table height duty) k * tone ((k : ℝ) * x))
-        (fixedOscillator bins table height duty x)) :
+    (series : Reconstructs (coefficient (fixedOscillator bins table height duty))
+      (fixedOscillator bins table height duty)) :
     (count : ℂ)⁻¹ * windowSpectrum (digitalOscillator bins (fun _ => table) initial
       (fun _ => (turns : ℝ) / count) (fun _ => height) (fun _ => duty) (fun _ => 0))
       count ((bin : ℝ) / count) =

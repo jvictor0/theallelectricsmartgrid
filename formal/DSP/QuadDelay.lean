@@ -24,10 +24,9 @@ structure WriteInput (R : Type) where
   hostSample : Fin (2 ^ 53)
 
 private def lowpass {R : Type} [Add R] [Mul R] [FMA R] (sample : R) :
-    StateM (ButterworthDownsampler.FourSections (ButterworthDownsampler.Section R)) R :=
-  modifyGet fun state =>
-    let (next, filtered) := ButterworthDownsampler.process8 state ⟨sample⟩
-    (filtered.x, next)
+    StateM (ButterworthDownsampler.FourSections (ButterworthDownsampler.Section R)) R := do
+  let filtered : ButterworthDownsampler.Sample R ← StatefulProcessor.process (ButterworthDownsampler.Sample.mk sample)
+  pure filtered.x
 
 /-- Scale the return and saturate at the engine rate, before the write filter.
 The held envelope advances with the host-rate write clock. -/
@@ -70,16 +69,16 @@ structure Rotation where
   second : Fin 4
   fraction : Float32
 
-private def rotationAngle (phase : Float32) : Float32 := phase * 4
+private def rotationAngle (phase : TuningQuantity .turns Float32) : Float32 := phase.value * 4
 
 /-- The input setter smooths quarter-turn targets in [0, 1] from zero. The
 native entry admits that same interval, so the scaled angle lies in [0, 4]. -/
 def RotationFits (phases : Vector Float32 4) : Prop :=
-  ∀ lane, FloatFits (rotationAngle (phases.get lane)).toFloat
+  ∀ lane, FloatFits (rotationAngle ⟨phases.get lane⟩).toFloat
 
 private def rotation (lane : Fin 4) (phase : Float32)
-    (fits : FloatFits (rotationAngle phase).toFloat) : Rotation :=
-  let angle := rotationAngle phase
+    (fits : FloatFits (rotationAngle ⟨phase⟩).toFloat) : Rotation :=
+  let angle := rotationAngle ⟨phase⟩
   let whole := fromFloat angle.toFloat fits
   let offset := floorMod whole 4 (by decide)
   have h0 : 0 ≤ offset := Int.emod_nonneg _ (by decide)
@@ -107,17 +106,20 @@ private def rotate {R : Type} {lanes : Nat} [OfNat R 1] [Add R] [Sub R] [Mul R]
     a * (1 - weight) + b * weight
   else sample
 
-def returnStep {R : Type} {lanes : Nat} [OfNat R 0] [OfNat R 1] [OfScientific R]
+private def dampingSpec {R : Type} [OfScientific R] [Mul R] [IfLess R] (base width : R) :
+    TPTBaseWidth.LogicalSpec R :=
+  ⟨⟨minValue 0.499 base⟩, ⟨minValue 0.499 (base * width)⟩⟩
+
+def returnStep {R : Type} {lanes : Nat} [OfNat R 0] [OfNat R 1] [OfScientific R] [LaneOps R]
     [Add R] [Sub R] [Mul R] [Div R] [Trig R] [IfLess R] [FMA R]
     [BroadcastLane lanes R] [Gather lanes (R × R)] [GatherScalars lanes R Float32]
-    (input : ReturnInput R) (fits : RotationFits input.rotation) : StateM (OutputFilter R) R := do
+    (input : ReturnInput R) (fits : RotationFits input.rotation)
+    (valid : TPTBaseWidth.Runtime.validSpec (dampingSpec input.base input.width)) :
+    StateM (OutputFilter R) R := do
   let rotated := rotate (lanes := lanes) input.grain input.rotation fits
-  let filter ← get
-  let high := minValue 0.499 input.base
-  let low := minValue 0.499 (input.base * input.width)
-  let tuned := TPTBaseWidth.Runtime.tune ⟨⟨high⟩, ⟨low⟩⟩ filter.state
-  let (state, sample) := TPTBaseWidth.Runtime.process tuned ⟨rotated⟩
-  set (OutputFilter.mk state)
+  let sample : Sample R ← focus OutputFilter.state (fun s state => {s with state})
+    (Processor.tuned (TPTBaseWidth.Runtime.CoefficientSpec.ofLogical (dampingSpec input.base input.width) valid)
+      (Sample.mk rotated))
   pure sample.x
 
 structure State (R : Type) (ratio frame hop : Nat) where
@@ -133,6 +135,10 @@ structure Input (R : Type) where
   dampingWidth : R
   playbackReady : Bool
 
+def Input.DampingValid {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Mul R] [IfLess R] [LaneOps R]
+    (input : Input R) : Prop :=
+  TPTBaseWidth.Runtime.validSpec (dampingSpec input.dampingBase input.dampingWidth)
+
 /-- Decimate and write first, then read the finished OLA output. A launch
 returned on this sample writes the next frame after that read. -/
 private def process {R : Type} {lanes ratio frame hop : Nat}
@@ -140,14 +146,14 @@ private def process {R : Type} {lanes ratio frame hop : Nat}
     [Tanh R] [FMA R] [LaneOps R] [Trig R] [IfLess R]
     [BroadcastLane lanes R] [Gather lanes (R × R)] [GatherScalars lanes R Float32]
     (read : OverlapAdd.PhaseInput R → StateM (GrainManager.Playback R frame hop hop) (GrainManager.Played R))
-    (input : Input R) (fits : RotationFits input.rotation) :
+    (input : Input R) (fits : RotationFits input.rotation) (valid : input.DampingValid) :
     StateM (State R ratio frame hop) (GrainManager.Played R) := do
   focus State.writer (fun state writer => {state with writer}) (record input.write)
   let played ← if input.playbackReady then
     focus State.playback (fun state playback => {state with playback}) (read ⟨input.phaseModulation⟩)
   else pure (GrainManager.Played.mk 0 false)
   let sample ← focus State.damping (fun state damping => {state with damping})
-    (returnStep (lanes := lanes) ⟨played.sample, input.rotation, input.dampingBase, input.dampingWidth⟩ fits)
+    (returnStep (lanes := lanes) ⟨played.sample, input.rotation, input.dampingBase, input.dampingWidth⟩ fits valid)
   pure ⟨sample, played.launch⟩
 
 section
@@ -157,13 +163,13 @@ variable {R : Type} {lanes : Nat}
   [BroadcastLane lanes R] [Gather lanes (R × R)] [GatherScalars lanes R Float32]
   [DelayMath R] [DelayBuffer.SampleIndex R] [DelayBuffer.SampleAges lanes R] [Gather lanes (R × R × R × R)]
 
-def step4 (input : Input R) (fits : RotationFits input.rotation) :
+def step4 (input : Input R) (fits : RotationFits input.rotation) (valid : input.DampingValid) :
     StateM (State R 4 16384 4096) (GrainManager.Played R) :=
-  process (lanes := lanes) (GrainManager.playPhase4 (lanes := lanes)) input fits
+  process (lanes := lanes) (GrainManager.playPhase4 (lanes := lanes)) input fits valid
 
-def step1 (input : Input R) (fits : RotationFits input.rotation) :
+def step1 (input : Input R) (fits : RotationFits input.rotation) (valid : input.DampingValid) :
     StateM (State R 1 4096 1024) (GrainManager.Played R) :=
-  process (lanes := lanes) (GrainManager.playPhase1 (lanes := lanes)) input fits
+  process (lanes := lanes) (GrainManager.playPhase1 (lanes := lanes)) input fits valid
 end
 
 structure RotationFilter where

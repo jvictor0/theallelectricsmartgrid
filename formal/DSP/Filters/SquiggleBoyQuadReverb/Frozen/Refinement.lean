@@ -91,13 +91,17 @@ private theorem dampingStep_frozen (state : TPTBaseWidth.Runtime.State (Lanes �
       next.lowPass.G = state.lowPass.G ∧
       (dampingMemory next, y) =
         damping state.highPass.lowPass.G state.lowPass.G (dampingMemory state, x) := by
-  simp only [Runtime.dampingStep, StateT.run, modifyGet, TPTBaseWidth.Runtime.process,
+  have step : (Runtime.dampingStep x).run state =
+      let (next, output) := TPTBaseWidth.Runtime.process state ⟨x⟩
+      (output.x, next) := rfl
+  rw [step]
+  simp only [TPTBaseWidth.Runtime.process,
     Processor.compact, TPTBaseWidth.Runtime.model, TPTBaseWidth.Runtime.observe,
     TPTBaseWidth.Runtime.restore, TPTBaseWidth.Runtime.save, TPTBaseWidth.step,
     OnePoleTPTHighPass.Runtime.restore, OnePoleTPTHighPass.Runtime.save, OnePoleTPTHighPass.step,
     OnePoleTPTLowPass.Runtime.restore, OnePoleTPTLowPass.Runtime.save, OnePoleTPTLowPass.step,
     dampingMemory, fma_eq, damping, lowPass]
-  refine ⟨rfl, rfl, ?_⟩
+  refine ⟨True.intro, True.intro, ?_⟩
   apply Prod.ext
   · apply Prod.ext <;> funext i <;> simp [laneGain] <;> ring
   · funext i

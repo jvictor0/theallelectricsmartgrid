@@ -1,6 +1,6 @@
 #pragma once
 
-// Generated from DSP.BitRateReducer.setAmount. Do not edit.
+// Generated from DSP.BitRateReducer.setAmountCertified. Do not edit.
 // This backend is validated by tests; it is not a verified compiler.
 //
 // Compile with strict floating-point arithmetic and implicit contraction disabled.

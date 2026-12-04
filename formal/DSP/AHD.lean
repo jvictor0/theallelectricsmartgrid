@@ -1,4 +1,5 @@
 import DSP.Codegen.Control
+import DSP.Processor
 
 namespace DSP.AHD
 
@@ -185,5 +186,7 @@ def roundOutput (x : Float) : Float := x.toFloat32.toFloat
 def advanceFloat := advance roundOutput
 def advancePhaseFloat := advancePhase advanceFloat
 def processFloat := process roundOutput advancePhaseFloat
+
+instance : StatefulProcessor (Memory Float) (Input Float) Status := ⟨processFloat⟩
 
 end DSP.AHD

@@ -160,7 +160,7 @@ struct TPTLadderGeneric
         return v36;
     }
 
-    // Coefficients generated from DSP.TPTLadder.Runtime.tune.
+    // Coefficients generated from DSP.TPTLadder.Runtime.tuneCertified.
     //
 
     struct LogicalSpec

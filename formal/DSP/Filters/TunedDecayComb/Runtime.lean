@@ -3,6 +3,7 @@ import DSP.DelayBuffer.Quad
 import DSP.StateFocus
 import DSP.Widening
 import DSP.HasSnapshot
+import DSP.TuningSpec
 
 namespace DSP.TunedDecayComb.Runtime
 
@@ -146,6 +147,24 @@ def acceptFirst (_ : PUnit.{1}) : StateM CombState PUnit :=
 def setParams (input : Controls (WideType R) S) : StateM CombState PUnit := do
   if ← requestParams input then acceptFirst ⟨⟩
 
+structure CoefficientSpec (W : Type) [OfNat W 0] [OfNat W 1] [IfLess W] [LaneOps W] where
+  frequency : TuningQuantity .cyclesPerSample W
+  decay : W
+  damp : W
+  sampleRate : TuningQuantity .samplesPerSecond (ScalarType W)
+  ratePositive : TuningRange.allLT 0 (LaneOps.splat sampleRate.value : W)
+
+def Controls.Valid {W : Type} [OfNat W 0] [OfNat W 1] [IfLess W] [LaneOps W]
+    (input : Controls W (ScalarType W)) : Prop :=
+  TuningRange.allLT 0 (LaneOps.splat input.sampleRate : W)
+
+instance : SetsCoefficients CombState (CoefficientSpec (WideType R)) :=
+  ⟨fun spec => setParams ⟨spec.frequency.value, spec.decay, spec.damp, spec.sampleRate.value⟩⟩
+
+def setParamsCertified (input : Controls (WideType R) S) (valid : input.Valid) : StateM CombState PUnit :=
+  SetsCoefficients.setCoefficients
+    (⟨⟨input.frequency⟩, input.decay, input.damp, ⟨input.sampleRate⟩, valid⟩ : CoefficientSpec (WideType R))
+
 /-- Called at a frame boundary with a pending request and no active fade. -/
 def startRetune (_ : PUnit.{1}) : StateM CombState PUnit :=
   focus State.controller (fun s controller => {s with controller}) (modify fun c =>
@@ -221,6 +240,8 @@ in a processor that already has its own sample step. -/
 def processIntegrated (x : R) : StateM CombState R := do
   let active ← prepareFrame
   processWithActive active x
+
+instance : StatefulProcessor CombState R R := ⟨processIntegrated⟩
 
 omit [Neg S] in
 theorem process_eq_integrated (x : R) :

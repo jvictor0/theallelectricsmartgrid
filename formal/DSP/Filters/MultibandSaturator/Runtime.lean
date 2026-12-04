@@ -79,6 +79,8 @@ variable {R : Type} [OfNat R 0] [OfNat R 2] [Add R] [Sub R] [Neg R] [Mul R] [FMA
 def process4Band : Processor (State 4 R) (Input R) (Output 4 R) :=
   Processor.compact step4Band save restore
 
+instance : StatefulProcessor (State 4 R) (Input R) (Output 4 R) := ⟨Processor.action process4Band⟩
+
 theorem simulation : Processor.Simulation (step4Band (R := R)) process4Band (fun s m => m = save s) := by
   apply Processor.compact_simulation
   intro s x
@@ -96,8 +98,32 @@ def tune4Band {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 8]
     (spec : LogicalSpec 4 R) (s : State 4 R) : State 4 R :=
   save (MultibandSaturator.computeCoefficients spec (restore s))
 
-def install4Band {R : Type} [OfNat R 0] (spec : PreparedSpec 4 R) (s : State 4 R) : State 4 R :=
-  save (MultibandSaturator.installPrepared spec (restore s))
+section PreparedTuning
+variable {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R]
+
+def preparedValid (spec : PreparedSpec 4 R) : Prop := spec.splitter.Valid
+
+instance : SetsCoefficients (State 4 R) (CertifiedSpec (PreparedSpec 4 R) preparedValid) :=
+  ⟨fun spec => modify fun s => save (MultibandSaturator.installPrepared spec.val (restore s))⟩
+
+def install4Band (spec : CertifiedSpec (PreparedSpec 4 R) preparedValid) (s : State 4 R) : State 4 R :=
+  Processor.install spec s
+end PreparedTuning
+
+section Coefficients
+variable {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 8] [OfScientific R] [IfLess R] [LaneOps R]
+  [Add R] [Mul R] [Div R] [FMA R] [Trig R]
+
+def validSpec (spec : LogicalSpec 4 R) : Prop := LinkwitzRileySplitter.Runtime.validSpec spec.splitter
+
+instance : SetsCoefficients (State 4 R) (CertifiedSpec (LogicalSpec 4 R) validSpec) :=
+  ⟨fun spec => SetsCoefficients.setCoefficients
+    (⟨MultibandSaturator.prepare spec.val, LinkwitzRileySplitter.prepare_valid spec.val.splitter⟩ :
+      CertifiedSpec (PreparedSpec 4 R) preparedValid)⟩
+
+def tuneCertified4Band (spec : CertifiedSpec (LogicalSpec 4 R) validSpec) (state : State 4 R) : State 4 R :=
+  Processor.install spec state
+end Coefficients
 
 def reset4Band {R : Type} [OfNat R 0] (s : State 4 R) : State 4 R :=
   save (MultibandSaturator.reset (restore s))
@@ -134,20 +160,29 @@ private def prepareCutoffSection {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 8] 
     [Add R] [Sub R] [Neg R] [Mul R] [Div R] [FMA R] [IfLess R] [Trig R]
     (cutoff : R) : LinkwitzRileySplitter.PreparedSection R :=
   let spec := LinkwitzRileySplitter.sectionSpec cutoff
-  let prepared := TPTSVF.prepareFromSnapshot ⟨warpedCutoff cutoff, 1 / spec.q⟩
-    LinkwitzRileySplitter.zeroSection
-  ⟨prepared.2, prepared.1.a1, prepared.1.a2, prepared.1.a3⟩
+  LinkwitzRileySplitter.PreparedSection.fromSnapshot ⟨warpedCutoff cutoff, 1 / spec.q⟩
 
 structure PreparedCutoffBank (S : Type) where
   low : LinkwitzRileySplitter.PreparedSection S
   middle : LinkwitzRileySplitter.PreparedSection S
   high : LinkwitzRileySplitter.PreparedSection S
 
+def PreparedCutoffBank.Valid {S : Type} [OfNat S 0] [OfNat S 1] [Add S] [Mul S] [Div S] [FMA S]
+    (bank : PreparedCutoffBank S) : Prop := bank.low.Valid ∧ bank.middle.Valid ∧ bank.high.Valid
+
+private def PreparedCutoffBank.splitterSpec {R : Type} (bank : PreparedCutoffBank R) :
+    LinkwitzRileySplitter.PreparedSpec 4 R :=
+  ⟨⟨bank.middle, ⟨bank.low, ⟨⟩, ⟨⟩⟩, ⟨bank.high, ⟨⟩, ⟨⟩⟩⟩⟩
+
+private theorem PreparedCutoffBank.splitterSpec_valid {R : Type}
+    [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R]
+    (bank : PreparedCutoffBank R) (valid : bank.Valid) : bank.splitterSpec.Valid :=
+  ⟨valid.2.1, ⟨valid.1, trivial, trivial⟩, ⟨valid.2.2, trivial, trivial⟩⟩
+
 private def readSection {R : Type} {lanes : Nat} [LaneOps R] [ReadLane lanes R]
     (bank : LinkwitzRileySplitter.PreparedSection R) (lane : Fin lanes) :
     LinkwitzRileySplitter.PreparedSection (ScalarType R) :=
-  let read := fun value => ReadLane.read value lane
-  ⟨⟨read bank.snapshot.g, read bank.snapshot.k⟩, read bank.a1, read bank.a2, read bank.a3⟩
+  bank.map fun value => ReadLane.read value lane
 
 /-- The lanes of the tuner represent cutoff frequencies and are independent of
 the number of audio channels that will use the prepared coefficients. -/
@@ -162,6 +197,19 @@ def prepareSharedCutoffs {R : Type} {lanes : Nat} [GatherScalars lanes R Float32
       (readSection (lanes := lanes) bank ⟨1, by omega⟩)
       (readSection (lanes := lanes) bank ⟨2, by omega⟩))
 
+theorem prepareSharedCutoffs_valid {R : Type} {lanes : Nat} [GatherScalars lanes R Float32]
+    [LaneOps R] [ReadLane lanes R] [IfLess R]
+    [OfNat R 0] [OfNat R 1] [OfNat R 8] [OfScientific R] [Add R] [Sub R] [Neg R] [Mul R] [Div R]
+    [FMA R] [Trig R] [OfNat (ScalarType R) 0] [OfNat (ScalarType R) 1] [Add (ScalarType R)]
+    [Mul (ScalarType R)] [Div (ScalarType R)] [FMA (ScalarType R)]
+    (input : CutoffControls) (state : PreparedCutoffBank (ScalarType R)) (h : 3 ≤ lanes)
+    (readValid : ∀ lane : Fin lanes, LinkwitzRileySplitter.PreparedSection.PreservesPreparation
+      (fun value : R => ReadLane.read value lane)) :
+    ((prepareSharedCutoffs (R := R) (lanes := lanes) input).run state).2.Valid := by
+  simp only [prepareSharedCutoffs, dif_pos h]
+  refine ⟨?_, ?_, ?_⟩
+  all_goals exact readValid _ _ (LinkwitzRileySplitter.PreparedSection.fromSnapshot_valid _)
+
 /-- The packed tuner borrows the mastering processor's audio state. -/
 structure CoreState (R : Type) where
   state : State 4 R
@@ -171,17 +219,22 @@ structure SharedControls where
   bandGain : Vector Float32 4
   masterGain : Float32
 
-def tuneShared {R : Type} {lanes : Nat} [GatherScalars lanes R Float32] [OfNat R 0]
-    (input : SharedControls) : StateM (CoreState R) PUnit := do
-  let state ← get
+/-- Native callers supply a bank from `prepareSharedCutoffs` and use a
+broadcast that preserves the snapshot and its prepared coefficients. -/
+def tuneShared {R : Type} {lanes : Nat} [GatherScalars lanes R Float32]
+    [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R]
+    (input : SharedControls) (bankValid : input.bank.Valid)
+    (packValid : LinkwitzRileySplitter.PreparedSection.PreservesPreparation
+      (fun value : Float32 => GatherScalars.gather (lanes := lanes) (fun _ => value) : Float32 → R)) :
+    StateM (CoreState R) PUnit := do
   let pack := fun x : Float32 => GatherScalars.gather (lanes := lanes) (fun _ => x)
   let bandGain : Fin 4 → R := fun band => pack (input.bandGain.get band)
-  let liftSection := fun bank : LinkwitzRileySplitter.PreparedSection Float32 =>
-    ⟨⟨pack bank.snapshot.g, pack bank.snapshot.k⟩, pack bank.a1, pack bank.a2, pack bank.a3⟩
-  let sections : LinkwitzRileySplitter.PreparedSpec 4 R :=
-    ⟨⟨liftSection input.bank.middle, ⟨liftSection input.bank.low, ⟨⟩, ⟨⟩⟩,
-      ⟨liftSection input.bank.high, ⟨⟩, ⟨⟩⟩⟩⟩
-  set (CoreState.mk (install4Band ⟨sections, bandGain, pack input.masterGain⟩ state.state))
+  let bank : PreparedCutoffBank R := ⟨input.bank.low.map pack, input.bank.middle.map pack, input.bank.high.map pack⟩
+  have valid : bank.Valid := ⟨packValid _ bankValid.1, packValid _ bankValid.2.1, packValid _ bankValid.2.2⟩
+  focus CoreState.state (fun s state => {s with state})
+    (SetsCoefficients.setCoefficients
+      (⟨PreparedSpec.mk bank.splitterSpec bandGain (pack input.masterGain), bank.splitterSpec_valid valid⟩ :
+        CertifiedSpec (PreparedSpec 4 R) preparedValid))
 
 structure PackedControls where
   base : Float32
@@ -196,16 +249,16 @@ structure PackedControls where
 private def broadcastSection {R : Type} {lanes : Nat} [BroadcastLane lanes R]
     (coefficients : LinkwitzRileySplitter.PreparedSection R) (lane : Fin lanes) :
     LinkwitzRileySplitter.PreparedSection R :=
-  let broadcast := fun value => BroadcastLane.lane value lane
-  ⟨⟨broadcast coefficients.snapshot.g, broadcast coefficients.snapshot.k⟩,
-    broadcast coefficients.a1, broadcast coefficients.a2, broadcast coefficients.a3⟩
+  coefficients.map fun value => BroadcastLane.lane value lane
 
 /-- When there are enough audio lanes to prepare all three cutoffs together,
 keep the prepared coefficients in packed locals until they reach the splitter. -/
 def tunePacked {R : Type} {lanes : Nat} [GatherScalars lanes R Float32] [BroadcastLane lanes R]
     [IfLess R]
     [OfNat R 0] [OfNat R 1] [OfNat R 8] [OfScientific R] [Add R] [Sub R] [Neg R] [Mul R] [Div R] [FMA R] [Trig R]
-    (input : PackedControls) : StateM (CoreState R) PUnit := do
+    (input : PackedControls)
+    (broadcastValid : ∀ lane : Fin lanes, LinkwitzRileySplitter.PreparedSection.PreservesPreparation
+      (fun value : R => BroadcastLane.lane value lane)) : StateM (CoreState R) PUnit := do
   if h : lanes = 4 then
     let gains : R := GatherScalars.gather (lanes := lanes) fun band =>
       if band.val == 0 then input.lowGain
@@ -217,12 +270,16 @@ def tunePacked {R : Type} {lanes : Nat} [GatherScalars lanes R Float32] [Broadca
     let controls : CutoffControls := ⟨input.base, input.middleFactor, input.highFactor⟩
     let cutoff : R := packedCutoffs (lanes := lanes) controls
     let bank := prepareCutoffSection cutoff
-    let low := broadcastSection (lanes := lanes) bank ⟨0, by omega⟩
-    let middle := broadcastSection (lanes := lanes) bank ⟨1, by omega⟩
-    let high := broadcastSection (lanes := lanes) bank ⟨2, by omega⟩
-    let sections : LinkwitzRileySplitter.PreparedSpec 4 R :=
-      ⟨⟨middle, ⟨low, ⟨⟩, ⟨⟩⟩, ⟨high, ⟨⟩, ⟨⟩⟩⟩⟩
-    let state ← get
-    set (CoreState.mk (install4Band ⟨sections, bandGain, masterGain⟩ state.state))
+    have bankValid : bank.Valid := LinkwitzRileySplitter.PreparedSection.fromSnapshot_valid _
+    let sections : PreparedCutoffBank R :=
+      ⟨broadcastSection (lanes := lanes) bank ⟨0, by omega⟩,
+        broadcastSection (lanes := lanes) bank ⟨1, by omega⟩,
+        broadcastSection (lanes := lanes) bank ⟨2, by omega⟩⟩
+    have valid : sections.Valid := ⟨broadcastValid _ _ bankValid, broadcastValid _ _ bankValid,
+      broadcastValid _ _ bankValid⟩
+    focus CoreState.state (fun s state => {s with state})
+      (SetsCoefficients.setCoefficients
+        (⟨PreparedSpec.mk sections.splitterSpec bandGain masterGain, sections.splitterSpec_valid valid⟩ :
+          CertifiedSpec (PreparedSpec 4 R) preparedValid))
 
 end DSP.MultibandSaturator.Runtime

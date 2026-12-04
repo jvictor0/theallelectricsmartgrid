@@ -2592,18 +2592,22 @@ def renderFunction (function : Name) (method : String) (parameters runtime : Arr
     body.map (fun line => if line.isEmpty then "" else "        " ++ line) ++ #["    }", ""])
 
 /-- Close a record's arithmetic parameter before comparing signatures from
-separate telescopes. Static parameters such as a topology remain significant. -/
-def recordSignature (type : Expr) (numberType : Option Expr) : MetaM Expr :=
+separate telescopes. A certified input can also mention the arithmetic
+instances its predicate uses. Static parameters such as a topology remain significant. -/
+def recordSignature (type : Expr) (numberType : Option Expr) (arithmetic : Array Expr := #[]) : MetaM Expr :=
   match numberType with
   | none => pure type
-  | some number => mkForallFVars #[number] type
+  | some number =>
+    let used := arithmetic.filter fun parameter => parameter != number && (type.find? (· == parameter)).isSome
+    mkForallFVars (#[number] ++ used) type
 
 /-- Read a response record from the tuning specification or from processor state. -/
 def renderSnapshot (function : Name) (parameters runtime : Array Expr)
     (resultType : Expr) (numberType : Option Expr) (arithmetic : Array FVarId)
     (expectedInput : Expr) (fromState declareRecords : Bool) : MetaM (Array String × Array String) := do
   let inputType ← inferType runtime[0]!
-  unless ← isDefEq (← recordSignature inputType numberType) expectedInput do
+  let arithmeticParameters := if fromState then #[] else parameters.extract 0 (parameters.size - 1)
+  unless ← isDefEq (← recordSignature inputType numberType arithmeticParameters) expectedInput do
     if fromState then
       throwError "C++ codegen: snapshot capture uses a different state record"
     else
@@ -3222,7 +3226,7 @@ def generateTunedSnapshot (step tuning capture : Name) (cppName : String) : Meta
     recordSignature (← inferType ps[ps.size-2]!) (some ps[0]!)
   let (tuneIncludes, tuneBody) ← generateParts tuning cppName true none "LogicalSpec" true (some expectedState)
   let expectedSpec ← forallTelescopeReducing (← getConstInfo tuning).type fun ps _ => do
-    recordSignature (← inferType ps[ps.size-2]!) (some ps[0]!)
+    recordSignature (← inferType ps[ps.size-2]!) (some ps[0]!) (ps.extract 0 (ps.size - 2))
   let (captureIncludes, captureBody) ← generateParts capture cppName true none "LogicalSpec" true none (some expectedSpec)
   let includes := (stepIncludes ++ tuneIncludes ++ captureIncludes).toList.eraseDups.toArray
   let body := stepBody ++ #[s!"    // Coefficients generated from {tuning}.", "    //", ""] ++ tuneBody ++

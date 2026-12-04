@@ -120,6 +120,8 @@ struct MultibandSaturator
                 controls.m_bandGain[band] = input.m_gain[band].m_expParam;
             }
 
+            // The tuner expects a bank produced by Cutoffs in the same float precision.
+            //
             Cutoffs::Process(controls.m_bank, Cutoffs::Input{
                 input.m_bassFreq.m_expParam,
                 input.m_crossoverFreqFactor[0].m_expParam,

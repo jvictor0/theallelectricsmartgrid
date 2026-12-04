@@ -130,7 +130,7 @@ struct TPTBaseWidth
         return v20;
     }
 
-    // Coefficients generated from DSP.TPTBaseWidth.Runtime.tuneFloat.
+    // Coefficients generated from DSP.TPTBaseWidth.Runtime.tuneCertifiedFloat.
     //
 
     struct LogicalSpec

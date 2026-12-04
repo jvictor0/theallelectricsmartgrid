@@ -318,7 +318,7 @@ struct MorphingTPTSVFGeneric
         return v32;
     }
 
-    // Coefficients generated from DSP.MorphingTPTSVF.Runtime.tune.
+    // Coefficients generated from DSP.MorphingTPTSVF.Runtime.tuneCertified.
     //
 
     struct LogicalSpec
@@ -334,32 +334,32 @@ struct MorphingTPTSVFGeneric
 
     void ComputeCoefficients(const LogicalSpec& spec)
     {
-        const Vector v0 = Math4096::TanPi(spec.m_svf.m_cutoff);
-        const Vector v1 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / spec.m_svf.m_q);
-        const Vector v6 = (v0 + v1);
-        const Vector v7 = Vector::FusedMultiplyAdd(v0, v6, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v8 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v7);
-        const Vector v10 = (v0 + v1);
-        const Vector v11 = Vector::FusedMultiplyAdd(v0, v10, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v12 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v11);
-        const Vector v13 = (v0 * v12);
-        const Vector v14 = (v0 + v1);
-        const Vector v15 = Vector::FusedMultiplyAdd(v0, v14, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v16 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v15);
-        const Vector v17 = (v0 * v16);
-        const Vector v18 = (v0 * v17);
-        const Vector v27 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)));
-        const Vector v28 = (spec.m_blend - v27);
-        const Vector v29 = (v28 / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)));
-        const Vector v30 = (spec.m_blend / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)));
-        const Vector v31 = Vector::IfLess(v27, spec.m_blend, v29, v30);
-        const Vector v32 = Math4096::Cos2pi(v31);
-        const Vector v33 = Math4096::Sin2pi(v31);
+        const Vector v0 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)));
+        const Vector v1 = (spec.m_blend - v0);
+        const Vector v2 = (v1 / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)));
+        const Vector v3 = (spec.m_blend / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)));
+        const Vector v4 = Vector::IfLess(v0, spec.m_blend, v2, v3);
+        const Vector v5 = Math4096::TanPi(spec.m_svf.m_cutoff);
+        const Vector v6 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / spec.m_svf.m_q);
+        const Vector v11 = (v5 + v6);
+        const Vector v12 = Vector::FusedMultiplyAdd(v5, v11, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v13 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v12);
+        const Vector v15 = (v5 + v6);
+        const Vector v16 = Vector::FusedMultiplyAdd(v5, v15, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v17 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v16);
+        const Vector v18 = (v5 * v17);
+        const Vector v19 = (v5 + v6);
+        const Vector v20 = Vector::FusedMultiplyAdd(v5, v19, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v21 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v20);
+        const Vector v22 = (v5 * v21);
+        const Vector v23 = (v5 * v22);
+        const Vector v32 = Math4096::Cos2pi(v4);
+        const Vector v33 = Math4096::Sin2pi(v4);
         const Vector v34 = spec.m_blend;
-        m_state.m_svf.m_k = v1;
-        m_state.m_svf.m_a1 = v8;
-        m_state.m_svf.m_a2 = v13;
-        m_state.m_svf.m_a3 = v18;
+        m_state.m_svf.m_k = v6;
+        m_state.m_svf.m_a1 = v13;
+        m_state.m_svf.m_a2 = v18;
+        m_state.m_svf.m_a3 = v23;
         m_state.m_cosine = v32;
         m_state.m_sine = v33;
         m_state.m_blend = v34;

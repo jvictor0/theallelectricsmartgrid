@@ -304,7 +304,7 @@ struct LinkwitzRileySplitter4BandGeneric
         m_output.m_bands[3] = v132;
     }
 
-    // Coefficients generated from DSP.LinkwitzRileySplitter.Runtime.computeCoefficients4Band.
+    // Coefficients generated from DSP.LinkwitzRileySplitter.Runtime.tuneCertified4Band.
     //
 
     struct LogicalSpec
@@ -562,7 +562,7 @@ struct LinkwitzRileySplitter4BandGeneric
         m_state.m_tree.m_high.m_second.m_a3 = v375;
     }
 
-    // Snapshot generated from DSP.LinkwitzRileySplitter.makeSnapshot4Band.
+    // Snapshot generated from DSP.LinkwitzRileySplitter.Runtime.snapshotCertified4Band.
     //
 
     struct Snapshot

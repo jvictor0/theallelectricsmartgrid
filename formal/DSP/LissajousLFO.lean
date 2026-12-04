@@ -1,6 +1,7 @@
 import DSP.DelayMath
 import DSP.Nonlinear
 import DSP.HasSnapshot
+import DSP.Processor
 
 namespace DSP.LissajousLFO
 
@@ -69,6 +70,10 @@ def pan {R : Type} [OfNat R 1] [OfScientific R] [Add R] [Sub R] [Mul R] [Div R]
   let xy := evaluate input.controls input.phase
   set (PanState.mk ⟨xy.x * 0.5 + 0.5, xy.y * 0.5 + 0.5⟩)
 
+instance {R : Type} [OfNat R 1] [OfScientific R] [Add R] [Sub R] [Mul R] [Div R]
+    [DelayMath R] [IfLess R] [Trig R] [Tanh R] : StatefulProcessor (PanState R) (PanInput R) PUnit :=
+  ⟨pan⟩
+
 def capturePan {R : Type} (_ : PUnit.{1}) : StateM (PanState R) (Coordinates R) := do
   let state ← get
   pure (HasSnapshot.snapshot state)
@@ -84,5 +89,7 @@ def advance {R : Type} [OfNat R 1] [Add R] [Sub R] [LE R] [DecidableLE R]
   set (Clock.mk (if 1 ≤ next then next - 1 else next))
 
 def advance64 (increment : Float) : StateM (Clock Float) PUnit := advance increment
+
+instance : StatefulProcessor (Clock Float) Float PUnit := ⟨advance64⟩
 
 end DSP.LissajousLFO

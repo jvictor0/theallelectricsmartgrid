@@ -226,7 +226,7 @@ struct NaiveReuppingLadderCoreGeneric
         m_state.m_feedbackEnvelope.m_power = v125;
     }
 
-    // Coefficients generated from DSP.NaiveReuppingLadder.Runtime.tune.
+    // Coefficients generated from DSP.NaiveReuppingLadder.Runtime.tuneCertified.
     //
 
     struct LogicalSpec

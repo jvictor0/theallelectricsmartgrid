@@ -76,183 +76,183 @@ struct MultibandSaturatorTuning
     template<typename State, typename InputView>
     static void Process(State& state, [[maybe_unused]] const InputView& input)
     {
-        Vector v53{};
-        for (std::size_t v54 = 0; v54 < Size; ++v54)
+        Vector v0{};
+        for (std::size_t v1 = 0; v1 < Size; ++v1)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v53[v54] = input.m_bank.m_middle.m_snapshot.m_g;
+            v0[v1] = input.m_bank.m_low.m_snapshot.m_g;
         }
 
-        Vector v55{};
-        for (std::size_t v56 = 0; v56 < Size; ++v56)
+        Vector v2{};
+        for (std::size_t v3 = 0; v3 < Size; ++v3)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v55[v56] = input.m_bank.m_middle.m_snapshot.m_k;
+            v2[v3] = input.m_bank.m_low.m_snapshot.m_k;
         }
 
-        Vector v57{};
-        for (std::size_t v58 = 0; v58 < Size; ++v58)
+        Vector v4{};
+        for (std::size_t v5 = 0; v5 < Size; ++v5)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v57[v58] = input.m_bank.m_middle.m_a1;
+            v4[v5] = input.m_bank.m_low.m_a1;
         }
 
-        Vector v59{};
-        for (std::size_t v60 = 0; v60 < Size; ++v60)
+        Vector v6{};
+        for (std::size_t v7 = 0; v7 < Size; ++v7)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v59[v60] = input.m_bank.m_middle.m_a2;
+            v6[v7] = input.m_bank.m_low.m_a2;
         }
 
-        Vector v61{};
-        for (std::size_t v62 = 0; v62 < Size; ++v62)
+        Vector v8{};
+        for (std::size_t v9 = 0; v9 < Size; ++v9)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v61[v62] = input.m_bank.m_middle.m_a3;
+            v8[v9] = input.m_bank.m_low.m_a3;
         }
 
-        Vector v63{};
-        for (std::size_t v64 = 0; v64 < Size; ++v64)
+        Vector v10{};
+        for (std::size_t v11 = 0; v11 < Size; ++v11)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v63[v64] = input.m_bank.m_low.m_snapshot.m_g;
+            v10[v11] = input.m_bank.m_middle.m_snapshot.m_g;
         }
 
-        Vector v65{};
-        for (std::size_t v66 = 0; v66 < Size; ++v66)
+        Vector v12{};
+        for (std::size_t v13 = 0; v13 < Size; ++v13)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v65[v66] = input.m_bank.m_low.m_snapshot.m_k;
+            v12[v13] = input.m_bank.m_middle.m_snapshot.m_k;
         }
 
-        Vector v67{};
-        for (std::size_t v68 = 0; v68 < Size; ++v68)
+        Vector v14{};
+        for (std::size_t v15 = 0; v15 < Size; ++v15)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v67[v68] = input.m_bank.m_low.m_a1;
+            v14[v15] = input.m_bank.m_middle.m_a1;
         }
 
-        Vector v69{};
-        for (std::size_t v70 = 0; v70 < Size; ++v70)
+        Vector v16{};
+        for (std::size_t v17 = 0; v17 < Size; ++v17)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v69[v70] = input.m_bank.m_low.m_a2;
+            v16[v17] = input.m_bank.m_middle.m_a2;
         }
 
-        Vector v71{};
-        for (std::size_t v72 = 0; v72 < Size; ++v72)
+        Vector v18{};
+        for (std::size_t v19 = 0; v19 < Size; ++v19)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v71[v72] = input.m_bank.m_low.m_a3;
+            v18[v19] = input.m_bank.m_middle.m_a3;
         }
 
-        Vector v73{};
-        for (std::size_t v74 = 0; v74 < Size; ++v74)
+        Vector v20{};
+        for (std::size_t v21 = 0; v21 < Size; ++v21)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v73[v74] = input.m_bank.m_high.m_snapshot.m_g;
+            v20[v21] = input.m_bank.m_high.m_snapshot.m_g;
         }
 
-        Vector v75{};
-        for (std::size_t v76 = 0; v76 < Size; ++v76)
+        Vector v22{};
+        for (std::size_t v23 = 0; v23 < Size; ++v23)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v75[v76] = input.m_bank.m_high.m_snapshot.m_k;
+            v22[v23] = input.m_bank.m_high.m_snapshot.m_k;
         }
 
-        Vector v77{};
-        for (std::size_t v78 = 0; v78 < Size; ++v78)
+        Vector v24{};
+        for (std::size_t v25 = 0; v25 < Size; ++v25)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v77[v78] = input.m_bank.m_high.m_a1;
+            v24[v25] = input.m_bank.m_high.m_a1;
         }
 
-        Vector v79{};
-        for (std::size_t v80 = 0; v80 < Size; ++v80)
+        Vector v26{};
+        for (std::size_t v27 = 0; v27 < Size; ++v27)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v79[v80] = input.m_bank.m_high.m_a2;
+            v26[v27] = input.m_bank.m_high.m_a2;
         }
 
-        Vector v81{};
-        for (std::size_t v82 = 0; v82 < Size; ++v82)
+        Vector v28{};
+        for (std::size_t v29 = 0; v29 < Size; ++v29)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v81[v82] = input.m_bank.m_high.m_a3;
+            v28[v29] = input.m_bank.m_high.m_a3;
         }
 
-        Vector v83{};
-        for (std::size_t v84 = 0; v84 < Size; ++v84)
+        Vector v30{};
+        for (std::size_t v31 = 0; v31 < Size; ++v31)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v83[v84] = input.m_bandGain[0];
+            v30[v31] = input.m_bandGain[0];
         }
 
-        Vector v85{};
-        for (std::size_t v86 = 0; v86 < Size; ++v86)
+        Vector v32{};
+        for (std::size_t v33 = 0; v33 < Size; ++v33)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v85[v86] = input.m_bandGain[1];
+            v32[v33] = input.m_bandGain[1];
         }
 
-        Vector v87{};
-        for (std::size_t v88 = 0; v88 < Size; ++v88)
+        Vector v34{};
+        for (std::size_t v35 = 0; v35 < Size; ++v35)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v87[v88] = input.m_bandGain[2];
+            v34[v35] = input.m_bandGain[2];
         }
 
-        Vector v89{};
-        for (std::size_t v90 = 0; v90 < Size; ++v90)
+        Vector v36{};
+        for (std::size_t v37 = 0; v37 < Size; ++v37)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v89[v90] = input.m_bandGain[3];
+            v36[v37] = input.m_bandGain[3];
         }
 
-        Vector v91{};
-        for (std::size_t v92 = 0; v92 < Size; ++v92)
+        Vector v38{};
+        for (std::size_t v39 = 0; v39 < Size; ++v39)
         {
             static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v91[v92] = input.m_masterGain;
+            v38[v39] = input.m_masterGain;
         }
 
-        state.m_state.m_splitter.m_tree.m_first.m_k = v55;
-        state.m_state.m_splitter.m_tree.m_first.m_a1 = v57;
-        state.m_state.m_splitter.m_tree.m_first.m_a2 = v59;
-        state.m_state.m_splitter.m_tree.m_first.m_a3 = v61;
-        state.m_state.m_splitter.m_tree.m_second.m_k = v55;
-        state.m_state.m_splitter.m_tree.m_second.m_a1 = v57;
-        state.m_state.m_splitter.m_tree.m_second.m_a2 = v59;
-        state.m_state.m_splitter.m_tree.m_second.m_a3 = v61;
-        state.m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_k = v75;
-        state.m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a1 = v77;
-        state.m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a2 = v79;
-        state.m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a3 = v81;
-        state.m_state.m_splitter.m_tree.m_highPhase.m_svf.m_k = v65;
-        state.m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a1 = v67;
-        state.m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a2 = v69;
-        state.m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a3 = v71;
-        state.m_state.m_splitter.m_tree.m_low.m_first.m_k = v65;
-        state.m_state.m_splitter.m_tree.m_low.m_first.m_a1 = v67;
-        state.m_state.m_splitter.m_tree.m_low.m_first.m_a2 = v69;
-        state.m_state.m_splitter.m_tree.m_low.m_first.m_a3 = v71;
-        state.m_state.m_splitter.m_tree.m_low.m_second.m_k = v65;
-        state.m_state.m_splitter.m_tree.m_low.m_second.m_a1 = v67;
-        state.m_state.m_splitter.m_tree.m_low.m_second.m_a2 = v69;
-        state.m_state.m_splitter.m_tree.m_low.m_second.m_a3 = v71;
-        state.m_state.m_splitter.m_tree.m_high.m_first.m_k = v75;
-        state.m_state.m_splitter.m_tree.m_high.m_first.m_a1 = v77;
-        state.m_state.m_splitter.m_tree.m_high.m_first.m_a2 = v79;
-        state.m_state.m_splitter.m_tree.m_high.m_first.m_a3 = v81;
-        state.m_state.m_splitter.m_tree.m_high.m_second.m_k = v75;
-        state.m_state.m_splitter.m_tree.m_high.m_second.m_a1 = v77;
-        state.m_state.m_splitter.m_tree.m_high.m_second.m_a2 = v79;
-        state.m_state.m_splitter.m_tree.m_high.m_second.m_a3 = v81;
-        state.m_state.m_bandGain[0] = v83;
-        state.m_state.m_bandGain[1] = v85;
-        state.m_state.m_bandGain[2] = v87;
-        state.m_state.m_bandGain[3] = v89;
-        state.m_state.m_masterGain = v91;
+        state.m_state.m_splitter.m_tree.m_first.m_k = v12;
+        state.m_state.m_splitter.m_tree.m_first.m_a1 = v14;
+        state.m_state.m_splitter.m_tree.m_first.m_a2 = v16;
+        state.m_state.m_splitter.m_tree.m_first.m_a3 = v18;
+        state.m_state.m_splitter.m_tree.m_second.m_k = v12;
+        state.m_state.m_splitter.m_tree.m_second.m_a1 = v14;
+        state.m_state.m_splitter.m_tree.m_second.m_a2 = v16;
+        state.m_state.m_splitter.m_tree.m_second.m_a3 = v18;
+        state.m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_k = v22;
+        state.m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a1 = v24;
+        state.m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a2 = v26;
+        state.m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a3 = v28;
+        state.m_state.m_splitter.m_tree.m_highPhase.m_svf.m_k = v2;
+        state.m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a1 = v4;
+        state.m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a2 = v6;
+        state.m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a3 = v8;
+        state.m_state.m_splitter.m_tree.m_low.m_first.m_k = v2;
+        state.m_state.m_splitter.m_tree.m_low.m_first.m_a1 = v4;
+        state.m_state.m_splitter.m_tree.m_low.m_first.m_a2 = v6;
+        state.m_state.m_splitter.m_tree.m_low.m_first.m_a3 = v8;
+        state.m_state.m_splitter.m_tree.m_low.m_second.m_k = v2;
+        state.m_state.m_splitter.m_tree.m_low.m_second.m_a1 = v4;
+        state.m_state.m_splitter.m_tree.m_low.m_second.m_a2 = v6;
+        state.m_state.m_splitter.m_tree.m_low.m_second.m_a3 = v8;
+        state.m_state.m_splitter.m_tree.m_high.m_first.m_k = v22;
+        state.m_state.m_splitter.m_tree.m_high.m_first.m_a1 = v24;
+        state.m_state.m_splitter.m_tree.m_high.m_first.m_a2 = v26;
+        state.m_state.m_splitter.m_tree.m_high.m_first.m_a3 = v28;
+        state.m_state.m_splitter.m_tree.m_high.m_second.m_k = v22;
+        state.m_state.m_splitter.m_tree.m_high.m_second.m_a1 = v24;
+        state.m_state.m_splitter.m_tree.m_high.m_second.m_a2 = v26;
+        state.m_state.m_splitter.m_tree.m_high.m_second.m_a3 = v28;
+        state.m_state.m_bandGain[0] = v30;
+        state.m_state.m_bandGain[1] = v32;
+        state.m_state.m_bandGain[2] = v34;
+        state.m_state.m_bandGain[3] = v36;
+        state.m_state.m_masterGain = v38;
     }
 
 };

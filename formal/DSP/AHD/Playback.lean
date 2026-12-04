@@ -292,5 +292,7 @@ def travelFloat := travel AHD.advancePhaseFloat
 def processEventsFloat := processEvents AHD.roundOutput travelFloat
 def processFloat := process AHD.advancePhaseFloat processEventsFloat
 
+instance : StatefulProcessor (Memory Float) (Sample Float) (Output Float) := ⟨processFloat⟩
+
 end
 end DSP.AHD.Playback

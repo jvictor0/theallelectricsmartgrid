@@ -201,10 +201,10 @@ struct MultibandSaturatorPackedTuning
             const Vector v69 = Vector::Splat(v54[2]);
             const Vector v70 = Vector::Splat(v55[2]);
             const Vector v71 = Vector::Splat(v56[2]);
-            const Vector v125 = Vector::Splat(v1[0]);
-            const Vector v126 = Vector::Splat(v1[1]);
-            const Vector v127 = Vector::Splat(v1[2]);
-            const Vector v128 = Vector::Splat(v1[3]);
+            const Vector v72 = Vector::Splat(v1[0]);
+            const Vector v73 = Vector::Splat(v1[1]);
+            const Vector v74 = Vector::Splat(v1[2]);
+            const Vector v75 = Vector::Splat(v1[3]);
             state.m_state.m_splitter.m_tree.m_first.m_k = v63;
             state.m_state.m_splitter.m_tree.m_first.m_a1 = v64;
             state.m_state.m_splitter.m_tree.m_first.m_a2 = v65;
@@ -237,10 +237,10 @@ struct MultibandSaturatorPackedTuning
             state.m_state.m_splitter.m_tree.m_high.m_second.m_a1 = v69;
             state.m_state.m_splitter.m_tree.m_high.m_second.m_a2 = v70;
             state.m_state.m_splitter.m_tree.m_high.m_second.m_a3 = v71;
-            state.m_state.m_bandGain[0] = v125;
-            state.m_state.m_bandGain[1] = v126;
-            state.m_state.m_bandGain[2] = v127;
-            state.m_state.m_bandGain[3] = v128;
+            state.m_state.m_bandGain[0] = v72;
+            state.m_state.m_bandGain[1] = v73;
+            state.m_state.m_bandGain[2] = v74;
+            state.m_state.m_bandGain[3] = v75;
             state.m_state.m_masterGain = v15;
         }
         else

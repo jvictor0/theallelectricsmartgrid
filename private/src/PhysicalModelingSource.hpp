@@ -17,6 +17,7 @@
 #include "SmartGridOneScopeEnums.hpp"
 #include "TPTSVFLowPassGeneric.hpp"
 #include "TunedDecayComb.hpp"
+#include <cassert>
 
 // Physical modeling source machine.
 //
@@ -211,6 +212,7 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
 
     Vector Process(const Input& input, Vector (&modOut)[2])
     {
+        assert(Vector::IfLess(Vector(), input.m_sampleRateReducerFreq, Vector::Splat(1), Vector()) == Vector::Splat(1));
         const typename Core::Input controls{input.m_mainSVFCutoff, input.m_mainSVFResonance,
             input.m_mainSVFMorph, input.m_envelope, input.m_sampleRateReducerFreq};
         const auto output = Core::Process(m_state, controls);

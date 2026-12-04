@@ -60,6 +60,8 @@ def model : Processor (NaiveReuppingLadder R) (Sample R) (Sample R) :=
 def process : Processor (State R) (Sample R) (Sample R) :=
   Processor.compact model save restore
 
+instance : StatefulProcessor (State R) (Sample R) (Sample R) := ⟨Processor.action process⟩
+
 theorem simulation : Processor.Simulation (model (R := R)) process (fun s m => m = save s) := by
   intro s m hm x
   subst m
@@ -76,6 +78,29 @@ omit [Neg R] in
 theorem snapshot_tune [Trig R] [SquareRoot R] (spec : LogicalSpec R) (s : State R) :
     snapshot (tune spec s) = {spec with cutoff := minValue 0.5 spec.cutoff} := rfl
 end Processing
+
+section Coefficients
+variable [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfScientific R]
+  [Add R] [Sub R] [Mul R] [Div R] [FMA R] [IfLess R] [Tanh R] [LaneOps R] [Trig R] [SquareRoot R]
+
+def validSpec (spec : LogicalSpec R) : Prop :=
+  TuningRange.allLT 0 spec.cutoff ∧ TuningRange.unitInterval spec.resonance ∧ TuningRange.allLT 0 spec.gain
+
+structure CoefficientSpec (R : Type) [OfNat R 0] [OfNat R 1] [IfLess R] [LaneOps R] where
+  cutoff : TuningQuantity .cyclesPerSample R
+  resonance : R
+  gain : R
+  valid : TuningRange.allLT 0 cutoff.value ∧ TuningRange.unitInterval resonance ∧ TuningRange.allLT 0 gain
+
+def CoefficientSpec.ofLogical (spec : LogicalSpec R) (valid : validSpec spec) : CoefficientSpec R :=
+  ⟨⟨spec.cutoff⟩, spec.resonance, spec.gain, valid⟩
+
+instance : SetsCoefficients (State R) (CoefficientSpec R) :=
+  ⟨fun spec => modify (tune ⟨spec.cutoff.value, spec.resonance, spec.gain⟩)⟩
+
+def tuneCertified (spec : CertifiedSpec (LogicalSpec R) validSpec) (state : State R) : State R :=
+  Processor.install (CoefficientSpec.ofLogical spec.val spec.property) state
+end Coefficients
 
 def reset [OfNat R 0] (s : State R) : State R × Sample R :=
   let next := NaiveReuppingLadder.reset (restore s)

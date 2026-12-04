@@ -3,6 +3,7 @@ import DSP.Nonlinear
 import DSP.Random
 import DSP.Codegen.Control
 import DSP.Codegen.Index
+import DSP.Processor
 
 namespace DSP.WanderingRandomLFO
 
@@ -241,5 +242,10 @@ def initializeFramed64 (input : Initial) : StateM (FramedStream Float) PUnit := 
 
 def processFramed32 (_ : PUnit.{1}) := FramedStream.tick (renewFrame32 ⟨⟩)
 def processFramed64 (_ : PUnit.{1}) := FramedStream.tick (renewFrame64 ⟨⟩)
+
+instance : StatefulProcessor (Stream Float32) PUnit Float32 := ⟨process32⟩
+instance : StatefulProcessor (Stream Float) PUnit Float := ⟨process64⟩
+instance : StatefulProcessor (FramedStream Float32) PUnit Float32 := ⟨processFramed32⟩
+instance : StatefulProcessor (FramedStream Float) PUnit Float := ⟨processFramed64⟩
 
 end DSP.WanderingRandomLFO

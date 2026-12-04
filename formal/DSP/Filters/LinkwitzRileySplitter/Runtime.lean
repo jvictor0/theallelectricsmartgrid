@@ -130,6 +130,8 @@ def model {n : Nat} : Processor (LinkwitzRileySplitter.State n R) (Sample R) (Ou
 def process {n : Nat} : Processor (State n R) (Sample R) (Output n R) :=
   Processor.compact model save restore
 
+instance {n : Nat} : StatefulProcessor (State n R) (Sample R) (Output n R) := ⟨Processor.action process⟩
+
 theorem simulation {n : Nat} : Processor.Simulation (model (n := n) (R := R)) process (fun s m => m = save s) := by
   apply Processor.compact_simulation
   intro s x
@@ -141,9 +143,6 @@ def computeCoefficients {n : Nat} [OfNat R 0] [OfNat R 1] [OfNat R 8]
     [Add R] [Mul R] [Div R] [FMA R] [Trig R] (spec : LogicalSpec n R) (s : State n R) : State n R :=
   save (LinkwitzRileySplitter.computeCoefficients spec (restore s))
 
-def installPrepared {n : Nat} [OfNat R 0] (spec : PreparedSpec n R) (s : State n R) : State n R :=
-  save (LinkwitzRileySplitter.installPrepared spec (restore s))
-
 def reset {n : Nat} [OfNat R 0] (s : State n R) : State n R :=
   save (LinkwitzRileySplitter.reset (restore s))
 
@@ -152,5 +151,36 @@ def process4Band [OfNat R 0] [OfNat R 2] [Add R] [Sub R] [Neg R] [Mul R] [FMA R]
 
 def computeCoefficients4Band [OfNat R 0] [OfNat R 1] [OfNat R 8]
     [Add R] [Mul R] [Div R] [FMA R] [Trig R] := computeCoefficients (n := 4) (R := R)
+
+section Coefficients
+variable [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R] [LaneOps R]
+
+def validTree : (topology : Topology) → TreeData R topology → Prop
+  | .leaf, _ => True
+  | .branch low high, spec =>
+    TuningRange.cutoff ⟨spec.value⟩ ∧ validTree low spec.low ∧ validTree high spec.high
+
+def validSpec {n : Nat} (spec : LogicalSpec n R) : Prop := validTree _ spec.tree
+
+instance {n : Nat} [OfNat R 8] [Add R] [Mul R] [Div R] [FMA R] [Trig R] :
+    SetsCoefficients (State n R) (CertifiedSpec (LogicalSpec n R) validSpec) :=
+  ⟨fun spec => modify (computeCoefficients spec.val)⟩
+
+def installPrepared {n : Nat} [Add R] [Mul R] [Div R] [FMA R]
+    (spec : CertifiedSpec (PreparedSpec n R) PreparedSpec.Valid) (s : State n R) : State n R :=
+  save (LinkwitzRileySplitter.installPrepared spec.val (restore s))
+
+instance {n : Nat} [Add R] [Mul R] [Div R] [FMA R] :
+    SetsCoefficients (State n R) (CertifiedSpec (PreparedSpec n R) PreparedSpec.Valid) :=
+  ⟨fun spec => modify (installPrepared spec)⟩
+
+def tuneCertified4Band [OfNat R 8] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
+    (spec : CertifiedSpec (LogicalSpec 4 R) validSpec) (state : State 4 R) : State 4 R :=
+  Processor.install spec state
+
+def snapshotCertified4Band [OfNat R 8] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
+    (spec : CertifiedSpec (LogicalSpec 4 R) validSpec) : LinkwitzRileySplitter.Snapshot 4 R :=
+  LinkwitzRileySplitter.makeSnapshot4Band spec.val
+end Coefficients
 
 end DSP.LinkwitzRileySplitter.Runtime

@@ -1028,6 +1028,7 @@ struct DualWaveShapingVCOStep
             v798 = v791;
         }
 
+        const Vector v800 = state.m_core.m_first.m_core.m_controls.m_d;
         const Vector v802 = state.m_core.m_first.m_core.m_controls.m_v;
         const Vector v803 = state.m_core.m_first.m_core.m_clock.m_phase;
         const Vector v804 = (v803 + v769);
@@ -1059,7 +1060,7 @@ struct DualWaveShapingVCOStep
         state.m_core.m_first.m_core.m_top.m_offset = v818;
         state.m_core.m_first.m_core.m_dutyScale = v774;
         const Vector v819 = state.m_core.m_first.m_core.m_clock.m_phase;
-        const Vector v820 = (v798 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v820 = (v800 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
         const Vector v821 = (v820 * v774);
         const Vector v822 = (v821 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
         const Vector v823 = (input.m_first.m_crossModIndex * v766);
@@ -1395,6 +1396,7 @@ struct DualWaveShapingVCOStep
             v1086 = v1079;
         }
 
+        const Vector v1088 = state.m_core.m_second.m_core.m_controls.m_d;
         const Vector v1090 = state.m_core.m_second.m_core.m_controls.m_v;
         const Vector v1091 = state.m_core.m_second.m_core.m_clock.m_phase;
         const Vector v1092 = (v1091 + v771);
@@ -1426,7 +1428,7 @@ struct DualWaveShapingVCOStep
         state.m_core.m_second.m_core.m_top.m_offset = v1106;
         state.m_core.m_second.m_core.m_dutyScale = v1062;
         const Vector v1107 = state.m_core.m_second.m_core.m_clock.m_phase;
-        const Vector v1108 = (v1086 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v1108 = (v1088 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
         const Vector v1109 = (v1108 * v1062);
         const Vector v1110 = (v1109 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
         const Vector v1111 = (v755 * input.m_second.m_crossModIndex);

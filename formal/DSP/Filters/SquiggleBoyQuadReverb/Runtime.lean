@@ -59,18 +59,47 @@ private def diffusionInit {R Clock : Type} [OfNat R 0]
       (initializeStage (start squiggleBoyReverbWanderSpec.lambdaSamples (squiggleBoyReverbIntroSeed stage)))
     focus Prod.snd (fun s child => (s.1, child)) (diffusionInit start rest)
 
-private def dampingTune {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R]
-    [Mul R] [Div R] [Trig R] [IfLess R] (spec : Spec R) :
-    StateM (TPTBaseWidth.Runtime.State R) PUnit :=
-  modify fun state =>
-    let (high, low) := dampingCutoffs spec.dampingBase spec.dampingWidth
-    TPTBaseWidth.Runtime.tune ⟨⟨high⟩, ⟨low⟩⟩ state
+private def dampingSpec {R : Type} [OfScientific R] [Mul R] [IfLess R] (spec : Spec R) :
+    TPTBaseWidth.LogicalSpec R :=
+  let (high, low) := dampingCutoffs spec.dampingBase spec.dampingWidth
+  ⟨⟨high⟩, ⟨low⟩⟩
+
+private def installSettings {R Clock : Type} (settings : Settings R)
+    (damping : StateM (TPTBaseWidth.Runtime.State R) PUnit) : StateM (State R Clock) PUnit := do
+  focus State.settings (fun s settings => { s with settings }) (set settings)
+  focus State.damping (fun s state => { s with damping := state }) damping
 
 def tune {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Mul R]
-    [Div R] [Trig R] [IfLess R] (spec : Spec R) : StateM (State R Clock) PUnit := do
-  focus State.settings (fun s settings => { s with settings })
-    (set (⟨spec.delaySamples, spec.feedback, spec.saturatorGain⟩ : Settings R))
-  focus State.damping (fun s damping => { s with damping }) (dampingTune spec)
+    [Div R] [Trig R] [IfLess R] (spec : Spec R) : StateM (State R Clock) PUnit :=
+  installSettings ⟨spec.delaySamples, spec.feedback, spec.saturatorGain⟩
+    (modify (TPTBaseWidth.Runtime.tune (dampingSpec spec)))
+
+section Coefficients
+variable {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Mul R]
+  [Div R] [Trig R] [IfLess R] [LaneOps R]
+
+structure CoefficientSpec (R : Type) [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R] [LaneOps R] where
+  delay : CertifiedSpec (TuningQuantity .samples R) (fun delay => TuningRange.allLT 0 delay.value)
+  feedback : R
+  saturatorGain : R
+  damping : TPTBaseWidth.Runtime.CoefficientSpec R
+
+def validSpec (spec : Spec R) : Prop :=
+  TuningRange.allLT 0 spec.delaySamples ∧ TPTBaseWidth.Runtime.validSpec (dampingSpec spec)
+
+instance : SetsCoefficients (State R Clock) (CoefficientSpec R) :=
+  ⟨fun spec => installSettings ⟨spec.delay.val.value, spec.feedback, spec.saturatorGain⟩
+    (SetsCoefficients.setCoefficients spec.damping)⟩
+
+def tuneFramedCertified (spec : Spec R) (valid : validSpec spec) :
+    StateM (State R (QuadClock (FramedStream R))) PUnit :=
+  SetsCoefficients.setCoefficients ({
+    delay := ⟨⟨spec.delaySamples⟩, valid.1⟩
+    feedback := spec.feedback
+    saturatorGain := spec.saturatorGain
+    damping := TPTBaseWidth.Runtime.CoefficientSpec.ofLogical (dampingSpec spec) valid.2
+  } : CoefficientSpec R)
+end Coefficients
 
 private def init {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Mul R]
     [Div R] [Trig R] [IfLess R] (start : Float → UInt64 → StateM Clock PUnit) (spec : Spec R) :
@@ -128,10 +157,9 @@ def diffuse (tick : StateM Clock R) :
       (WanderingSchroederAllPass.step (introTap stage) tick input)
     focus Prod.snd (fun s child => (s.1, child)) (diffuse tick rest sample)
 
-def dampingStep (input : R) : StateM (TPTBaseWidth.Runtime.State R) R :=
-  modifyGet fun state =>
-    let (filter, output) := TPTBaseWidth.Runtime.process state ⟨input⟩
-    (output.x, filter)
+def dampingStep (input : R) : StateM (TPTBaseWidth.Runtime.State R) R := do
+  let output : Sample R ← StatefulProcessor.process (Sample.mk input)
+  pure output.x
 
 variable [Div R] [Tanh R] [BroadcastLane 4 R]
 
@@ -170,10 +198,14 @@ private def processClocks {S Child : Type} [GatherScalars 4 R S] (tick : StateM 
     (input : Sample R) : StateM (State R (QuadClock Child)) R :=
   process (QuadClock.nextValue (GatherScalars.gather (lanes := 4)) tick) input
 
-def processFramed32 [GatherScalars 4 R Float32] := processClocks (R := R) (WanderingRandomLFO.processFramed32 ⟨⟩)
-def processFramed64 [GatherScalars 4 R Float] := processClocks (R := R) (WanderingRandomLFO.processFramed64 ⟨⟩)
-def processSample32 [GatherScalars 4 R Float32] := processClocks (R := R) (WanderingRandomLFO.process32 ⟨⟩)
-def processSample64 [GatherScalars 4 R Float] := processClocks (R := R) (WanderingRandomLFO.process64 ⟨⟩)
+def processFramed32 [GatherScalars 4 R Float32] := processClocks (R := R)
+  (StatefulProcessor.process PUnit.unit : StateM (FramedStream Float32) Float32)
+def processFramed64 [GatherScalars 4 R Float] := processClocks (R := R)
+  (StatefulProcessor.process PUnit.unit : StateM (FramedStream Float) Float)
+def processSample32 [GatherScalars 4 R Float32] := processClocks (R := R)
+  (StatefulProcessor.process PUnit.unit : StateM (Stream Float32) Float32)
+def processSample64 [GatherScalars 4 R Float] := processClocks (R := R)
+  (StatefulProcessor.process PUnit.unit : StateM (Stream Float) Float)
 
 end Processing
 end DSP.SquiggleBoyQuadReverb.Runtime

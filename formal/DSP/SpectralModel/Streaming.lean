@@ -1,5 +1,6 @@
 import DSP.SpectralModel.Synthesis
 import DSP.OverlapAdd
+import DSP.Processor
 
 namespace DSP.SpectralModel
 
@@ -82,6 +83,11 @@ def synthesize {R : Type} {ratio : Nat} [GatherScalars 4 R Float32] [OfNat R 0] 
     (fun index value =>
       DSP.focus Stream.ola (fun state ola => { state with ola }) (OverlapAdd.addSample index value))
 
+instance {R : Type} {ratio : Nat} [GatherScalars 4 R Float32] [OfNat R 0] [Add R] [Mul R]
+    [Neg R] [OfScientific R] [FourierStorage.Transform Float32 4096 4096]
+    [FourierStorage.Transform R 4096 (4096 * ratio)] : StatefulProcessor (Stream R ratio) HopInput PUnit :=
+  ⟨synthesize⟩
+
 def willAnalyze4 (clock : Clock 4) : Bool := willAnalyze clock
 def willAnalyze1 (clock : Clock 1) : Bool := willAnalyze clock
 def capture4 (input : CaptureInput) : StateM (Capture 4) Bool := captureHost input
@@ -91,12 +97,12 @@ def frame4 {R : Type} [GatherScalars 4 R Float32] [OfNat R 0] [Add R] [Mul R]
     [Neg R] [OfScientific R] [FourierStorage.Transform Float32 4096 4096]
     [FourierStorage.Transform R 4096 16384]
     (input : HopInput) : StateM (Stream R 4) PUnit :=
-  synthesize input
+  StatefulProcessor.process input
 
 def frame1 {R : Type} [GatherScalars 4 R Float32] [OfNat R 0] [Add R] [Mul R]
     [Neg R] [OfScientific R] [FourierStorage.Transform Float32 4096 4096]
     [FourierStorage.Transform R 4096 4096]
     (input : HopInput) : StateM (Stream R 1) PUnit :=
-  synthesize input
+  StatefulProcessor.process input
 
 end DSP.SpectralModel

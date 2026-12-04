@@ -1,5 +1,6 @@
 import DSP.Filters.Tuning
 import DSP.Processor.Compact
+import DSP.TuningSpec
 
 namespace DSP.TPTSVF.Runtime
 
@@ -40,6 +41,8 @@ def model : Processor (TPTSVF R) (Sample R) (Output R) :=
 def process : Processor (State R) (Sample R) (Output R) :=
   Processor.compact model save restore
 
+instance : StatefulProcessor (State R) (Sample R) (Output R) := ⟨Processor.action process⟩
+
 @[simp] theorem step_restore (s : TPTSVF R) (x : Sample R) :
     TPTSVF.step (restore (save s)) x = TPTSVF.step s x := rfl
 
@@ -62,6 +65,46 @@ def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Tri
 
 def tuneFloat := tune (R := Float)
 
+section Coefficients
+
+variable {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R] [LaneOps R]
+
+structure CoefficientSpec (R : Type) [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R] [LaneOps R] where
+  cutoff : TuningQuantity .cyclesPerSample R
+  q : R
+  cutoffValid : TuningRange.cutoff cutoff
+  qPositive : TuningRange.allLT 0 q
+
+def validSpec (spec : LogicalSpec R) : Prop :=
+  TuningRange.cutoff ⟨spec.cutoff⟩ ∧ TuningRange.allLT 0 spec.q
+
+def CoefficientSpec.ofLogical (spec : LogicalSpec R) (valid : validSpec spec) : CoefficientSpec R :=
+  ⟨⟨spec.cutoff⟩, spec.q, valid.1, valid.2⟩
+
+variable [Add R] [Mul R] [Div R] [FMA R] [Trig R]
+
+instance : SetsCoefficients (State R) (CoefficientSpec R) :=
+  ⟨fun spec => modify (tune ⟨spec.cutoff.value, spec.q⟩)⟩
+
+/-- Preserve the native logical spec layout and trust its stated producer contract. -/
+def tuneCertified (spec : CertifiedSpec (LogicalSpec R) validSpec) (state : State R) : State R :=
+  Processor.install (CoefficientSpec.ofLogical spec.val spec.property) state
+
+def tuneCertifiedFloat := tuneCertified (R := Float)
+
+def validPrepared (spec : TPTSVF.Snapshot R) : Prop :=
+  TuningRange.allLE 0 spec.g ∧ TuningRange.allLE 0 spec.k
+
+instance : SetsCoefficients (State R) (CertifiedSpec (TPTSVF.Snapshot R) validPrepared) :=
+  ⟨fun spec => modify (tunePrepared spec.val)⟩
+
+def tunePreparedCertified (spec : CertifiedSpec (TPTSVF.Snapshot R) validPrepared) (state : State R) : State R :=
+  Processor.install spec state
+
+def tunePreparedCertifiedFloat := tunePreparedCertified (R := Float)
+
+end Coefficients
+
 theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
     (spec : LogicalSpec R) (s : TPTSVF R) :
     tune spec (save s) = save (TPTSVF.computeCoefficients spec s) := rfl
@@ -74,6 +117,9 @@ structure LowPassOutput (R : Type) where
 def processLowPass {R : Type} [OfNat R 0] [OfNat R 2] [Add R] [Sub R] [Neg R] [Mul R] [FMA R]
     : Processor (State R) (Sample R) (LowPassOutput R) :=
   Processor.mapOutput (fun output => ⟨output.lowPass⟩) process
+
+instance {R : Type} [OfNat R 0] [OfNat R 2] [Add R] [Sub R] [Neg R] [Mul R] [FMA R] :
+    StatefulProcessor (State R) (Sample R) (LowPassOutput R) := ⟨Processor.action processLowPass⟩
 
 theorem processLowPass_eq {R : Type} [OfNat R 0] [OfNat R 2] [Add R] [Sub R] [Neg R] [Mul R] [FMA R]
     (s : TPTSVF R) (x : Sample R) :
@@ -93,6 +139,9 @@ structure HighPassOutput (R : Type) where
 def processHighPass {R : Type} [OfNat R 0] [OfNat R 2] [Add R] [Sub R] [Neg R] [Mul R] [FMA R]
     : Processor (State R) (Sample R) (HighPassOutput R) :=
   Processor.mapOutput (fun output => ⟨output.highPass⟩) process
+
+instance {R : Type} [OfNat R 0] [OfNat R 2] [Add R] [Sub R] [Neg R] [Mul R] [FMA R] :
+    StatefulProcessor (State R) (Sample R) (HighPassOutput R) := ⟨Processor.action processHighPass⟩
 
 theorem processHighPass_eq {R : Type} [OfNat R 0] [OfNat R 2] [Add R] [Sub R] [Neg R] [Mul R] [FMA R]
     (s : TPTSVF R) (x : Sample R) :

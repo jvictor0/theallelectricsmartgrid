@@ -1,6 +1,7 @@
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Tactic.Linarith
+import DSP.Processor
 
 namespace DSP.TapeHead
 
@@ -56,9 +57,9 @@ def process (input : Input) : StateM State Output := do
   set (⟨selected⟩ : State)
   return ⟨phases, relative, periods⟩
 
-def run (state : State) (input : Input) : State × Output :=
-  let (output, next) := (process input).run state
-  (next, output)
+instance : StatefulProcessor State Input Output := ⟨process⟩
+
+def run : Processor State Input Output := Processor.transition StatefulProcessor.process
 
 theorem project_phase_bounds (controls : Controls ℝ) (write : ℝ) (hp : 0 < controls.period) :
     let read := projectWithFloor (fun x => (⌊x⌋ : ℝ)) controls write

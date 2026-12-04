@@ -477,7 +477,7 @@ struct TPTSVF4PoleLowPassGeneric
         return v42;
     }
 
-    // Coefficients generated from DSP.TPTSVF4Pole.Runtime.tune.
+    // Coefficients generated from DSP.TPTSVF4Pole.Runtime.tuneCertified.
     //
 
     struct LogicalSpec

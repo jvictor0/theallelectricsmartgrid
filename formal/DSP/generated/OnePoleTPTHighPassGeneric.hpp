@@ -83,7 +83,7 @@ struct OnePoleTPTHighPassGeneric
         return v8;
     }
 
-    // Coefficients generated from DSP.OnePoleTPTHighPass.Runtime.tune.
+    // Coefficients generated from DSP.OnePoleTPTHighPass.Runtime.tuneCertified.
     //
 
     struct LogicalSpec

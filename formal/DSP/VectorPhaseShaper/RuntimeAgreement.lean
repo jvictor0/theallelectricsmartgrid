@@ -160,7 +160,8 @@ private theorem step_run (state : State (Lanes lanes) lanes) (input : Input (Lan
         ⟨warped, input.frequency, input.harmonicLimit, input.blend⟩⟩).run state.banks
       (⟨-sampled.1⟩, ⟨clock, mapped, advanced.1, scale, sampled.2⟩) := by
   have hr := updateControls_agrees state.controls input.knobs h
-  simp only [step, bind_run, focus_run, hr, get_run, modify_run, pure_run]
+  simp only [step, SetsCoefficients.setCoefficients, setControls,
+    bind_run, focus_run, hr, get_run, modify_run, pure_run]
 
 /-- The exported oscillator reads the actual band and morph mixture on the
 current sample, using the updated clock and the updated control values. -/
@@ -239,7 +240,7 @@ theorem sampleAtPhase_eq (state : State (Lanes lanes) lanes) (input : Input (Lan
   rw [add_assoc (Int.fract _) _ _, fract_fract_add, ← add_assoc, sub_add_cancel]
 
 def runtimeProcessor : Processor (State (Lanes lanes) lanes) (Input (Lanes lanes)) (Output (Lanes lanes)) :=
-  fun state input => ((step input).run state).swap
+  Processor.transition StatefulProcessor.process
 
 /-- Unwrapped phase immediately before sample `n`. -/
 def clockTurns (initial : ℝ) (frequency : Nat → ℝ) : Nat → ℝ

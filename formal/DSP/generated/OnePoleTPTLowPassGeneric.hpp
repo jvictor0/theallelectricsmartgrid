@@ -78,7 +78,7 @@ struct OnePoleTPTLowPassGeneric
         return v8;
     }
 
-    // Coefficients generated from DSP.OnePoleTPTLowPass.Runtime.tune.
+    // Coefficients generated from DSP.OnePoleTPTLowPass.Runtime.tuneCertified.
     //
 
     struct LogicalSpec

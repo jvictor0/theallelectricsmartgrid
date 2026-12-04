@@ -1,6 +1,8 @@
 import DSP.DelayMath
 import DSP.IfLess
 import DSP.Nonlinear
+import DSP.Processor
+import DSP.TuningSpec
 import DSP.Widening
 
 namespace DSP.BitRateReducer
@@ -27,6 +29,19 @@ def setAmount {R : Type} [LaneOps R] [DelayMath R] [SquareRoot R]
   if LaneOps.anyDifferent input.amount state.amount then
     set { state with amount := input.amount, steps := DelayMath.exp2 (stepExponent input.amount) }
 
+def Amount.Valid {R : Type} [OfNat R 0] [OfNat R 1] [IfLess R] [LaneOps R] (input : Amount R) : Prop :=
+  TuningRange.unitInterval input.amount
+
+instance {R : Type} [LaneOps R] [DelayMath R] [SquareRoot R] [IfLess R]
+    [OfNat R 0] [OfNat R 1] [OfNat R 17] [Sub R] [Mul R] [Neg R] :
+    SetsCoefficients (State R) (CertifiedSpec (Amount R) Amount.Valid) :=
+  ⟨fun spec => setAmount spec.val⟩
+
+def setAmountCertified {R : Type} [LaneOps R] [DelayMath R] [SquareRoot R] [IfLess R]
+    [OfNat R 0] [OfNat R 1] [OfNat R 17] [Sub R] [Mul R] [Neg R]
+    (input : Amount R) (valid : input.Valid) : StateM (State R) PUnit :=
+  SetsCoefficients.setCoefficients (⟨input, valid⟩ : CertifiedSpec (Amount R) Amount.Valid)
+
 /-- Test the fractional part separately so the operation distinguishes a
 half from the adjacent floating-point values. -/
 def roundAway {R : Type} [LaneOps R] [IfLess R] [OfNat R 0] [OfNat R 1]
@@ -42,5 +57,8 @@ def process {R : Type} [LaneOps R] [IfLess R] [OfNat R 0] [OfNat R 1] [OfScienti
   let divisor := IfLess.ifLess 0 state.amount state.steps 1
   let crushed := roundAway ((sample + 1) / divisor) * divisor - 1
   pure (IfLess.ifLess 0 state.amount crushed sample)
+
+instance {R : Type} [LaneOps R] [IfLess R] [OfNat R 0] [OfNat R 1] [OfScientific R]
+    [Add R] [Sub R] [Neg R] [Div R] [Mul R] : StatefulProcessor (State R) R R := ⟨process⟩
 
 end DSP.BitRateReducer

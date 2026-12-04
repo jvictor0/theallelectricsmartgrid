@@ -13,6 +13,24 @@ instance {R : Type} : HasSnapshot (OnePoleZOHLowPass R) (Snapshot R) :=
 def snapshot {R : Type} (s : OnePoleZOHLowPass R) : Snapshot R := HasSnapshot.snapshot s
 def snapshotFloat := snapshot (R := Float)
 
+section Coefficients
+variable {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [IfLess R] [LaneOps R]
+  [Sub R] [ExpDecay R]
+
+instance : SetsCoefficients (OnePoleZOHLowPass R) (CutoffSpec R) :=
+  ⟨fun spec => modify (computeCoefficients ⟨spec.val.value⟩)⟩
+
+def tuneCertified (spec : CertifiedSpec (LogicalSpec R) (fun spec => TuningRange.cutoff ⟨spec.cutoff⟩))
+    (state : OnePoleZOHLowPass R) : OnePoleZOHLowPass R :=
+  Processor.install (⟨⟨spec.val.cutoff⟩, spec.property⟩ : CutoffSpec R) state
+
+def tuneCertifiedFloat := tuneCertified (R := Float)
+end Coefficients
+
+instance {R : Type} [OfNat R 0] [OfNat R 1] [Sub R] [Mul R] [FMA R] :
+    StatefulProcessor (OnePoleZOHLowPass R) (Sample R) (Sample R) :=
+  ⟨Processor.action fun state input => let next := step state input; (next, ⟨next.y⟩)⟩
+
 end OnePoleZOHLowPass
 
 namespace OnePoleTPTLowPass.Runtime

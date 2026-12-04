@@ -1,5 +1,6 @@
 import DSP.FMA
 import DSP.IfLess
+import DSP.Processor
 import DSP.Transcendental
 import DSP.Widening
 
@@ -112,6 +113,9 @@ def setControls {R : Type} [OfNat R 1] [OfNat R 4] [OfScientific R] [Sub R] [Mul
     [Trig R] [LaneOps R] (input : Knobs R) : StateM (Controls R) PUnit := do
   let _ ← updateControls input
   pure ⟨⟩
+
+instance controlsSetter {R : Type} [OfNat R 1] [OfNat R 4] [OfScientific R] [Sub R] [Mul R]
+    [Trig R] [LaneOps R] : SetsCoefficients (Controls R) (Knobs R) := ⟨setControls⟩
 
 structure Clock (R : Type) where
   phase : R

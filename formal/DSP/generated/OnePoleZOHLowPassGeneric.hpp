@@ -69,7 +69,7 @@ struct OnePoleZOHLowPassGeneric
         return v6;
     }
 
-    // Coefficients generated from DSP.OnePoleZOHLowPass.computeCoefficients.
+    // Coefficients generated from DSP.OnePoleZOHLowPass.tuneCertified.
     //
 
     struct LogicalSpec

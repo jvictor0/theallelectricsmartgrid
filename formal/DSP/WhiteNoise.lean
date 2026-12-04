@@ -1,4 +1,5 @@
 import DSP.Word32Lanes
+import DSP.Processor
 
 namespace DSP.WhiteNoise
 
@@ -54,6 +55,8 @@ def generate (_ : PUnit.{1}) : StateM (State (PackedWord32 R)) R :=
     let first := advance (R := R) state.bits
     let second := advance (R := R) first
     (whiteValue first second, ⟨second⟩)
+
+instance : StatefulProcessor (State (PackedWord32 R)) PUnit R := ⟨generate⟩
 
 end White
 end DSP.WhiteNoise

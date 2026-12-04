@@ -1,8 +1,7 @@
 import DSP.VectorPhaseShaper.HingeProofs
 import DSP.VectorPhaseShaper.ModelAgreement
 import DSP.Widening.Real
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import DSP.Analysis.Fourier
 
 /-! Fixed-control spectrum for a static, periodic wavetable with a finite
 complex Fourier expansion. The projection is over one input phase cycle. -/
@@ -11,6 +10,9 @@ open Set MeasureTheory
 open scoped BigOperators
 
 namespace DSP.VectorPhaseShaper
+
+export DSP.Analysis.Fourier (tone tone_add tone_int waveform waveform_add_int waveform_fract
+  waveform_morph coefficient windowSpectrum sampledTone_eq_alias coherentBin coherentBin_eq_aliases)
 
 noncomputable section
 
@@ -47,45 +49,6 @@ theorem warp_hasDerivAt_height (x height duty : ℝ) (hx : x ∈ Icc 0 1)
     ring
   rw [affine]
   simpa only [id_eq, one_mul, delta] using ((hasDerivAt_id height).mul_const delta).const_add base
-
-/-- One turn in the argument rotates the complex exponential once. -/
-def tone (turn : ℝ) : ℂ := Complex.exp ((2 * Real.pi * turn : ℝ) * Complex.I)
-
-theorem tone_add (x y : ℝ) : tone (x + y) = tone x * tone y := by
-  unfold tone
-  rw [← Complex.exp_add]
-  congr 1
-  push_cast
-  ring
-
-theorem tone_int (n : ℤ) : tone (n : ℝ) = 1 := by
-  unfold tone
-  convert Complex.exp_int_mul_two_pi_mul_I n using 2
-  push_cast
-  ring
-
-/-- A finite complex spectrum for the frozen wavetable. The caller may supply
-both positive and negative harmonics and the DC term. -/
-def waveform (bins : Finset ℤ) (amplitude : ℤ → ℂ) (x : ℝ) : ℂ :=
-  ∑ k ∈ bins, amplitude k * tone ((k : ℝ) * x)
-
-theorem waveform_add_int (bins : Finset ℤ) (amplitude : ℤ → ℂ) (x : ℝ) (n : ℤ) :
-    waveform bins amplitude (x + n) = waveform bins amplitude x := by
-  unfold waveform
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [mul_add, tone_add, ← Int.cast_mul, tone_int, mul_one]
-
-theorem waveform_fract (bins : Finset ℤ) (amplitude : ℤ → ℂ) (x : ℝ) :
-    waveform bins amplitude (Int.fract x) = waveform bins amplitude x := by
-  simpa [Int.fract, sub_eq_add_neg] using waveform_add_int bins amplitude x (-⌊x⌋)
-
-/-- At a frozen morph position, interpolate the complex coefficients of the
-two wavetables with the same weight as their time-domain values. -/
-theorem waveform_morph (bins : Finset ℤ) (left right : ℤ → ℂ) (blend x : ℝ) :
-    waveform bins (fun k => (1 - (blend : ℂ)) * left k + (blend : ℂ) * right k) x =
-      (1 - (blend : ℂ)) * waveform bins left x + (blend : ℂ) * waveform bins right x := by
-  simp only [waveform, add_mul, mul_assoc, Finset.sum_add_distrib, Finset.mul_sum]
 
 /-- Over the reals the executable full-turn guard is redundant. The guard is
 still needed by the floating implementation where the subtraction can round
@@ -160,9 +123,6 @@ theorem fixedOscillator_period_at_frequency (bins : Finset ℤ) (amplitude : ℤ
     ring
   simpa only [shift] using
     fixedOscillator_periodic bins amplitude height duty (frequency * time + phase)
-
-def coefficient (f : ℝ → ℂ) (n : ℤ) : ℂ :=
-  ∫ x in (0 : ℝ)..1, f x * tone (-(n : ℝ) * x)
 
 /-- Transfer from source harmonic k to output harmonic n. This integral uses
 the input phase and stays valid even when the warp reverses direction. -/

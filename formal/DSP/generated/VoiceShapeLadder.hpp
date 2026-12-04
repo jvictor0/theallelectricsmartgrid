@@ -159,11 +159,11 @@ struct VoiceShapeLadder
     template<typename State, typename InputView>
     static Vector Process(State& state, [[maybe_unused]] const InputView& input)
     {
-        const Vector v1 = state.m_lowPass.m_saturation.m_gain;
-        const Vector v38 = state.m_lowPass.m_cutoff;
-        const Vector v39 = state.m_lowPass.m_requestedResonance;
-        const Vector v40 = Vector::IfLess(input.m_controls.m_lowPass.m_cutoff, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), input.m_controls.m_lowPass.m_cutoff, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-        const bool v41 = (v40 != v38);
+        const Vector v0 = Vector::IfLess(input.m_controls.m_lowPass.m_cutoff, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), input.m_controls.m_lowPass.m_cutoff, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v2 = state.m_lowPass.m_saturation.m_gain;
+        const Vector v39 = state.m_lowPass.m_cutoff;
+        const Vector v40 = state.m_lowPass.m_requestedResonance;
+        const bool v41 = (v0 != v39);
         bool v43;
         if (v41)
         {
@@ -171,7 +171,7 @@ struct VoiceShapeLadder
         }
         else
         {
-            const bool v42 = (input.m_controls.m_lowPass.m_resonance != v39);
+            const bool v42 = (input.m_controls.m_lowPass.m_resonance != v40);
             v43 = v42;
         }
 
@@ -182,14 +182,14 @@ struct VoiceShapeLadder
         }
         else
         {
-            const bool v44 = (input.m_controls.m_lowPass.m_gain != v1);
+            const bool v44 = (input.m_controls.m_lowPass.m_gain != v2);
             v45 = v44;
         }
 
         const bool v46 = (v45 == true);
         if (v46)
         {
-            const Vector v47 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v47 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v48 = (v47 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v49 = Math4096::Sin2pi(v48);
             const Vector v50 = (v49 * v49);
@@ -203,7 +203,7 @@ struct VoiceShapeLadder
             const Vector v155 = Vector::FusedMultiplyAdd(input.m_controls.m_lowPass.m_gain * Vector::Splat(9), input.m_controls.m_lowPass.m_gain, Vector::Splat(27));
             const Vector v156 = (v154 / v155);
             const Vector v157 = Vector::Min(Vector::Splat(1), Vector::Max(Vector::Splat(-1), v156));
-            const Vector v427 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v427 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v428 = (v427 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v429 = Math4096::Sin2pi(v428);
             const Vector v430 = (v429 * v429);
@@ -226,7 +226,7 @@ struct VoiceShapeLadder
             const Vector v480 = (v459 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v481 = Vector::FusedMultiplyAdd(v459, v480, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v482 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v481);
-            const Vector v484 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v484 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v485 = (v484 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v486 = Math4096::Sin2pi(v485);
             const Vector v487 = (v486 * v486);
@@ -250,7 +250,7 @@ struct VoiceShapeLadder
             const Vector v538 = Vector::FusedMultiplyAdd(v516, v537, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v539 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v538);
             const Vector v540 = (v516 * v539);
-            const Vector v541 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v541 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v542 = (v541 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v543 = Math4096::Sin2pi(v542);
             const Vector v544 = (v543 * v543);
@@ -275,7 +275,7 @@ struct VoiceShapeLadder
             const Vector v596 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v595);
             const Vector v597 = (v573 * v596);
             const Vector v598 = (v573 * v597);
-            const Vector v770 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v770 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v771 = (v770 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v772 = Math4096::Sin2pi(v771);
             const Vector v773 = (v772 * v772);
@@ -298,7 +298,7 @@ struct VoiceShapeLadder
             const Vector v823 = (v802 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v824 = Vector::FusedMultiplyAdd(v802, v823, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v825 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v824);
-            const Vector v827 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v827 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v828 = (v827 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v829 = Math4096::Sin2pi(v828);
             const Vector v830 = (v829 * v829);
@@ -322,7 +322,7 @@ struct VoiceShapeLadder
             const Vector v881 = Vector::FusedMultiplyAdd(v859, v880, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v882 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v881);
             const Vector v883 = (v859 * v882);
-            const Vector v884 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v884 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v885 = (v884 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v886 = Math4096::Sin2pi(v885);
             const Vector v887 = (v886 * v886);
@@ -347,11 +347,11 @@ struct VoiceShapeLadder
             const Vector v939 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v938);
             const Vector v940 = (v916 * v939);
             const Vector v941 = (v916 * v940);
-            const Vector v1109 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v1109 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1110 = (v1109 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1111 = Math4096::Sin2pi(v1110);
             const Vector v1143 = (v1111 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x8dc800p-27f : 0x11b9000a2c1cafp-56)));
-            const Vector v1219 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v1219 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1220 = (v1219 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1221 = Math4096::Sin2pi(v1220);
             const Vector v1222 = (v1221 * v1221);
@@ -374,7 +374,7 @@ struct VoiceShapeLadder
             const Vector v1272 = (v1251 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v1273 = Vector::FusedMultiplyAdd(v1251, v1272, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v1274 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v1273);
-            const Vector v1276 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v1276 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1277 = (v1276 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1278 = Math4096::Sin2pi(v1277);
             const Vector v1279 = (v1278 * v1278);
@@ -398,7 +398,7 @@ struct VoiceShapeLadder
             const Vector v1330 = Vector::FusedMultiplyAdd(v1308, v1329, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v1331 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v1330);
             const Vector v1332 = (v1308 * v1331);
-            const Vector v1333 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v1333 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1334 = (v1333 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1335 = Math4096::Sin2pi(v1334);
             const Vector v1336 = (v1335 * v1335);
@@ -423,7 +423,7 @@ struct VoiceShapeLadder
             const Vector v1388 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v1387);
             const Vector v1389 = (v1365 * v1388);
             const Vector v1390 = (v1365 * v1389);
-            const Vector v1562 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v1562 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1563 = (v1562 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1564 = Math4096::Sin2pi(v1563);
             const Vector v1565 = (v1564 * v1564);
@@ -446,7 +446,7 @@ struct VoiceShapeLadder
             const Vector v1615 = (v1594 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v1616 = Vector::FusedMultiplyAdd(v1594, v1615, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v1617 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v1616);
-            const Vector v1619 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v1619 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1620 = (v1619 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1621 = Math4096::Sin2pi(v1620);
             const Vector v1622 = (v1621 * v1621);
@@ -470,7 +470,7 @@ struct VoiceShapeLadder
             const Vector v1673 = Vector::FusedMultiplyAdd(v1651, v1672, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
             const Vector v1674 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v1673);
             const Vector v1675 = (v1651 * v1674);
-            const Vector v1676 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v1676 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1677 = (v1676 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1678 = Math4096::Sin2pi(v1677);
             const Vector v1679 = (v1678 * v1678);
@@ -495,11 +495,11 @@ struct VoiceShapeLadder
             const Vector v1731 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v1730);
             const Vector v1732 = (v1708 * v1731);
             const Vector v1733 = (v1708 * v1732);
-            const Vector v1901 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v1901 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1902 = (v1901 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1903 = Math4096::Sin2pi(v1902);
             const Vector v1935 = (v1903 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x8dc800p-27f : 0x11b9000a2c1cafp-56)));
-            const Vector v1954 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v1954 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1955 = (v1954 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v1956 = Math4096::Sin2pi(v1955);
             const Vector v1957 = (v1956 * v1956);
@@ -524,7 +524,7 @@ struct VoiceShapeLadder
             const Vector v2002 = (input.m_controls.m_lowPass.m_resonance * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xf9999ap-22f : 0x1f333333333333p-51)));
             const Vector v2003 = (input.m_controls.m_lowPass.m_resonance * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xf9999ap-22f : 0x1f333333333333p-51)));
             const Vector v2004 = Vector::IfLess(v2001, v2002, v2001, v2003);
-            const Vector v2007 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v2007 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v2008 = (v2007 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v2009 = Math4096::Sin2pi(v2008);
             const Vector v2010 = (v2009 * v2009);
@@ -572,7 +572,7 @@ struct VoiceShapeLadder
             const Vector v2114 = (v2101 * v2101);
             const Vector v2115 = (v2114 * v2101);
             const Vector v2116 = (v2115 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xd1b717p-37f : 0x1a36e2e0000000p-66)));
-            const Vector v2117 = Vector::IfLess(v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v40, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v2117 = Vector::IfLess(v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v0, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
             const Vector v2223 = input.m_controls.m_lowPass.m_gain;
             const Vector v2224 = Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0));
             const Vector v2225 = Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0));
@@ -624,6 +624,10 @@ struct VoiceShapeLadder
         const Vector v2245 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v2244);
         const Vector v2246 = (v2229 * v2245);
         const Vector v2247 = (v2229 * v2246);
+        state.m_highPass.m_stage1.m_k = v2230;
+        state.m_highPass.m_stage1.m_a1 = v2237;
+        state.m_highPass.m_stage1.m_a2 = v2242;
+        state.m_highPass.m_stage1.m_a3 = v2247;
         const Vector v2256 = Math4096::TanPi(input.m_controls.m_highPass.m_cutoff);
         const Vector v2257 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / input.m_controls.m_highPass.m_q);
         const Vector v2262 = (v2256 + v2257);
@@ -638,10 +642,6 @@ struct VoiceShapeLadder
         const Vector v2272 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v2271);
         const Vector v2273 = (v2256 * v2272);
         const Vector v2274 = (v2256 * v2273);
-        state.m_highPass.m_stage1.m_k = v2230;
-        state.m_highPass.m_stage1.m_a1 = v2237;
-        state.m_highPass.m_stage1.m_a2 = v2242;
-        state.m_highPass.m_stage1.m_a3 = v2247;
         state.m_highPass.m_stage2.m_k = v2257;
         state.m_highPass.m_stage2.m_a1 = v2264;
         state.m_highPass.m_stage2.m_a2 = v2269;

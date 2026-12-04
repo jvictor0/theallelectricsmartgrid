@@ -1,5 +1,6 @@
 import DSP.Filters.LinkwitzRileySplitter
 import DSP.Filters.Capture
+import DSP.Channels.Arithmetic
 
 /-! Prepare each cutoff once, then install its coefficients in every split and
 phase-compensation section that uses it. Preparation is generic in arithmetic:
@@ -54,12 +55,60 @@ structure PreparedSection (R : Type) where
 structure PreparedSpec (numBands : Nat) (R : Type) where
   tree : TreeData (PreparedSection R) (Topology.balanced numBands)
 
+def PreparedSection.fromSnapshot [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R]
+    (snapshot : TPTSVF.Snapshot R) : PreparedSection R :=
+  let (state, snapshot) := TPTSVF.prepareFromSnapshot snapshot zeroSection
+  ⟨snapshot, state.a1, state.a2, state.a3⟩
+
+def PreparedSection.map {S : Type} (prepared : PreparedSection R) (f : R → S) : PreparedSection S :=
+  ⟨⟨f prepared.snapshot.g, f prepared.snapshot.k⟩, f prepared.a1, f prepared.a2, f prepared.a3⟩
+
+section Validity
+variable [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R]
+
+/-- The installed coefficients must come from the same preparation as the response snapshot. -/
+def PreparedSection.Valid (prepared : PreparedSection R) : Prop :=
+  prepared = fromSnapshot prepared.snapshot
+
+theorem PreparedSection.fromSnapshot_valid (snapshot : TPTSVF.Snapshot R) :
+    (fromSnapshot snapshot).Valid := rfl
+
+def preparedTreeValid : (t : Topology) → TreeData (PreparedSection R) t → Prop
+  | .leaf, _ => True
+  | .branch low high, tree => tree.value.Valid ∧
+      preparedTreeValid low tree.low ∧ preparedTreeValid high tree.high
+
+def PreparedSpec.Valid {n : Nat} (spec : PreparedSpec n R) : Prop := preparedTreeValid _ spec.tree
+
+/-- A lane conversion preserves preparation when it preserves the relation
+between a section's coefficients and its snapshot. -/
+def PreparedSection.PreservesPreparation {S : Type} [OfNat S 0] [OfNat S 1]
+    [Add S] [Mul S] [Div S] [FMA S] (f : R → S) : Prop :=
+  ∀ prepared : PreparedSection R, prepared.Valid → (prepared.map f).Valid
+
+theorem PreparedSection.read_preservesPreparation {ι : Type} (i : ι) :
+    PreservesPreparation (fun value : ι → R => value i) := by
+  intro prepared valid
+  exact congrArg (fun prepared => prepared.map (fun value => value i)) valid
+
+theorem PreparedSection.splat_preservesPreparation {ι : Type} :
+    PreservesPreparation (fun value : R => fun _ : ι => value) := by
+  intro prepared valid
+  exact congrArg (fun prepared => prepared.map (fun value => fun _ : ι => value)) valid
+
+theorem PreparedSection.broadcast_preservesPreparation {ι : Type} (i : ι) :
+    PreservesPreparation (fun value : ι → R => fun _ : ι => value i) := by
+  intro prepared valid
+  exact congrArg (fun prepared => prepared.map (fun value => fun _ : ι => value i)) valid
+
+end Validity
+
 /-- All fields are independent between arithmetic lanes. A caller may prepare
 a packed bank of cutoffs and broadcast each result to its audio channels. -/
 def prepareSection [OfNat R 0] [OfNat R 1] [OfNat R 8]
     [Add R] [Mul R] [Div R] [FMA R] [Trig R] (cutoff : R) : PreparedSection R :=
-  let prepared := TPTSVF.prepareCoefficients (sectionSpec cutoff) zeroSection
-  ⟨prepared.2, prepared.1.a1, prepared.1.a2, prepared.1.a3⟩
+  let spec := sectionSpec cutoff
+  PreparedSection.fromSnapshot ⟨Trig.tanPi spec.cutoff, 1 / spec.q⟩
 
 def prepareTree [OfNat R 0] [OfNat R 1] [OfNat R 8]
     [Add R] [Mul R] [Div R] [FMA R] [Trig R] :
@@ -71,6 +120,19 @@ def prepareTree [OfNat R 0] [OfNat R 1] [OfNat R 8]
 def prepare {n : Nat} [OfNat R 0] [OfNat R 1] [OfNat R 8]
     [Add R] [Mul R] [Div R] [FMA R] [Trig R] (spec : LogicalSpec n R) : PreparedSpec n R :=
   ⟨prepareTree _ spec.tree⟩
+
+section PreparationProof
+variable [OfNat R 0] [OfNat R 1] [OfNat R 8] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
+
+private theorem prepareTree_valid : (t : Topology) → (tree : TreeData R t) →
+    preparedTreeValid t (prepareTree t tree)
+  | .leaf, _ => trivial
+  | .branch low high, tree =>
+    ⟨rfl, prepareTree_valid low tree.low, prepareTree_valid high tree.high⟩
+
+theorem prepare_valid {n : Nat} (spec : LogicalSpec n R) : (prepare spec).Valid :=
+  prepareTree_valid _ spec.tree
+end PreparationProof
 
 def installSection (c : PreparedSection R) (s : TPTSVF R) : TPTSVF R :=
   {s with k := c.snapshot.k, a1 := c.a1, a2 := c.a2, a3 := c.a3}

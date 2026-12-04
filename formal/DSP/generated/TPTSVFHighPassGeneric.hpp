@@ -275,7 +275,7 @@ struct TPTSVFHighPassGeneric
         return v24;
     }
 
-    // Coefficients generated from DSP.TPTSVF.Runtime.tune.
+    // Coefficients generated from DSP.TPTSVF.Runtime.tuneCertified.
     //
 
     struct LogicalSpec
@@ -319,7 +319,7 @@ struct TPTSVFHighPassGeneric
         return result;
     }
 
-    // Prepared coefficients generated from DSP.TPTSVF.Runtime.tunePrepared.
+    // Prepared coefficients generated from DSP.TPTSVF.Runtime.tunePreparedCertified.
     //
 
     struct PreparedCoefficients

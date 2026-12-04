@@ -246,7 +246,7 @@ struct MorphingTPTSVF
         return v177;
     }
 
-    // Coefficients generated from DSP.MorphingTPTSVF.Runtime.tuneFloat.
+    // Coefficients generated from DSP.MorphingTPTSVF.Runtime.tuneCertifiedFloat.
     //
 
     struct LogicalSpec
@@ -262,42 +262,42 @@ struct MorphingTPTSVF
 
     void ComputeCoefficients(const LogicalSpec& spec)
     {
-        const double v0 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_svf.m_cutoff))[0];
-        const double v1 = (1.0 / spec.m_svf.m_q);
-        const double v6 = (v0 + v1);
-        const double v7 = std::fma(v0, v6, 1.0);
-        const double v8 = (1.0 / v7);
-        const double v10 = (v0 + v1);
-        const double v11 = std::fma(v0, v10, 1.0);
-        const double v12 = (1.0 / v11);
-        const double v13 = (v0 * v12);
-        const double v14 = (v0 + v1);
-        const double v15 = std::fma(v0, v14, 1.0);
-        const double v16 = (1.0 / v15);
-        const double v17 = (v0 * v16);
-        const double v18 = (v0 * v17);
-        const double v27 = (1.0 / 0x10000000000000p-51);
-        const bool v28 = (v27 < spec.m_blend);
-        double v32;
-        if (v28)
+        const double v0 = (1.0 / 0x10000000000000p-51);
+        const bool v1 = (v0 < spec.m_blend);
+        double v5;
+        if (v1)
         {
-            const double v29 = (spec.m_blend - v27);
-            const double v30 = (v29 / 0x10000000000000p-51);
-            v32 = v30;
+            const double v2 = (spec.m_blend - v0);
+            const double v3 = (v2 / 0x10000000000000p-51);
+            v5 = v3;
         }
         else
         {
-            const double v31 = (spec.m_blend / 0x10000000000000p-51);
-            v32 = v31;
+            const double v4 = (spec.m_blend / 0x10000000000000p-51);
+            v5 = v4;
         }
 
-        const double v33 = Math4096::Cos2pi(MultiChannelNumber<double, 1>::Splat(v32))[0];
-        const double v34 = Math4096::Sin2pi(MultiChannelNumber<double, 1>::Splat(v32))[0];
+        const double v6 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_svf.m_cutoff))[0];
+        const double v7 = (1.0 / spec.m_svf.m_q);
+        const double v12 = (v6 + v7);
+        const double v13 = std::fma(v6, v12, 1.0);
+        const double v14 = (1.0 / v13);
+        const double v16 = (v6 + v7);
+        const double v17 = std::fma(v6, v16, 1.0);
+        const double v18 = (1.0 / v17);
+        const double v19 = (v6 * v18);
+        const double v20 = (v6 + v7);
+        const double v21 = std::fma(v6, v20, 1.0);
+        const double v22 = (1.0 / v21);
+        const double v23 = (v6 * v22);
+        const double v24 = (v6 * v23);
+        const double v33 = Math4096::Cos2pi(MultiChannelNumber<double, 1>::Splat(v5))[0];
+        const double v34 = Math4096::Sin2pi(MultiChannelNumber<double, 1>::Splat(v5))[0];
         const double v35 = spec.m_blend;
-        m_state.m_svf.m_k = v1;
-        m_state.m_svf.m_a1 = v8;
-        m_state.m_svf.m_a2 = v13;
-        m_state.m_svf.m_a3 = v18;
+        m_state.m_svf.m_k = v7;
+        m_state.m_svf.m_a1 = v14;
+        m_state.m_svf.m_a2 = v19;
+        m_state.m_svf.m_a3 = v24;
         m_state.m_cosine = v33;
         m_state.m_sine = v34;
         m_state.m_blend = v35;

@@ -1,6 +1,7 @@
 import DSP.DelayMath
 import DSP.FourierStorage
 import DSP.PriorityQueueStorage
+import DSP.Processor
 import DSP.Random
 import DSP.Resynthesis.FrameStorage
 import DSP.StateFocus
@@ -382,6 +383,12 @@ def run32 [FourierStorage.Transform (Lanes Float32) 4096 16384] (input : Runtime
 
 def run64 [FourierStorage.Transform (Lanes Float) 4096 16384] (input : RuntimeInput Float Float) :=
   runNative id id Float.ofNat Float.sqrt DelayMath.phaseFloat Float32.toFloat Float.toFloat32 input
+
+instance [FourierStorage.Transform (Lanes Float32) 4096 16384] :
+    StatefulProcessor (NativeFrame Float32) (RuntimeInput Float32 Float) PUnit := ⟨run32⟩
+
+instance [FourierStorage.Transform (Lanes Float) 4096 16384] :
+    StatefulProcessor (NativeFrame Float) (RuntimeInput Float Float) PUnit := ⟨run64⟩
 
 structure CapturedInput where
   runtime : RuntimeInput Float32 Float

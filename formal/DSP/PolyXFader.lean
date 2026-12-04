@@ -1,6 +1,7 @@
 import DSP.Codegen.Index
 import DSP.Filters.OnePoleZOHLowPass
 import DSP.Nonlinear
+import DSP.TuningSpec
 import DSP.UnitPhase
 import DSP.Widening
 
@@ -162,6 +163,11 @@ structure State (R : Type) [Widening R] [LaneOps R] where
   rawOutput : R
   output : R
 
+structure WeightControls (R : Type) where
+  size : Fin (MaxLoops + 1)
+  slope : R
+  center : R
+
 def activeIndex (count : Fin (MaxLoops + 1)) (i : Fin count.val) : Fin MaxLoops :=
   ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_of_lt_succ count.isLt)⟩
 
@@ -187,7 +193,7 @@ def weight (size : Fin (MaxLoops + 1)) (index : Fin size.val) (slope center : R)
     IfLess.ifLess center (LaneOps.splatNat size.val - 0.25) first 1
   else first
 
-def updateWeights (input : Input R) : StateM (State R) PUnit := do
+def updateWeights (input : WeightControls R) : StateM (State R) PUnit := do
   let before ← get
   if !Nat.beq input.size.val before.size.val || LaneOps.anyDifferent input.slope before.slope ||
       LaneOps.anyDifferent input.center before.center then
@@ -204,6 +210,8 @@ def updateWeights (input : Input R) : StateM (State R) PUnit := do
     ) 0
     modify fun s => { s with
       size := count, slope := input.slope, center := input.center, totalWeight := total }
+
+instance : SetsCoefficients (State R) (WeightControls R) := ⟨updateWeights⟩
 
 def prepareInput (input : Input R) : PreparedWaveform (WideType R) R :=
   prepareWith LaneOps.floor (Widening.widen (R := R))
@@ -269,8 +277,7 @@ def updateOutputs (input : Input R) (live : R) : StateM (State R) PUnit := do
   set { state with
     heldValue := values.latched, heldOutput := values.held, rawOutput := values.raw, output := values.output }
 
-def process (input : Input R) (bounded : input.BoundedRamps) : StateM (State R) PUnit := do
-  updateWeights input
+def processConfigured (input : Input R) (bounded : input.BoundedRamps) : StateM (State R) PUnit := do
   if !Nat.beq input.size.val 0 then
     let limitMults := LaneOps.anyDifferent (waveMultiplier input.mult (LaneOps.splat input.minWaveMultLimit))
       input.mult
@@ -278,6 +285,13 @@ def process (input : Input R) (bounded : input.BoundedRamps) : StateM (State R) 
       updateOutputs input (← mix input bounded true)
     else
       updateOutputs input (← mix input bounded false)
+
+instance : StatefulProcessor (State R) (CertifiedSpec (Input R) Input.BoundedRamps) PUnit :=
+  ⟨fun input => processConfigured input.val input.property⟩
+
+def process (input : Input R) (bounded : input.BoundedRamps) : StateM (State R) PUnit :=
+  Processor.tuned (WeightControls.mk input.size input.slope input.center)
+    (⟨input, bounded⟩ : CertifiedSpec (Input R) Input.BoundedRamps)
 
 end Runtime
 
