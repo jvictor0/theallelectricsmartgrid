@@ -18,8 +18,8 @@ structure LogicalSpec (R : Type) where
 def computeCoefficients {R : Type} [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R]
     (spec : LogicalSpec R) (state : BandPassedEnvelopeFollower R) : BandPassedEnvelopeFollower R :=
   {state with
-    stage1 := (TPTSVF.prepareFromSnapshot ⟨spec.integratorGain, 1⟩ state.stage1).1
-    stage2 := (TPTSVF.prepareFromSnapshot ⟨spec.integratorGain, 1⟩ state.stage2).1
+    stage1 := TPTSVF.computePreparedCoefficients spec.integratorGain 1 state.stage1
+    stage2 := TPTSVF.computePreparedCoefficients spec.integratorGain 1 state.stage2
     powerAlpha := spec.powerAlpha}
 
 def step {R : Type} [Add R] [Sub R] [Neg R] [Mul R] [FMA R] [OfNat R 2]

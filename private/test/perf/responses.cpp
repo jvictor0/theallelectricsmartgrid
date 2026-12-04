@@ -267,7 +267,10 @@ std::vector<Case> Cases(const char* tablePath)
         SourceMixer::Snapshot s;
         s.m_lp = GeneratedSVF<TPTSVFLowPassFilterGeneric<float, 4>>(i);
         s.m_hp = GeneratedSVF<TPTSVFHighPassFilterGeneric<float, 4>>(i);
-        s.m_hp.m_g *= 0.05f;
+        TPTSVFHighPassFilterGeneric<float, 4> high;
+        const auto g = s.m_hp.m_a2 / s.m_hp.m_a1;
+        high.ComputeCoefficientsFromPrepared({g * 0.05f, s.m_hp.m_k});
+        s.m_hp = high.MakeSnapshot();
         return s;
     });
     Add(cases, "master_four_band/mono", [](size_t i)

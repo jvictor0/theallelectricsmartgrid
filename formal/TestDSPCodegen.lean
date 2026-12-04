@@ -1,3 +1,4 @@
+import DSP.Filters.StateResponse
 import DSP.Filters.Runtime
 import DSP.Codegen.Cpp
 import DSP.Tests.CodegenFixtures
@@ -921,24 +922,26 @@ def resetWithOldMemoryFloat := resetWithOldMemory (R := Float)
 
 end DSP.Tests
 
-#generate_cpp_sampled_filter DSP.OnePoleTPTLowPass.Runtime.processFloat DSP.OnePoleTPTLowPass.Runtime.prepareCoefficientsFloat
+#generate_cpp_sampled_filter DSP.OnePoleTPTLowPass.Runtime.processFloat DSP.OnePoleTPTLowPass.Runtime.tuneFloat
+  snapshotWith DSP.OnePoleTPTLowPass.Runtime.snapshotFloat
   resetWith DSP.Tests.resetWithOldMemoryFloat
-  [DSP.OnePoleTPTLowPass.Snapshot.magnitudeSquaredFloat as MagnitudeSquared]
+  [DSP.OnePoleTPTLowPass.Runtime.Snapshot.magnitudeSquaredFloat as MagnitudeSquared]
   as CompactResetProbe to "build/lean/codegen-test/fixtures/CompactResetProbe.hpp"
 
 open Lean Elab Command in
 run_cmd liftTermElabM do
-  for (stepName, tuningName, responseName, resetName, expected) in #[
-      (``DSP.OnePoleTPTLowPass.Runtime.process, ``DSP.OnePoleTPTLowPass.Runtime.prepareCoefficients,
-        ``DSP.OnePoleTPTLowPass.Snapshot.magnitudeSquared, ``DSP.Tests.wrongCompactReset,
+  for (stepName, tuningName, responseName, snapshotName, resetName, expected) in #[
+      (``DSP.OnePoleTPTLowPass.Runtime.process, ``DSP.OnePoleTPTLowPass.Runtime.tune,
+        ``DSP.OnePoleTPTLowPass.Runtime.Snapshot.magnitudeSquared, ``DSP.OnePoleTPTLowPass.Runtime.snapshot, ``DSP.Tests.wrongCompactReset,
         "reset output differs"),
-      (``DSP.OnePoleZOHLowPass.step, ``DSP.OnePoleZOHLowPass.prepareCoefficients,
-        ``DSP.OnePoleZOHLowPass.Snapshot.magnitudeSquared, ``DSP.Tests.unexpectedResetOutput,
+      (``DSP.OnePoleZOHLowPass.step, ``DSP.OnePoleZOHLowPass.computeCoefficients,
+        ``DSP.OnePoleZOHLowPass.Snapshot.magnitudeSquared, ``DSP.OnePoleZOHLowPass.snapshot,
+        ``DSP.Tests.unexpectedResetOutput,
         "reset returns Output for a state-only processor")] do
     let mut rejected := false
     try
       let _ ← DSP.Codegen.generateFilterResponses stepName #[(responseName, "MagnitudeSquared")]
-        "ResetOutput" true (some tuningName) true (reset := some resetName)
+        "ResetOutput" true (some tuningName) true (reset := some resetName) (stateCapture := some snapshotName)
     catch error =>
       let message ← error.toMessageData.toString
       unless (message.splitOn expected).length > 1 do

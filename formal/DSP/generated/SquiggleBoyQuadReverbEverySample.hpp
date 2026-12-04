@@ -1277,35 +1277,17 @@ struct SquiggleBoyQuadReverbEverySample
             {
                 struct
                 {
-                    struct
-                    {
-                        Vector m_G;
-                        Vector m_s;
-                    } m_lowPass;
-
-                } m_highPass;
-
-                struct
-                {
                     Vector m_G;
                     Vector m_s;
                 } m_lowPass;
 
-            } m_filter;
+            } m_highPass;
 
             struct
             {
-                struct
-                {
-                    Vector m_g;
-                } m_highPass;
-
-                struct
-                {
-                    Vector m_g;
-                } m_lowPass;
-
-            } m_snapshot;
+                Vector m_G;
+                Vector m_s;
+            } m_lowPass;
 
         } m_damping;
 
@@ -2580,9 +2562,9 @@ struct SquiggleBoyQuadReverbEverySample
         const Vector v601 = Vector::FusedMultiplyAdd(v598 * Vector::Splat(9), v598, Vector::Splat(27));
         const Vector v602 = (v600 / v601);
         const Vector v603 = Vector::Min(Vector::Splat(1), Vector::Max(Vector::Splat(-1), v602));
-        const Vector v604 = (v603 - state.m_damping.m_filter.m_highPass.m_lowPass.m_s);
-        const Vector v605 = Vector::FusedMultiplyAdd(v604, state.m_damping.m_filter.m_highPass.m_lowPass.m_G, state.m_damping.m_filter.m_highPass.m_lowPass.m_s);
-        const Vector v606 = Vector::FusedMultiplyAdd(v604, state.m_damping.m_filter.m_highPass.m_lowPass.m_G, v605);
+        const Vector v604 = (v603 - state.m_damping.m_highPass.m_lowPass.m_s);
+        const Vector v605 = Vector::FusedMultiplyAdd(v604, state.m_damping.m_highPass.m_lowPass.m_G, state.m_damping.m_highPass.m_lowPass.m_s);
+        const Vector v606 = Vector::FusedMultiplyAdd(v604, state.m_damping.m_highPass.m_lowPass.m_G, v605);
         const Vector v607 = (v595 * v597);
         const Vector v608 = (v607 * v607);
         const Vector v609 = (v607 * (v608 + Vector::Splat(27)));
@@ -2590,11 +2572,11 @@ struct SquiggleBoyQuadReverbEverySample
         const Vector v611 = (v609 / v610);
         const Vector v612 = Vector::Min(Vector::Splat(1), Vector::Max(Vector::Splat(-1), v611));
         const Vector v613 = (v612 - v605);
-        const Vector v614 = (v613 - state.m_damping.m_filter.m_lowPass.m_s);
-        const Vector v615 = Vector::FusedMultiplyAdd(v614, state.m_damping.m_filter.m_lowPass.m_G, state.m_damping.m_filter.m_lowPass.m_s);
-        const Vector v616 = Vector::FusedMultiplyAdd(v614, state.m_damping.m_filter.m_lowPass.m_G, v615);
-        state.m_damping.m_filter.m_highPass.m_lowPass.m_s = v606;
-        state.m_damping.m_filter.m_lowPass.m_s = v616;
+        const Vector v614 = (v613 - state.m_damping.m_lowPass.m_s);
+        const Vector v615 = Vector::FusedMultiplyAdd(v614, state.m_damping.m_lowPass.m_G, state.m_damping.m_lowPass.m_s);
+        const Vector v616 = Vector::FusedMultiplyAdd(v614, state.m_damping.m_lowPass.m_G, v615);
+        state.m_damping.m_highPass.m_lowPass.m_s = v606;
+        state.m_damping.m_lowPass.m_s = v616;
         [[maybe_unused]] const auto v617 = WanderingRandomLFO32::Process(state.m_second.m_clock.m_lane0);
         [[maybe_unused]] const auto v618 = WanderingRandomLFO32::Process(state.m_second.m_clock.m_lane1);
         [[maybe_unused]] const auto v619 = WanderingRandomLFO32::Process(state.m_second.m_clock.m_lane2);

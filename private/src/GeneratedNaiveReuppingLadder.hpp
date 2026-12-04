@@ -36,8 +36,6 @@ struct GeneratedNaiveReuppingLadderGeneric : NaiveReuppingLadderCoreGeneric<Numb
     using Vector = typename Core::Vector;
     static constexpr Number x_maxCutoff = static_cast<Number>(0.5);
     static constexpr Number x_halfPowerRatio = static_cast<Number>(0.43497944204608224);
-    typename Core::LogicalSpec m_spec{};
-
     struct Snapshot : PowerResponseSnapshot<Size>
     {
         using typename PowerResponseSnapshot<Size>::Frequency;
@@ -96,6 +94,7 @@ struct GeneratedNaiveReuppingLadderGeneric : NaiveReuppingLadderCoreGeneric<Numb
     using UIState = TransferFunctionGeneric<Snapshot>;
 
     GeneratedNaiveReuppingLadderGeneric()
+        : Core{}
     {
         SetCutoffResonanceAndGain(Vector::Splat(static_cast<Number>(0.1)), Vector(),
             Vector::Splat(static_cast<Number>(0.5)));
@@ -104,21 +103,22 @@ struct GeneratedNaiveReuppingLadderGeneric : NaiveReuppingLadderCoreGeneric<Numb
     void SetCutoffResonanceAndGain(const Vector& cutoff, const Vector& resonance, const Vector& gain)
     {
         const auto clamped = Vector::Min(Vector::Splat(x_maxCutoff), cutoff);
-        if (clamped != m_spec.m_cutoff || resonance != m_spec.m_resonance || gain != m_spec.m_gain)
+        const auto& state = this->m_state;
+        if (clamped != state.m_cutoff || resonance != state.m_requestedResonance
+            || gain != state.m_saturation.m_gain)
         {
-            m_spec = {clamped, resonance, gain};
-            this->ComputeCoefficients(m_spec);
+            this->ComputeCoefficients({clamped, resonance, gain});
         }
     }
 
     void SetCutoffAndResonance(const Vector& cutoff, const Vector& resonance)
     {
-        SetCutoffResonanceAndGain(cutoff, resonance, m_spec.m_gain);
+        SetCutoffResonanceAndGain(cutoff, resonance, this->m_state.m_saturation.m_gain);
     }
 
     void SetSaturationGain(const Vector& gain)
     {
-        SetCutoffResonanceAndGain(m_spec.m_cutoff, m_spec.m_resonance, gain);
+        SetCutoffResonanceAndGain(this->m_state.m_cutoff, this->m_state.m_requestedResonance, gain);
     }
 
     Vector Process(const Vector& sample)

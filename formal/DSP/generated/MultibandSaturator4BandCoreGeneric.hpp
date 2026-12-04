@@ -441,7 +441,7 @@ struct MultibandSaturator4BandCoreGeneric
 
     };
 
-    // Response generated from DSP.MultibandSaturator.magnitudeSquared4Band.
+    // Response generated from DSP.MultibandSaturator.Runtime.magnitudeSquared.
     //
 
     using Frequency = ::ResponseFrequencyGeneric<Vector>;
@@ -454,16 +454,20 @@ struct MultibandSaturator4BandCoreGeneric
             {
                 struct
                 {
-                    Vector m_g;
                     Vector m_k;
+                    Vector m_a1;
+                    Vector m_a2;
+                    Vector m_a3;
                 } m_value;
 
                 struct
                 {
                     struct
                     {
-                        Vector m_g;
                         Vector m_k;
+                        Vector m_a1;
+                        Vector m_a2;
+                        Vector m_a3;
                     } m_value;
 
                     struct
@@ -480,8 +484,10 @@ struct MultibandSaturator4BandCoreGeneric
                 {
                     struct
                     {
-                        Vector m_g;
                         Vector m_k;
+                        Vector m_a1;
+                        Vector m_a2;
+                        Vector m_a3;
                     } m_value;
 
                     struct
@@ -504,92 +510,159 @@ struct MultibandSaturator4BandCoreGeneric
 
     static Vector MagnitudeSquared(const Snapshot& snapshot, const Frequency& input)
     {
-        const Vector v0 = (snapshot.m_splitter.m_tree.m_value.m_g * input.m_cosHalf);
-        const Vector v1 = (v0 * v0);
-        const Vector v2 = (input.m_sinHalf * input.m_sinHalf);
+        const Vector v0 = (input.m_sinHalf * input.m_sinHalf);
+        const Vector v1 = (input.m_cosHalf * input.m_cosHalf);
+        const Vector v2 = (v0 * v0);
         const Vector v3 = (v1 * v1);
-        const Vector v4 = (v2 * v2);
-        const Vector v5 = (v3 + v4);
-        const Vector v6 = (v3 / v5);
-        const Vector v9 = (snapshot.m_splitter.m_tree.m_low.m_value.m_g * input.m_cosHalf);
-        const Vector v10 = (v9 * v9);
-        const Vector v11 = (input.m_sinHalf * input.m_sinHalf);
-        const Vector v12 = (v10 * v10);
-        const Vector v13 = (v11 * v11);
-        const Vector v14 = (v12 + v13);
-        const Vector v15 = (v12 / v14);
-        const Vector v18 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) * v15);
-        const Vector v19 = (v18 * v6);
-        const Vector v20 = (snapshot.m_bandGain[0] * v19);
-        const Vector v21 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)) + v20);
-        const Vector v22 = (snapshot.m_splitter.m_tree.m_value.m_g * input.m_cosHalf);
-        const Vector v23 = (v22 * v22);
-        const Vector v24 = (input.m_sinHalf * input.m_sinHalf);
-        const Vector v25 = (v23 * v23);
-        const Vector v26 = (v24 * v24);
-        const Vector v27 = (v25 + v26);
-        const Vector v28 = (v25 / v27);
-        const Vector v31 = (snapshot.m_splitter.m_tree.m_low.m_value.m_g * input.m_cosHalf);
-        const Vector v32 = (v31 * v31);
-        const Vector v33 = (input.m_sinHalf * input.m_sinHalf);
-        const Vector v34 = (v32 * v32);
-        const Vector v35 = (v33 * v33);
-        const Vector v38 = (v34 + v35);
-        const Vector v39 = (v35 / v38);
-        const Vector v40 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) * v39);
-        const Vector v41 = (v40 * v28);
-        const Vector v42 = (snapshot.m_bandGain[1] * v41);
-        const Vector v43 = (v21 + v42);
-        const Vector v44 = (snapshot.m_splitter.m_tree.m_value.m_g * input.m_cosHalf);
-        const Vector v45 = (v44 * v44);
-        const Vector v46 = (input.m_sinHalf * input.m_sinHalf);
-        const Vector v47 = (v45 * v45);
-        const Vector v48 = (v46 * v46);
-        const Vector v51 = (v47 + v48);
-        const Vector v52 = (v48 / v51);
-        const Vector v53 = (snapshot.m_splitter.m_tree.m_high.m_value.m_g * input.m_cosHalf);
-        const Vector v54 = (v53 * v53);
-        const Vector v55 = (input.m_sinHalf * input.m_sinHalf);
-        const Vector v56 = (v54 * v54);
-        const Vector v57 = (v55 * v55);
-        const Vector v58 = (v56 + v57);
-        const Vector v59 = (v56 / v58);
-        const Vector v62 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) * v59);
-        const Vector v63 = (v62 * v52);
-        const Vector v64 = (snapshot.m_bandGain[2] * v63);
-        const Vector v65 = (v43 + v64);
-        const Vector v66 = (snapshot.m_splitter.m_tree.m_value.m_g * input.m_cosHalf);
-        const Vector v67 = (v66 * v66);
-        const Vector v68 = (input.m_sinHalf * input.m_sinHalf);
-        const Vector v69 = (v67 * v67);
-        const Vector v70 = (v68 * v68);
-        const Vector v73 = (v69 + v70);
-        const Vector v74 = (v70 / v73);
-        const Vector v75 = (snapshot.m_splitter.m_tree.m_high.m_value.m_g * input.m_cosHalf);
-        const Vector v76 = (v75 * v75);
-        const Vector v77 = (input.m_sinHalf * input.m_sinHalf);
-        const Vector v78 = (v76 * v76);
-        const Vector v79 = (v77 * v77);
-        const Vector v82 = (v78 + v79);
-        const Vector v83 = (v79 / v82);
-        const Vector v84 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) * v83);
-        const Vector v85 = (v84 * v74);
-        const Vector v86 = (snapshot.m_bandGain[3] * v85);
-        const Vector v87 = (v65 + v86);
-        const Vector v88 = (snapshot.m_masterGain * v87);
-        const Vector v89 = (v88 * v88);
-        return v89;
+        const Vector v4 = (snapshot.m_splitter.m_tree.m_low.m_value.m_a3 * snapshot.m_splitter.m_tree.m_low.m_value.m_a3);
+        const Vector v5 = (v4 * v3);
+        const Vector v6 = (snapshot.m_splitter.m_tree.m_low.m_value.m_a1 * snapshot.m_splitter.m_tree.m_low.m_value.m_a1);
+        const Vector v7 = (v6 * v2);
+        const Vector v8 = (v5 + v7);
+        const Vector v9 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v8, v8, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v10 = (snapshot.m_splitter.m_tree.m_low.m_value.m_a3 * snapshot.m_splitter.m_tree.m_low.m_value.m_a3);
+        const Vector v11 = (v10 * v3);
+        const Vector v12 = (v11 / v9);
+        const Vector v13 = (snapshot.m_splitter.m_tree.m_low.m_value.m_a1 * snapshot.m_splitter.m_tree.m_low.m_value.m_a1);
+        const Vector v14 = (v13 * v2);
+        const Vector v15 = (v14 / v9);
+        const Vector v16 = (snapshot.m_splitter.m_tree.m_value.m_a3 * snapshot.m_splitter.m_tree.m_value.m_a3);
+        const Vector v17 = (v16 * v3);
+        const Vector v18 = (snapshot.m_splitter.m_tree.m_value.m_a1 * snapshot.m_splitter.m_tree.m_value.m_a1);
+        const Vector v19 = (v18 * v2);
+        const Vector v20 = (v17 + v19);
+        const Vector v21 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v20, v20, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v22 = (snapshot.m_splitter.m_tree.m_value.m_a3 * snapshot.m_splitter.m_tree.m_value.m_a3);
+        const Vector v23 = (v22 * v3);
+        const Vector v24 = (v23 / v21);
+        const Vector v25 = (snapshot.m_splitter.m_tree.m_value.m_a1 * snapshot.m_splitter.m_tree.m_value.m_a1);
+        const Vector v26 = (v25 * v2);
+        const Vector v27 = (v26 / v21);
+        const Vector v28 = (snapshot.m_splitter.m_tree.m_high.m_value.m_a3 * snapshot.m_splitter.m_tree.m_high.m_value.m_a3);
+        const Vector v29 = (v28 * v3);
+        const Vector v30 = (snapshot.m_splitter.m_tree.m_high.m_value.m_a1 * snapshot.m_splitter.m_tree.m_high.m_value.m_a1);
+        const Vector v31 = (v30 * v2);
+        const Vector v32 = (v29 + v31);
+        const Vector v33 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v32, v32, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v34 = (snapshot.m_splitter.m_tree.m_high.m_value.m_a3 * snapshot.m_splitter.m_tree.m_high.m_value.m_a3);
+        const Vector v35 = (v34 * v3);
+        const Vector v36 = (v35 / v33);
+        const Vector v37 = (snapshot.m_splitter.m_tree.m_high.m_value.m_a1 * snapshot.m_splitter.m_tree.m_high.m_value.m_a1);
+        const Vector v38 = (v37 * v2);
+        const Vector v39 = (v38 / v33);
+        const Vector v40 = (v12 * v24);
+        const Vector v41 = (snapshot.m_bandGain[0] * v40);
+        const Vector v42 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)) + v41);
+        const Vector v43 = (v15 * v24);
+        const Vector v44 = (snapshot.m_bandGain[1] * v43);
+        const Vector v45 = (v42 + v44);
+        const Vector v46 = (v36 * v27);
+        const Vector v47 = (snapshot.m_bandGain[2] * v46);
+        const Vector v48 = (v45 + v47);
+        const Vector v49 = (v39 * v27);
+        const Vector v50 = (snapshot.m_bandGain[3] * v49);
+        const Vector v51 = (v48 + v50);
+        const Vector v52 = (snapshot.m_masterGain * v51);
+        const Vector v53 = (v52 * v52);
+        return v53;
     }
 
-    // Coefficients generated from DSP.MultibandSaturator.Runtime.prepare4Band.
-    //
-
-    Snapshot m_responseSnapshot{};
-
-    Snapshot MakeSnapshot() const
+    struct PreparedResponse
     {
-        return m_responseSnapshot;
+        struct
+        {
+            Vector m_low;
+            Vector m_high;
+        } m_low;
+
+        struct
+        {
+            Vector m_low;
+            Vector m_high;
+        } m_middle;
+
+        struct
+        {
+            Vector m_low;
+            Vector m_high;
+        } m_high;
+
+        std::array<Vector, 4> m_bandGain;
+        Vector m_masterGain;
+    };
+
+    static PreparedResponse PrepareResponse(const Snapshot& input)
+    {
+        const Vector v0 = (input.m_splitter.m_tree.m_low.m_value.m_a3 * input.m_splitter.m_tree.m_low.m_value.m_a3);
+        const Vector v1 = (input.m_splitter.m_tree.m_low.m_value.m_a1 * input.m_splitter.m_tree.m_low.m_value.m_a1);
+        const Vector v2 = (input.m_splitter.m_tree.m_value.m_a3 * input.m_splitter.m_tree.m_value.m_a3);
+        const Vector v3 = (input.m_splitter.m_tree.m_value.m_a1 * input.m_splitter.m_tree.m_value.m_a1);
+        const Vector v4 = (input.m_splitter.m_tree.m_high.m_value.m_a3 * input.m_splitter.m_tree.m_high.m_value.m_a3);
+        const Vector v5 = (input.m_splitter.m_tree.m_high.m_value.m_a1 * input.m_splitter.m_tree.m_high.m_value.m_a1);
+        PreparedResponse result{};
+        result.m_low.m_low = v0;
+        result.m_low.m_high = v1;
+        result.m_middle.m_low = v2;
+        result.m_middle.m_high = v3;
+        result.m_high.m_low = v4;
+        result.m_high.m_high = v5;
+        result.m_bandGain[0] = input.m_bandGain[0];
+        result.m_bandGain[1] = input.m_bandGain[1];
+        result.m_bandGain[2] = input.m_bandGain[2];
+        result.m_bandGain[3] = input.m_bandGain[3];
+        result.m_masterGain = input.m_masterGain;
+        return result;
     }
+
+    static Vector MagnitudeSquaredPrepared(const PreparedResponse& snapshot, const Frequency& input)
+    {
+        const Vector v0 = (input.m_sinHalf * input.m_sinHalf);
+        const Vector v1 = (input.m_cosHalf * input.m_cosHalf);
+        const Vector v2 = (v0 * v0);
+        const Vector v3 = (v1 * v1);
+        const Vector v4 = (snapshot.m_low.m_low * v3);
+        const Vector v5 = (snapshot.m_low.m_high * v2);
+        const Vector v6 = (v4 + v5);
+        const Vector v7 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v6, v6, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v8 = (snapshot.m_low.m_low * v3);
+        const Vector v9 = (v8 / v7);
+        const Vector v10 = (snapshot.m_low.m_high * v2);
+        const Vector v11 = (v10 / v7);
+        const Vector v12 = (snapshot.m_middle.m_low * v3);
+        const Vector v13 = (snapshot.m_middle.m_high * v2);
+        const Vector v14 = (v12 + v13);
+        const Vector v15 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v14, v14, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v16 = (snapshot.m_middle.m_low * v3);
+        const Vector v17 = (v16 / v15);
+        const Vector v18 = (snapshot.m_middle.m_high * v2);
+        const Vector v19 = (v18 / v15);
+        const Vector v20 = (snapshot.m_high.m_low * v3);
+        const Vector v21 = (snapshot.m_high.m_high * v2);
+        const Vector v22 = (v20 + v21);
+        const Vector v23 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v22, v22, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v24 = (snapshot.m_high.m_low * v3);
+        const Vector v25 = (v24 / v23);
+        const Vector v26 = (snapshot.m_high.m_high * v2);
+        const Vector v27 = (v26 / v23);
+        const Vector v28 = (v9 * v17);
+        const Vector v29 = (snapshot.m_bandGain[0] * v28);
+        const Vector v30 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)) + v29);
+        const Vector v31 = (v11 * v17);
+        const Vector v32 = (snapshot.m_bandGain[1] * v31);
+        const Vector v33 = (v30 + v32);
+        const Vector v34 = (v25 * v19);
+        const Vector v35 = (snapshot.m_bandGain[2] * v34);
+        const Vector v36 = (v33 + v35);
+        const Vector v37 = (v27 * v19);
+        const Vector v38 = (snapshot.m_bandGain[3] * v37);
+        const Vector v39 = (v36 + v38);
+        const Vector v40 = (snapshot.m_masterGain * v39);
+        const Vector v41 = (v40 * v40);
+        return v41;
+    }
+
+    // Coefficients generated from DSP.MultibandSaturator.Runtime.tune4Band.
+    //
 
     struct LogicalSpec
     {
@@ -634,88 +707,258 @@ struct MultibandSaturator4BandCoreGeneric
 
     void ComputeCoefficients(const LogicalSpec& spec)
     {
-        const Vector v0 = Math4096::TanPi(spec.m_splitter.m_tree.m_value);
         const Vector v2 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
         const Vector v3 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v2);
-        const Vector v4 = (v0 + v3);
-        const Vector v5 = Vector::FusedMultiplyAdd(v0, v4, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v6 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v5);
-        const Vector v7 = (v0 * v6);
-        const Vector v8 = (v0 * v7);
-        const Vector v9 = Math4096::TanPi(spec.m_splitter.m_tree.m_low.m_value);
+        const Vector v9 = Math4096::TanPi(spec.m_splitter.m_tree.m_value);
         const Vector v11 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
         const Vector v12 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v11);
         const Vector v13 = (v9 + v12);
         const Vector v14 = Vector::FusedMultiplyAdd(v9, v13, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v15 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v14);
-        const Vector v16 = (v9 * v15);
-        const Vector v17 = (v9 * v16);
-        const Vector v18 = Math4096::TanPi(spec.m_splitter.m_tree.m_high.m_value);
+        const Vector v18 = Math4096::TanPi(spec.m_splitter.m_tree.m_value);
         const Vector v20 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
         const Vector v21 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v20);
         const Vector v22 = (v18 + v21);
         const Vector v23 = Vector::FusedMultiplyAdd(v18, v22, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
         const Vector v24 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v23);
         const Vector v25 = (v18 * v24);
-        const Vector v26 = (v18 * v25);
-        const Vector v27 = spec.m_bandGain[0];
-        const Vector v28 = spec.m_bandGain[1];
-        const Vector v29 = spec.m_bandGain[2];
-        const Vector v30 = spec.m_bandGain[3];
-        const Vector v31 = spec.m_masterGain;
-        const Vector v32 = spec.m_bandGain[0];
-        const Vector v33 = spec.m_bandGain[1];
-        const Vector v34 = spec.m_bandGain[2];
-        const Vector v35 = spec.m_bandGain[3];
-        const Vector v36 = spec.m_masterGain;
+        const Vector v27 = Math4096::TanPi(spec.m_splitter.m_tree.m_value);
+        const Vector v29 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v30 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v29);
+        const Vector v31 = (v27 + v30);
+        const Vector v32 = Vector::FusedMultiplyAdd(v27, v31, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v33 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v32);
+        const Vector v34 = (v27 * v33);
+        const Vector v35 = (v27 * v34);
+        const Vector v38 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v39 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v38);
+        const Vector v45 = Math4096::TanPi(spec.m_splitter.m_tree.m_value);
+        const Vector v47 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v48 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v47);
+        const Vector v49 = (v45 + v48);
+        const Vector v50 = Vector::FusedMultiplyAdd(v45, v49, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v51 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v50);
+        const Vector v54 = Math4096::TanPi(spec.m_splitter.m_tree.m_value);
+        const Vector v56 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v57 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v56);
+        const Vector v58 = (v54 + v57);
+        const Vector v59 = Vector::FusedMultiplyAdd(v54, v58, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v60 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v59);
+        const Vector v61 = (v54 * v60);
+        const Vector v63 = Math4096::TanPi(spec.m_splitter.m_tree.m_value);
+        const Vector v65 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v66 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v65);
+        const Vector v67 = (v63 + v66);
+        const Vector v68 = Vector::FusedMultiplyAdd(v63, v67, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v69 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v68);
+        const Vector v70 = (v63 * v69);
+        const Vector v71 = (v63 * v70);
+        const Vector v74 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v75 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v74);
+        const Vector v81 = Math4096::TanPi(spec.m_splitter.m_tree.m_high.m_value);
+        const Vector v83 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v84 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v83);
+        const Vector v85 = (v81 + v84);
+        const Vector v86 = Vector::FusedMultiplyAdd(v81, v85, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v87 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v86);
+        const Vector v90 = Math4096::TanPi(spec.m_splitter.m_tree.m_high.m_value);
+        const Vector v92 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v93 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v92);
+        const Vector v94 = (v90 + v93);
+        const Vector v95 = Vector::FusedMultiplyAdd(v90, v94, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v96 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v95);
+        const Vector v97 = (v90 * v96);
+        const Vector v99 = Math4096::TanPi(spec.m_splitter.m_tree.m_high.m_value);
+        const Vector v101 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v102 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v101);
+        const Vector v103 = (v99 + v102);
+        const Vector v104 = Vector::FusedMultiplyAdd(v99, v103, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v105 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v104);
+        const Vector v106 = (v99 * v105);
+        const Vector v107 = (v99 * v106);
+        const Vector v110 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v111 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v110);
+        const Vector v117 = Math4096::TanPi(spec.m_splitter.m_tree.m_low.m_value);
+        const Vector v119 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v120 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v119);
+        const Vector v121 = (v117 + v120);
+        const Vector v122 = Vector::FusedMultiplyAdd(v117, v121, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v123 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v122);
+        const Vector v126 = Math4096::TanPi(spec.m_splitter.m_tree.m_low.m_value);
+        const Vector v128 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v129 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v128);
+        const Vector v130 = (v126 + v129);
+        const Vector v131 = Vector::FusedMultiplyAdd(v126, v130, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v132 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v131);
+        const Vector v133 = (v126 * v132);
+        const Vector v135 = Math4096::TanPi(spec.m_splitter.m_tree.m_low.m_value);
+        const Vector v137 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v138 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v137);
+        const Vector v139 = (v135 + v138);
+        const Vector v140 = Vector::FusedMultiplyAdd(v135, v139, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v141 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v140);
+        const Vector v142 = (v135 * v141);
+        const Vector v143 = (v135 * v142);
+        const Vector v146 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v147 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v146);
+        const Vector v153 = Math4096::TanPi(spec.m_splitter.m_tree.m_low.m_value);
+        const Vector v155 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v156 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v155);
+        const Vector v157 = (v153 + v156);
+        const Vector v158 = Vector::FusedMultiplyAdd(v153, v157, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v159 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v158);
+        const Vector v162 = Math4096::TanPi(spec.m_splitter.m_tree.m_low.m_value);
+        const Vector v164 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v165 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v164);
+        const Vector v166 = (v162 + v165);
+        const Vector v167 = Vector::FusedMultiplyAdd(v162, v166, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v168 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v167);
+        const Vector v169 = (v162 * v168);
+        const Vector v171 = Math4096::TanPi(spec.m_splitter.m_tree.m_low.m_value);
+        const Vector v173 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v174 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v173);
+        const Vector v175 = (v171 + v174);
+        const Vector v176 = Vector::FusedMultiplyAdd(v171, v175, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v177 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v176);
+        const Vector v178 = (v171 * v177);
+        const Vector v179 = (v171 * v178);
+        const Vector v182 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v183 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v182);
+        const Vector v189 = Math4096::TanPi(spec.m_splitter.m_tree.m_low.m_value);
+        const Vector v191 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v192 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v191);
+        const Vector v193 = (v189 + v192);
+        const Vector v194 = Vector::FusedMultiplyAdd(v189, v193, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v195 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v194);
+        const Vector v198 = Math4096::TanPi(spec.m_splitter.m_tree.m_low.m_value);
+        const Vector v200 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v201 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v200);
+        const Vector v202 = (v198 + v201);
+        const Vector v203 = Vector::FusedMultiplyAdd(v198, v202, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v204 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v203);
+        const Vector v205 = (v198 * v204);
+        const Vector v207 = Math4096::TanPi(spec.m_splitter.m_tree.m_low.m_value);
+        const Vector v209 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v210 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v209);
+        const Vector v211 = (v207 + v210);
+        const Vector v212 = Vector::FusedMultiplyAdd(v207, v211, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v213 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v212);
+        const Vector v214 = (v207 * v213);
+        const Vector v215 = (v207 * v214);
+        const Vector v218 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v219 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v218);
+        const Vector v225 = Math4096::TanPi(spec.m_splitter.m_tree.m_high.m_value);
+        const Vector v227 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v228 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v227);
+        const Vector v229 = (v225 + v228);
+        const Vector v230 = Vector::FusedMultiplyAdd(v225, v229, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v231 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v230);
+        const Vector v234 = Math4096::TanPi(spec.m_splitter.m_tree.m_high.m_value);
+        const Vector v236 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v237 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v236);
+        const Vector v238 = (v234 + v237);
+        const Vector v239 = Vector::FusedMultiplyAdd(v234, v238, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v240 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v239);
+        const Vector v241 = (v234 * v240);
+        const Vector v243 = Math4096::TanPi(spec.m_splitter.m_tree.m_high.m_value);
+        const Vector v245 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v246 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v245);
+        const Vector v247 = (v243 + v246);
+        const Vector v248 = Vector::FusedMultiplyAdd(v243, v247, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v249 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v248);
+        const Vector v250 = (v243 * v249);
+        const Vector v251 = (v243 * v250);
+        const Vector v254 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v255 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v254);
+        const Vector v261 = Math4096::TanPi(spec.m_splitter.m_tree.m_high.m_value);
+        const Vector v263 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v264 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v263);
+        const Vector v265 = (v261 + v264);
+        const Vector v266 = Vector::FusedMultiplyAdd(v261, v265, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v267 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v266);
+        const Vector v270 = Math4096::TanPi(spec.m_splitter.m_tree.m_high.m_value);
+        const Vector v272 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v273 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v272);
+        const Vector v274 = (v270 + v273);
+        const Vector v275 = Vector::FusedMultiplyAdd(v270, v274, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v276 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v275);
+        const Vector v277 = (v270 * v276);
+        const Vector v279 = Math4096::TanPi(spec.m_splitter.m_tree.m_high.m_value);
+        const Vector v281 = Vector::Splat(static_cast<Number>(Math4096::CosEighth(1)));
+        const Vector v282 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v281);
+        const Vector v283 = (v279 + v282);
+        const Vector v284 = Vector::FusedMultiplyAdd(v279, v283, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v285 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v284);
+        const Vector v286 = (v279 * v285);
+        const Vector v287 = (v279 * v286);
+        const Vector v288 = spec.m_bandGain[0];
+        const Vector v289 = spec.m_bandGain[1];
+        const Vector v290 = spec.m_bandGain[2];
+        const Vector v291 = spec.m_bandGain[3];
+        const Vector v292 = spec.m_masterGain;
         m_state.m_splitter.m_tree.m_first.m_k = v3;
-        m_state.m_splitter.m_tree.m_first.m_a1 = v6;
-        m_state.m_splitter.m_tree.m_first.m_a2 = v7;
-        m_state.m_splitter.m_tree.m_first.m_a3 = v8;
-        m_state.m_splitter.m_tree.m_second.m_k = v3;
-        m_state.m_splitter.m_tree.m_second.m_a1 = v6;
-        m_state.m_splitter.m_tree.m_second.m_a2 = v7;
-        m_state.m_splitter.m_tree.m_second.m_a3 = v8;
-        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_k = v21;
-        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a1 = v24;
-        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a2 = v25;
-        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a3 = v26;
-        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_k = v12;
-        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a1 = v15;
-        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a2 = v16;
-        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a3 = v17;
-        m_state.m_splitter.m_tree.m_low.m_first.m_k = v12;
-        m_state.m_splitter.m_tree.m_low.m_first.m_a1 = v15;
-        m_state.m_splitter.m_tree.m_low.m_first.m_a2 = v16;
-        m_state.m_splitter.m_tree.m_low.m_first.m_a3 = v17;
-        m_state.m_splitter.m_tree.m_low.m_second.m_k = v12;
-        m_state.m_splitter.m_tree.m_low.m_second.m_a1 = v15;
-        m_state.m_splitter.m_tree.m_low.m_second.m_a2 = v16;
-        m_state.m_splitter.m_tree.m_low.m_second.m_a3 = v17;
-        m_state.m_splitter.m_tree.m_high.m_first.m_k = v21;
-        m_state.m_splitter.m_tree.m_high.m_first.m_a1 = v24;
-        m_state.m_splitter.m_tree.m_high.m_first.m_a2 = v25;
-        m_state.m_splitter.m_tree.m_high.m_first.m_a3 = v26;
-        m_state.m_splitter.m_tree.m_high.m_second.m_k = v21;
-        m_state.m_splitter.m_tree.m_high.m_second.m_a1 = v24;
-        m_state.m_splitter.m_tree.m_high.m_second.m_a2 = v25;
-        m_state.m_splitter.m_tree.m_high.m_second.m_a3 = v26;
-        m_state.m_bandGain[0] = v32;
-        m_state.m_bandGain[1] = v33;
-        m_state.m_bandGain[2] = v34;
-        m_state.m_bandGain[3] = v35;
-        m_state.m_masterGain = v36;
-        m_responseSnapshot.m_splitter.m_tree.m_value.m_g = v0;
-        m_responseSnapshot.m_splitter.m_tree.m_value.m_k = v3;
-        m_responseSnapshot.m_splitter.m_tree.m_low.m_value.m_g = v9;
-        m_responseSnapshot.m_splitter.m_tree.m_low.m_value.m_k = v12;
-        m_responseSnapshot.m_splitter.m_tree.m_high.m_value.m_g = v18;
-        m_responseSnapshot.m_splitter.m_tree.m_high.m_value.m_k = v21;
-        m_responseSnapshot.m_bandGain[0] = v27;
-        m_responseSnapshot.m_bandGain[1] = v28;
-        m_responseSnapshot.m_bandGain[2] = v29;
-        m_responseSnapshot.m_bandGain[3] = v30;
-        m_responseSnapshot.m_masterGain = v31;
+        m_state.m_splitter.m_tree.m_first.m_a1 = v15;
+        m_state.m_splitter.m_tree.m_first.m_a2 = v25;
+        m_state.m_splitter.m_tree.m_first.m_a3 = v35;
+        m_state.m_splitter.m_tree.m_second.m_k = v39;
+        m_state.m_splitter.m_tree.m_second.m_a1 = v51;
+        m_state.m_splitter.m_tree.m_second.m_a2 = v61;
+        m_state.m_splitter.m_tree.m_second.m_a3 = v71;
+        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_k = v75;
+        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a1 = v87;
+        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a2 = v97;
+        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a3 = v107;
+        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_k = v111;
+        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a1 = v123;
+        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a2 = v133;
+        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a3 = v143;
+        m_state.m_splitter.m_tree.m_low.m_first.m_k = v147;
+        m_state.m_splitter.m_tree.m_low.m_first.m_a1 = v159;
+        m_state.m_splitter.m_tree.m_low.m_first.m_a2 = v169;
+        m_state.m_splitter.m_tree.m_low.m_first.m_a3 = v179;
+        m_state.m_splitter.m_tree.m_low.m_second.m_k = v183;
+        m_state.m_splitter.m_tree.m_low.m_second.m_a1 = v195;
+        m_state.m_splitter.m_tree.m_low.m_second.m_a2 = v205;
+        m_state.m_splitter.m_tree.m_low.m_second.m_a3 = v215;
+        m_state.m_splitter.m_tree.m_high.m_first.m_k = v219;
+        m_state.m_splitter.m_tree.m_high.m_first.m_a1 = v231;
+        m_state.m_splitter.m_tree.m_high.m_first.m_a2 = v241;
+        m_state.m_splitter.m_tree.m_high.m_first.m_a3 = v251;
+        m_state.m_splitter.m_tree.m_high.m_second.m_k = v255;
+        m_state.m_splitter.m_tree.m_high.m_second.m_a1 = v267;
+        m_state.m_splitter.m_tree.m_high.m_second.m_a2 = v277;
+        m_state.m_splitter.m_tree.m_high.m_second.m_a3 = v287;
+        m_state.m_bandGain[0] = v288;
+        m_state.m_bandGain[1] = v289;
+        m_state.m_bandGain[2] = v290;
+        m_state.m_bandGain[3] = v291;
+        m_state.m_masterGain = v292;
+    }
+
+    // Snapshot generated from DSP.MultibandSaturator.Runtime.snapshot.
+    //
+
+    Snapshot MakeSnapshot() const
+    {
+        Snapshot result{};
+        result.m_splitter.m_tree.m_value.m_k = m_state.m_splitter.m_tree.m_first.m_k;
+        result.m_splitter.m_tree.m_value.m_a1 = m_state.m_splitter.m_tree.m_first.m_a1;
+        result.m_splitter.m_tree.m_value.m_a2 = m_state.m_splitter.m_tree.m_first.m_a2;
+        result.m_splitter.m_tree.m_value.m_a3 = m_state.m_splitter.m_tree.m_first.m_a3;
+        result.m_splitter.m_tree.m_low.m_value.m_k = m_state.m_splitter.m_tree.m_low.m_first.m_k;
+        result.m_splitter.m_tree.m_low.m_value.m_a1 = m_state.m_splitter.m_tree.m_low.m_first.m_a1;
+        result.m_splitter.m_tree.m_low.m_value.m_a2 = m_state.m_splitter.m_tree.m_low.m_first.m_a2;
+        result.m_splitter.m_tree.m_low.m_value.m_a3 = m_state.m_splitter.m_tree.m_low.m_first.m_a3;
+        result.m_splitter.m_tree.m_high.m_value.m_k = m_state.m_splitter.m_tree.m_high.m_first.m_k;
+        result.m_splitter.m_tree.m_high.m_value.m_a1 = m_state.m_splitter.m_tree.m_high.m_first.m_a1;
+        result.m_splitter.m_tree.m_high.m_value.m_a2 = m_state.m_splitter.m_tree.m_high.m_first.m_a2;
+        result.m_splitter.m_tree.m_high.m_value.m_a3 = m_state.m_splitter.m_tree.m_high.m_first.m_a3;
+        result.m_bandGain[0] = m_state.m_bandGain[0];
+        result.m_bandGain[1] = m_state.m_bandGain[1];
+        result.m_bandGain[2] = m_state.m_bandGain[2];
+        result.m_bandGain[3] = m_state.m_bandGain[3];
+        result.m_masterGain = m_state.m_masterGain;
+        return result;
     }
 
     struct PreparedSpec
@@ -798,102 +1041,80 @@ struct MultibandSaturator4BandCoreGeneric
     [[gnu::always_inline]]
     void InstallPrepared(PreparedSpec spec)
     {
-        const Vector v0 = spec.m_splitter.m_tree.m_value.m_snapshot.m_g;
-        const Vector v1 = spec.m_splitter.m_tree.m_value.m_snapshot.m_k;
-        const Vector v2 = spec.m_splitter.m_tree.m_low.m_value.m_snapshot.m_g;
-        const Vector v3 = spec.m_splitter.m_tree.m_low.m_value.m_snapshot.m_k;
-        const Vector v4 = spec.m_splitter.m_tree.m_high.m_value.m_snapshot.m_g;
-        const Vector v5 = spec.m_splitter.m_tree.m_high.m_value.m_snapshot.m_k;
-        const Vector v6 = spec.m_bandGain[0];
-        const Vector v7 = spec.m_bandGain[1];
-        const Vector v8 = spec.m_bandGain[2];
-        const Vector v9 = spec.m_bandGain[3];
-        const Vector v10 = spec.m_masterGain;
-        const Vector v11 = spec.m_splitter.m_tree.m_value.m_snapshot.m_k;
-        const Vector v12 = spec.m_splitter.m_tree.m_value.m_a1;
-        const Vector v13 = spec.m_splitter.m_tree.m_value.m_a2;
-        const Vector v14 = spec.m_splitter.m_tree.m_value.m_a3;
-        const Vector v15 = spec.m_splitter.m_tree.m_value.m_snapshot.m_k;
-        const Vector v16 = spec.m_splitter.m_tree.m_value.m_a1;
-        const Vector v17 = spec.m_splitter.m_tree.m_value.m_a2;
-        const Vector v18 = spec.m_splitter.m_tree.m_value.m_a3;
-        const Vector v19 = spec.m_splitter.m_tree.m_high.m_value.m_snapshot.m_k;
-        const Vector v20 = spec.m_splitter.m_tree.m_high.m_value.m_a1;
-        const Vector v21 = spec.m_splitter.m_tree.m_high.m_value.m_a2;
-        const Vector v22 = spec.m_splitter.m_tree.m_high.m_value.m_a3;
-        const Vector v23 = spec.m_splitter.m_tree.m_low.m_value.m_snapshot.m_k;
-        const Vector v24 = spec.m_splitter.m_tree.m_low.m_value.m_a1;
-        const Vector v25 = spec.m_splitter.m_tree.m_low.m_value.m_a2;
-        const Vector v26 = spec.m_splitter.m_tree.m_low.m_value.m_a3;
-        const Vector v27 = spec.m_splitter.m_tree.m_low.m_value.m_snapshot.m_k;
-        const Vector v28 = spec.m_splitter.m_tree.m_low.m_value.m_a1;
-        const Vector v29 = spec.m_splitter.m_tree.m_low.m_value.m_a2;
-        const Vector v30 = spec.m_splitter.m_tree.m_low.m_value.m_a3;
-        const Vector v31 = spec.m_splitter.m_tree.m_low.m_value.m_snapshot.m_k;
-        const Vector v32 = spec.m_splitter.m_tree.m_low.m_value.m_a1;
-        const Vector v33 = spec.m_splitter.m_tree.m_low.m_value.m_a2;
-        const Vector v34 = spec.m_splitter.m_tree.m_low.m_value.m_a3;
-        const Vector v35 = spec.m_splitter.m_tree.m_high.m_value.m_snapshot.m_k;
-        const Vector v36 = spec.m_splitter.m_tree.m_high.m_value.m_a1;
-        const Vector v37 = spec.m_splitter.m_tree.m_high.m_value.m_a2;
-        const Vector v38 = spec.m_splitter.m_tree.m_high.m_value.m_a3;
-        const Vector v39 = spec.m_splitter.m_tree.m_high.m_value.m_snapshot.m_k;
-        const Vector v40 = spec.m_splitter.m_tree.m_high.m_value.m_a1;
-        const Vector v41 = spec.m_splitter.m_tree.m_high.m_value.m_a2;
-        const Vector v42 = spec.m_splitter.m_tree.m_high.m_value.m_a3;
-        const Vector v43 = spec.m_bandGain[0];
-        const Vector v44 = spec.m_bandGain[1];
-        const Vector v45 = spec.m_bandGain[2];
-        const Vector v46 = spec.m_bandGain[3];
-        const Vector v47 = spec.m_masterGain;
-        m_state.m_splitter.m_tree.m_first.m_k = v11;
-        m_state.m_splitter.m_tree.m_first.m_a1 = v12;
-        m_state.m_splitter.m_tree.m_first.m_a2 = v13;
-        m_state.m_splitter.m_tree.m_first.m_a3 = v14;
-        m_state.m_splitter.m_tree.m_second.m_k = v15;
-        m_state.m_splitter.m_tree.m_second.m_a1 = v16;
-        m_state.m_splitter.m_tree.m_second.m_a2 = v17;
-        m_state.m_splitter.m_tree.m_second.m_a3 = v18;
-        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_k = v19;
-        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a1 = v20;
-        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a2 = v21;
-        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a3 = v22;
-        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_k = v23;
-        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a1 = v24;
-        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a2 = v25;
-        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a3 = v26;
-        m_state.m_splitter.m_tree.m_low.m_first.m_k = v27;
-        m_state.m_splitter.m_tree.m_low.m_first.m_a1 = v28;
-        m_state.m_splitter.m_tree.m_low.m_first.m_a2 = v29;
-        m_state.m_splitter.m_tree.m_low.m_first.m_a3 = v30;
-        m_state.m_splitter.m_tree.m_low.m_second.m_k = v31;
-        m_state.m_splitter.m_tree.m_low.m_second.m_a1 = v32;
-        m_state.m_splitter.m_tree.m_low.m_second.m_a2 = v33;
-        m_state.m_splitter.m_tree.m_low.m_second.m_a3 = v34;
-        m_state.m_splitter.m_tree.m_high.m_first.m_k = v35;
-        m_state.m_splitter.m_tree.m_high.m_first.m_a1 = v36;
-        m_state.m_splitter.m_tree.m_high.m_first.m_a2 = v37;
-        m_state.m_splitter.m_tree.m_high.m_first.m_a3 = v38;
-        m_state.m_splitter.m_tree.m_high.m_second.m_k = v39;
-        m_state.m_splitter.m_tree.m_high.m_second.m_a1 = v40;
-        m_state.m_splitter.m_tree.m_high.m_second.m_a2 = v41;
-        m_state.m_splitter.m_tree.m_high.m_second.m_a3 = v42;
-        m_state.m_bandGain[0] = v43;
-        m_state.m_bandGain[1] = v44;
-        m_state.m_bandGain[2] = v45;
-        m_state.m_bandGain[3] = v46;
-        m_state.m_masterGain = v47;
-        m_responseSnapshot.m_splitter.m_tree.m_value.m_g = v0;
-        m_responseSnapshot.m_splitter.m_tree.m_value.m_k = v1;
-        m_responseSnapshot.m_splitter.m_tree.m_low.m_value.m_g = v2;
-        m_responseSnapshot.m_splitter.m_tree.m_low.m_value.m_k = v3;
-        m_responseSnapshot.m_splitter.m_tree.m_high.m_value.m_g = v4;
-        m_responseSnapshot.m_splitter.m_tree.m_high.m_value.m_k = v5;
-        m_responseSnapshot.m_bandGain[0] = v6;
-        m_responseSnapshot.m_bandGain[1] = v7;
-        m_responseSnapshot.m_bandGain[2] = v8;
-        m_responseSnapshot.m_bandGain[3] = v9;
-        m_responseSnapshot.m_masterGain = v10;
+        const Vector v0 = spec.m_splitter.m_tree.m_value.m_snapshot.m_k;
+        const Vector v1 = spec.m_splitter.m_tree.m_value.m_a1;
+        const Vector v2 = spec.m_splitter.m_tree.m_value.m_a2;
+        const Vector v3 = spec.m_splitter.m_tree.m_value.m_a3;
+        const Vector v4 = spec.m_splitter.m_tree.m_value.m_snapshot.m_k;
+        const Vector v5 = spec.m_splitter.m_tree.m_value.m_a1;
+        const Vector v6 = spec.m_splitter.m_tree.m_value.m_a2;
+        const Vector v7 = spec.m_splitter.m_tree.m_value.m_a3;
+        const Vector v8 = spec.m_splitter.m_tree.m_high.m_value.m_snapshot.m_k;
+        const Vector v9 = spec.m_splitter.m_tree.m_high.m_value.m_a1;
+        const Vector v10 = spec.m_splitter.m_tree.m_high.m_value.m_a2;
+        const Vector v11 = spec.m_splitter.m_tree.m_high.m_value.m_a3;
+        const Vector v12 = spec.m_splitter.m_tree.m_low.m_value.m_snapshot.m_k;
+        const Vector v13 = spec.m_splitter.m_tree.m_low.m_value.m_a1;
+        const Vector v14 = spec.m_splitter.m_tree.m_low.m_value.m_a2;
+        const Vector v15 = spec.m_splitter.m_tree.m_low.m_value.m_a3;
+        const Vector v16 = spec.m_splitter.m_tree.m_low.m_value.m_snapshot.m_k;
+        const Vector v17 = spec.m_splitter.m_tree.m_low.m_value.m_a1;
+        const Vector v18 = spec.m_splitter.m_tree.m_low.m_value.m_a2;
+        const Vector v19 = spec.m_splitter.m_tree.m_low.m_value.m_a3;
+        const Vector v20 = spec.m_splitter.m_tree.m_low.m_value.m_snapshot.m_k;
+        const Vector v21 = spec.m_splitter.m_tree.m_low.m_value.m_a1;
+        const Vector v22 = spec.m_splitter.m_tree.m_low.m_value.m_a2;
+        const Vector v23 = spec.m_splitter.m_tree.m_low.m_value.m_a3;
+        const Vector v24 = spec.m_splitter.m_tree.m_high.m_value.m_snapshot.m_k;
+        const Vector v25 = spec.m_splitter.m_tree.m_high.m_value.m_a1;
+        const Vector v26 = spec.m_splitter.m_tree.m_high.m_value.m_a2;
+        const Vector v27 = spec.m_splitter.m_tree.m_high.m_value.m_a3;
+        const Vector v28 = spec.m_splitter.m_tree.m_high.m_value.m_snapshot.m_k;
+        const Vector v29 = spec.m_splitter.m_tree.m_high.m_value.m_a1;
+        const Vector v30 = spec.m_splitter.m_tree.m_high.m_value.m_a2;
+        const Vector v31 = spec.m_splitter.m_tree.m_high.m_value.m_a3;
+        const Vector v32 = spec.m_bandGain[0];
+        const Vector v33 = spec.m_bandGain[1];
+        const Vector v34 = spec.m_bandGain[2];
+        const Vector v35 = spec.m_bandGain[3];
+        const Vector v36 = spec.m_masterGain;
+        m_state.m_splitter.m_tree.m_first.m_k = v0;
+        m_state.m_splitter.m_tree.m_first.m_a1 = v1;
+        m_state.m_splitter.m_tree.m_first.m_a2 = v2;
+        m_state.m_splitter.m_tree.m_first.m_a3 = v3;
+        m_state.m_splitter.m_tree.m_second.m_k = v4;
+        m_state.m_splitter.m_tree.m_second.m_a1 = v5;
+        m_state.m_splitter.m_tree.m_second.m_a2 = v6;
+        m_state.m_splitter.m_tree.m_second.m_a3 = v7;
+        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_k = v8;
+        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a1 = v9;
+        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a2 = v10;
+        m_state.m_splitter.m_tree.m_lowPhase.m_svf.m_a3 = v11;
+        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_k = v12;
+        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a1 = v13;
+        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a2 = v14;
+        m_state.m_splitter.m_tree.m_highPhase.m_svf.m_a3 = v15;
+        m_state.m_splitter.m_tree.m_low.m_first.m_k = v16;
+        m_state.m_splitter.m_tree.m_low.m_first.m_a1 = v17;
+        m_state.m_splitter.m_tree.m_low.m_first.m_a2 = v18;
+        m_state.m_splitter.m_tree.m_low.m_first.m_a3 = v19;
+        m_state.m_splitter.m_tree.m_low.m_second.m_k = v20;
+        m_state.m_splitter.m_tree.m_low.m_second.m_a1 = v21;
+        m_state.m_splitter.m_tree.m_low.m_second.m_a2 = v22;
+        m_state.m_splitter.m_tree.m_low.m_second.m_a3 = v23;
+        m_state.m_splitter.m_tree.m_high.m_first.m_k = v24;
+        m_state.m_splitter.m_tree.m_high.m_first.m_a1 = v25;
+        m_state.m_splitter.m_tree.m_high.m_first.m_a2 = v26;
+        m_state.m_splitter.m_tree.m_high.m_first.m_a3 = v27;
+        m_state.m_splitter.m_tree.m_high.m_second.m_k = v28;
+        m_state.m_splitter.m_tree.m_high.m_second.m_a1 = v29;
+        m_state.m_splitter.m_tree.m_high.m_second.m_a2 = v30;
+        m_state.m_splitter.m_tree.m_high.m_second.m_a3 = v31;
+        m_state.m_bandGain[0] = v32;
+        m_state.m_bandGain[1] = v33;
+        m_state.m_bandGain[2] = v34;
+        m_state.m_bandGain[3] = v35;
+        m_state.m_masterGain = v36;
     }
 
     // Reset generated from DSP.MultibandSaturator.Runtime.reset4Band.

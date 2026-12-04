@@ -203,10 +203,10 @@ def emitAllResponseCases (out : IO.FS.Stream) : IO Unit := do
     random := r
     emitAllResponses out v s c
 
-def svfSnapshotFields {R : Type} (s : TPTSVF.Snapshot R) : List R := [s.g,s.k]
-def morphSnapshotFields {R : Type} (s : MorphingTPTSVF.Snapshot R) : List R :=
+def svfSnapshotFields {R : Type} (s : TPTSVF.Runtime.Snapshot R) : List R := [s.k,s.a1,s.a2,s.a3]
+def morphSnapshotFields {R : Type} (s : MorphingTPTSVF.Runtime.Snapshot R) : List R :=
   svfSnapshotFields s.svf ++ [s.low,s.band,s.high]
-def fourSnapshotFields {R : Type} (s : TPTSVF4Pole.Snapshot R) : List R :=
+def fourSnapshotFields {R : Type} (s : TPTSVF4Pole.Runtime.Snapshot R) : List R :=
   svfSnapshotFields s.stage1 ++ svfSnapshotFields s.stage2
 
 /-- Independent native transcendental reference for coefficient tuning. Generated
@@ -227,27 +227,27 @@ def tuningRows {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 8]
   let z := OnePoleZOHLowPass.computeCoefficients ⟨fc1⟩ zoh
   let zfields := fun f : OnePoleZOHLowPass R => [f.alpha,f.y]
   let rows := [
-    ("OnePoleZOHLowPass", [fc1], zfields zoh, zfields z ++ [(OnePoleZOHLowPass.prepareCoefficients ⟨fc1⟩ zoh).2.alpha]),
+    ("OnePoleZOHLowPass", [fc1], zfields zoh, zfields z ++ [(OnePoleZOHLowPass.snapshot z).alpha]),
     ("OnePoleTPTLowPass", [fc1], lowPassFields lp,
-      lowPassFields (OnePoleTPTLowPass.computeCoefficients ⟨fc1⟩ lp) ++ ([(OnePoleTPTLowPass.prepareCoefficients ⟨fc1⟩ lp).2.g])),
+      lowPassFields (OnePoleTPTLowPass.computeCoefficients ⟨fc1⟩ lp) ++ ([(OnePoleTPTLowPass.Runtime.snapshot (OnePoleTPTLowPass.Runtime.tune ⟨fc1⟩ (OnePoleTPTLowPass.Runtime.save lp))).G])),
     ("OnePoleTPTHighPass", [fc1], highPassFields hp,
-      highPassFields (OnePoleTPTHighPass.computeCoefficients ⟨fc1⟩ hp) ++ ([(OnePoleTPTHighPass.prepareCoefficients ⟨fc1⟩ hp).2.g])),
+      highPassFields (OnePoleTPTHighPass.computeCoefficients ⟨fc1⟩ hp) ++ ([(OnePoleTPTHighPass.Runtime.snapshot (OnePoleTPTHighPass.Runtime.tune ⟨fc1⟩ (OnePoleTPTHighPass.Runtime.save hp))).G])),
     ("TPTBaseWidth", [fc1,fc2], baseWidthFields base,
-      baseWidthFields (TPTBaseWidth.computeCoefficients ⟨⟨fc1⟩,⟨fc2⟩⟩ base) ++ (let s := (TPTBaseWidth.prepareCoefficients ⟨⟨fc1⟩,⟨fc2⟩⟩ base).2; [s.highPass.g,s.lowPass.g])),
+      baseWidthFields (TPTBaseWidth.computeCoefficients ⟨⟨fc1⟩,⟨fc2⟩⟩ base) ++ (let s := TPTBaseWidth.Runtime.snapshot (TPTBaseWidth.Runtime.tune ⟨⟨fc1⟩,⟨fc2⟩⟩ (TPTBaseWidth.Runtime.save base)); [s.highPass.G,s.lowPass.G])),
     ("TPTSVF", [fc1,q1], svfFields svf,
-      svfFields (TPTSVF.computeCoefficients ⟨fc1,q1⟩ svf) ++ (svfSnapshotFields (TPTSVF.prepareCoefficients ⟨fc1,q1⟩ svf).2)),
+      svfFields (TPTSVF.computeCoefficients ⟨fc1,q1⟩ svf) ++ (svfSnapshotFields (TPTSVF.Runtime.snapshot (TPTSVF.Runtime.tune ⟨fc1,q1⟩ (TPTSVF.Runtime.save svf))))),
     ("MorphingTPTSVF", [fc1,q1,blend], morphFields morph,
-      morphFields (MorphingTPTSVF.computeCoefficients ⟨⟨fc1,q1⟩,blend⟩ morph) ++ (morphSnapshotFields (MorphingTPTSVF.prepareCoefficients ⟨⟨fc1,q1⟩,blend⟩ morph).2)),
+      morphFields (MorphingTPTSVF.computeCoefficients ⟨⟨fc1,q1⟩,blend⟩ morph) ++ (morphSnapshotFields (MorphingTPTSVF.Runtime.snapshot (MorphingTPTSVF.Runtime.tune ⟨⟨fc1,q1⟩,blend⟩ (MorphingTPTSVF.Runtime.save morph))))),
     ("TPTLadder", [fc1,feedback], ladderFields ladder,
       ladderFields (TPTLadder.computeCoefficients ⟨fc1,feedback⟩ ladder) ++
-        (let s := (TPTLadder.prepareCoefficients ⟨fc1,feedback⟩ ladder).2; [s.g1,s.g2,s.g3,s.g4,s.k])),
+        (let s := TPTLadder.Runtime.snapshot (TPTLadder.Runtime.tune ⟨fc1,feedback⟩ (TPTLadder.Runtime.save ladder)); [s.G1,s.G2,s.G3,s.G4,s.k])),
     ("LinkwitzRileySplitter4Band", [fc1,fc2,fc1],
       DSP.Tests.Splitter.memoryFields (DSP.Tests.Splitter.seeded 4 seed),
       DSP.Tests.Splitter.memoryFields (LinkwitzRileySplitter.computeCoefficients
         (DSP.Tests.Splitter.spec4 fc1 fc2 fc1) (DSP.Tests.Splitter.seeded 4 seed)))]
   rows ++ ["TPTSVF4PoleLowPass", "TPTSVF4PoleBandPass", "TPTSVF4PoleHighPass"].map (fun name =>
     (name, [fc1,q1,fc2,q2], svf4Fields four,
-      svf4Fields (TPTSVF4Pole.computeCoefficients ⟨⟨fc1,q1⟩,⟨fc2,q2⟩⟩ four) ++ (fourSnapshotFields (TPTSVF4Pole.prepareCoefficients ⟨⟨fc1,q1⟩,⟨fc2,q2⟩⟩ four).2)))
+      svf4Fields (TPTSVF4Pole.computeCoefficients ⟨⟨fc1,q1⟩,⟨fc2,q2⟩⟩ four) ++ (fourSnapshotFields (TPTSVF4Pole.Runtime.snapshot (TPTSVF4Pole.Runtime.tune ⟨⟨fc1,q1⟩,⟨fc2,q2⟩⟩ (TPTSVF4Pole.Runtime.save four))))))
 
 def emitTuningCases (out : IO.FS.Stream) : IO Unit := do
   let mut random : UInt64 := 0x739dac

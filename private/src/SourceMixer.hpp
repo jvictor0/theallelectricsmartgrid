@@ -2,6 +2,7 @@
 
 #include "Filter.hpp"
 #include "TPTSVFFilter.hpp"
+#include "SourceMixerSnapshot.hpp"
 #include "PhaseUtils.hpp"
 #include "AudioInputBuffer.hpp"
 #include "SourceMixerColors.hpp"
@@ -148,6 +149,24 @@ struct SourceMixer
         TPTSVFHighPassFilterGeneric<float, x_numSources>::Snapshot m_hp;
         TPTSVFLowPassFilterGeneric<float, x_numSources>::Snapshot m_lp;
 
+        struct PreparedResponse
+        {
+            decltype(m_hp)::PreparedResponse m_hp;
+            decltype(m_lp)::PreparedResponse m_lp;
+        };
+
+        void PrepareResponse(PreparedResponse& response) const
+        {
+            m_hp.PrepareResponse(response.m_hp);
+            m_lp.PrepareResponse(response.m_lp);
+        }
+
+        ResponseVector MagnitudeSquaredResponses(const Frequency& frequency, const PreparedResponse& response) const
+        {
+            return m_hp.MagnitudeSquaredResponses(frequency, response.m_hp)
+                * m_lp.MagnitudeSquaredResponses(frequency, response.m_lp);
+        }
+
         ResponseVector MagnitudeSquaredResponses(const Frequency& frequency) const override
         {
             return m_hp.MagnitudeSquaredResponses(frequency) * m_lp.MagnitudeSquaredResponses(frequency);
@@ -176,17 +195,10 @@ struct SourceMixer
 
     Snapshot MakeSnapshot() const
     {
+        const auto captured = SourceMixerSnapshot<float, x_numSources>::Process(*this);
         Snapshot snapshot;
-        for (size_t i = 0; i < x_numSources; ++i)
-        {
-            const auto high = m_sources[i].m_hpFilter.MakeSnapshot();
-            const auto low = m_sources[i].m_lpFilter.MakeSnapshot();
-            snapshot.m_hp.m_g[i] = high.m_g[0];
-            snapshot.m_hp.m_k[i] = high.m_k[0];
-            snapshot.m_lp.m_g[i] = low.m_g[0];
-            snapshot.m_lp.m_k[i] = low.m_k[0];
-        }
-
+        snapshot.m_hp = AdaptSVFCoefficients<decltype(snapshot.m_hp)::Coefficients>(captured.m_highPass);
+        snapshot.m_lp = AdaptSVFCoefficients<decltype(snapshot.m_lp)::Coefficients>(captured.m_lowPass);
         return snapshot;
     }
 

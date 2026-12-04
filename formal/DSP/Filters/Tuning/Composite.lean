@@ -47,7 +47,7 @@ theorem computeCoefficients_weights (spec : LogicalSpec ℝ) (state : MorphingTP
     (h : spec.Valid) : stateWeights (computeCoefficients spec state) = blendWeights spec.blend := by
   have hc : clamped spec.blend = spec.blend := by
     simp [clamped, max_eq_right h.2.1, min_eq_right h.2.2]
-  simp only [stateWeights, upperHalf, computeCoefficients, blendWeights, phase, upperHalfOf, hc,
+  simp only [stateWeights, upperHalf, computeCoefficients, blendWeights, blendPhase, phase, upperHalfOf, hc,
     IfLess.ifLess, cos2pi_real, sin2pi_real, LawfulIfLess.less]
   simp only [show (0.5 : ℝ) = 1/2 by norm_num]
   simp [div_eq_mul_inv]

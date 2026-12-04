@@ -246,7 +246,8 @@ DOCTEST_TEST_CASE("Sampled response: optimized magnitudes match complex response
                 // Exact-frequency audio comparisons are covered by the DSP tests.
                 //
                 const double angle = std::atan2(prepared.m_sinHalf[0], prepared.m_cosHalf[0]) / M_PI;
-                const auto reference = TestSVF::Transfer(state.m_svf.m_g[0], state.m_svf.m_k[0], angle);
+                const auto reference = TestSVF::InstalledTransfer(state.m_svf.m_k[0],
+                    state.m_svf.m_a1[0], state.m_svf.m_a2[0], state.m_svf.m_a3[0], angle);
                 const auto expected = reference.m_low * static_cast<double>(state.m_low[0])
                     + reference.m_band * static_cast<double>(state.m_band[0])
                     + reference.m_high * static_cast<double>(state.m_high[0]);
@@ -433,9 +434,9 @@ DOCTEST_TEST_CASE("Sampled vectors: DC endpoint selection is independent per fre
     auto frequency = FrequencyLanes<3>({0, 0.1, 0.5});
     OPHighPassFilterGeneric<float, 3>::Snapshot high;
     high.m_alpha = TrioFloat(1, 0.5f, 0.5f);
-    TPTSVFLowPassFilterGeneric<float, 3>::Snapshot svf;
-    svf.m_g = TrioFloat(0.01f, 0.1f, 0.2f);
-    svf.m_k = TrioFloat::Splat(1);
+    TPTSVFLowPassFilterGeneric<float, 3> filter;
+    filter.ComputeCoefficientsFromPrepared({TrioFloat(0.01f, 0.1f, 0.2f), TrioFloat::Splat(1)});
+    const auto svf = filter.MakeSnapshot();
     auto highComplex = high.ComplexResponses(frequency);
     auto highMagnitude = high.MagnitudeSquaredResponses(frequency);
     auto svfMagnitude = svf.MagnitudeSquaredResponses(frequency);

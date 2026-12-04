@@ -53,48 +53,42 @@ struct OnePoleTPTHighPass
         m_output.m_x = v3;
     }
 
-    // Response generated from DSP.OnePoleTPTHighPass.Snapshot.magnitudeSquaredFloat.
+    // Response generated from DSP.OnePoleTPTHighPass.Runtime.highPassMagnitudeSquaredFloat.
     //
 
     using Frequency = ::ResponseFrequencyGeneric<double>;
 
     struct Snapshot
     {
-        double m_g;
+        double m_G;
     };
 
     static double MagnitudeSquared(const Snapshot& snapshot, const Frequency& input)
     {
-        const double v0 = (input.m_sinHalf * input.m_sinHalf);
-        const double v1 = (input.m_sinHalf * input.m_sinHalf);
-        const bool v2 = (0.0 < v1);
-        double v7;
-        if (v2)
+        const double v0 = (snapshot.m_G * input.m_cosHalf);
+        const double v1 = (1.0 - snapshot.m_G);
+        const double v2 = (v1 * input.m_sinHalf);
+        const double v3 = (v2 * v2);
+        const double v4 = (v2 * v2);
+        const bool v5 = (0.0 < v4);
+        double v8;
+        if (v5)
         {
-            const double v3 = (snapshot.m_g * input.m_cosHalf);
-            const double v4 = (snapshot.m_g * input.m_cosHalf);
-            const double v5 = (input.m_sinHalf * input.m_sinHalf);
-            const double v6 = std::fma(v3, v4, v5);
-            v7 = v6;
+            const double v6 = (v2 * v2);
+            const double v7 = std::fma(v0, v0, v6);
+            v8 = v7;
         }
         else
         {
-            v7 = 1.0;
+            v8 = 1.0;
         }
 
-        const double v8 = (v0 / v7);
-        return v8;
+        const double v9 = (v3 / v8);
+        return v9;
     }
 
-    // Coefficients generated from DSP.OnePoleTPTHighPass.Runtime.prepareCoefficientsFloat.
+    // Coefficients generated from DSP.OnePoleTPTHighPass.Runtime.tuneFloat.
     //
-
-    Snapshot m_responseSnapshot{};
-
-    Snapshot MakeSnapshot() const
-    {
-        return m_responseSnapshot;
-    }
 
     struct LogicalSpec
     {
@@ -107,7 +101,16 @@ struct OnePoleTPTHighPass
         const double v1 = (1.0 + v0);
         const double v2 = (v0 / v1);
         m_state.m_lowPass.m_G = v2;
-        m_responseSnapshot.m_g = v0;
+    }
+
+    // Snapshot generated from DSP.OnePoleTPTHighPass.Runtime.snapshotFloat.
+    //
+
+    Snapshot MakeSnapshot() const
+    {
+        Snapshot result{};
+        result.m_G = m_state.m_lowPass.m_G;
+        return result;
     }
 
     using NumberType = decltype(State{}.m_lowPass.m_G);

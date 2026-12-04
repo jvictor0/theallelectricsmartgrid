@@ -560,7 +560,8 @@ DOCTEST_TEST_CASE("NaiveReuppingLadder: stage cutoff and nominal oscillation cen
         {
             for (const auto* stage : {&follower->m_stage1, &follower->m_stage2})
             {
-                const double actualCenter = std::atan(stage->MakeSnapshot().m_g[0]) / M_PI;
+                const auto coefficients = stage->MakeSnapshot();
+                const double actualCenter = std::atan(coefficients.m_a2[0] / coefficients.m_a1[0]) / M_PI;
                 DOCTEST_CHECK(actualCenter == doctest::Approx(clampedCenter).epsilon(0.00002));
             }
         }
@@ -623,8 +624,8 @@ DOCTEST_TEST_CASE("NaiveReuppingLadder: vector tuning selects interior and Nyqui
             DOCTEST_CHECK(filter.m_stage4.m_alpha[lane] == mono.m_stage4.m_alpha[0]);
             DOCTEST_CHECK(filter.m_criticalFeedback[lane] == mono.m_criticalFeedback[0]);
             DOCTEST_CHECK(filter.m_inputEnvelope.m_powerAlpha[lane] == mono.m_inputEnvelope.m_powerAlpha[0]);
-            DOCTEST_CHECK(filter.m_inputEnvelope.m_stage1.MakeSnapshot().m_g[lane] ==
-                mono.m_inputEnvelope.m_stage1.MakeSnapshot().m_g[0]);
+            DOCTEST_CHECK(filter.m_inputEnvelope.m_stage1.MakeSnapshot().m_a2[lane] ==
+                mono.m_inputEnvelope.m_stage1.MakeSnapshot().m_a2[0]);
             DOCTEST_CHECK(std::isfinite(filter.m_criticalFeedback[lane]));
         }
     }

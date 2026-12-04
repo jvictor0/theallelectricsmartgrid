@@ -8,6 +8,8 @@
 #include "PartialMachine.hpp"
 #include "PhaseUtils.hpp"
 #include "Saturator.hpp"
+#include "VoicePan.hpp"
+#include "VoicePanSnapshot.hpp"
 
 namespace
 {
@@ -95,6 +97,19 @@ DOCTEST_TEST_CASE("Lissajous trio wraps full and partial cycles per lane")
         DOCTEST_CHECK(lfo.m_outputX[lane] == expectedX[lane]);
         DOCTEST_CHECK(lfo.m_outputY[lane] == expectedY[lane]);
     }
+
+    using Pan = VoicePan<float, 3>;
+    using Capture = VoicePanSnapshot<float, 3>;
+    const auto phase = Vector(0.101f, 0.75f, 0.875f);
+    const auto controls = input.Controls();
+    Pan::State state{};
+    Pan::Process(state, Pan::Input{{controls.m_multX, controls.m_multY, controls.m_centerX,
+        controls.m_centerY, controls.m_phaseShift, controls.m_radius, controls.m_maxRadius}, phase});
+    const auto position = Capture::Process(state);
+    DOCTEST_CHECK(position.m_x == expectedX * 0.5f + 0.5f);
+    DOCTEST_CHECK(position.m_y == expectedY * 0.5f + 0.5f);
+    DOCTEST_CHECK(position.m_x == state.m_position.m_x);
+    DOCTEST_CHECK(position.m_y == state.m_position.m_y);
 }
 
 DOCTEST_TEST_CASE("Lissajous clock preserves small increments and wrap overshoot")

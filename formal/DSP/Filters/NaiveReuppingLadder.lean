@@ -27,6 +27,7 @@ structure NaiveReuppingLadder (R : Type) where
   baseFeedback : R
   referencePowerGain : R
   dampingScale : R
+  requestedResonance : R
 
 namespace NaiveReuppingLadder
 
@@ -91,6 +92,7 @@ def computeCoefficients [Trig R] [SquareRoot R]
   let detector : BandPassedEnvelopeFollower.LogicalSpec R := ⟨detectorGain, sine * envelopeAlphaScale⟩
   updateFeedbackCoefficients {state with
     alpha := tuning.alpha, cutoff := tuning.cutoff, feedback := spec.resonance * 3.9
+    requestedResonance := spec.resonance
     saturation := NormalizedTanh.prepare ⟨spec.gain⟩, criticalFeedback := tuning.criticalFeedback
     inputEnvelope := BandPassedEnvelopeFollower.computeCoefficients detector state.inputEnvelope
     feedbackEnvelope := BandPassedEnvelopeFollower.computeCoefficients detector state.feedbackEnvelope}

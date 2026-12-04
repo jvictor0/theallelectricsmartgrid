@@ -67,7 +67,7 @@ struct TPTBaseWidth
         m_output.m_x = v5;
     }
 
-    // Response generated from DSP.TPTBaseWidth.Snapshot.magnitudeSquaredFloat.
+    // Response generated from DSP.TPTBaseWidth.Runtime.Snapshot.magnitudeSquaredFloat.
     //
 
     using Frequency = ::ResponseFrequencyGeneric<double>;
@@ -76,66 +76,62 @@ struct TPTBaseWidth
     {
         struct
         {
-            double m_g;
+            double m_G;
         } m_highPass;
 
         struct
         {
-            double m_g;
+            double m_G;
         } m_lowPass;
 
     };
 
     static double MagnitudeSquared(const Snapshot& snapshot, const Frequency& input)
     {
-        const double v0 = (input.m_sinHalf * input.m_sinHalf);
-        const double v1 = (input.m_sinHalf * input.m_sinHalf);
-        const bool v2 = (0.0 < v1);
-        double v7;
-        if (v2)
+        const double v0 = (snapshot.m_highPass.m_G * input.m_cosHalf);
+        const double v1 = (1.0 - snapshot.m_highPass.m_G);
+        const double v2 = (v1 * input.m_sinHalf);
+        const double v3 = (snapshot.m_lowPass.m_G * input.m_cosHalf);
+        const double v4 = (1.0 - snapshot.m_lowPass.m_G);
+        const double v5 = (v4 * input.m_sinHalf);
+        const double v6 = (v2 * v2);
+        const double v7 = (v2 * v2);
+        const bool v8 = (0.0 < v7);
+        double v11;
+        if (v8)
         {
-            const double v3 = (snapshot.m_highPass.m_g * input.m_cosHalf);
-            const double v4 = (snapshot.m_highPass.m_g * input.m_cosHalf);
-            const double v5 = (input.m_sinHalf * input.m_sinHalf);
-            const double v6 = std::fma(v3, v4, v5);
-            v7 = v6;
+            const double v9 = (v2 * v2);
+            const double v10 = std::fma(v0, v0, v9);
+            v11 = v10;
         }
         else
         {
-            v7 = 1.0;
+            v11 = 1.0;
         }
 
-        const double v8 = (v0 / v7);
-        const double v9 = (snapshot.m_lowPass.m_g * input.m_cosHalf);
-        const double v10 = (v9 * v9);
-        const double v11 = (v9 * v9);
-        const bool v12 = (0.0 < v11);
-        double v15;
-        if (v12)
+        const double v12 = (v6 / v11);
+        const double v13 = (v3 * v3);
+        const double v14 = (v3 * v3);
+        const bool v15 = (0.0 < v14);
+        double v18;
+        if (v15)
         {
-            const double v13 = (input.m_sinHalf * input.m_sinHalf);
-            const double v14 = std::fma(v9, v9, v13);
-            v15 = v14;
+            const double v16 = (v5 * v5);
+            const double v17 = std::fma(v3, v3, v16);
+            v18 = v17;
         }
         else
         {
-            v15 = 1.0;
+            v18 = 1.0;
         }
 
-        const double v16 = (v10 / v15);
-        const double v17 = (v8 * v16);
-        return v17;
+        const double v19 = (v13 / v18);
+        const double v20 = (v12 * v19);
+        return v20;
     }
 
-    // Coefficients generated from DSP.TPTBaseWidth.Runtime.prepareCoefficientsFloat.
+    // Coefficients generated from DSP.TPTBaseWidth.Runtime.tuneFloat.
     //
-
-    Snapshot m_responseSnapshot{};
-
-    Snapshot MakeSnapshot() const
-    {
-        return m_responseSnapshot;
-    }
 
     struct LogicalSpec
     {
@@ -156,13 +152,22 @@ struct TPTBaseWidth
         const double v0 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_highPass.m_cutoff))[0];
         const double v1 = (1.0 + v0);
         const double v2 = (v0 / v1);
-        const double v3 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_lowPass.m_cutoff))[0];
-        const double v4 = (1.0 + v3);
-        const double v5 = (v3 / v4);
+        const double v4 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_lowPass.m_cutoff))[0];
+        const double v5 = (1.0 + v4);
+        const double v6 = (v4 / v5);
         m_state.m_highPass.m_lowPass.m_G = v2;
-        m_state.m_lowPass.m_G = v5;
-        m_responseSnapshot.m_highPass.m_g = v0;
-        m_responseSnapshot.m_lowPass.m_g = v3;
+        m_state.m_lowPass.m_G = v6;
+    }
+
+    // Snapshot generated from DSP.TPTBaseWidth.Runtime.snapshotFloat.
+    //
+
+    Snapshot MakeSnapshot() const
+    {
+        Snapshot result{};
+        result.m_highPass.m_G = m_state.m_highPass.m_lowPass.m_G;
+        result.m_lowPass.m_G = m_state.m_lowPass.m_G;
+        return result;
     }
 
     using NumberType = decltype(State{}.m_highPass.m_lowPass.m_G);

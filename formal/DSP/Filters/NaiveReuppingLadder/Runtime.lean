@@ -1,5 +1,6 @@
 import DSP.Filters.NaiveReuppingLadder
 import DSP.Filters.TPTSVF.Runtime
+import DSP.HasSnapshot
 
 namespace DSP.NaiveReuppingLadder.Runtime
 
@@ -29,16 +30,25 @@ structure State (R : Type) where
   baseFeedback : R
   referencePowerGain : R
   dampingScale : R
+  cutoff : R
+  requestedResonance : R
 
 def save (s : NaiveReuppingLadder R) : State R :=
   ⟨s.alpha, s.saturation, s.stage1, s.stage2, s.stage3, s.stage4,
     DetectorState.save s.inputEnvelope, DetectorState.save s.feedbackEnvelope,
-    s.baseFeedback, s.referencePowerGain, s.dampingScale⟩
+    s.baseFeedback, s.referencePowerGain, s.dampingScale, s.cutoff, s.requestedResonance⟩
 
 def restore [OfNat R 0] (s : State R) : NaiveReuppingLadder R :=
-  ⟨s.alpha, s.saturation, 0, 0, s.stage1, s.stage2, s.stage3, s.stage4, 0, 0, 0,
+  ⟨s.alpha, s.saturation, s.cutoff, 0, s.stage1, s.stage2, s.stage3, s.stage4, 0, 0, 0,
     s.inputEnvelope.restore, s.feedbackEnvelope.restore, 0, 0,
-    s.baseFeedback, s.referencePowerGain, s.dampingScale⟩
+    s.baseFeedback, s.referencePowerGain, s.dampingScale, s.requestedResonance⟩
+
+/-- The finite-noise table indexes the applied controls. Feedback in the
+recurrence can be capped, so keep the requested resonance in state. -/
+instance : HasSnapshot (State R) (LogicalSpec R) :=
+  ⟨fun s => ⟨s.cutoff, s.requestedResonance, s.saturation.gain⟩⟩
+
+def snapshot (s : State R) : LogicalSpec R := HasSnapshot.snapshot s
 
 section Processing
 variable [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfScientific R]
@@ -55,18 +65,16 @@ theorem simulation : Processor.Simulation (model (R := R)) process (fun s m => m
   subst m
   exact ⟨rfl, rfl⟩
 
-/-- Capture the applied controls for the finite noise response. The table is
-indexed by requested resonance, since detector feedback evolves during the trial. -/
-def prepareCoefficients [Trig R] [SquareRoot R] (spec : LogicalSpec R) (s : State R) :
-    State R × LogicalSpec R :=
-  let next := NaiveReuppingLadder.computeCoefficients spec (restore s)
-  (save next, {spec with cutoff := next.cutoff})
+def tune [Trig R] [SquareRoot R] (spec : LogicalSpec R) (s : State R) : State R :=
+  save (NaiveReuppingLadder.computeCoefficients spec (restore s))
 
 omit [Neg R] in
-theorem prepare_save [Trig R] [SquareRoot R] (spec : LogicalSpec R) (s : NaiveReuppingLadder R) :
-    prepareCoefficients spec (save s) =
-      let next := NaiveReuppingLadder.computeCoefficients spec s
-      (save next, {spec with cutoff := next.cutoff}) := rfl
+theorem tune_save [Trig R] [SquareRoot R] (spec : LogicalSpec R) (s : NaiveReuppingLadder R) :
+    tune spec (save s) = save (NaiveReuppingLadder.computeCoefficients spec s) := rfl
+
+omit [Neg R] in
+theorem snapshot_tune [Trig R] [SquareRoot R] (spec : LogicalSpec R) (s : State R) :
+    snapshot (tune spec s) = {spec with cutoff := minValue 0.5 spec.cutoff} := rfl
 end Processing
 
 def reset [OfNat R 0] (s : State R) : State R × Sample R :=

@@ -58,6 +58,8 @@ import DSP.Filters.NaiveReuppingLadder.Bounds
 import DSP.Filters.MultibandSaturator.ExportProofs
 import DSP.Filters.MultibandSaturator.RuntimeProofs
 import DSP.Filters.Runtime
+import DSP.Filters.StateResponse
+import DSP.Filters.StateResponse.Proofs
 import DSP.Filters.NormalizedAllPass.Proofs
 import DSP.DelayBuffer.History
 import DSP.DelayBuffer.Transfer
@@ -84,6 +86,8 @@ import DSP.Filters.DelayKernelsProofs
 import DSP.Filters.DelayKernels.Runtime
 import DSP.Filters.TunedDecayComb.Runtime
 import DSP.PhysicalModeling
+import DSP.SourceMixer
+import DSP.VoiceShape
 import DSP.LissajousLFO.Proofs
 import DSP.SmoothRandomLFO.FramedProofs
 import DSP.GangedRandomLFO.PlaybackProofs

@@ -36,13 +36,21 @@ struct SquiggleBoyShapeGeneric : SquiggleBoyShapeBase
 
         Vector m_srrRate = Vector::Splat(1);
 
-        using PreparedResponse = typename GeneratedNaiveReuppingLadderGeneric<float, Size>::Snapshot::PreparedResponse;
+        struct PreparedResponse
+        {
+            typename decltype(m_naiveReuppingLadder)::PreparedResponse m_ladder;
+            typename decltype(m_svf)::PreparedResponse m_svf;
+        };
 
         void PrepareResponse(PreparedResponse& response) const
         {
             if (m_filterMachine == FilterMachine::NaiveReuppingLadder)
             {
-                m_naiveReuppingLadder.m_lp.PrepareResponse(response);
+                m_naiveReuppingLadder.PrepareResponse(response.m_ladder);
+            }
+            else
+            {
+                m_svf.PrepareResponse(response.m_svf);
             }
         }
 
@@ -50,10 +58,20 @@ struct SquiggleBoyShapeGeneric : SquiggleBoyShapeBase
         {
             if (m_filterMachine == FilterMachine::NaiveReuppingLadder)
             {
-                return m_naiveReuppingLadder.m_lp.MagnitudeSquaredResponses(frequency, response);
+                return m_naiveReuppingLadder.m_lp.MagnitudeSquaredResponses(frequency, response.m_ladder.m_lp);
             }
 
-            return PreSrrPower(frequency);
+            return m_svf.m_lp.MagnitudeSquaredResponses(frequency, response.m_svf.m_lp);
+        }
+
+        ResponseVector PostSrrPower(const Frequency& frequency, const PreparedResponse& response) const
+        {
+            if (m_filterMachine == FilterMachine::NaiveReuppingLadder)
+            {
+                return m_naiveReuppingLadder.m_hp.MagnitudeSquaredResponses(frequency, response.m_ladder.m_hp);
+            }
+
+            return m_svf.m_hp.MagnitudeSquaredResponses(frequency, response.m_svf.m_hp);
         }
 
         ResponseVector PreSrrPower(const Frequency& frequency) const
@@ -87,7 +105,7 @@ struct SquiggleBoyShapeGeneric : SquiggleBoyShapeBase
 
         ResponseVector MagnitudeSquaredResponses(const Frequency& frequency, const PreparedResponse& response) const
         {
-            return PreSrrPower(frequency, response) * PostSrrPower(frequency);
+            return PreSrrPower(frequency, response) * PostSrrPower(frequency, response);
         }
     };
 
@@ -100,12 +118,12 @@ struct SquiggleBoyShapeGeneric : SquiggleBoyShapeBase
         if (machine == FilterMachine::NaiveReuppingLadder)
         {
             snapshot.m_naiveReuppingLadder = m_naiveReuppingLadder.MakeSnapshot();
-            snapshot.m_srrRate = m_naiveReuppingLadder.m_sampleRateReducer.m_freq;
+            snapshot.m_srrRate = snapshot.m_naiveReuppingLadder.m_srrRate;
         }
         else
         {
             snapshot.m_svf = m_svf2Pole.MakeSnapshot();
-            snapshot.m_srrRate = m_svf2Pole.m_sampleRateReducer.m_freq;
+            snapshot.m_srrRate = snapshot.m_svf.m_srrRate;
         }
 
         return snapshot;

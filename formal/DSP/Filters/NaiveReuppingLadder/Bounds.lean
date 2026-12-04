@@ -223,7 +223,8 @@ private theorem prepared_detector (f : BandPassedEnvelopeFollower ℝ) (g a : �
     detectorTuned (f.computeCoefficients ⟨g,a⟩) := by
   unfold detectorTuned
   refine ⟨⟨g,hg,hg',?_,?_⟩,ha,ha'⟩ <;>
-    simp [BandPassedEnvelopeFollower.computeCoefficients, svfTuned, TPTSVF.prepareFromSnapshot, fma_eq, add_comm]
+    simp [BandPassedEnvelopeFollower.computeCoefficients, svfTuned,
+      TPTSVF.computePreparedCoefficients, fma_eq, add_comm]
 
 private def powerAlpha (cutoff : ℝ) : ℝ :=
   Trig.sin2pi (cutoff*0.5) * (0.43497944204608224 / 6.283185307179586476925286766559)
@@ -439,7 +440,7 @@ theorem memory_retune (s : NaiveReuppingLadder ℝ) (spec : LogicalSpec ℝ) (U 
 /-- A control update followed by a sample, expressed solely with the two
 operations exported to C++. -/
 def retunedProcess : Processor (Runtime.State ℝ) (LogicalSpec ℝ × Sample ℝ) (Sample ℝ) :=
-  fun s x => Runtime.process (Runtime.prepareCoefficients x.1 s).1 x.2
+  fun s x => Runtime.process (Runtime.tune x.1 s) x.2
 
 private def retunedModel : Processor (NaiveReuppingLadder ℝ) (LogicalSpec ℝ × Sample ℝ) (Sample ℝ) :=
   fun s x => Runtime.model (computeCoefficients x.1 s) x.2
@@ -449,8 +450,8 @@ private theorem retuned_simulation :
   intro s m hm x
   subst m
   change _ ∧ (Runtime.model (computeCoefficients x.1 s) x.2).2 =
-    (Runtime.process (Runtime.prepareCoefficients x.1 (Runtime.save s)).1 x.2).2
-  simp only [retunedProcess, Runtime.prepare_save, retunedModel]
+    (Runtime.process (Runtime.tune x.1 (Runtime.save s)) x.2).2
+  simp only [retunedProcess, Runtime.tune_save, retunedModel]
   exact Runtime.simulation (computeCoefficients x.1 s) _ rfl x.2
 
 /-- Bounded memories and audio output from reset, even with a different valid

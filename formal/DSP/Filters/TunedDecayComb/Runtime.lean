@@ -2,6 +2,7 @@ import DSP.Filters.DelayKernels.Runtime
 import DSP.DelayBuffer.Quad
 import DSP.StateFocus
 import DSP.Widening
+import DSP.HasSnapshot
 
 namespace DSP.TunedDecayComb.Runtime
 
@@ -38,6 +39,20 @@ structure ControllerState (W S : Type) (lanes : Nat) where
 structure State (R W S : Type) (lanes : Nat) where
   ring : DelayBuffer capacity R
   controller : ControllerState W S lanes
+
+def ControllerState.snapshot {W : Type} {lanes : Nat} [LaneOps W]
+    (c : ControllerState W (ScalarType W) lanes) : DelayKernels.Snapshot W :=
+  ⟨c.first.core.coefficients, c.second.core.coefficients, LaneOps.splat c.mix⟩
+
+instance {R W : Type} {lanes : Nat} [LaneOps W] :
+    HasSnapshot (State R W (ScalarType W) lanes) (DelayKernels.Snapshot W) :=
+  ⟨fun s => s.controller.snapshot⟩
+
+def readSnapshot {R W : Type} {lanes : Nat} [LaneOps W] :
+    StateM (State R W (ScalarType W) lanes) (DelayKernels.Snapshot W) :=
+  focus State.controller (fun s controller => {s with controller}) do
+    let controller ← get
+    pure controller.snapshot
 
 variable {R : Type} {lanes : Nat} [Widening R]
   [OfNat (WideType R) 0] [OfNat (WideType R) 1] [OfNat (WideType R) 2]
@@ -221,9 +236,7 @@ def reset [OfNat R 0] (_ : PUnit.{1}) : StateM CombState PUnit := do
       increment := incrementFor (R := R) c.requested, mix := 0, pending := false, active := false })
 
 def snapshot (_ : PUnit.{1}) : StateM CombState (DelayKernels.Snapshot (WideType R)) :=
-  focus State.controller (fun s controller => {s with controller}) do
-    let c ← get
-    pure ⟨c.first.core.coefficients, c.second.core.coefficients, LaneOps.splat c.mix⟩
+  readSnapshot
 
 def resonance (_ : PUnit.{1}) : StateM CombState (WideType R) :=
   focus State.controller (fun s controller => {s with controller}) do

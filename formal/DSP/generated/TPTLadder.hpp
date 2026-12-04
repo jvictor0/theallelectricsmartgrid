@@ -98,73 +98,74 @@ struct TPTLadder
         m_output.m_x = v25;
     }
 
-    // Response generated from DSP.TPTLadder.Snapshot.magnitudeSquaredFloat.
+    // Response generated from DSP.TPTLadder.Runtime.Snapshot.magnitudeSquaredFloat.
     //
 
     using Frequency = ::ResponseFrequencyGeneric<double>;
 
     struct Snapshot
     {
-        double m_g1;
-        double m_g2;
-        double m_g3;
-        double m_g4;
+        double m_G1;
+        double m_G2;
+        double m_G3;
+        double m_G4;
         double m_k;
     };
 
     static double MagnitudeSquared(const Snapshot& snapshot, const Frequency& input)
     {
-        const double v0 = (snapshot.m_g1 * input.m_cosHalf);
-        const double v1 = (snapshot.m_g2 * input.m_cosHalf);
-        const double v2 = (snapshot.m_g3 * input.m_cosHalf);
-        const double v3 = (snapshot.m_g4 * input.m_cosHalf);
-        const double v4 = (input.m_sinHalf * input.m_sinHalf);
-        const double v5 = (-v4);
-        const double v6 = std::fma(v0, v1, v5);
-        const double v7 = (input.m_sinHalf * v1);
-        const double v8 = std::fma(v0, input.m_sinHalf, v7);
+        const double v0 = (snapshot.m_G1 * input.m_cosHalf);
+        const double v1 = (snapshot.m_G2 * input.m_cosHalf);
+        const double v2 = (snapshot.m_G3 * input.m_cosHalf);
+        const double v3 = (snapshot.m_G4 * input.m_cosHalf);
+        const double v4 = (1.0 - snapshot.m_G1);
+        const double v5 = (v4 * input.m_sinHalf);
+        const double v6 = (1.0 - snapshot.m_G2);
+        const double v7 = (v6 * input.m_sinHalf);
+        const double v8 = (1.0 - snapshot.m_G3);
         const double v9 = (v8 * input.m_sinHalf);
-        const double v10 = (-v9);
-        const double v11 = std::fma(v6, v2, v10);
-        const double v12 = (v8 * v2);
-        const double v13 = std::fma(v6, input.m_sinHalf, v12);
-        const double v14 = (v0 * v1);
-        const double v15 = (v14 * v2);
-        const double v16 = (v15 * v3);
-        const double v17 = (v13 * input.m_sinHalf);
+        const double v10 = (1.0 - snapshot.m_G4);
+        const double v11 = (v10 * input.m_sinHalf);
+        const double v12 = (v5 * v7);
+        const double v13 = (-v12);
+        const double v14 = std::fma(v0, v1, v13);
+        const double v15 = (v5 * v1);
+        const double v16 = std::fma(v0, v7, v15);
+        const double v17 = (v16 * v9);
         const double v18 = (-v17);
-        const double v19 = std::fma(v11, v3, v18);
-        const double v20 = std::fma(snapshot.m_k, v16, v19);
-        const double v21 = (v13 * v3);
-        const double v22 = std::fma(v11, input.m_sinHalf, v21);
-        const double v23 = (v16 * v16);
-        const double v24 = (v16 * v16);
-        const bool v25 = (0.0 < v24);
-        double v28;
-        if (v25)
+        const double v19 = std::fma(v14, v2, v18);
+        const double v20 = (v16 * v2);
+        const double v21 = std::fma(v14, v9, v20);
+        const double v22 = (v0 * v1);
+        const double v23 = (v22 * v2);
+        const double v24 = (v23 * v3);
+        const double v25 = (v21 * v11);
+        const double v26 = (-v25);
+        const double v27 = std::fma(v19, v3, v26);
+        const double v28 = std::fma(snapshot.m_k, v24, v27);
+        const double v29 = (v21 * v3);
+        const double v30 = std::fma(v19, v11, v29);
+        const double v31 = (v24 * v24);
+        const double v32 = (v24 * v24);
+        const bool v33 = (0.0 < v32);
+        double v36;
+        if (v33)
         {
-            const double v26 = (v22 * v22);
-            const double v27 = std::fma(v20, v20, v26);
-            v28 = v27;
+            const double v34 = (v30 * v30);
+            const double v35 = std::fma(v28, v28, v34);
+            v36 = v35;
         }
         else
         {
-            v28 = 1.0;
+            v36 = 1.0;
         }
 
-        const double v29 = (v23 / v28);
-        return v29;
+        const double v37 = (v31 / v36);
+        return v37;
     }
 
-    // Coefficients generated from DSP.TPTLadder.Runtime.prepareCoefficientsFloat.
+    // Coefficients generated from DSP.TPTLadder.Runtime.tuneFloat.
     //
-
-    Snapshot m_responseSnapshot{};
-
-    Snapshot MakeSnapshot() const
-    {
-        return m_responseSnapshot;
-    }
 
     struct LogicalSpec
     {
@@ -177,27 +178,35 @@ struct TPTLadder
         const double v0 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_cutoff))[0];
         const double v1 = (1.0 + v0);
         const double v2 = (v0 / v1);
-        const double v3 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_cutoff))[0];
-        const double v4 = (1.0 + v3);
-        const double v5 = (v3 / v4);
-        const double v6 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_cutoff))[0];
-        const double v7 = (1.0 + v6);
-        const double v8 = (v6 / v7);
-        const double v9 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_cutoff))[0];
-        const double v10 = (1.0 + v9);
-        const double v11 = (v9 / v10);
-        const double v12 = spec.m_feedback;
-        const double v13 = spec.m_feedback;
-        m_state.m_k = v13;
+        const double v4 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_cutoff))[0];
+        const double v5 = (1.0 + v4);
+        const double v6 = (v4 / v5);
+        const double v8 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_cutoff))[0];
+        const double v9 = (1.0 + v8);
+        const double v10 = (v8 / v9);
+        const double v12 = Math4096::TanPi(MultiChannelNumber<double, 1>::Splat(spec.m_cutoff))[0];
+        const double v13 = (1.0 + v12);
+        const double v14 = (v12 / v13);
+        const double v16 = spec.m_feedback;
+        m_state.m_k = v16;
         m_state.m_stage1.m_G = v2;
-        m_state.m_stage2.m_G = v5;
-        m_state.m_stage3.m_G = v8;
-        m_state.m_stage4.m_G = v11;
-        m_responseSnapshot.m_g1 = v0;
-        m_responseSnapshot.m_g2 = v3;
-        m_responseSnapshot.m_g3 = v6;
-        m_responseSnapshot.m_g4 = v9;
-        m_responseSnapshot.m_k = v12;
+        m_state.m_stage2.m_G = v6;
+        m_state.m_stage3.m_G = v10;
+        m_state.m_stage4.m_G = v14;
+    }
+
+    // Snapshot generated from DSP.TPTLadder.Runtime.snapshotFloat.
+    //
+
+    Snapshot MakeSnapshot() const
+    {
+        Snapshot result{};
+        result.m_G1 = m_state.m_stage1.m_G;
+        result.m_G2 = m_state.m_stage2.m_G;
+        result.m_G3 = m_state.m_stage3.m_G;
+        result.m_G4 = m_state.m_stage4.m_G;
+        result.m_k = m_state.m_k;
+        return result;
     }
 
     using NumberType = decltype(State{}.m_k);

@@ -6,6 +6,11 @@
 #include "TPTBaseWidthGeneric.hpp"
 #include "TPTSVF.hpp"
 #include "TPTSVFGeneric.hpp"
+#include "TPTSVFLowPassGeneric.hpp"
+#include "TPTSVFBandPassGeneric.hpp"
+#include "TPTSVFHighPassGeneric.hpp"
+#include "TPTSVFNotchGeneric.hpp"
+#include "TPTSVFAllPassGeneric.hpp"
 #include "MorphingTPTSVF.hpp"
 #include "MorphingTPTSVFGeneric.hpp"
 #include "TPTSVF4PoleLowPass.hpp"
@@ -38,41 +43,77 @@ To Bits(From value)
 std::array<double, 13> ScalarResponses(const std::array<double, 10>& v,
     const ResponseFrequencyGeneric<double>& frequency)
 {
-    return {
-        OnePoleTPTLowPass::MagnitudeSquared({v[0]}, frequency),
-        OnePoleTPTHighPass::MagnitudeSquared({v[0]}, frequency),
-        TPTBaseWidth::MagnitudeSquared({{v[0]}, {v[1]}}, frequency),
-        TPTSVF::LowPassMagnitudeSquared({v[0], v[4]}, frequency),
-        TPTSVF::BandPassMagnitudeSquared({v[0], v[4]}, frequency),
-        TPTSVF::HighPassMagnitudeSquared({v[0], v[4]}, frequency),
-        TPTSVF::NotchMagnitudeSquared({v[0], v[4]}, frequency),
-        TPTSVF::AllPassMagnitudeSquared({v[0], v[4]}, frequency),
-        MorphingTPTSVF::MagnitudeSquared({{v[0], v[4]}, v[7], v[8], v[9]}, frequency),
-        TPTSVF4PoleLowPass::MagnitudeSquared({{v[0], v[4]}, {v[1], v[5]}}, frequency),
-        TPTSVF4PoleBandPass::MagnitudeSquared({{v[0], v[4]}, {v[1], v[5]}}, frequency),
-        TPTSVF4PoleHighPass::MagnitudeSquared({{v[0], v[4]}, {v[1], v[5]}}, frequency),
-        TPTLadder::MagnitudeSquared({v[0], v[1], v[2], v[3], v[4]}, frequency),
+    using SVF = TPTSVF;
+    SVF first{}, second{};
+    first.ComputeCoefficientsFromPrepared({v[0], v[4]});
+    second.ComputeCoefficientsFromPrepared({v[1], v[5]});
+    const auto s1 = first.MakeSnapshot();
+    const auto s2 = second.MakeSnapshot();
+    const auto installed = [](double g)
+    {
+        return g / (1.0 + g);
     };
+
+    return {
+        OnePoleTPTLowPass::MagnitudeSquared({installed(v[0])}, frequency),
+        OnePoleTPTHighPass::MagnitudeSquared({installed(v[0])}, frequency),
+        TPTBaseWidth::MagnitudeSquared({{installed(v[0])}, {installed(v[1])}}, frequency),
+        TPTSVF::LowPassMagnitudeSquared(s1, frequency),
+        TPTSVF::BandPassMagnitudeSquared(s1, frequency),
+        TPTSVF::HighPassMagnitudeSquared(s1, frequency),
+        TPTSVF::NotchMagnitudeSquared(s1, frequency),
+        TPTSVF::AllPassMagnitudeSquared(s1, frequency),
+        MorphingTPTSVF::MagnitudeSquared({{s1.m_k, s1.m_a1, s1.m_a2, s1.m_a3}, v[7], v[8], v[9]}, frequency),
+        TPTSVF4PoleLowPass::MagnitudeSquared({{s1.m_k, s1.m_a1, s1.m_a2, s1.m_a3}, {s2.m_k, s2.m_a1, s2.m_a2, s2.m_a3}}, frequency),
+        TPTSVF4PoleBandPass::MagnitudeSquared({{s1.m_k, s1.m_a1, s1.m_a2, s1.m_a3}, {s2.m_k, s2.m_a1, s2.m_a2, s2.m_a3}}, frequency),
+        TPTSVF4PoleHighPass::MagnitudeSquared({{s1.m_k, s1.m_a1, s1.m_a2, s1.m_a3}, {s2.m_k, s2.m_a1, s2.m_a2, s2.m_a3}}, frequency),
+        TPTLadder::MagnitudeSquared({installed(v[0]), installed(v[1]), installed(v[2]), installed(v[3]), v[4]}, frequency),
+    };
+}
+
+template<typename Filter>
+auto CheckedPreparedResponse(const typename Filter::Snapshot& snapshot, const typename Filter::Frequency& frequency)
+{
+    const auto result = Filter::MagnitudeSquaredPrepared(Filter::PrepareResponse(snapshot), frequency);
+    assert(result == Filter::MagnitudeSquared(snapshot, frequency));
+    return result;
+}
+
+template<typename Filter, typename SVF>
+auto CheckedSVFResponse(const SVF& snapshot, const typename Filter::Frequency& frequency)
+{
+    return CheckedPreparedResponse<Filter>(AdaptSVFCoefficients<typename Filter::Snapshot>(snapshot), frequency);
 }
 
 template<typename Number, size_t Size>
 std::array<MultiChannelNumber<Number, Size>, 13> VectorResponses(const std::array<MultiChannelNumber<Number, Size>, 10>& v,
     const ResponseFrequencyGeneric<MultiChannelNumber<Number, Size>>& frequency)
 {
+    using SVF = TPTSVFGeneric<Number, Size>;
+    SVF first{}, second{};
+    first.ComputeCoefficientsFromPrepared({v[0], v[4]});
+    second.ComputeCoefficientsFromPrepared({v[1], v[5]});
+    const auto s1 = first.MakeSnapshot();
+    const auto s2 = second.MakeSnapshot();
+    const auto installed = [](MultiChannelNumber<Number, Size> g)
+    {
+        return g / (MultiChannelNumber<Number, Size>::Splat(static_cast<Number>(1)) + g);
+    };
+
     return {
-        OnePoleTPTLowPassGeneric<Number, Size>::MagnitudeSquared({v[0]}, frequency),
-        OnePoleTPTHighPassGeneric<Number, Size>::MagnitudeSquared({v[0]}, frequency),
-        TPTBaseWidthGeneric<Number, Size>::MagnitudeSquared({{v[0]}, {v[1]}}, frequency),
-        TPTSVFGeneric<Number, Size>::LowPassMagnitudeSquared({v[0], v[4]}, frequency),
-        TPTSVFGeneric<Number, Size>::BandPassMagnitudeSquared({v[0], v[4]}, frequency),
-        TPTSVFGeneric<Number, Size>::HighPassMagnitudeSquared({v[0], v[4]}, frequency),
-        TPTSVFGeneric<Number, Size>::NotchMagnitudeSquared({v[0], v[4]}, frequency),
-        TPTSVFGeneric<Number, Size>::AllPassMagnitudeSquared({v[0], v[4]}, frequency),
-        MorphingTPTSVFGeneric<Number, Size>::MagnitudeSquared({{v[0], v[4]}, v[7], v[8], v[9]}, frequency),
-        TPTSVF4PoleLowPassGeneric<Number, Size>::MagnitudeSquared({{v[0], v[4]}, {v[1], v[5]}}, frequency),
-        TPTSVF4PoleBandPassGeneric<Number, Size>::MagnitudeSquared({{v[0], v[4]}, {v[1], v[5]}}, frequency),
-        TPTSVF4PoleHighPassGeneric<Number, Size>::MagnitudeSquared({{v[0], v[4]}, {v[1], v[5]}}, frequency),
-        TPTLadderGeneric<Number, Size>::MagnitudeSquared({v[0], v[1], v[2], v[3], v[4]}, frequency),
+        OnePoleTPTLowPassGeneric<Number, Size>::MagnitudeSquared({installed(v[0])}, frequency),
+        OnePoleTPTHighPassGeneric<Number, Size>::MagnitudeSquared({installed(v[0])}, frequency),
+        CheckedPreparedResponse<TPTBaseWidthGeneric<Number, Size>>({{installed(v[0])}, {installed(v[1])}}, frequency),
+        CheckedSVFResponse<TPTSVFLowPassGeneric<Number, Size>>(s1, frequency),
+        CheckedSVFResponse<TPTSVFBandPassGeneric<Number, Size>>(s1, frequency),
+        CheckedSVFResponse<TPTSVFHighPassGeneric<Number, Size>>(s1, frequency),
+        CheckedSVFResponse<TPTSVFNotchGeneric<Number, Size>>(s1, frequency),
+        CheckedSVFResponse<TPTSVFAllPassGeneric<Number, Size>>(s1, frequency),
+        CheckedPreparedResponse<MorphingTPTSVFGeneric<Number, Size>>({{s1.m_k, s1.m_a1, s1.m_a2, s1.m_a3}, v[7], v[8], v[9]}, frequency),
+        CheckedPreparedResponse<TPTSVF4PoleLowPassGeneric<Number, Size>>({{s1.m_k, s1.m_a1, s1.m_a2, s1.m_a3}, {s2.m_k, s2.m_a1, s2.m_a2, s2.m_a3}}, frequency),
+        CheckedPreparedResponse<TPTSVF4PoleBandPassGeneric<Number, Size>>({{s1.m_k, s1.m_a1, s1.m_a2, s1.m_a3}, {s2.m_k, s2.m_a1, s2.m_a2, s2.m_a3}}, frequency),
+        CheckedPreparedResponse<TPTSVF4PoleHighPassGeneric<Number, Size>>({{s1.m_k, s1.m_a1, s1.m_a2, s1.m_a3}, {s2.m_k, s2.m_a1, s2.m_a2, s2.m_a3}}, frequency),
+        TPTLadderGeneric<Number, Size>::MagnitudeSquared({installed(v[0]), installed(v[1]), installed(v[2]), installed(v[3]), v[4]}, frequency),
     };
 }
 

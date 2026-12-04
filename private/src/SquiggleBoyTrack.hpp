@@ -11,6 +11,8 @@
 #include "ASD.hpp"
 #include "GangedRandomLFO.hpp"
 #include "Lissajous.hpp"
+#include "VoicePan.hpp"
+#include "VoicePanSnapshot.hpp"
 #include "MultiChannelNumber.hpp"
 #include "PolyXFader.hpp"
 #include "ScopeWriter.hpp"
@@ -345,16 +347,10 @@ struct SquiggleBoyTrackGeneric
     struct PanSection
     {
         using LissajousLFO = LissajousLFOGeneric<Size>;
+        using Core = VoicePan<float, Size>;
+        using Capture = VoicePanSnapshot<float, Size>;
 
-        LissajousLFO m_lissajousLFO;
-        Vector m_outputX;
-        Vector m_outputY;
-
-        PanSection()
-            : m_outputX(Vector::Splat(0))
-            , m_outputY(Vector::Splat(0))
-        {
-        }
+        typename Core::State m_state{};
 
         struct Input : LissajousLFO::Input
         {
@@ -366,11 +362,25 @@ struct SquiggleBoyTrackGeneric
             }
         };
 
-        void Process(Input& input)
+        void Process(const Input& input)
         {
-            m_lissajousLFO.Process(Vector::Splat(input.m_input), input);
-            m_outputX = m_lissajousLFO.m_outputX * 0.5f + 0.5f;
-            m_outputY = m_lissajousLFO.m_outputY * 0.5f + 0.5f;
+            struct InputView
+            {
+                typename LissajousLFO::Figure::Snapshot m_controls;
+                Vector m_phase;
+            };
+
+            Core::Process(m_state, InputView{input.Controls(), Vector::Splat(input.m_input)});
+        }
+
+        const auto& Position() const
+        {
+            return m_state.m_position;
+        }
+
+        typename Capture::Output MakeSnapshot() const
+        {
+            return Capture::Process(m_state);
         }
     };
 

@@ -359,7 +359,7 @@ struct TransferFunctionGeneric : SampledTransferFunction
     }
 
     template<typename EvaluateSnapshot>
-    ResponseVector EvaluateSnapshotResponse(SampleId id, EvaluateSnapshot evaluate) const
+    auto EvaluateSnapshotResponse(SampleId id, EvaluateSnapshot evaluate) const
     {
         const auto& snapshot = m_readSnapshots[id];
         if constexpr (SampledResponsePreparation<Snapshot>::x_prepares)

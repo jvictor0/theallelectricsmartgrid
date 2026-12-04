@@ -1,4 +1,4 @@
-import DSP.Filters.Runtime
+import DSP.Filters.StateResponse
 import DSP.Filters.TunedDecayComb.Runtime
 import DSP.SampleRateReducer
 import DSP.WhiteNoise
@@ -8,11 +8,9 @@ namespace DSP.PhysicalModeling
 structure ExciterState (R Word : Type) where
   noise : WhiteNoise.State Word
   svf : MorphingTPTSVF.Runtime.State R
-  svfSnapshot : MorphingTPTSVF.Snapshot R
   resonance : R
   q : R
   reducer : SampleRateReducer.State R
-  rate : R
 
 structure Input (R : Type) where
   cutoff : R
@@ -35,12 +33,13 @@ private def clampCutoff (cutoff : R) : R := IfLess.ifLess cutoff 0.499 cutoff 0.
 
 private def installSVF (controls : MorphingTPTSVF.LogicalSpec R)
     (s : ExciterState R (PackedWord32 R)) : ExciterState R (PackedWord32 R) :=
-  let (svf, svfSnapshot) := MorphingTPTSVF.Runtime.prepareCoefficients controls s.svf
-  {s with svf, svfSnapshot}
+  {s with svf := MorphingTPTSVF.Runtime.tune controls s.svf}
 
 private def initExciter (seed : Nat) : StateM (ExciterState R (PackedWord32 R)) PUnit := do
   focus ExciterState.noise (fun s noise => {s with noise}) (WhiteNoise.reseed seed)
-  modify fun s => {installSVF (R := R) ⟨⟨0.1, 0.5⟩, 0.5⟩ s with resonance := 0, q := 0.5, rate := 0}
+  modify fun s =>
+    let tuned := installSVF (R := R) ⟨⟨0.1, 0.5⟩, 0.5⟩ s
+    { tuned with resonance := 0, q := 0.5, reducer := { tuned.reducer with freq := 0 } }
 
 /-- The envelope is the published amplitude-scaled AHD sample supplied by the
 caller. Noise modulation observes the filter before envelope gain. -/
@@ -54,7 +53,7 @@ def excite (input : Input R) : StateM (ExciterState R (PackedWord32 R)) (Output 
       DelayMath.exp2 (input.resonance * 3.4594316186372973) * 0.5 else s.q
     let tuned := installSVF ⟨⟨cutoff, q⟩, morph⟩ s
     let (svf, output) := MorphingTPTSVF.Runtime.process tuned.svf ⟨noise⟩
-    (output.x, {tuned with svf, resonance := input.resonance, q, rate := input.rate})
+    (output.x, {tuned with svf, resonance := input.resonance, q})
   let gain := (DelayMath.exp2 (input.envelope * 3.32192809488736234787) - 1) / 9
   let sample ← focus ExciterState.reducer (fun s reducer => {s with reducer})
     (SampleRateReducer.process ⟨input.rate, filtered * gain⟩)
@@ -67,13 +66,34 @@ structure InitInput (R : Type) where
 
 structure OutputFilter (R : Type) where
   core : TPTSVF.Runtime.State R
-  coefficients : TPTSVF.Snapshot R
   gain : R
 
 structure State (R W S Word : Type) (lanes : Nat) where
   exciter : ExciterState R Word
   outputFilter : OutputFilter R
   comb : TunedDecayComb.Runtime.State R W S lanes
+
+structure Snapshot (R W : Type) where
+  exciter : MorphingTPTSVF.Runtime.Snapshot R
+  outputFilter : TPTSVF.Runtime.Snapshot R
+  comb : DelayKernels.Snapshot W
+  reducer : SampleRateReducer.Snapshot R
+  excitationGain : R
+
+def readSnapshot {W Word : Type} [LaneOps W] [OfNat R 0] [OfNat R 1] [OfNat R 2]
+    [Div R] [IfLess R] : StateM (State R W (ScalarType W) Word lanes) (Snapshot R W) := do
+  let (exciter, reducer) ← focus State.exciter (fun s exciter => {s with exciter}) do
+    let s ← get
+    pure (HasSnapshot.snapshot s.svf, HasSnapshot.snapshot s.reducer)
+  let (output, gain) ← focus State.outputFilter (fun s outputFilter => {s with outputFilter}) do
+    let s ← get
+    pure (HasSnapshot.snapshot s.core, s.gain)
+  let comb ← focus State.comb (fun s comb => {s with comb}) TunedDecayComb.Runtime.readSnapshot
+  pure ⟨exciter, output, comb, reducer, gain⟩
+
+instance {W Word : Type} [LaneOps W] [OfNat R 0] [OfNat R 1] [OfNat R 2] [Div R] [IfLess R] :
+    HasSnapshot (State R W (ScalarType W) Word lanes) (Snapshot R W) :=
+  ⟨fun s => (readSnapshot.run s).1⟩
 
 variable [Widening R]
   [OfNat (WideType R) 0] [OfNat (WideType R) 1] [OfNat (WideType R) 2]
@@ -87,12 +107,14 @@ variable [Widening R]
 
 local notation "SourceState" => State R (WideType R) (ScalarType (WideType R)) (PackedWord32 R) lanes
 
+def snapshot (_ : PUnit.{1}) : StateM SourceState (Snapshot R (WideType R)) :=
+  readSnapshot
+
 def init (input : InitInput R) : StateM SourceState PUnit := do
   focus State.exciter (fun s exciter => {s with exciter}) (initExciter input.seed)
   focus State.outputFilter (fun s outputFilter => {s with outputFilter}) (modify fun s =>
     let controls : TPTSVF.LogicalSpec R := ⟨clampCutoff input.lowPassCutoff, 0.7071067811865475⟩
-    let (core, coefficients) := TPTSVF.Runtime.prepareCoefficients controls s.core
-    ⟨core, coefficients, input.gain⟩)
+    ⟨TPTSVF.Runtime.tune controls s.core, input.gain⟩)
   focus State.comb (fun s comb => {s with comb}) (TunedDecayComb.Runtime.init ⟨⟩)
 
 def process (input : Input R) : StateM SourceState (Output R) := do

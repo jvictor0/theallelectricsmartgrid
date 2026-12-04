@@ -67,16 +67,6 @@ auto OutputFields(Core& core)
         o.m_master.m_before, o.m_master.m_after, o.m_sub);
 }
 
-template<typename Core>
-auto SnapshotFields(Core& core)
-{
-    auto& s = core.m_responseSnapshot;
-    return std::tie(s.m_splitter.m_tree.m_value.m_g, s.m_splitter.m_tree.m_value.m_k,
-        s.m_splitter.m_tree.m_low.m_value.m_g, s.m_splitter.m_tree.m_low.m_value.m_k,
-        s.m_splitter.m_tree.m_high.m_value.m_g, s.m_splitter.m_tree.m_high.m_value.m_k,
-        s.m_bandGain[0], s.m_bandGain[1], s.m_bandGain[2], s.m_bandGain[3], s.m_masterGain);
-}
-
 template<typename Number, size_t Width>
 void Run(size_t steps)
 {
@@ -96,20 +86,6 @@ void Run(size_t steps)
             };
             (read(fields), ...);
         }, state);
-    }
-
-    for (size_t lane = 0; lane < Width; ++lane)
-    {
-        std::apply([&](auto&... fields)
-        {
-            auto read = [&](auto& value)
-            {
-                uint64_t bits;
-                std::cin >> bits;
-                value[lane] = FromBits<Number>(static_cast<Bits>(bits));
-            };
-            (read(fields), ...);
-        }, SnapshotFields(core));
     }
 
     for (size_t k = 0; k < steps; ++k)
@@ -135,8 +111,15 @@ void Run(size_t steps)
             frequency.m_cosHalf[lane] = FromBits<Number>(static_cast<Bits>(cosine));
         }
 
-        auto power = Core::MagnitudeSquared(core.m_responseSnapshot, frequency);
         core.Process(input);
+        const auto snapshot = core.MakeSnapshot();
+        const auto prepared = Core::PrepareResponse(snapshot);
+        const auto power = Core::MagnitudeSquaredPrepared(prepared, frequency);
+        if (power != Core::MagnitudeSquared(snapshot, frequency))
+        {
+            std::abort();
+        }
+
         bool first = true;
         for (size_t lane = 0; lane < Width; ++lane)
         {

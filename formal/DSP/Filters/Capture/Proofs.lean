@@ -91,7 +91,7 @@ theorem prepareFromSnapshot_tuned (snapshot : Snapshot ℝ) (state : TPTSVF ℝ)
     (prepareFromSnapshot snapshot state).1.Tuned snapshot.g := by
   have hd : snapshot.g * (snapshot.g + snapshot.k) + 1 ≠ 0 := by positivity
   constructor
-  · simp only [prepareFromSnapshot, fma_eq]
+  · simp only [prepareFromSnapshot, computePreparedCoefficients, fma_eq]
     rw [add_comm 1, one_div_mul_cancel hd]
   · rfl
   · rfl
@@ -129,7 +129,7 @@ theorem prepareCoefficients_snapshot (spec : LogicalSpec ℝ) (state : MorphingT
         (stateWeights (computeCoefficients spec state)).band,
         (stateWeights (computeCoefficients spec state)).high⟩ := by
     simp only [prepareCoefficients, TPTSVF.prepareCoefficients, stateWeights, upperHalf,
-      computeCoefficients, weights, IfLess.ifLess, LawfulIfLess.less]
+      computeCoefficients, blendPhase, weights, IfLess.ifLess, LawfulIfLess.less]
     simp only [show (0.5 : ℝ) = 1/2 by norm_num, decide_eq_true_eq]
     split_ifs <;> rfl
   rw [hs, hw]

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "BitCrush.hpp"
 #include "GeneratedNaiveReuppingLadder.hpp"
 #include "MultiChannelNumber.hpp"
 #include "PhaseUtils.hpp"
@@ -8,6 +7,9 @@
 #include "SmartGridOneEncoders.hpp"
 #include "SquiggleBoyShapeBase.hpp"
 #include "TPTSVFFilter.hpp"
+#include "VoiceShapeLadder.hpp"
+#include "VoiceShapeLadderSnapshot.hpp"
+#include "VoiceShapeLadderTuning.hpp"
 
 // Reupping ladder low-pass into the sample rate reducer, then a 4-pole SVF
 // high-pass, so the high-pass also removes bass the reducer generates. One
@@ -18,6 +20,10 @@ struct NaiveReuppingLadderShapeGeneric : SquiggleBoyShapeBase
 {
     using Vector = MultiChannelNumber<float, Size>;
     using LowPass = GeneratedNaiveReuppingLadderGeneric<float, Size>;
+    using HighPass = TPTSVF4PoleHighPassGeneric<float, Size>;
+    using Core = VoiceShapeLadder<float, Size>;
+    using Capture = VoiceShapeLadderSnapshot<float, Size>;
+    using Tuning = VoiceShapeLadderTuning<float, Size>;
 
     // Preserve the old half-power knob tuning approximately at low frequencies
     // while exposing the traditional stage corner over the same 12-octave span.
@@ -30,7 +36,26 @@ struct NaiveReuppingLadderShapeGeneric : SquiggleBoyShapeBase
         using typename Base::Frequency;
         using typename Base::ResponseVector;
         typename LowPass::Snapshot m_lp;
-        typename TPTSVF4PoleHighPassFilterGeneric<float, Size>::Snapshot m_hp;
+        GeneratedResponseSnapshot<HighPass, &HighPass::MagnitudeSquared> m_hp;
+        Vector m_srrRate = Vector::Splat(1);
+
+        struct PreparedResponse
+        {
+            typename decltype(m_lp)::PreparedResponse m_lp;
+            typename decltype(m_hp)::PreparedResponse m_hp;
+        };
+
+        void PrepareResponse(PreparedResponse& response) const
+        {
+            m_lp.PrepareResponse(response.m_lp);
+            m_hp.PrepareResponse(response.m_hp);
+        }
+
+        ResponseVector MagnitudeSquaredResponses(const Frequency& frequency, const PreparedResponse& response) const
+        {
+            return m_lp.MagnitudeSquaredResponses(frequency, response.m_lp)
+                * m_hp.MagnitudeSquaredResponses(frequency, response.m_hp);
+        }
 
         ResponseVector MagnitudeSquaredResponses(const Frequency& frequency) const override
         {
@@ -42,9 +67,15 @@ struct NaiveReuppingLadderShapeGeneric : SquiggleBoyShapeBase
 
     Snapshot MakeSnapshot() const
     {
+        const auto captured = Capture::Process(m_state);
         Snapshot snapshot;
-        snapshot.m_lp = m_lpLadder.MakeSnapshot();
-        snapshot.m_hp = m_hp4Pole.MakeSnapshot();
+        snapshot.m_lp.m_controls = {captured.m_lowPass.m_cutoff, captured.m_lowPass.m_resonance,
+            captured.m_lowPass.m_gain};
+        using Response = typename HighPass::Snapshot;
+        snapshot.m_hp = Response{
+            AdaptSVFCoefficients<decltype(Response{}.m_stage1)>(captured.m_highPass.m_stage1),
+            AdaptSVFCoefficients<decltype(Response{}.m_stage2)>(captured.m_highPass.m_stage2)};
+        snapshot.m_srrRate = captured.m_reducer.m_rate;
         return snapshot;
     }
 
@@ -56,9 +87,15 @@ struct NaiveReuppingLadderShapeGeneric : SquiggleBoyShapeBase
         });
     }
 
-    LowPass m_lpLadder;
-    TPTSVF4PoleHighPassFilterGeneric<float, Size> m_hp4Pole;
-    SampleRateReducerGeneric<Size> m_sampleRateReducer;
+    typename Core::State m_state{};
+    TPTSVFControlsGeneric<float, Size> m_highPassControls;
+
+    NaiveReuppingLadderShapeGeneric()
+    {
+        Tuning::Process(m_state, typename Tuning::Input{
+            {Vector::Splat(0.1f), Vector(), Vector::Splat(0.5f)},
+            {Vector::Splat(0.1f), Vector::Splat(0.5f)}, Vector::Splat(1)});
+    }
 
     // The base frequency is in cycles per sample.
     //
@@ -86,16 +123,14 @@ struct NaiveReuppingLadderShapeGeneric : SquiggleBoyShapeBase
 
     Vector Process(const Input& input, const Vector& x)
     {
-        Vector hpCutoff = input.m_hpCutoffFactor.m_expParam;
-        m_hp4Pole.SetCutoffAndResonance(HighPassFreq(input.m_baseFreq, hpCutoff), input.m_hpResonance.m_expParam);
-        m_lpLadder.SetCutoffResonanceAndGain(
-            LowPassFreq(input.m_baseFreq, hpCutoff, input.m_lpCutoffFactor.m_expParam,
-                LowPass::x_maxCutoff),
-            input.m_lpResonance.m_expParam, input.m_saturationGain.m_expParam);
-
-        m_sampleRateReducer.SetFreq(SampleRateReducerFreq(input.m_baseFreq, input.m_sampleRateReducerFreq.m_expParam));
-        m_hp4Pole.Process(m_sampleRateReducer.Process(m_lpLadder.Process(x)));
-        return m_hp4Pole.GetOutput();
+        const auto hpCutoff = input.m_hpCutoffFactor.m_expParam;
+        const auto high = m_highPassControls.ClampCutoff(HighPassFreq(input.m_baseFreq, hpCutoff));
+        const auto low = LowPassFreq(input.m_baseFreq, hpCutoff, input.m_lpCutoffFactor.m_expParam,
+            LowPass::x_maxCutoff);
+        const auto q = m_highPassControls.m_resonance.Update(input.m_hpResonance.m_expParam);
+        const auto rate = SampleRateReducerFreq(input.m_baseFreq, input.m_sampleRateReducerFreq.m_expParam);
+        return Core::Process(m_state, typename Core::Input{
+            {{low, input.m_lpResonance.m_expParam, input.m_saturationGain.m_expParam}, {high, q}, rate}, x});
     }
 
     void SetEncoderParams(

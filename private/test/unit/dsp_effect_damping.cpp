@@ -120,10 +120,12 @@ DOCTEST_TEST_CASE("Effect damping: clamp before tuning and preserve histories on
     const float low[4] = {0.01f, 0.499f, 0.499f, 0.499f};
     for (size_t lane = 0; lane < 4; ++lane)
     {
-        DOCTEST_CHECK(snapshot.m_highPass.m_g[lane]
-            == doctest::Approx(std::tan(std::acos(-1.0) * high[lane])).epsilon(0.00003));
-        DOCTEST_CHECK(snapshot.m_lowPass.m_g[lane]
-            == doctest::Approx(std::tan(std::acos(-1.0) * low[lane])).epsilon(0.00003));
+        const double highG = std::tan(std::acos(-1.0) * high[lane]);
+        const double lowG = std::tan(std::acos(-1.0) * low[lane]);
+        DOCTEST_CHECK(snapshot.m_highPass.m_G[lane] == doctest::Approx(highG / (1 + highG)).epsilon(0.00003));
+        DOCTEST_CHECK(snapshot.m_lowPass.m_G[lane] == doctest::Approx(lowG / (1 + lowG)).epsilon(0.00003));
+        DOCTEST_CHECK(snapshot.m_highPass.m_G[lane] == filter.m_state.m_highPass.m_lowPass.m_G[lane]);
+        DOCTEST_CHECK(snapshot.m_lowPass.m_G[lane] == filter.m_state.m_lowPass.m_G[lane]);
         DOCTEST_CHECK(filter.m_state.m_highPass.m_lowPass.m_G[lane] > 0);
         DOCTEST_CHECK(filter.m_state.m_highPass.m_lowPass.m_G[lane] < 1);
         DOCTEST_CHECK(filter.m_state.m_lowPass.m_G[lane] > 0);
@@ -135,5 +137,5 @@ DOCTEST_TEST_CASE("Effect damping: clamp before tuning and preserve histories on
     filter.SetBaseWidth(QuadFloat::Splat(0.03f), QuadFloat::Splat(4));
     DOCTEST_CHECK(filter.m_state.m_highPass.m_lowPass.m_s == previous.m_highPass.m_lowPass.m_s);
     DOCTEST_CHECK(filter.m_state.m_lowPass.m_s == previous.m_lowPass.m_s);
-    DOCTEST_CHECK(filter.MakeSnapshot().m_highPass.m_g != snapshot.m_highPass.m_g);
+    DOCTEST_CHECK(filter.MakeSnapshot().m_highPass.m_G != snapshot.m_highPass.m_G);
 }

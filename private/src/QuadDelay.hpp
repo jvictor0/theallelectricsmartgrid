@@ -9,6 +9,7 @@
 #include "QuadDelayStep1.hpp"
 #include "QuadDelayStep4.hpp"
 #include "QuadDelayControls.hpp"
+#include "QuadDelayDampingSnapshot.hpp"
 #include "QuadDelayRotationSmoothing.hpp"
 #include "Q.hpp"
 
@@ -115,7 +116,11 @@ struct QuadDelay
 
     void PopulateUIStateSample()
     {
-        m_postFeedbackFilter.m_bff.PopulateUIStateSample(m_responseSampler);
+        m_responseSampler.PopulateUIStateSample([&]
+        {
+            const auto snapshot = QuadDelayDampingSnapshot<float, 4>::Process(m_postFeedbackFilter.m_bff);
+            return QuadTPTBaseWidthFilter::Snapshot{{snapshot.m_highPass.m_G}, {snapshot.m_lowPass.m_G}};
+        });
     }
 
     void PopulateUIState(UIState* uiState, Input& input)

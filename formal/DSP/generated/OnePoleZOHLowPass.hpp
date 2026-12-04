@@ -73,15 +73,8 @@ struct OnePoleZOHLowPass
         return v7;
     }
 
-    // Coefficients generated from DSP.OnePoleZOHLowPass.prepareCoefficientsFloat.
+    // Coefficients generated from DSP.OnePoleZOHLowPass.computeCoefficientsFloat.
     //
-
-    Snapshot m_responseSnapshot{};
-
-    Snapshot MakeSnapshot() const
-    {
-        return m_responseSnapshot;
-    }
 
     struct LogicalSpec
     {
@@ -94,7 +87,16 @@ struct OnePoleZOHLowPass
         const double v1 = MultiChannelNumber<double, 1>::Splat(v0).Exp()[0];
         const double v2 = (1.0 - v1);
         m_state.m_alpha = v2;
-        m_responseSnapshot.m_alpha = v2;
+    }
+
+    // Snapshot generated from DSP.OnePoleZOHLowPass.snapshotFloat.
+    //
+
+    Snapshot MakeSnapshot() const
+    {
+        Snapshot result{};
+        result.m_alpha = m_state.m_alpha;
+        return result;
     }
 
     using NumberType = decltype(State{}.m_alpha);

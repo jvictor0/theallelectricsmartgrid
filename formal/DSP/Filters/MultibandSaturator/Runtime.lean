@@ -9,6 +9,63 @@ structure State (numBands : Nat) (R : Type) where
   bandGain : Fin numBands → R
   masterGain : R
 
+structure Snapshot (R : Type) where
+  splitter : LinkwitzRileySplitter.Runtime.Snapshot 4 R
+  bandGain : Fin 4 → R
+  masterGain : R
+
+instance {R : Type} : HasSnapshot (State 4 R) (Snapshot R) :=
+  ⟨fun s => ⟨HasSnapshot.snapshot s.splitter, s.bandGain, s.masterGain⟩⟩
+
+def snapshot {R : Type} (s : State 4 R) : Snapshot R := HasSnapshot.snapshot s
+
+/-- The app installs shared coefficients in all audio lanes. Read their first
+lane for the single common-channel curve. -/
+def sharedSnapshot {R : Type} {lanes : Nat} [LaneOps R] [ReadLane lanes R]
+    (lane : Fin lanes) (s : State 4 R) : Snapshot (ScalarType R) :=
+  let captured := snapshot s
+  let read := fun v => ReadLane.read v lane
+  ⟨⟨LinkwitzRileySplitter.Runtime.mapSnapshotTree read _ captured.splitter.tree⟩,
+    fun i => read (captured.bandGain i), read captured.masterGain⟩
+
+def captureShared {R : Type} {lanes : Nat} [NeZero lanes] [LaneOps R] [ReadLane lanes R] (_ : PUnit.{1}) :
+    StateM (State 4 R) (Snapshot (ScalarType R)) := do
+  let state ← get
+  pure (sharedSnapshot (⟨0, Nat.pos_of_ne_zero (NeZero.ne lanes)⟩ : Fin lanes) state)
+
+structure PreparedResponse (R : Type) where
+  low : LinkwitzRileySplitter.Runtime.PreparedWeight R
+  middle : LinkwitzRileySplitter.Runtime.PreparedWeight R
+  high : LinkwitzRileySplitter.Runtime.PreparedWeight R
+  bandGain : Fin 4 → R
+  masterGain : R
+
+def prepareResponse {R : Type} [Mul R] (s : Snapshot R) : PreparedResponse R :=
+  let tree := s.splitter.tree
+  let prepare := LinkwitzRileySplitter.Runtime.prepareWeight
+  ⟨prepare tree.low.value, prepare tree.value, prepare tree.high.value, s.bandGain, s.masterGain⟩
+
+def PreparedResponse.magnitudeSquared {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R]
+    [Div R] [IfLess R] (s : PreparedResponse R) (f : ResponseFrequency R) : R :=
+  let sineSquared := f.sinHalf * f.sinHalf
+  let cosineSquared := f.cosHalf * f.cosHalf
+  let sineFourth := sineSquared * sineSquared
+  let cosineFourth := cosineSquared * cosineSquared
+  let (low, lowMid) := s.low.evaluate sineFourth cosineFourth
+  let (lowSide, highSide) := s.middle.evaluate sineFourth cosineFourth
+  let (highMid, high) := s.high.evaluate sineFourth cosineFourth
+  let bands := fun (i : Fin 4) =>
+    if i.val == 0 then low * lowSide
+    else if i.val == 1 then lowMid * lowSide
+    else if i.val == 2 then highMid * highSide
+    else high * highSide
+  let amplitude := s.masterGain * sum (fun i => s.bandGain i * bands i)
+  amplitude * amplitude
+
+def magnitudeSquared {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R]
+    [Div R] [IfLess R] (s : Snapshot R) (f : ResponseFrequency R) : R :=
+  (prepareResponse s).magnitudeSquared f
+
 def save {n : Nat} {R : Type} (s : MultibandSaturator.State n R) : State n R :=
   ⟨LinkwitzRileySplitter.Runtime.save s.splitter, s.bandGain, s.masterGain⟩
 
@@ -34,14 +91,13 @@ theorem output_stream (u : Nat → Input R) (s : MultibandSaturator.State 4 R) :
 
 end Processing
 
-def prepare4Band {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 8]
+def tune4Band {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 8]
     [Add R] [Mul R] [Div R] [FMA R] [Trig R]
-    (spec : LogicalSpec 4 R) (s : State 4 R) : State 4 R × Snapshot 4 R :=
-  let result := MultibandSaturator.prepare4Band spec (restore s)
-  (save result.1, result.2)
+    (spec : LogicalSpec 4 R) (s : State 4 R) : State 4 R :=
+  save (MultibandSaturator.computeCoefficients spec (restore s))
 
-def install4Band {R : Type} [OfNat R 0] (spec : PreparedSpec 4 R) (s : State 4 R) : State 4 R × Snapshot 4 R :=
-  (save (MultibandSaturator.installPrepared spec (restore s)), spec.snapshot)
+def install4Band {R : Type} [OfNat R 0] (spec : PreparedSpec 4 R) (s : State 4 R) : State 4 R :=
+  save (MultibandSaturator.installPrepared spec (restore s))
 
 def reset4Band {R : Type} [OfNat R 0] (s : State 4 R) : State 4 R :=
   save (MultibandSaturator.reset (restore s))
@@ -106,10 +162,9 @@ def prepareSharedCutoffs {R : Type} {lanes : Nat} [GatherScalars lanes R Float32
       (readSection (lanes := lanes) bank ⟨1, by omega⟩)
       (readSection (lanes := lanes) bank ⟨2, by omega⟩))
 
-/-- Borrow the audio state and response snapshot from the mastering processor. -/
+/-- The packed tuner borrows the mastering processor's audio state. -/
 structure CoreState (R : Type) where
   state : State 4 R
-  responseSnapshot : Snapshot 4 R
 
 structure SharedControls where
   bank : PreparedCutoffBank Float32
@@ -126,8 +181,7 @@ def tuneShared {R : Type} {lanes : Nat} [GatherScalars lanes R Float32] [OfNat R
   let sections : LinkwitzRileySplitter.PreparedSpec 4 R :=
     ⟨⟨liftSection input.bank.middle, ⟨liftSection input.bank.low, ⟨⟩, ⟨⟩⟩,
       ⟨liftSection input.bank.high, ⟨⟩, ⟨⟩⟩⟩⟩
-  let (core, snapshot) := install4Band ⟨sections, bandGain, pack input.masterGain⟩ state.state
-  set (CoreState.mk core snapshot)
+  set (CoreState.mk (install4Band ⟨sections, bandGain, pack input.masterGain⟩ state.state))
 
 structure PackedControls where
   base : Float32
@@ -169,7 +223,6 @@ def tunePacked {R : Type} {lanes : Nat} [GatherScalars lanes R Float32] [Broadca
     let sections : LinkwitzRileySplitter.PreparedSpec 4 R :=
       ⟨⟨middle, ⟨low, ⟨⟩, ⟨⟩⟩, ⟨high, ⟨⟩, ⟨⟩⟩⟩⟩
     let state ← get
-    let (core, snapshot) := install4Band ⟨sections, bandGain, masterGain⟩ state.state
-    set (CoreState.mk core snapshot)
+    set (CoreState.mk (install4Band ⟨sections, bandGain, masterGain⟩ state.state))
 
 end DSP.MultibandSaturator.Runtime

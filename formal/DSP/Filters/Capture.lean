@@ -51,9 +51,7 @@ def prepareFromSnapshot {R : Type} [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R]
     (snapshot : Snapshot R) (state : TPTSVF R) : TPTSVF R × Snapshot R :=
   let g := snapshot.g
   let k := snapshot.k
-  let a1 := 1 / FMA.fma g (g+k) 1
-  let a2 := g*a1
-  ({state with k,a1,a2,a3 := g*a2}, ⟨g,k⟩)
+  (computePreparedCoefficients g k state, ⟨g, k⟩)
 def prepareFromSnapshotFloat := prepareFromSnapshot (R := Float)
 
 def prepareCoefficients {R : Type} [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Trig R]

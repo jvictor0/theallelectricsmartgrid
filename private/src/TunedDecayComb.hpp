@@ -254,15 +254,20 @@ struct TunedDecayCombGeneric : TunedDecayCombBase
         TunedDecayCombReset<float, Size>::Process(m_state);
     }
 
-    template<typename State>
-    static Snapshot MakeSnapshot(const State& state)
+    template<typename Coefficients>
+    static Snapshot AdaptSnapshot(const Coefficients& coefficients)
     {
-        const auto coefficients = TunedDecayCombSnapshot<float, Size>::Process(state);
         Snapshot snapshot;
         snapshot.m_branch[0].CopyFrom(coefficients.m_first);
         snapshot.m_branch[1].CopyFrom(coefficients.m_second);
         snapshot.m_mix = coefficients.m_mix[0];
         return snapshot;
+    }
+
+    template<typename State>
+    static Snapshot MakeSnapshot(const State& state)
+    {
+        return AdaptSnapshot(TunedDecayCombSnapshot<float, Size>::Process(state));
     }
 
     Snapshot MakeSnapshot() const

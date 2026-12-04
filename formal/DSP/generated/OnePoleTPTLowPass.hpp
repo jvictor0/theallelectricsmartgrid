@@ -48,47 +48,42 @@ struct OnePoleTPTLowPass
         m_output.m_x = v1;
     }
 
-    // Response generated from DSP.OnePoleTPTLowPass.Snapshot.magnitudeSquaredFloat.
+    // Response generated from DSP.OnePoleTPTLowPass.Runtime.Snapshot.magnitudeSquaredFloat.
     //
 
     using Frequency = ::ResponseFrequencyGeneric<double>;
 
     struct Snapshot
     {
-        double m_g;
+        double m_G;
     };
 
     static double MagnitudeSquared(const Snapshot& snapshot, const Frequency& input)
     {
-        const double v0 = (snapshot.m_g * input.m_cosHalf);
-        const double v1 = (v0 * v0);
-        const double v2 = (v0 * v0);
-        const bool v3 = (0.0 < v2);
-        double v6;
-        if (v3)
+        const double v0 = (snapshot.m_G * input.m_cosHalf);
+        const double v1 = (1.0 - snapshot.m_G);
+        const double v2 = (v1 * input.m_sinHalf);
+        const double v3 = (v0 * v0);
+        const double v4 = (v0 * v0);
+        const bool v5 = (0.0 < v4);
+        double v8;
+        if (v5)
         {
-            const double v4 = (input.m_sinHalf * input.m_sinHalf);
-            const double v5 = std::fma(v0, v0, v4);
-            v6 = v5;
+            const double v6 = (v2 * v2);
+            const double v7 = std::fma(v0, v0, v6);
+            v8 = v7;
         }
         else
         {
-            v6 = 1.0;
+            v8 = 1.0;
         }
 
-        const double v7 = (v1 / v6);
-        return v7;
+        const double v9 = (v3 / v8);
+        return v9;
     }
 
-    // Coefficients generated from DSP.OnePoleTPTLowPass.Runtime.prepareCoefficientsFloat.
+    // Coefficients generated from DSP.OnePoleTPTLowPass.Runtime.tuneFloat.
     //
-
-    Snapshot m_responseSnapshot{};
-
-    Snapshot MakeSnapshot() const
-    {
-        return m_responseSnapshot;
-    }
 
     struct LogicalSpec
     {
@@ -101,7 +96,16 @@ struct OnePoleTPTLowPass
         const double v1 = (1.0 + v0);
         const double v2 = (v0 / v1);
         m_state.m_G = v2;
-        m_responseSnapshot.m_g = v0;
+    }
+
+    // Snapshot generated from DSP.OnePoleTPTLowPass.Runtime.snapshotFloat.
+    //
+
+    Snapshot MakeSnapshot() const
+    {
+        Snapshot result{};
+        result.m_G = m_state.m_G;
+        return result;
     }
 
     using NumberType = decltype(State{}.m_G);

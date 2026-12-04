@@ -39,9 +39,9 @@ void CheckGeneratedViews()
     high.ComputeCoefficients({spec.m_cutoff, spec.m_q});
     auto saved = low.MakeSnapshot();
     typename High::Snapshot hp = high.MakeSnapshot();
-    typename Band::Snapshot bp(typename Band::Snapshot::Coefficients{saved.m_g, saved.m_k});
-    typename Notch::Snapshot notch(typename Notch::Snapshot::Coefficients{saved.m_g, saved.m_k});
-    typename AllPass::Snapshot allPass(typename AllPass::Snapshot::Coefficients{saved.m_g, saved.m_k});
+    typename Band::Snapshot bp(typename Band::Snapshot::Coefficients{saved.m_k, saved.m_a1, saved.m_a2, saved.m_a3});
+    typename Notch::Snapshot notch(typename Notch::Snapshot::Coefficients{saved.m_k, saved.m_a1, saved.m_a2, saved.m_a3});
+    typename AllPass::Snapshot allPass(typename AllPass::Snapshot::Coefficients{saved.m_k, saved.m_a1, saved.m_a2, saved.m_a3});
     static_assert(std::is_trivially_copyable_v<typename Low::Snapshot>);
     SampledTransferFunction::Config config;
     config.m_capacity = 8;
@@ -54,6 +54,7 @@ void CheckGeneratedViews()
     low.PopulateUIStateSample(writer);
     auto ids = ui.Sample();
     DOCTEST_REQUIRE(ids.size() == 1);
+    DOCTEST_CHECK(ui.m_preparation.m_values.size() == 1);
     DOCTEST_CHECK(ui.NumLanes() == Size);
     for (double cycles : {0.0, 0.005, 0.02, 0.1, 0.4, 0.5})
     {
@@ -70,7 +71,7 @@ void CheckGeneratedViews()
             const C z = std::polar(1.0, -2 * std::acos(-1.0) * cycles);
             const C a = 1.0 - z;
             const C b = 1.0 + z;
-            const double g = saved.m_g[lane];
+            const double g = static_cast<double>(saved.m_a2[lane]) / saved.m_a1[lane];
             const double k = saved.m_k[lane];
             const C denominator = a * a + k * g * a * b + g * g * b * b;
             const C lp = g * g * b * b / denominator;
@@ -83,6 +84,7 @@ void CheckGeneratedViews()
             DOCTEST_CHECK(allPassPower[lane] == doctest::Approx(std::norm(lp + h - k * band)).epsilon(0.00002));
             DOCTEST_CHECK(allPassPower[lane] == doctest::Approx(1.0).epsilon(0.00002));
             DOCTEST_CHECK(ui.MagnitudeSquaredResponse(ids.front(), frequency, lane) == lpPower[lane]);
+            DOCTEST_CHECK(ui.Response(ids, frequency, lane).m_median == lpPower[lane]);
         }
     }
 
@@ -93,11 +95,20 @@ void CheckGeneratedViews()
     low.Process(input);
     for (size_t lane = 0; lane < Size; ++lane)
     {
-        DOCTEST_CHECK(saved.m_g[lane] != tuned.m_g[lane]);
-        DOCTEST_CHECK(ui.m_readSnapshots.front().m_g[lane] == saved.m_g[lane]);
-        DOCTEST_CHECK(low.MakeSnapshot().m_g[lane] == tuned.m_g[lane]);
+        DOCTEST_CHECK(saved.m_a2[lane] != tuned.m_a2[lane]);
+        DOCTEST_CHECK(ui.m_readSnapshots.front().m_a2[lane] == saved.m_a2[lane]);
+        DOCTEST_CHECK(low.MakeSnapshot().m_a2[lane] == tuned.m_a2[lane]);
         DOCTEST_CHECK(low.MakeSnapshot().m_k[lane] == tuned.m_k[lane]);
     }
+
+    low.m_state.m_a1 = Vector::Splat(static_cast<Number>(0.25));
+    low.m_state.m_a2 = Vector::Splat(static_cast<Number>(0.125));
+    low.m_state.m_a3 = Vector::Splat(static_cast<Number>(0.0625));
+    auto installed = low.MakeSnapshot();
+    DOCTEST_CHECK(installed.m_a1 == low.m_state.m_a1);
+    DOCTEST_CHECK(installed.m_a2 == low.m_state.m_a2);
+    DOCTEST_CHECK(installed.m_a3 == low.m_state.m_a3);
+    DOCTEST_CHECK(ui.m_readSnapshots.front().m_a1 == saved.m_a1);
 }
 
 // A handwritten outer snapshot can embed generated output-specific children.

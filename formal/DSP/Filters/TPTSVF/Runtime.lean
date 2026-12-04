@@ -1,4 +1,4 @@
-import DSP.Filters.Capture
+import DSP.Filters.Tuning
 import DSP.Processor.Compact
 
 namespace DSP.TPTSVF.Runtime
@@ -48,30 +48,25 @@ theorem simulation : Processor.Simulation (model (R := R)) process (fun s m => m
 
 end Processing
 
-def prepareCoefficients {R : Type} [OfNat R 0] [OfNat R 1]
-    [Add R] [Mul R] [Div R] [FMA R] [Trig R]
-    (spec : LogicalSpec R) (s : State R) : State R × Snapshot R :=
-  let result := TPTSVF.prepareCoefficients spec (restore s)
-  (save result.1, result.2)
+def tunePrepared {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R]
+    (spec : TPTSVF.Snapshot R) (s : State R) : State R :=
+  save (TPTSVF.computePreparedCoefficients spec.g spec.k (restore s))
 
-def prepareFromSnapshot {R : Type} [OfNat R 0] [OfNat R 1]
-    [Add R] [Mul R] [Div R] [FMA R]
-    (spec : Snapshot R) (s : State R) : State R × Snapshot R :=
-  let result := TPTSVF.prepareFromSnapshot spec (restore s)
-  (save result.1, result.2)
+def tunePreparedFloat := tunePrepared (R := Float)
+
+def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
+    (spec : LogicalSpec R) (s : State R) : State R :=
+  let g := Trig.tanPi spec.cutoff
+  let k := 1 / spec.q
+  tunePrepared ⟨g, k⟩ s
+
+def tuneFloat := tune (R := Float)
+
+theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
+    (spec : LogicalSpec R) (s : TPTSVF R) :
+    tune spec (save s) = save (TPTSVF.computeCoefficients spec s) := rfl
 
 def processFloat := process (R := Float)
-def prepareCoefficientsFloat := prepareCoefficients (R := Float)
-def prepareFromSnapshotFloat := prepareFromSnapshot (R := Float)
-
-theorem prepare_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
-    (spec : LogicalSpec R) (s : TPTSVF R) :
-    prepareCoefficients spec (save s) = (save (TPTSVF.prepareCoefficients spec s).1, (TPTSVF.prepareCoefficients spec s).2) := rfl
-
-theorem prepareFromSnapshot_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R]
-    (spec : Snapshot R) (s : TPTSVF R) :
-    prepareFromSnapshot spec (save s) =
-      (save (TPTSVF.prepareFromSnapshot spec s).1, (TPTSVF.prepareFromSnapshot spec s).2) := rfl
 
 structure LowPassOutput (R : Type) where
   lowPass : R

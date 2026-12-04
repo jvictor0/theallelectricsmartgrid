@@ -55,28 +55,15 @@ struct PhysicalModelingProcess
                 Vector m_blend;
             } m_svf;
 
-            struct
-            {
-                struct
-                {
-                    Vector m_g;
-                    Vector m_k;
-                } m_svf;
-
-                Vector m_low;
-                Vector m_band;
-                Vector m_high;
-            } m_svfSnapshot;
-
             Vector m_resonance;
             Vector m_q;
             struct
             {
                 Vector m_phase;
                 Vector m_output;
+                Vector m_freq;
             } m_reducer;
 
-            Vector m_rate;
         } m_exciter;
 
         struct
@@ -90,12 +77,6 @@ struct PhysicalModelingProcess
                 Vector m_ic1;
                 Vector m_ic2;
             } m_core;
-
-            struct
-            {
-                Vector m_g;
-                Vector m_k;
-            } m_coefficients;
 
             Vector m_gain;
         } m_outputFilter;
@@ -263,259 +244,258 @@ struct PhysicalModelingProcess
 
         const Vector v39 = Math4096::TanPi(v30);
         const Vector v40 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v38);
-        const Vector v41 = (v39 + v40);
-        const Vector v42 = Vector::FusedMultiplyAdd(v39, v41, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v43 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v42);
-        const Vector v44 = (v39 * v43);
-        const Vector v45 = (v39 * v44);
-        const Vector v47 = (v32 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-        const Vector v48 = (v47 / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)));
-        const Vector v49 = (v32 / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)));
-        const Vector v50 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v32, v48, v49);
-        const Vector v51 = Math4096::Cos2pi(v50);
-        const Vector v52 = Math4096::Sin2pi(v50);
-        const Vector v53 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v32, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v51);
-        const Vector v54 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v32, v51, v52);
-        const Vector v55 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v32, v52, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const Vector v56 = (v29 - state.m_exciter.m_svf.m_svf.m_ic2);
-        const Vector v57 = (v43 * state.m_exciter.m_svf.m_svf.m_ic1);
-        const Vector v58 = Vector::FusedMultiplyAdd(v44, v56, v57);
-        const Vector v59 = Vector::FusedMultiplyAdd(v44, state.m_exciter.m_svf.m_svf.m_ic1, state.m_exciter.m_svf.m_svf.m_ic2);
-        const Vector v60 = Vector::FusedMultiplyAdd(v45, v56, v59);
-        const Vector v61 = (-v40);
-        const Vector v62 = Vector::FusedMultiplyAdd(v61, v58, v29);
-        const Vector v63 = (v62 - v60);
-        const Vector v64 = (-state.m_exciter.m_svf.m_svf.m_ic1);
-        const Vector v65 = Vector::FusedMultiplyAdd(v58, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)), v64);
-        const Vector v66 = (-state.m_exciter.m_svf.m_svf.m_ic2);
-        const Vector v67 = Vector::FusedMultiplyAdd(v60, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)), v66);
-        const Vector v72 = (v60 * v51);
-        const Vector v73 = Vector::FusedMultiplyAdd(v58, v52, v72);
-        const Vector v74 = (v58 * v51);
-        const Vector v75 = Vector::FusedMultiplyAdd(v63, v52, v74);
-        const Vector v76 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v32, v75, v73);
-        const Vector v77 = input.m_resonance;
-        const Vector v78 = input.m_rate;
+        const Vector v45 = (v39 + v40);
+        const Vector v46 = Vector::FusedMultiplyAdd(v39, v45, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v47 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v46);
+        const Vector v49 = (v39 + v40);
+        const Vector v50 = Vector::FusedMultiplyAdd(v39, v49, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v51 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v50);
+        const Vector v52 = (v39 * v51);
+        const Vector v53 = (v39 + v40);
+        const Vector v54 = Vector::FusedMultiplyAdd(v39, v53, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v55 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) / v54);
+        const Vector v56 = (v39 * v55);
+        const Vector v57 = (v39 * v56);
+        const Vector v67 = (v32 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v68 = (v67 / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)));
+        const Vector v69 = (v32 / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)));
+        const Vector v70 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v32, v68, v69);
+        const Vector v71 = Math4096::Cos2pi(v70);
+        const Vector v72 = Math4096::Sin2pi(v70);
+        const Vector v73 = (v29 - state.m_exciter.m_svf.m_svf.m_ic2);
+        const Vector v74 = (v47 * state.m_exciter.m_svf.m_svf.m_ic1);
+        const Vector v75 = Vector::FusedMultiplyAdd(v52, v73, v74);
+        const Vector v76 = Vector::FusedMultiplyAdd(v52, state.m_exciter.m_svf.m_svf.m_ic1, state.m_exciter.m_svf.m_svf.m_ic2);
+        const Vector v77 = Vector::FusedMultiplyAdd(v57, v73, v76);
+        const Vector v78 = (-v40);
+        const Vector v79 = Vector::FusedMultiplyAdd(v78, v75, v29);
+        const Vector v80 = (v79 - v77);
+        const Vector v81 = (-state.m_exciter.m_svf.m_svf.m_ic1);
+        const Vector v82 = Vector::FusedMultiplyAdd(v75, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)), v81);
+        const Vector v83 = (-state.m_exciter.m_svf.m_svf.m_ic2);
+        const Vector v84 = Vector::FusedMultiplyAdd(v77, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)), v83);
+        const Vector v89 = (v77 * v71);
+        const Vector v90 = Vector::FusedMultiplyAdd(v75, v72, v89);
+        const Vector v91 = (v75 * v71);
+        const Vector v92 = Vector::FusedMultiplyAdd(v80, v72, v91);
+        const Vector v93 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v32, v92, v90);
+        const Vector v94 = input.m_resonance;
         state.m_exciter.m_svf.m_svf.m_k = v40;
-        state.m_exciter.m_svf.m_svf.m_a1 = v43;
-        state.m_exciter.m_svf.m_svf.m_a2 = v44;
-        state.m_exciter.m_svf.m_svf.m_a3 = v45;
-        state.m_exciter.m_svf.m_svf.m_ic1 = v65;
-        state.m_exciter.m_svf.m_svf.m_ic2 = v67;
-        state.m_exciter.m_svf.m_cosine = v51;
-        state.m_exciter.m_svf.m_sine = v52;
+        state.m_exciter.m_svf.m_svf.m_a1 = v47;
+        state.m_exciter.m_svf.m_svf.m_a2 = v52;
+        state.m_exciter.m_svf.m_svf.m_a3 = v57;
+        state.m_exciter.m_svf.m_svf.m_ic1 = v82;
+        state.m_exciter.m_svf.m_svf.m_ic2 = v84;
+        state.m_exciter.m_svf.m_cosine = v71;
+        state.m_exciter.m_svf.m_sine = v72;
         state.m_exciter.m_svf.m_blend = v32;
-        state.m_exciter.m_svfSnapshot.m_svf.m_g = v39;
-        state.m_exciter.m_svfSnapshot.m_svf.m_k = v40;
-        state.m_exciter.m_svfSnapshot.m_low = v53;
-        state.m_exciter.m_svfSnapshot.m_band = v54;
-        state.m_exciter.m_svfSnapshot.m_high = v55;
-        state.m_exciter.m_resonance = v77;
+        state.m_exciter.m_resonance = v94;
         state.m_exciter.m_q = v38;
-        state.m_exciter.m_rate = v78;
-        const Vector v79 = (input.m_envelope * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xd49a78p-22f : 0x1a934f0979a371p-51)));
-        const Vector v80 = v79.Exp2();
-        const Vector v81 = (v80 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v82 = (v81 / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x900000p-20f : 0x12000000000000p-49)));
-        const Vector v83 = Vector::IfLess(input.m_rate, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), input.m_rate, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const Vector v84 = (state.m_exciter.m_reducer.m_phase + v83);
-        const Vector v85 = (v76 * v82);
-        const Vector v86 = Vector::IfLess(v84, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), state.m_exciter.m_reducer.m_output, v85);
-        const Vector v87 = v84.Floor();
-        const Vector v88 = (v84 - v87);
-        const Vector v89 = Vector::IfLess(v84, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v84, v88);
-        const Vector v90 = (v76 * v82);
-        const Vector v91 = Vector::IfLess(input.m_rate, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v86, v90);
-        state.m_exciter.m_reducer.m_phase = v89;
-        state.m_exciter.m_reducer.m_output = v86;
-        const Vector v92 = (v76 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-        const Vector v93 = (v92 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-        const Vector v94 = (v91 - state.m_outputFilter.m_core.m_ic2);
-        const Vector v95 = (state.m_outputFilter.m_core.m_a1 * state.m_outputFilter.m_core.m_ic1);
-        const Vector v96 = Vector::FusedMultiplyAdd(state.m_outputFilter.m_core.m_a2, v94, v95);
-        const Vector v97 = Vector::FusedMultiplyAdd(state.m_outputFilter.m_core.m_a2, state.m_outputFilter.m_core.m_ic1, state.m_outputFilter.m_core.m_ic2);
-        const Vector v98 = Vector::FusedMultiplyAdd(state.m_outputFilter.m_core.m_a3, v94, v97);
-        const Vector v102 = (-state.m_outputFilter.m_core.m_ic1);
-        const Vector v103 = Vector::FusedMultiplyAdd(v96, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)), v102);
-        const Vector v104 = (-state.m_outputFilter.m_core.m_ic2);
-        const Vector v105 = Vector::FusedMultiplyAdd(v98, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)), v104);
-        const Vector v110 = (v98 * state.m_outputFilter.m_gain);
-        state.m_outputFilter.m_core.m_ic1 = v103;
-        state.m_outputFilter.m_core.m_ic2 = v105;
-        const bool v154 = state.m_comb.m_controller.m_pending;
-        const bool v155 = state.m_comb.m_controller.m_active;
-        const bool v156 = (v155 == true);
-        bool v159;
-        if (v156)
+        const Vector v95 = (input.m_envelope * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xd49a78p-22f : 0x1a934f0979a371p-51)));
+        const Vector v96 = v95.Exp2();
+        const Vector v97 = (v96 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v98 = (v97 / Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x900000p-20f : 0x12000000000000p-49)));
+        const Vector v99 = input.m_rate;
+        state.m_exciter.m_reducer.m_freq = v99;
+        const Vector v100 = Vector::IfLess(state.m_exciter.m_reducer.m_freq, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), state.m_exciter.m_reducer.m_freq, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
+        const Vector v101 = (state.m_exciter.m_reducer.m_phase + v100);
+        const Vector v102 = (v93 * v98);
+        const Vector v103 = Vector::IfLess(v101, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), state.m_exciter.m_reducer.m_output, v102);
+        const Vector v104 = v101.Floor();
+        const Vector v105 = (v101 - v104);
+        const Vector v106 = Vector::IfLess(v101, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v101, v105);
+        const Vector v107 = (v93 * v98);
+        const Vector v108 = Vector::IfLess(state.m_exciter.m_reducer.m_freq, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v103, v107);
+        state.m_exciter.m_reducer.m_phase = v106;
+        state.m_exciter.m_reducer.m_output = v103;
+        const Vector v109 = (v93 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v110 = (v109 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v111 = (v108 - state.m_outputFilter.m_core.m_ic2);
+        const Vector v112 = (state.m_outputFilter.m_core.m_a1 * state.m_outputFilter.m_core.m_ic1);
+        const Vector v113 = Vector::FusedMultiplyAdd(state.m_outputFilter.m_core.m_a2, v111, v112);
+        const Vector v114 = Vector::FusedMultiplyAdd(state.m_outputFilter.m_core.m_a2, state.m_outputFilter.m_core.m_ic1, state.m_outputFilter.m_core.m_ic2);
+        const Vector v115 = Vector::FusedMultiplyAdd(state.m_outputFilter.m_core.m_a3, v111, v114);
+        const Vector v119 = (-state.m_outputFilter.m_core.m_ic1);
+        const Vector v120 = Vector::FusedMultiplyAdd(v113, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)), v119);
+        const Vector v121 = (-state.m_outputFilter.m_core.m_ic2);
+        const Vector v122 = Vector::FusedMultiplyAdd(v115, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)), v121);
+        const Vector v127 = (v115 * state.m_outputFilter.m_gain);
+        state.m_outputFilter.m_core.m_ic1 = v120;
+        state.m_outputFilter.m_core.m_ic2 = v122;
+        const bool v171 = state.m_comb.m_controller.m_pending;
+        const bool v172 = state.m_comb.m_controller.m_active;
+        const bool v173 = (v172 == true);
+        bool v176;
+        if (v173)
         {
-            v159 = true;
+            v176 = true;
         }
         else
         {
-            const bool v157 = (v154 == true);
-            bool v158;
-            if (v157)
+            const bool v174 = (v171 == true);
+            bool v175;
+            if (v174)
             {
                 TunedDecayCombStartRetune<Number, Size>::Process(state.m_comb);
-                v158 = true;
+                v175 = true;
             }
             else
             {
-                v158 = false;
+                v175 = false;
             }
 
-            v159 = v158;
+            v176 = v175;
         }
 
-        const MultiChannelNumber<std::uint32_t, Size> v184 = state.m_comb.m_controller.m_first.m_ages;
-        [[maybe_unused]] const auto v205 = state.m_comb.m_ring.ReadAgeOffsets(v184, std::array<std::uint64_t, 1>{{static_cast<std::uint64_t>(0ULL)}});
-        const WideVector v206 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass);
-        const WideVector v207 = v205[0].template Convert<double>();
-        const WideVector v208 = (v207 * state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain);
-        const WideVector v209 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a * v208);
-        const WideVector v210 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b * v206);
-        const WideVector v211 = (v209 + v210);
-        const WideVector v212 = v205[0].template Convert<double>();
-        const WideVector v213 = (v212 * state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain);
-        const WideVector v214 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b * v213);
-        const WideVector v215 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a * v206);
-        const WideVector v216 = (v214 - v215);
-        const WideVector v217 = v110.template Convert<double>();
-        const WideVector v218 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_sign * v211);
-        const WideVector v219 = (v217 + v218);
-        const WideVector v220 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1);
-        const WideVector v221 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2);
-        const WideVector v222 = (v219 - v221);
-        const WideVector v223 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g * v222);
-        const WideVector v224 = (v220 + v223);
-        const WideVector v225 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_h * v224);
-        const WideVector v226 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g * v225);
-        const WideVector v227 = (v221 + v226);
-        const WideVector v228 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-        const WideVector v229 = (v225 * WideVector::Splat(0x10000000000000p-51));
-        const WideVector v230 = (v229 - v220);
-        const WideVector v231 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v228, v230, WideVector::Splat(0.0));
-        const WideVector v232 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-        const WideVector v233 = (v227 * WideVector::Splat(0x10000000000000p-51));
-        const WideVector v234 = (v233 - v221);
-        const WideVector v235 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v232, v234, WideVector::Splat(0.0));
-        const WideVector v236 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-        const WideVector v237 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_gain * v227);
-        const WideVector v238 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v236, v237, v219);
-        state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass = v216;
-        state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1 = v231;
-        state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2 = v235;
-        const bool v239 = (v159 == true);
-        Vector v394;
-        if (v239)
+        const MultiChannelNumber<std::uint32_t, Size> v201 = state.m_comb.m_controller.m_first.m_ages;
+        [[maybe_unused]] const auto v222 = state.m_comb.m_ring.ReadAgeOffsets(v201, std::array<std::uint64_t, 1>{{static_cast<std::uint64_t>(0ULL)}});
+        const WideVector v223 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass);
+        const WideVector v224 = v222[0].template Convert<double>();
+        const WideVector v225 = (v224 * state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain);
+        const WideVector v226 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a * v225);
+        const WideVector v227 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b * v223);
+        const WideVector v228 = (v226 + v227);
+        const WideVector v229 = v222[0].template Convert<double>();
+        const WideVector v230 = (v229 * state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain);
+        const WideVector v231 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b * v230);
+        const WideVector v232 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a * v223);
+        const WideVector v233 = (v231 - v232);
+        const WideVector v234 = v127.template Convert<double>();
+        const WideVector v235 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_sign * v228);
+        const WideVector v236 = (v234 + v235);
+        const WideVector v237 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1);
+        const WideVector v238 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2);
+        const WideVector v239 = (v236 - v238);
+        const WideVector v240 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g * v239);
+        const WideVector v241 = (v237 + v240);
+        const WideVector v242 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_h * v241);
+        const WideVector v243 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g * v242);
+        const WideVector v244 = (v238 + v243);
+        const WideVector v245 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+        const WideVector v246 = (v242 * WideVector::Splat(0x10000000000000p-51));
+        const WideVector v247 = (v246 - v237);
+        const WideVector v248 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v245, v247, WideVector::Splat(0.0));
+        const WideVector v249 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+        const WideVector v250 = (v244 * WideVector::Splat(0x10000000000000p-51));
+        const WideVector v251 = (v250 - v238);
+        const WideVector v252 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v249, v251, WideVector::Splat(0.0));
+        const WideVector v253 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+        const WideVector v254 = (state.m_comb.m_controller.m_first.m_core.m_coefficients.m_gain * v244);
+        const WideVector v255 = WideVector::IfLess(state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass, v253, v254, v236);
+        state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass = v233;
+        state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1 = v248;
+        state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2 = v252;
+        const bool v256 = (v176 == true);
+        Vector v411;
+        if (v256)
         {
-            const MultiChannelNumber<std::uint32_t, Size> v279 = state.m_comb.m_controller.m_second.m_ages;
-            [[maybe_unused]] const auto v285 = state.m_comb.m_ring.ReadAgeOffsets(v279, std::array<std::uint64_t, 1>{{static_cast<std::uint64_t>(0ULL)}});
-            const WideVector v286 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass);
-            const WideVector v287 = v285[0].template Convert<double>();
-            const WideVector v288 = (v287 * state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain);
-            const WideVector v289 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a * v288);
-            const WideVector v290 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b * v286);
-            const WideVector v291 = (v289 + v290);
-            const WideVector v292 = v285[0].template Convert<double>();
-            const WideVector v293 = (v292 * state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain);
-            const WideVector v294 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b * v293);
-            const WideVector v295 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a * v286);
-            const WideVector v296 = (v294 - v295);
-            const WideVector v297 = v110.template Convert<double>();
-            const WideVector v298 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_sign * v291);
-            const WideVector v299 = (v297 + v298);
-            const WideVector v300 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1);
-            const WideVector v301 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2);
-            const WideVector v302 = (v299 - v301);
-            const WideVector v303 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g * v302);
-            const WideVector v304 = (v300 + v303);
-            const WideVector v305 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_h * v304);
-            const WideVector v306 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g * v305);
-            const WideVector v307 = (v301 + v306);
-            const WideVector v308 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-            const WideVector v309 = (v305 * WideVector::Splat(0x10000000000000p-51));
-            const WideVector v310 = (v309 - v300);
-            const WideVector v311 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v308, v310, WideVector::Splat(0.0));
-            const WideVector v312 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-            const WideVector v313 = (v307 * WideVector::Splat(0x10000000000000p-51));
-            const WideVector v314 = (v313 - v301);
-            const WideVector v315 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v312, v314, WideVector::Splat(0.0));
-            const WideVector v316 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
-            const WideVector v317 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_gain * v307);
-            const WideVector v318 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v316, v317, v299);
-            state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass = v296;
-            state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1 = v311;
-            state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2 = v315;
-            const double v359 = state.m_comb.m_controller.m_mix;
-            const double v360 = state.m_comb.m_controller.m_increment;
-            const WideVector v364 = (v318 - v238);
-            const WideVector v365 = WideVector::Splat(v359);
-            const WideVector v366 = (v364 * v365);
-            const WideVector v367 = (v238 + v366);
-            const double v368 = (v359 + v360);
-            const WideVector v369 = WideVector::Splat(v368);
-            const WideVector v370 = WideVector::Splat(1.0);
-            const WideVector v371 = WideVector::IfLess(v369, v370, WideVector::Splat(1.0), WideVector::Splat(0.0));
-            const bool v372 = (v371 != WideVector::Splat(0.0));
-            const bool v373 = !v372;
-            const bool v374 = (v373 == true);
-            if (v374)
+            const MultiChannelNumber<std::uint32_t, Size> v296 = state.m_comb.m_controller.m_second.m_ages;
+            [[maybe_unused]] const auto v302 = state.m_comb.m_ring.ReadAgeOffsets(v296, std::array<std::uint64_t, 1>{{static_cast<std::uint64_t>(0ULL)}});
+            const WideVector v303 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass);
+            const WideVector v304 = v302[0].template Convert<double>();
+            const WideVector v305 = (v304 * state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain);
+            const WideVector v306 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a * v305);
+            const WideVector v307 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b * v303);
+            const WideVector v308 = (v306 + v307);
+            const WideVector v309 = v302[0].template Convert<double>();
+            const WideVector v310 = (v309 * state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain);
+            const WideVector v311 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b * v310);
+            const WideVector v312 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a * v303);
+            const WideVector v313 = (v311 - v312);
+            const WideVector v314 = v127.template Convert<double>();
+            const WideVector v315 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_sign * v308);
+            const WideVector v316 = (v314 + v315);
+            const WideVector v317 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1);
+            const WideVector v318 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r * state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2);
+            const WideVector v319 = (v316 - v318);
+            const WideVector v320 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g * v319);
+            const WideVector v321 = (v317 + v320);
+            const WideVector v322 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_h * v321);
+            const WideVector v323 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g * v322);
+            const WideVector v324 = (v318 + v323);
+            const WideVector v325 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+            const WideVector v326 = (v322 * WideVector::Splat(0x10000000000000p-51));
+            const WideVector v327 = (v326 - v317);
+            const WideVector v328 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v325, v327, WideVector::Splat(0.0));
+            const WideVector v329 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+            const WideVector v330 = (v324 * WideVector::Splat(0x10000000000000p-51));
+            const WideVector v331 = (v330 - v318);
+            const WideVector v332 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v329, v331, WideVector::Splat(0.0));
+            const WideVector v333 = (WideVector::Splat(1.0) / WideVector::Splat(0x10000000000000p-51));
+            const WideVector v334 = (state.m_comb.m_controller.m_second.m_core.m_coefficients.m_gain * v324);
+            const WideVector v335 = WideVector::IfLess(state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass, v333, v334, v316);
+            state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass = v313;
+            state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1 = v328;
+            state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2 = v332;
+            const double v376 = state.m_comb.m_controller.m_mix;
+            const double v377 = state.m_comb.m_controller.m_increment;
+            const WideVector v381 = (v335 - v255);
+            const WideVector v382 = WideVector::Splat(v376);
+            const WideVector v383 = (v381 * v382);
+            const WideVector v384 = (v255 + v383);
+            const double v385 = (v376 + v377);
+            const WideVector v386 = WideVector::Splat(v385);
+            const WideVector v387 = WideVector::Splat(1.0);
+            const WideVector v388 = WideVector::IfLess(v386, v387, WideVector::Splat(1.0), WideVector::Splat(0.0));
+            const bool v389 = (v388 != WideVector::Splat(0.0));
+            const bool v390 = !v389;
+            const bool v391 = (v390 == true);
+            if (v391)
             {
-                const WideVector v375 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delay;
-                const WideVector v376 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a;
-                const WideVector v377 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b;
-                const WideVector v378 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r;
-                const WideVector v379 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain;
-                const WideVector v380 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g;
-                const WideVector v381 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_k;
-                const WideVector v382 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_h;
-                const WideVector v383 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_gain;
-                const WideVector v384 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_sign;
-                const WideVector v385 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass;
-                const WideVector v386 = state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass;
-                const WideVector v387 = state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1;
-                const WideVector v388 = state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2;
-                const MultiChannelNumber<std::uint32_t, Size> v389 = state.m_comb.m_controller.m_second.m_ages;
-                const double v390 = 0.0;
-                const bool v391 = false;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delay = v375;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a = v376;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b = v377;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r = v378;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain = v379;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g = v380;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_k = v381;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_h = v382;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_gain = v383;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_sign = v384;
-                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass = v385;
-                state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass = v386;
-                state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1 = v387;
-                state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2 = v388;
-                state.m_comb.m_controller.m_first.m_ages = v389;
-                state.m_comb.m_controller.m_mix = v390;
-                state.m_comb.m_controller.m_active = v391;
+                const WideVector v392 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delay;
+                const WideVector v393 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_a;
+                const WideVector v394 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_b;
+                const WideVector v395 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_r;
+                const WideVector v396 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_delayGain;
+                const WideVector v397 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_g;
+                const WideVector v398 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_k;
+                const WideVector v399 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_h;
+                const WideVector v400 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_gain;
+                const WideVector v401 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_sign;
+                const WideVector v402 = state.m_comb.m_controller.m_second.m_core.m_coefficients.m_bypass;
+                const WideVector v403 = state.m_comb.m_controller.m_second.m_core.m_memory.m_allpass;
+                const WideVector v404 = state.m_comb.m_controller.m_second.m_core.m_memory.m_ic1;
+                const WideVector v405 = state.m_comb.m_controller.m_second.m_core.m_memory.m_ic2;
+                const MultiChannelNumber<std::uint32_t, Size> v406 = state.m_comb.m_controller.m_second.m_ages;
+                const double v407 = 0.0;
+                const bool v408 = false;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delay = v392;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_a = v393;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_b = v394;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_r = v395;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_delayGain = v396;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_g = v397;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_k = v398;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_h = v399;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_gain = v400;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_sign = v401;
+                state.m_comb.m_controller.m_first.m_core.m_coefficients.m_bypass = v402;
+                state.m_comb.m_controller.m_first.m_core.m_memory.m_allpass = v403;
+                state.m_comb.m_controller.m_first.m_core.m_memory.m_ic1 = v404;
+                state.m_comb.m_controller.m_first.m_core.m_memory.m_ic2 = v405;
+                state.m_comb.m_controller.m_first.m_ages = v406;
+                state.m_comb.m_controller.m_mix = v407;
+                state.m_comb.m_controller.m_active = v408;
             }
             else
             {
-                state.m_comb.m_controller.m_mix = v368;
+                state.m_comb.m_controller.m_mix = v385;
             }
 
-            const Vector v392 = v367.template Convert<Number>();
-            state.m_comb.m_ring.Push(v392);
-            v394 = v392;
+            const Vector v409 = v384.template Convert<Number>();
+            state.m_comb.m_ring.Push(v409);
+            v411 = v409;
         }
         else
         {
-            const Vector v393 = v238.template Convert<Number>();
-            state.m_comb.m_ring.Push(v393);
-            v394 = v393;
+            const Vector v410 = v255.template Convert<Number>();
+            state.m_comb.m_ring.Push(v410);
+            v411 = v410;
         }
 
         Output output;
-        output.m_sample = v394;
-        output.m_noiseModulation = v93;
+        output.m_sample = v411;
+        output.m_noiseModulation = v110;
         output.m_envelopeModulation = input.m_envelope;
         return output;
     }

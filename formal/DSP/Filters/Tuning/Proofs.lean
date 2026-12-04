@@ -72,7 +72,7 @@ theorem computeCoefficients_tuned (spec : LogicalSpec ℝ) (state : TPTSVF ℝ)
   have hk : 0 < 1 / spec.q := one_div_pos.mpr h.2
   have hd : Tuning.warp spec.cutoff * (Tuning.warp spec.cutoff + 1 / spec.q) + 1 ≠ 0 := by positivity
   constructor
-  · simp only [computeCoefficients, tanPi_real, fma_eq]
+  · simp only [computeCoefficients, computePreparedCoefficients, tanPi_real, fma_eq]
     change 1 / (Tuning.warp spec.cutoff * (Tuning.warp spec.cutoff + 1 / spec.q) + 1) *
       (1 + Tuning.warp spec.cutoff * (Tuning.warp spec.cutoff + 1 / spec.q)) = 1
     rw [add_comm 1, one_div_mul_cancel hd]

@@ -104,63 +104,64 @@ struct TPTLadderGeneric
         m_output.m_x = v25;
     }
 
-    // Response generated from DSP.TPTLadder.Snapshot.magnitudeSquared.
+    // Response generated from DSP.TPTLadder.Runtime.Snapshot.magnitudeSquared.
     //
 
     using Frequency = ::ResponseFrequencyGeneric<Vector>;
 
     struct Snapshot
     {
-        Vector m_g1;
-        Vector m_g2;
-        Vector m_g3;
-        Vector m_g4;
+        Vector m_G1;
+        Vector m_G2;
+        Vector m_G3;
+        Vector m_G4;
         Vector m_k;
     };
 
     static Vector MagnitudeSquared(const Snapshot& snapshot, const Frequency& input)
     {
-        const Vector v0 = (snapshot.m_g1 * input.m_cosHalf);
-        const Vector v1 = (snapshot.m_g2 * input.m_cosHalf);
-        const Vector v2 = (snapshot.m_g3 * input.m_cosHalf);
-        const Vector v3 = (snapshot.m_g4 * input.m_cosHalf);
-        const Vector v4 = (input.m_sinHalf * input.m_sinHalf);
-        const Vector v5 = (-v4);
-        const Vector v6 = Vector::FusedMultiplyAdd(v0, v1, v5);
-        const Vector v7 = (input.m_sinHalf * v1);
-        const Vector v8 = Vector::FusedMultiplyAdd(v0, input.m_sinHalf, v7);
+        const Vector v0 = (snapshot.m_G1 * input.m_cosHalf);
+        const Vector v1 = (snapshot.m_G2 * input.m_cosHalf);
+        const Vector v2 = (snapshot.m_G3 * input.m_cosHalf);
+        const Vector v3 = (snapshot.m_G4 * input.m_cosHalf);
+        const Vector v4 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - snapshot.m_G1);
+        const Vector v5 = (v4 * input.m_sinHalf);
+        const Vector v6 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - snapshot.m_G2);
+        const Vector v7 = (v6 * input.m_sinHalf);
+        const Vector v8 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - snapshot.m_G3);
         const Vector v9 = (v8 * input.m_sinHalf);
-        const Vector v10 = (-v9);
-        const Vector v11 = Vector::FusedMultiplyAdd(v6, v2, v10);
-        const Vector v12 = (v8 * v2);
-        const Vector v13 = Vector::FusedMultiplyAdd(v6, input.m_sinHalf, v12);
-        const Vector v14 = (v0 * v1);
-        const Vector v15 = (v14 * v2);
-        const Vector v16 = (v15 * v3);
-        const Vector v17 = (v13 * input.m_sinHalf);
+        const Vector v10 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - snapshot.m_G4);
+        const Vector v11 = (v10 * input.m_sinHalf);
+        const Vector v12 = (v5 * v7);
+        const Vector v13 = (-v12);
+        const Vector v14 = Vector::FusedMultiplyAdd(v0, v1, v13);
+        const Vector v15 = (v5 * v1);
+        const Vector v16 = Vector::FusedMultiplyAdd(v0, v7, v15);
+        const Vector v17 = (v16 * v9);
         const Vector v18 = (-v17);
-        const Vector v19 = Vector::FusedMultiplyAdd(v11, v3, v18);
-        const Vector v20 = Vector::FusedMultiplyAdd(snapshot.m_k, v16, v19);
-        const Vector v21 = (v13 * v3);
-        const Vector v22 = Vector::FusedMultiplyAdd(v11, input.m_sinHalf, v21);
-        const Vector v23 = (v16 * v16);
-        const Vector v24 = (v16 * v16);
-        const Vector v25 = (v22 * v22);
-        const Vector v26 = Vector::FusedMultiplyAdd(v20, v20, v25);
-        const Vector v27 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v24, v26, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v28 = (v23 / v27);
-        return v28;
+        const Vector v19 = Vector::FusedMultiplyAdd(v14, v2, v18);
+        const Vector v20 = (v16 * v2);
+        const Vector v21 = Vector::FusedMultiplyAdd(v14, v9, v20);
+        const Vector v22 = (v0 * v1);
+        const Vector v23 = (v22 * v2);
+        const Vector v24 = (v23 * v3);
+        const Vector v25 = (v21 * v11);
+        const Vector v26 = (-v25);
+        const Vector v27 = Vector::FusedMultiplyAdd(v19, v3, v26);
+        const Vector v28 = Vector::FusedMultiplyAdd(snapshot.m_k, v24, v27);
+        const Vector v29 = (v21 * v3);
+        const Vector v30 = Vector::FusedMultiplyAdd(v19, v11, v29);
+        const Vector v31 = (v24 * v24);
+        const Vector v32 = (v24 * v24);
+        const Vector v33 = (v30 * v30);
+        const Vector v34 = Vector::FusedMultiplyAdd(v28, v28, v33);
+        const Vector v35 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v32, v34, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v36 = (v31 / v35);
+        return v36;
     }
 
-    // Coefficients generated from DSP.TPTLadder.Runtime.prepareCoefficients.
+    // Coefficients generated from DSP.TPTLadder.Runtime.tune.
     //
-
-    Snapshot m_responseSnapshot{};
-
-    Snapshot MakeSnapshot() const
-    {
-        return m_responseSnapshot;
-    }
 
     struct LogicalSpec
     {
@@ -173,27 +174,35 @@ struct TPTLadderGeneric
         const Vector v0 = Math4096::TanPi(spec.m_cutoff);
         const Vector v1 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v0);
         const Vector v2 = (v0 / v1);
-        const Vector v3 = Math4096::TanPi(spec.m_cutoff);
-        const Vector v4 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v3);
-        const Vector v5 = (v3 / v4);
-        const Vector v6 = Math4096::TanPi(spec.m_cutoff);
-        const Vector v7 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v6);
-        const Vector v8 = (v6 / v7);
-        const Vector v9 = Math4096::TanPi(spec.m_cutoff);
-        const Vector v10 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v9);
-        const Vector v11 = (v9 / v10);
-        const Vector v12 = spec.m_feedback;
-        const Vector v13 = spec.m_feedback;
-        m_state.m_k = v13;
+        const Vector v4 = Math4096::TanPi(spec.m_cutoff);
+        const Vector v5 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v4);
+        const Vector v6 = (v4 / v5);
+        const Vector v8 = Math4096::TanPi(spec.m_cutoff);
+        const Vector v9 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v8);
+        const Vector v10 = (v8 / v9);
+        const Vector v12 = Math4096::TanPi(spec.m_cutoff);
+        const Vector v13 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v12);
+        const Vector v14 = (v12 / v13);
+        const Vector v16 = spec.m_feedback;
+        m_state.m_k = v16;
         m_state.m_stage1.m_G = v2;
-        m_state.m_stage2.m_G = v5;
-        m_state.m_stage3.m_G = v8;
-        m_state.m_stage4.m_G = v11;
-        m_responseSnapshot.m_g1 = v0;
-        m_responseSnapshot.m_g2 = v3;
-        m_responseSnapshot.m_g3 = v6;
-        m_responseSnapshot.m_g4 = v9;
-        m_responseSnapshot.m_k = v12;
+        m_state.m_stage2.m_G = v6;
+        m_state.m_stage3.m_G = v10;
+        m_state.m_stage4.m_G = v14;
+    }
+
+    // Snapshot generated from DSP.TPTLadder.Runtime.snapshot.
+    //
+
+    Snapshot MakeSnapshot() const
+    {
+        Snapshot result{};
+        result.m_G1 = m_state.m_stage1.m_G;
+        result.m_G2 = m_state.m_stage2.m_G;
+        result.m_G3 = m_state.m_stage3.m_G;
+        result.m_G4 = m_state.m_stage4.m_G;
+        result.m_k = m_state.m_k;
+        return result;
     }
 
     using NumberType = Number;

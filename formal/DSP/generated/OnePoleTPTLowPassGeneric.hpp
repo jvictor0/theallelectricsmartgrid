@@ -54,37 +54,32 @@ struct OnePoleTPTLowPassGeneric
         m_output.m_x = v1;
     }
 
-    // Response generated from DSP.OnePoleTPTLowPass.Snapshot.magnitudeSquared.
+    // Response generated from DSP.OnePoleTPTLowPass.Runtime.Snapshot.magnitudeSquared.
     //
 
     using Frequency = ::ResponseFrequencyGeneric<Vector>;
 
     struct Snapshot
     {
-        Vector m_g;
+        Vector m_G;
     };
 
     static Vector MagnitudeSquared(const Snapshot& snapshot, const Frequency& input)
     {
-        const Vector v0 = (snapshot.m_g * input.m_cosHalf);
-        const Vector v1 = (v0 * v0);
-        const Vector v2 = (v0 * v0);
-        const Vector v3 = (input.m_sinHalf * input.m_sinHalf);
-        const Vector v4 = Vector::FusedMultiplyAdd(v0, v0, v3);
-        const Vector v5 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v2, v4, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v6 = (v1 / v5);
-        return v6;
+        const Vector v0 = (snapshot.m_G * input.m_cosHalf);
+        const Vector v1 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - snapshot.m_G);
+        const Vector v2 = (v1 * input.m_sinHalf);
+        const Vector v3 = (v0 * v0);
+        const Vector v4 = (v0 * v0);
+        const Vector v5 = (v2 * v2);
+        const Vector v6 = Vector::FusedMultiplyAdd(v0, v0, v5);
+        const Vector v7 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v4, v6, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v8 = (v3 / v7);
+        return v8;
     }
 
-    // Coefficients generated from DSP.OnePoleTPTLowPass.Runtime.prepareCoefficients.
+    // Coefficients generated from DSP.OnePoleTPTLowPass.Runtime.tune.
     //
-
-    Snapshot m_responseSnapshot{};
-
-    Snapshot MakeSnapshot() const
-    {
-        return m_responseSnapshot;
-    }
 
     struct LogicalSpec
     {
@@ -97,7 +92,16 @@ struct OnePoleTPTLowPassGeneric
         const Vector v1 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v0);
         const Vector v2 = (v0 / v1);
         m_state.m_G = v2;
-        m_responseSnapshot.m_g = v0;
+    }
+
+    // Snapshot generated from DSP.OnePoleTPTLowPass.Runtime.snapshot.
+    //
+
+    Snapshot MakeSnapshot() const
+    {
+        Snapshot result{};
+        result.m_G = m_state.m_G;
+        return result;
     }
 
     using NumberType = Number;

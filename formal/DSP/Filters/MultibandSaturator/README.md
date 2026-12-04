@@ -99,8 +99,10 @@ The app tunes the three crossovers together in four SIMD lanes each engine
 sample. The [Lean runtime tuner](Runtime.lean) uses the handwritten
 crossover's reflected rational approximation to `tan(π f)`, then feeds
 the warped cutoff and fixed LR damping into the shared TPTSVF preparation.
-The tuner keeps the prepared coefficients local and installs them into the
-audio state and response snapshot, preserving the integrator histories.
+The tuner installs the prepared coefficients into audio state and preserves
+integrator histories. The UI snapshot reads the installed crossover
+coefficients and gains on demand. Its common-phase LR weights use installed
+a1 and a3, which recover the ideal weights under exact tuning.
 Preparation lanes represent cutoffs. Audio lanes represent channels.
 The audio processor, reset and power response use the same C++ generator.
 

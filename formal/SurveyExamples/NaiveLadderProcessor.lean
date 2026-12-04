@@ -12,7 +12,7 @@ structure Config where
 private def silence : NaiveReuppingLadder Float32 :=
   let svf : TPTSVF Float32 := ⟨0,0,0,0,0,0,0,0,0,0,0⟩
   let detector : BandPassedEnvelopeFollower Float32 := ⟨svf,svf,0,0⟩
-  ⟨0,⟨1,1⟩,0,0,0,0,0,0,0,0,0,detector,detector,0,0,0,0,0⟩
+  ⟨0,⟨1,1⟩,0,0,0,0,0,0,0,0,0,detector,detector,0,0,0,0,0,0⟩
 
 def prepare (c : Config) : NaiveReuppingLadder Float32 :=
   let resonance := (DelayMath.exp2 (5.614709844115208 * c.resonance) - 1) / 48

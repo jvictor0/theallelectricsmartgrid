@@ -8,13 +8,15 @@ validated by tests, not a verified compiler.
 The app adapters in `private/src/TPTSVFFilter.hpp` and `TPTBaseWidthFilter.hpp`
 translate existing controls into generated `LogicalSpec` records. An SVF uses
 natural cutoff in cycles per engine sample and Q; its app resonance mapping is
-`Q = 0.5 * 11^resonance`. Coefficient updates preserve integrator memories and
-cache the matching response snapshot. `Math4096` supplies the generated trig.
+`Q = 0.5 * 11^resonance`. Coefficient updates preserve integrator memories.
+Lean snapshot functions read the installed coefficients when the audio thread
+captures a response. `Math4096` supplies the generated trig.
 
 A selected generated SVF view (LP, BP or HP) has a composable `Snapshot` and a
 `UIState = TransferFunctionGeneric<Snapshot>`. The generated morphing filter
 captures its own LP/BP/HP weights. Four-pole HP snapshots contain both sections.
-App machines own these child snapshots alongside handwritten child snapshots.
+The Shape and physical-model source snapshots compose their child observations
+in Lean, including the applied rate of their sample-rate reducer.
 Cascades multiply power
 responses; the morph kernel includes phase-dependent cross terms before its
 magnitude is squared. Linear-filter plots exclude the surrounding saturation,

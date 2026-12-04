@@ -1,4 +1,4 @@
-import DSP.Filters.MultibandSaturator.Exports
+import DSP.Filters.MultibandSaturator.Runtime
 import DSP.Tests.MultibandSaturator
 
 open DSP
@@ -14,7 +14,7 @@ def line {R : Type} (bits : R → UInt64) (xs : List R) : String :=
   " ".intercalate (xs.map (fun x => toString (bits x)))
 
 def cases {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 8]
-    [Add R] [Sub R] [Neg R] [Mul R] [Div R] [FMA R] [Trig R] [Tanh R]
+    [Add R] [Sub R] [Neg R] [Mul R] [Div R] [FMA R] [Trig R] [Tanh R] [IfLess R]
     (precision : Nat) (fromFloat : Float → R) (bits : R → UInt64)
     (c : Nat) [NeZero c] [OfNat R c] : IO Unit := do
   let out ← IO.getStdout
@@ -26,11 +26,8 @@ def cases {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 8]
         fun j => fromFloat (0.8+Float.ofNat j.val/4)⟩
     let mut s := Multiband.freeze (MultibandSaturator.computeCoefficients spec
       ⟨Splitter.seeded 4 (fun j => fromFloat (0.03*Float.ofNat (seed+j.val))),fun _ _ => 0,fun _ => 0⟩)
-    let snap := (MultibandSaturator.prepare spec).snapshot
     out.putStrLn s!"case {precision} {c} 96"
     out.putStrLn (line bits ((List.finRange c).flatMap fun j => (stateFields s).map (· j)))
-    let snapValues := Multiband.snapshotFields _ snap.splitter.tree ++ List.ofFn snap.bandGain ++ [snap.masterGain]
-    out.putStrLn (line bits ((List.finRange c).flatMap fun j => snapValues.map (· j)))
     for k in [:96] do
       let mono := k % 31 < 17
       let x := (StateSpace.snapshot c fun j => fromFloat
@@ -40,7 +37,8 @@ def cases {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 8]
       let f := (StateSpace.snapshot c fun j => fromFloat (Float.ofNat ((k+j.val)%33)/64)).values
       let sine := (StateSpace.snapshot c fun j => fromFloat ((Float.ofNat ((k+j.val)%33)/64)*3.141592653589793).sin).values
       let cosine := (StateSpace.snapshot c fun j => fromFloat ((Float.ofNat ((k+j.val)%33)/64)*3.141592653589793).cos).values
-      let power := snap.magnitudeSquared (ResponseFrequency.fromHalfAngle f sine cosine)
+      let snap := MultibandSaturator.Runtime.snapshot (MultibandSaturator.Runtime.save s)
+      let power := MultibandSaturator.Runtime.magnitudeSquared snap (ResponseFrequency.fromHalfAngle f sine cosine)
       let values := (List.finRange c).flatMap fun j => (stateFields s ++ outputFields o ++ [power]).map (· j)
       let frequencies := (List.finRange c).flatMap fun j => [f j,sine j,cosine j]
       out.putStrLn s!"{if mono then 1 else 0} {line bits (List.ofFn x ++ frequencies)} | {line bits values}"

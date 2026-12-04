@@ -3,12 +3,23 @@
 #include "SampledTransferFunction.hpp"
 #include <type_traits>
 
+template<typename Filter, typename = void>
+struct GeneratedPreparedResponse
+{
+};
+
+template<typename Filter>
+struct GeneratedPreparedResponse<Filter, std::void_t<typename Filter::PreparedResponse>>
+{
+    using PreparedResponse = typename Filter::PreparedResponse;
+};
+
 // Adapt a coefficient-only generated record and a selected static power kernel
 // to the existing sampled history. No complex response or virtual snapshot is
 // required. Evaluation uses the generated filter's chosen arithmetic precision.
 //
 template<typename Filter, auto MagnitudeSquared>
-struct GeneratedResponseSnapshot : Filter::Snapshot
+struct GeneratedResponseSnapshot : Filter::Snapshot, GeneratedPreparedResponse<Filter>
 {
     using Coefficients = typename Filter::Snapshot;
     using Frequency = ResponseFrequencyGeneric<MultiChannelNumber<double, Filter::x_numChannels>>;
@@ -36,7 +47,8 @@ struct GeneratedResponseSnapshot : Filter::Snapshot
         }
     }
 
-    ResponseVector MagnitudeSquaredResponses(const Frequency& frequency) const
+    template<auto Evaluate, typename Data>
+    static ResponseVector EvaluateResponse(const Data& data, const Frequency& frequency)
     {
         using Value = decltype(typename Filter::Frequency{}.m_sinHalf);
         const typename Filter::Frequency prepared{
@@ -44,7 +56,7 @@ struct GeneratedResponseSnapshot : Filter::Snapshot
             FrequencyValue<Value>(frequency.m_sinHalf),
             FrequencyValue<Value>(frequency.m_cosHalf),
             {FrequencyValue<Value>(frequency.m_zInverse.m_real), FrequencyValue<Value>(frequency.m_zInverse.m_imag)}};
-        const auto power = MagnitudeSquared(static_cast<const Coefficients&>(*this), prepared);
+        const auto power = Evaluate(data, prepared);
         if constexpr (std::is_arithmetic_v<decltype(power)>)
         {
             return ResponseVector::Splat(static_cast<float>(power));
@@ -53,6 +65,23 @@ struct GeneratedResponseSnapshot : Filter::Snapshot
         {
             return power.template Convert<float>();
         }
+    }
+
+    ResponseVector MagnitudeSquaredResponses(const Frequency& frequency) const
+    {
+        return EvaluateResponse<MagnitudeSquared>(static_cast<const Coefficients&>(*this), frequency);
+    }
+
+    template<typename PreparedResponse>
+    void PrepareResponse(PreparedResponse& prepared) const
+    {
+        prepared = Filter::PrepareResponse(static_cast<const Coefficients&>(*this));
+    }
+
+    template<typename PreparedResponse>
+    ResponseVector MagnitudeSquaredResponses(const Frequency& frequency, const PreparedResponse& prepared) const
+    {
+        return EvaluateResponse<&Filter::MagnitudeSquaredPrepared>(prepared, frequency);
     }
 
     float MagnitudeSquaredResponse(const ResponseFrequency& frequency, size_t lane) const
@@ -85,3 +114,9 @@ struct GeneratedFilterView : Filter
         });
     }
 };
+
+template<typename Target, typename Source>
+Target AdaptSVFCoefficients(const Source& source)
+{
+    return {source.m_k, source.m_a1, source.m_a2, source.m_a3};
+}

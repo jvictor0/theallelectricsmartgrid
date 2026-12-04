@@ -1,5 +1,5 @@
 import DSP.Filters.SchroederAllPass.Storage
-import DSP.Filters.Runtime
+import DSP.Filters.StateResponse
 
 namespace DSP.SquiggleBoyQuadReverb.Runtime
 
@@ -24,18 +24,23 @@ structure Initial (R : Type) where
   spec : Spec R
   seedBase : UInt64
 
-structure Damping (R : Type) where
-  filter : TPTBaseWidth.Runtime.State R
-  snapshot : TPTBaseWidth.Snapshot R
-
 structure State (R Clock : Type) where
   diffusion : Diffusion R Clock squiggleBoyReverbIntroOrder
   delay : DelayBuffer squiggleBoyReverbDelayCapacity R
   settings : Settings R
   first : Storage squiggleBoyReverbFirstCapacity R Clock
-  damping : Damping R
+  damping : TPTBaseWidth.Runtime.State R
   second : Storage squiggleBoyReverbSecondCapacity R Clock
   wet : R
+
+instance {R Clock : Type} : HasSnapshot (State R Clock) (TPTBaseWidth.Runtime.Snapshot R) :=
+  ⟨fun s => HasSnapshot.snapshot s.damping⟩
+
+def snapshotFramed {R : Type} (_ : PUnit.{1}) :
+    StateM (State R (QuadClock (FramedStream R))) (TPTBaseWidth.Runtime.Snapshot R) :=
+  focus State.damping (fun s damping => {s with damping}) do
+    let damping ← get
+    pure (HasSnapshot.snapshot damping)
 
 def introTap (stage : Fin 8) : TapSpec :=
   let tap := UInt64.ofNat (squiggleBoyReverbIntroAPFsDelayTime stage)
@@ -55,11 +60,11 @@ private def diffusionInit {R Clock : Type} [OfNat R 0]
     focus Prod.snd (fun s child => (s.1, child)) (diffusionInit start rest)
 
 private def dampingTune {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R]
-    [Mul R] [Div R] [Trig R] [IfLess R] (spec : Spec R) : StateM (Damping R) PUnit :=
+    [Mul R] [Div R] [Trig R] [IfLess R] (spec : Spec R) :
+    StateM (TPTBaseWidth.Runtime.State R) PUnit :=
   modify fun state =>
     let (high, low) := dampingCutoffs spec.dampingBase spec.dampingWidth
-    let (filter, snapshot) := TPTBaseWidth.Runtime.prepareCoefficients ⟨⟨high⟩, ⟨low⟩⟩ state.filter
-    { filter, snapshot }
+    TPTBaseWidth.Runtime.tune ⟨⟨high⟩, ⟨low⟩⟩ state
 
 def tune {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Mul R]
     [Div R] [Trig R] [IfLess R] (spec : Spec R) : StateM (State R Clock) PUnit := do
@@ -77,7 +82,7 @@ private def init {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add 
   focus State.second (fun s second => { s with second }) (initializeStage (startFeedback 1))
   focus State.wet (fun s wet => { s with wet }) (set (0 : R))
   focus State.damping (fun s damping => { s with damping })
-    (set (⟨⟨⟨⟨0, 0⟩⟩, ⟨0, 0⟩⟩, ⟨⟨0⟩, ⟨0⟩⟩⟩ : Damping R))
+    (set (⟨⟨⟨0, 0⟩⟩, ⟨0, 0⟩⟩ : TPTBaseWidth.Runtime.State R))
   tune spec
 
 section Initialization
@@ -123,10 +128,10 @@ def diffuse (tick : StateM Clock R) :
       (WanderingSchroederAllPass.step (introTap stage) tick input)
     focus Prod.snd (fun s child => (s.1, child)) (diffuse tick rest sample)
 
-def dampingStep (input : R) : StateM (Damping R) R :=
+def dampingStep (input : R) : StateM (TPTBaseWidth.Runtime.State R) R :=
   modifyGet fun state =>
-    let (filter, output) := TPTBaseWidth.Runtime.process state.filter ⟨input⟩
-    (output.x, { state with filter })
+    let (filter, output) := TPTBaseWidth.Runtime.process state ⟨input⟩
+    (output.x, filter)
 
 variable [Div R] [Tanh R] [BroadcastLane 4 R]
 

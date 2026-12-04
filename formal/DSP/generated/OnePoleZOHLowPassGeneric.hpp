@@ -69,15 +69,8 @@ struct OnePoleZOHLowPassGeneric
         return v6;
     }
 
-    // Coefficients generated from DSP.OnePoleZOHLowPass.prepareCoefficients.
+    // Coefficients generated from DSP.OnePoleZOHLowPass.computeCoefficients.
     //
-
-    Snapshot m_responseSnapshot{};
-
-    Snapshot MakeSnapshot() const
-    {
-        return m_responseSnapshot;
-    }
 
     struct LogicalSpec
     {
@@ -90,7 +83,16 @@ struct OnePoleZOHLowPassGeneric
         const Vector v1 = v0.Exp();
         const Vector v2 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1);
         m_state.m_alpha = v2;
-        m_responseSnapshot.m_alpha = v2;
+    }
+
+    // Snapshot generated from DSP.OnePoleZOHLowPass.snapshot.
+    //
+
+    Snapshot MakeSnapshot() const
+    {
+        Snapshot result{};
+        result.m_alpha = m_state.m_alpha;
+        return result;
     }
 
     using NumberType = Number;

@@ -64,8 +64,8 @@ theorem diffusion_frozen (order : List (Fin 8)) (s : Diffusion order) (x : Lanes
         join a.1 (b a.2)
       rw [← hhead.2, htail.2]
 
-def dampingMemory (d : Runtime.Damping (Lanes ℝ)) : Lanes ℝ × Lanes ℝ :=
-  (d.filter.highPass.lowPass.s, d.filter.lowPass.s)
+def dampingMemory (d : TPTBaseWidth.Runtime.State (Lanes ℝ)) : Lanes ℝ × Lanes ℝ :=
+  (d.highPass.lowPass.s, d.lowPass.s)
 
 def prepared (s : FrozenState) : Spec ℝ where
   intro := diffusionTaps _ s.diffusion
@@ -74,8 +74,8 @@ def prepared (s : FrozenState) : Spec ℝ where
   second := apfTap (by decide) (Runtime.feedbackTap 1) s.second.clock
   feedback := s.settings.feedback
   satGain := s.settings.saturatorGain
-  highAlpha := s.damping.filter.highPass.lowPass.G
-  lowAlpha := s.damping.filter.lowPass.G
+  highAlpha := s.damping.highPass.lowPass.G
+  lowAlpha := s.damping.lowPass.G
 
 def histories (s : FrozenState) : History ℝ :=
   (diffusionHistory _ s.diffusion, s.delay.history, s.first.history.history,
@@ -85,12 +85,12 @@ def processor : Processor FrozenState (Lanes ℝ) (Lanes ℝ) := fun s x =>
   let (y, next) := (Runtime.process get ⟨x⟩).run s
   (next, y)
 
-private theorem dampingStep_frozen (state : Runtime.Damping (Lanes ℝ)) (x : Lanes ℝ) :
+private theorem dampingStep_frozen (state : TPTBaseWidth.Runtime.State (Lanes ℝ)) (x : Lanes ℝ) :
     let (y, next) := (Runtime.dampingStep x).run state
-    next.filter.highPass.lowPass.G = state.filter.highPass.lowPass.G ∧
-      next.filter.lowPass.G = state.filter.lowPass.G ∧
+    next.highPass.lowPass.G = state.highPass.lowPass.G ∧
+      next.lowPass.G = state.lowPass.G ∧
       (dampingMemory next, y) =
-        damping state.filter.highPass.lowPass.G state.filter.lowPass.G (dampingMemory state, x) := by
+        damping state.highPass.lowPass.G state.lowPass.G (dampingMemory state, x) := by
   simp only [Runtime.dampingStep, StateT.run, modifyGet, TPTBaseWidth.Runtime.process,
     Processor.compact, TPTBaseWidth.Runtime.model, TPTBaseWidth.Runtime.observe,
     TPTBaseWidth.Runtime.restore, TPTBaseWidth.Runtime.save, TPTBaseWidth.step,
@@ -199,7 +199,7 @@ theorem processor_frozen (s : FrozenState) (x : Lanes ℝ) :
   let input := mix (tapRead (mainTap s.settings.delaySamples) delay.history)
   let first : Lanes ℝ × Storage squiggleBoyReverbFirstCapacity (Lanes ℝ) (Lanes ℝ) :=
     (WanderingSchroederAllPass.step (Runtime.feedbackTap 0) get input).run s.first
-  let filtered : Lanes ℝ × Runtime.Damping (Lanes ℝ) :=
+  let filtered : Lanes ℝ × TPTBaseWidth.Runtime.State (Lanes ℝ) :=
     (Runtime.dampingStep (saturate s.settings.saturatorGain first.1)).run s.damping
   let second : Lanes ℝ × Storage squiggleBoyReverbSecondCapacity (Lanes ℝ) (Lanes ℝ) :=
     (WanderingSchroederAllPass.step (Runtime.feedbackTap 1) get filtered.1).run s.second
@@ -225,8 +225,8 @@ theorem processor_frozen (s : FrozenState) (x : Lanes ℝ) :
       (second.2.history.history, second.1) =
         allPass (prepared s).second allPassGain ((histories s).2.2.2.2.1, filtered.1) :=
     apfStep_frozen (by decide) (Runtime.feedbackTap 1) s.second filtered.1
-  have hd : filtered.2.filter.highPass.lowPass.G = s.damping.filter.highPass.lowPass.G ∧
-      filtered.2.filter.lowPass.G = s.damping.filter.lowPass.G ∧
+  have hd : filtered.2.highPass.lowPass.G = s.damping.highPass.lowPass.G ∧
+      filtered.2.lowPass.G = s.damping.lowPass.G ∧
       (dampingMemory filtered.2, filtered.1) =
         damping (prepared s).highAlpha (prepared s).lowAlpha
           ((histories s).2.2.2.1, saturate (prepared s).satGain first.1) :=

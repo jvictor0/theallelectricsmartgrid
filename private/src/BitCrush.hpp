@@ -37,16 +37,14 @@ struct SampleRateReducerGeneric : SampleRateReducerCoreGeneric<float, Size>::Sta
     using Core = SampleRateReducerCoreGeneric<float, Size>;
     using Vector = typename Core::Vector;
 
-    Vector m_freq;
-
     void SetFreq(const Vector& freq)
     {
-        m_freq = freq;
+        this->m_freq = freq;
     }
 
     Vector Process(const Vector& input)
     {
-        return Core::Process(*this, typename Core::Input{m_freq, input});
+        return Core::Process(*this, input);
     }
 };
 

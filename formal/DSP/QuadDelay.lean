@@ -1,6 +1,6 @@
 import DSP.GrainManager
 import DSP.Filters.ButterworthDownsampler
-import DSP.Filters.Runtime
+import DSP.Filters.StateResponse
 import DSP.Filters.NormalizedTanh
 import DSP.Widening
 import DSP.StateFocus
@@ -50,7 +50,14 @@ def record {R : Type} {ratio : Nat} [OfScientific R] [Add R] [Mul R] [Div R] [Ta
 
 structure OutputFilter (R : Type) where
   state : TPTBaseWidth.Runtime.State R
-  responseSnapshot : TPTBaseWidth.Snapshot R
+
+instance {R : Type} : HasSnapshot (OutputFilter R) (TPTBaseWidth.Runtime.Snapshot R) :=
+  ⟨fun s => HasSnapshot.snapshot s.state⟩
+
+def dampingSnapshot {R : Type} (_ : PUnit.{1}) :
+    StateM (OutputFilter R) (TPTBaseWidth.Runtime.Snapshot R) := do
+  let state ← get
+  pure (HasSnapshot.snapshot state)
 
 structure ReturnInput (R : Type) where
   grain : R
@@ -108,10 +115,9 @@ def returnStep {R : Type} {lanes : Nat} [OfNat R 0] [OfNat R 1] [OfScientific R]
   let filter ← get
   let high := minValue 0.499 input.base
   let low := minValue 0.499 (input.base * input.width)
-  let (tuned, responseSnapshot) := TPTBaseWidth.Runtime.prepareCoefficients
-    ⟨⟨high⟩, ⟨low⟩⟩ filter.state
+  let tuned := TPTBaseWidth.Runtime.tune ⟨⟨high⟩, ⟨low⟩⟩ filter.state
   let (state, sample) := TPTBaseWidth.Runtime.process tuned ⟨rotated⟩
-  set (OutputFilter.mk state responseSnapshot)
+  set (OutputFilter.mk state)
   pure sample.x
 
 structure State (R : Type) (ratio frame hop : Nat) where

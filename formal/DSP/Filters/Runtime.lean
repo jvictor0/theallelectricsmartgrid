@@ -36,18 +36,17 @@ theorem simulation : Processor.Simulation (model (R := R)) process (fun s m => m
 
 end Processing
 
-def prepareCoefficients {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
-    (spec : OnePoleTPTLowPass.LogicalSpec R) (s : State R) : State R × OnePoleTPTLowPass.Snapshot R :=
-  let prepared := OnePoleTPTLowPass.prepareCoefficients spec (restore s)
-  (save prepared.1,prepared.2)
+def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
+    (spec : LogicalSpec R) (s : State R) : State R :=
+  save (OnePoleTPTLowPass.computeCoefficients spec (restore s))
 
-theorem prepare_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
-    (spec : OnePoleTPTLowPass.LogicalSpec R) (s : OnePoleTPTLowPass R) :
-    prepareCoefficients spec (save s) =
-      (save (OnePoleTPTLowPass.prepareCoefficients spec s).1, (OnePoleTPTLowPass.prepareCoefficients spec s).2) := rfl
+def tuneFloat := tune (R := Float)
+
+theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
+    (spec : LogicalSpec R) (s : OnePoleTPTLowPass R) :
+    tune spec (save s) = save (OnePoleTPTLowPass.computeCoefficients spec s) := rfl
 
 def processFloat := process (R := Float)
-def prepareCoefficientsFloat := prepareCoefficients (R := Float)
 end OnePoleTPTLowPass.Runtime
 
 namespace OnePoleTPTHighPass.Runtime
@@ -80,18 +79,17 @@ theorem simulation : Processor.Simulation (model (R := R)) process (fun s m => m
 
 end Processing
 
-def prepareCoefficients {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
-    (spec : OnePoleTPTHighPass.LogicalSpec R) (s : State R) : State R × OnePoleTPTHighPass.Snapshot R :=
-  let prepared := OnePoleTPTHighPass.prepareCoefficients spec (restore s)
-  (save prepared.1,prepared.2)
+def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
+    (spec : LogicalSpec R) (s : State R) : State R :=
+  save (OnePoleTPTHighPass.computeCoefficients spec (restore s))
 
-theorem prepare_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
-    (spec : OnePoleTPTHighPass.LogicalSpec R) (s : OnePoleTPTHighPass R) :
-    prepareCoefficients spec (save s) =
-      (save (OnePoleTPTHighPass.prepareCoefficients spec s).1, (OnePoleTPTHighPass.prepareCoefficients spec s).2) := rfl
+def tuneFloat := tune (R := Float)
+
+theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
+    (spec : LogicalSpec R) (s : OnePoleTPTHighPass R) :
+    tune spec (save s) = save (OnePoleTPTHighPass.computeCoefficients spec s) := rfl
 
 def processFloat := process (R := Float)
-def prepareCoefficientsFloat := prepareCoefficients (R := Float)
 end OnePoleTPTHighPass.Runtime
 
 namespace TPTBaseWidth.Runtime
@@ -125,18 +123,17 @@ theorem simulation : Processor.Simulation (model (R := R)) process (fun s m => m
 
 end Processing
 
-def prepareCoefficients {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
-    (spec : TPTBaseWidth.LogicalSpec R) (s : State R) : State R × TPTBaseWidth.Snapshot R :=
-  let prepared := TPTBaseWidth.prepareCoefficients spec (restore s)
-  (save prepared.1,prepared.2)
+def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
+    (spec : LogicalSpec R) (s : State R) : State R :=
+  save (TPTBaseWidth.computeCoefficients spec (restore s))
 
-theorem prepare_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
-    (spec : TPTBaseWidth.LogicalSpec R) (s : TPTBaseWidth R) :
-    prepareCoefficients spec (save s) =
-      (save (TPTBaseWidth.prepareCoefficients spec s).1, (TPTBaseWidth.prepareCoefficients spec s).2) := rfl
+def tuneFloat := tune (R := Float)
+
+theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
+    (spec : LogicalSpec R) (s : TPTBaseWidth R) :
+    tune spec (save s) = save (TPTBaseWidth.computeCoefficients spec s) := rfl
 
 def processFloat := process (R := Float)
-def prepareCoefficientsFloat := prepareCoefficients (R := Float)
 end TPTBaseWidth.Runtime
 
 namespace MorphingTPTSVF.Runtime
@@ -172,18 +169,19 @@ theorem simulation : Processor.Simulation (model (R := R)) process (fun s m => m
 
 end Processing
 
-def prepareCoefficients {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [Add R] [Sub R] [Mul R] [Div R] [FMA R] [IfLess R] [Trig R]
-    (spec : MorphingTPTSVF.LogicalSpec R) (s : State R) : State R × MorphingTPTSVF.Snapshot R :=
-  let prepared := MorphingTPTSVF.prepareCoefficients spec (restore s)
-  (save prepared.1,prepared.2)
+def tune {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [Add R] [Sub R] [Mul R]
+    [Div R] [FMA R] [IfLess R] [Trig R] (spec : LogicalSpec R) (s : State R) : State R :=
+  let svf := TPTSVF.Runtime.tune spec.svf s.svf
+  let phase := MorphingTPTSVF.blendPhase spec.blend
+  ⟨svf, Trig.cos2pi phase, Trig.sin2pi phase, spec.blend⟩
 
-theorem prepare_save {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [Add R] [Sub R] [Mul R] [Div R] [FMA R] [IfLess R] [Trig R]
-    (spec : MorphingTPTSVF.LogicalSpec R) (s : MorphingTPTSVF R) :
-    prepareCoefficients spec (save s) =
-      (save (MorphingTPTSVF.prepareCoefficients spec s).1, (MorphingTPTSVF.prepareCoefficients spec s).2) := rfl
+def tuneFloat := tune (R := Float)
+
+theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [Add R] [Sub R] [Mul R]
+    [Div R] [FMA R] [IfLess R] [Trig R] (spec : LogicalSpec R) (s : MorphingTPTSVF R) :
+    tune spec (save s) = save (MorphingTPTSVF.computeCoefficients spec s) := rfl
 
 def processFloat := process (R := Float)
-def prepareCoefficientsFloat := prepareCoefficients (R := Float)
 end MorphingTPTSVF.Runtime
 
 namespace TPTLadder.Runtime
@@ -221,18 +219,17 @@ theorem simulation : Processor.Simulation (model (R := R)) process (fun s m => m
 
 end Processing
 
-def prepareCoefficients {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
-    (spec : TPTLadder.LogicalSpec R) (s : State R) : State R × TPTLadder.Snapshot R :=
-  let prepared := TPTLadder.prepareCoefficients spec (restore s)
-  (save prepared.1,prepared.2)
+def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
+    (spec : LogicalSpec R) (s : State R) : State R :=
+  save (TPTLadder.computeCoefficients spec (restore s))
 
-theorem prepare_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
-    (spec : TPTLadder.LogicalSpec R) (s : TPTLadder R) :
-    prepareCoefficients spec (save s) =
-      (save (TPTLadder.prepareCoefficients spec s).1, (TPTLadder.prepareCoefficients spec s).2) := rfl
+def tuneFloat := tune (R := Float)
+
+theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [Trig R]
+    (spec : LogicalSpec R) (s : TPTLadder R) :
+    tune spec (save s) = save (TPTLadder.computeCoefficients spec s) := rfl
 
 def processFloat := process (R := Float)
-def prepareCoefficientsFloat := prepareCoefficients (R := Float)
 end TPTLadder.Runtime
 
 namespace TPTSVF4Pole.Runtime
@@ -290,16 +287,17 @@ end
 
 def processBandPassFloat := processBandPass (R := Float)
 
-def prepareCoefficients {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
-    (spec : TPTSVF4Pole.LogicalSpec R) (s : State R) : State R × TPTSVF4Pole.Snapshot R :=
-  let prepared := TPTSVF4Pole.prepareCoefficients spec (restore s)
-  (save prepared.1,prepared.2)
-theorem prepare_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
-    (spec : TPTSVF4Pole.LogicalSpec R) (s : TPTSVF4Pole R) :
-    prepareCoefficients spec (save s) =
-      (save (TPTSVF4Pole.prepareCoefficients spec s).1, (TPTSVF4Pole.prepareCoefficients spec s).2) := rfl
+def tune {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
+    (spec : LogicalSpec R) (s : State R) : State R :=
+  ⟨TPTSVF.Runtime.tune spec.stage1 s.stage1, TPTSVF.Runtime.tune spec.stage2 s.stage2⟩
 
-def prepareCoefficientsFloat := prepareCoefficients (R := Float)
+def tuneFloat := tune (R := Float)
+
+theorem tune_save {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
+    (spec : LogicalSpec R) (s : TPTSVF4Pole R) :
+    tune spec (save s) = save (TPTSVF4Pole.computeCoefficients spec s) := rfl
+
+
 end TPTSVF4Pole.Runtime
 
 end DSP

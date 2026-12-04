@@ -149,7 +149,8 @@ DOCTEST_TEST_CASE("Generated SVF: LP measured response matches analytic (1.5 dB)
     //
     TPTSVFLowPassFilterGeneric<float, 1> svf;
     svf.SetCutoffAndResonance(cutoffCps, resonance);
-    float g = svf.MakeSnapshot().m_g[0];
+    const auto coefficients = svf.MakeSnapshot();
+    float g = coefficients.m_a2[0] / coefficients.m_a1[0];
     float k = svf.MakeSnapshot().m_k[0];
 
     auto outs = measureSVFTF(cutoffCps, resonance, 0x5AFE000100000001ull, 64);
@@ -178,7 +179,8 @@ DOCTEST_TEST_CASE("Generated SVF: HP measured response matches analytic (1.5 dB)
 
     TPTSVFLowPassFilterGeneric<float, 1> svf;
     svf.SetCutoffAndResonance(cutoffCps, resonance);
-    float g = svf.MakeSnapshot().m_g[0];
+    const auto coefficients = svf.MakeSnapshot();
+    float g = coefficients.m_a2[0] / coefficients.m_a1[0];
     float k = svf.MakeSnapshot().m_k[0];
 
     auto outs = measureSVFTF(cutoffCps, resonance, 0x5AFE000200000001ull, 64);
@@ -210,7 +212,8 @@ DOCTEST_TEST_CASE("Generated SVF: BP measured response matches analytic (2 dB)")
 
     TPTSVFLowPassFilterGeneric<float, 1> svf;
     svf.SetCutoffAndResonance(cutoffCps, resonance);
-    float g = svf.MakeSnapshot().m_g[0];
+    const auto coefficients = svf.MakeSnapshot();
+    float g = coefficients.m_a2[0] / coefficients.m_a1[0];
     float k = svf.MakeSnapshot().m_k[0];
 
     auto outs = measureSVFTF(cutoffCps, resonance, 0x5AFE000300000001ull, 64);
@@ -310,7 +313,8 @@ DOCTEST_TEST_CASE("Generated four-pole HP: passband near 0 dB above cutoff")
     TPTSVF4PoleHighPassFilterGeneric<float, 1> hp4;
     hp4.SetCutoffAndResonance(cutoffCps, 0.0f);
 
-    float g = hp4.MakeSnapshot().m_stage1.m_g[0];
+    const auto coefficients = hp4.MakeSnapshot().m_stage1;
+    float g = coefficients.m_a2[0] / coefficients.m_a1[0];
     float k = hp4.MakeSnapshot().m_stage1.m_k[0];
 
     std::function<float(float)> proc = [&hp4](float x) {
@@ -348,12 +352,19 @@ DOCTEST_TEST_CASE("Generated SVF: app tuning keeps natural cutoff and exponentia
     {
         const double frequency = std::min(static_cast<double>(cutoff[lane]), static_cast<double>(0.499f));
         const double q = 0.5 * std::pow(11.0, resonance[lane]);
-        DOCTEST_CHECK(snapshot.m_g[lane] == doctest::Approx(std::tan(M_PI * frequency)).epsilon(0.00002));
+        DOCTEST_CHECK(snapshot.m_a2[lane] / snapshot.m_a1[lane] == doctest::Approx(std::tan(M_PI * frequency)).epsilon(0.00002));
         DOCTEST_CHECK(snapshot.m_k[lane] == doctest::Approx(1 / q).epsilon(0.000002));
         const auto prepared = ResponseFrequency::CyclesPerSample(frequency);
-        DOCTEST_CHECK(snapshot.MagnitudeSquaredResponse(prepared, lane) == doctest::Approx(q * q).epsilon(0.0001));
-        DOCTEST_CHECK(high.MakeSnapshot().MagnitudeSquaredResponse(prepared, lane) == doctest::Approx(q * q).epsilon(0.0001));
-        DOCTEST_CHECK(cascade.MakeSnapshot().MagnitudeSquaredResponse(prepared, lane) == doctest::Approx(q * q * q * q).epsilon(0.0002));
+        const double plottedFrequency = std::atan2(prepared.m_sinHalf[0], prepared.m_cosHalf[0]) / M_PI;
+        const auto installed = TestSVF::InstalledTransfer(snapshot.m_k[lane], snapshot.m_a1[lane],
+            snapshot.m_a2[lane], snapshot.m_a3[lane], plottedFrequency);
+        const auto highPower = std::norm(installed.m_high);
+        DOCTEST_CHECK(snapshot.MagnitudeSquaredResponse(prepared, lane)
+            == doctest::Approx(std::norm(installed.m_low)).epsilon(0.00002));
+        DOCTEST_CHECK(high.MakeSnapshot().MagnitudeSquaredResponse(prepared, lane)
+            == doctest::Approx(highPower).epsilon(0.00002));
+        DOCTEST_CHECK(cascade.MakeSnapshot().MagnitudeSquaredResponse(prepared, lane)
+            == doctest::Approx(highPower * highPower).epsilon(0.00004));
     }
 }
 
@@ -373,7 +384,9 @@ DOCTEST_TEST_CASE("Generated SVF: retuning preserves memories and reset preserve
     DOCTEST_CHECK(filter.m_state.m_a1 == coefficients.m_a1);
     DOCTEST_CHECK(filter.m_state.m_a2 == coefficients.m_a2);
     DOCTEST_CHECK(filter.m_state.m_a3 == coefficients.m_a3);
-    DOCTEST_CHECK(filter.MakeSnapshot().m_g == snapshot.m_g);
+    DOCTEST_CHECK(filter.MakeSnapshot().m_a1 == snapshot.m_a1);
+    DOCTEST_CHECK(filter.MakeSnapshot().m_a2 == snapshot.m_a2);
+    DOCTEST_CHECK(filter.MakeSnapshot().m_a3 == snapshot.m_a3);
     filter.Process(TrioFloat());
     DOCTEST_CHECK(filter.GetBandPass() == TrioFloat());
     DOCTEST_CHECK(filter.m_state.m_ic1 == TrioFloat());

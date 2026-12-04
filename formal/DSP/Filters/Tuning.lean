@@ -56,13 +56,17 @@ structure LogicalSpec (R : Type) where
   cutoff : R
   q : R
 
+def computePreparedCoefficients {R : Type} [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R]
+    (g k : R) (state : TPTSVF R) : TPTSVF R :=
+  let a1 := 1 / FMA.fma g (g + k) 1
+  let a2 := g * a1
+  { state with k, a1, a2, a3 := g * a2 }
+
 def computeCoefficients {R : Type} [OfNat R 1] [Add R] [Mul R] [Div R] [FMA R] [Trig R]
     (spec : LogicalSpec R) (state : TPTSVF R) : TPTSVF R :=
   let g := Trig.tanPi spec.cutoff
   let k := 1 / spec.q
-  let a1 := 1 / FMA.fma g (g + k) 1
-  let a2 := g * a1
-  { state with k, a1, a2, a3 := g * a2 }
+  computePreparedCoefficients g k state
 def computeCoefficientsFloat := computeCoefficients (R := Float)
 end TPTSVF
 
@@ -71,11 +75,15 @@ structure LogicalSpec (R : Type) where
   svf : TPTSVF.LogicalSpec R
   blend : R
 
+def blendPhase {R : Type} [OfNat R 1] [OfNat R 2] [Sub R] [Div R] [IfLess R]
+    (blend : R) : R :=
+  let half := 1 / 2
+  IfLess.ifLess half blend ((blend - half) / 2) (blend / 2)
+
 def computeCoefficients {R : Type} [OfNat R 1] [OfNat R 2] [Add R] [Sub R]
     [Mul R] [Div R] [FMA R] [IfLess R] [Trig R]
     (spec : LogicalSpec R) (state : MorphingTPTSVF R) : MorphingTPTSVF R :=
-  let half := 1 / 2
-  let phase := IfLess.ifLess half spec.blend ((spec.blend - half) / 2) (spec.blend / 2)
+  let phase := blendPhase spec.blend
   { state with
     svf := TPTSVF.computeCoefficients spec.svf state.svf
     blend := spec.blend, cosine := Trig.cos2pi phase, sine := Trig.sin2pi phase }

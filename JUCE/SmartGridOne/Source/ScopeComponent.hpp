@@ -474,12 +474,12 @@ struct SRRResponsePlot
             {
                 state.EvaluateAll(samples, frequency, output, [&](auto id, const auto& prepared)
                 {
-                    const auto& snapshot = state.m_readSnapshots[id];
                     auto& powers = m_stagePowers[id];
-                    powers = {state.EvaluateSnapshotResponse(id, [&](const auto& sample, const auto&... response)
+                    powers = state.EvaluateSnapshotResponse(id, [&](const auto& sample, const auto&... response)
                     {
-                        return sample.PreSrrPower(prepared, response...);
-                    }), snapshot.PostSrrPower(prepared)};
+                        return StagePowers{sample.PreSrrPower(prepared, response...),
+                            sample.PostSrrPower(prepared, response...)};
+                    });
                     return powers.m_preSrr;
                 });
                 state.EvaluateAll(samples, frequency, m_postSrr[i].data(), [&](auto id, const auto&)

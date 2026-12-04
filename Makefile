@@ -93,14 +93,14 @@ lean-cache:
 		Mathlib.Tactic.Ring \
 		Mathlib.Tactic.SplitIfs
 
-DSP_RUNTIME_MODULES := DSP.Filters.Capture DSP.Filters.OnePoleZOHLowPass.Response DSP.Filters.OnePoleTPTLowPass \
+DSP_RUNTIME_MODULES := DSP.Filters.Capture DSP.Filters.StateResponse DSP.Filters.OnePoleZOHLowPass.Response DSP.Filters.OnePoleTPTLowPass \
 	DSP.Filters.OnePoleTPTHighPass DSP.Filters.TPTBaseWidth DSP.Filters.TPTSVF \
 	DSP.Filters.ButterworthDownsampler \
 	DSP.Filters.MorphingTPTSVF DSP.Filters.TPTSVF4Pole DSP.Filters.TPTLadder \
 	DSP.Filters.LinkwitzRileySplitter DSP.Filters.Coupled \
 	DSP.Filters.NaiveReuppingLadder.Runtime DSP.Filters.MultibandSaturator.Runtime DSP.Filters.Runtime \
 	DSP.Filters.DelayKernels.Runtime DSP.LissajousLFO DSP.SmoothRandomLFO DSP.WanderingRandomLFO DSP.GangedRandomLFO DSP.AHD DSP.AHD.Playback DSP.TapeHead \
-	DSP.SampleRateReducer DSP.WhiteNoise DSP.AdaptiveWaveTable.Build DSP.VectorPhaseShaper.Processor DSP.DualWaveShapingVCO DSP.SubOscillator \
+	DSP.SampleRateReducer DSP.VoiceShape DSP.SourceMixer DSP.WhiteNoise DSP.AdaptiveWaveTable.Build DSP.VectorPhaseShaper.Processor DSP.DualWaveShapingVCO DSP.SubOscillator \
 	DSP.Filters.TunedDecayComb.Runtime DSP.PhysicalModeling \
 	DSP.Filters.SquiggleBoyQuadReverb.Runtime \
 	DSP.Resynthesis.Runtime DSP.Resynthesis.PVDRStorage DSP.Resynthesis.SpectrumStorage DSP.Resynthesis.FrameRuntime \

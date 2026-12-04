@@ -31,8 +31,8 @@ struct BandPassedEnvelopeFollowerGeneric
 
     void SetIntegratorGainAndPowerAlpha(const Vector& gain, const Vector& powerAlpha)
     {
-        m_stage1.ComputeCoefficientsFromSnapshot({gain, Vector::Splat(1)});
-        m_stage2.ComputeCoefficientsFromSnapshot({gain, Vector::Splat(1)});
+        m_stage1.ComputeCoefficientsFromPrepared({gain, Vector::Splat(1)});
+        m_stage2.ComputeCoefficientsFromPrepared({gain, Vector::Splat(1)});
         m_powerAlpha = powerAlpha;
     }
 

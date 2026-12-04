@@ -1,5 +1,6 @@
 import DSP.DelayMath
 import DSP.Nonlinear
+import DSP.HasSnapshot
 
 namespace DSP.LissajousLFO
 
@@ -51,6 +52,26 @@ def evaluate [OfScientific R] [Add R] [Trig R] [Tanh R] (controls : Controls R) 
     axis cycleY controls.radius centerWeight controls.centerY⟩
 
 end Figure
+
+structure PanState (R : Type) where
+  position : Coordinates R
+
+structure PanInput (R : Type) where
+  controls : Controls R
+  phase : R
+
+instance {R : Type} : HasSnapshot (PanState R) (Coordinates R) :=
+  ⟨PanState.position⟩
+
+def pan {R : Type} [OfNat R 1] [OfScientific R] [Add R] [Sub R] [Mul R] [Div R]
+    [DelayMath R] [IfLess R] [Trig R] [Tanh R] (input : PanInput R) :
+    StateM (PanState R) PUnit := do
+  let xy := evaluate input.controls input.phase
+  set (PanState.mk ⟨xy.x * 0.5 + 0.5, xy.y * 0.5 + 0.5⟩)
+
+def capturePan {R : Type} (_ : PUnit.{1}) : StateM (PanState R) (Coordinates R) := do
+  let state ← get
+  pure (HasSnapshot.snapshot state)
 
 structure Clock (R : Type) where
   phase : R

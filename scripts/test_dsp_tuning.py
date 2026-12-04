@@ -86,20 +86,21 @@ def coefficient_oracle(name):
     return result
 
 def snapshot_oracle(name):
-    g = lambda n: f'Math4096::TanPi(MultiChannelNumber<Number,1>::Splat(p[{n}]))[0]'
-    if name == 'OnePoleZOHLowPass': return {'alpha': coefficient_oracle(name)['alpha']}
-    if name in ('OnePoleTPTLowPass', 'OnePoleTPTHighPass'): return {'g': g(0)}
-    if name == 'TPTBaseWidth': return {'highPass.g': g(0), 'lowPass.g': g(1)}
-    if is_svf(name): return {'g': g(0), 'k': 'Number(1)/p[1]'}
+    coefficients = coefficient_oracle(name)
+    if name == 'OnePoleZOHLowPass': return {'alpha': coefficients['alpha']}
+    if name == 'OnePoleTPTLowPass': return {'G': coefficients['G']}
+    if name == 'OnePoleTPTHighPass': return {'G': coefficients['lowPass.G']}
+    if name == 'TPTBaseWidth':
+        return {'highPass.G': coefficients['highPass.lowPass.G'], 'lowPass.G': coefficients['lowPass.G']}
+    if is_svf(name): return {field: coefficients[field] for field in SVF[:4]}
     if name == 'MorphingTPTSVF':
-        return {'svf.g': g(0), 'svf.k': 'Number(1)/p[1]',
+        return {**{field: coefficients[field] for field in nest('svf', SVF[:4])},
                 'low': 'p[2] > Number(0.5) ? Number(0) : Cos(Phase(p[2]))',
                 'band': 'p[2] > Number(0.5) ? Cos(Phase(p[2])) : Sin(Phase(p[2]))',
                 'high': 'p[2] > Number(0.5) ? Sin(Phase(p[2])) : Number(0)'}
     if name.startswith('TPTSVF4Pole'):
-        return {'stage1.g': g(0), 'stage1.k': 'Number(1)/p[1]',
-                'stage2.g': g(2), 'stage2.k': 'Number(1)/p[3]'}
-    if name == 'TPTLadder': return dict([(f'g{i}', g(0)) for i in range(1,5)] + [('k','p[1]')])
+        return {field: coefficients[field] for field in nest('stage1', SVF[:4]) + nest('stage2', SVF[:4])}
+    if name == 'TPTLadder': return dict([(f'G{i}', coefficients[f'stage{i}.G']) for i in range(1,5)] + [('k','p[1]')])
     raise AssertionError(name)
 
 PRELUDE = r'''
@@ -217,8 +218,11 @@ void Test{name}()
         if name != SPLITTER:
             code += '    const auto captured = filter.MakeSnapshot();\n'
         if is_svf(name):
-            code += '''    fromSnapshot.ComputeCoefficientsFromSnapshot(captured);
-    fromSnapshot.ComputeCoefficientsFromSnapshot(captured);
+            code += '''    using Vector = MultiChannelNumber<Number, Size>;
+    const auto g = Math4096::TanPi(spec.m_cutoff);
+    const auto k = Vector::Splat(static_cast<Number>(1)) / spec.m_q;
+    fromSnapshot.ComputeCoefficientsFromPrepared({g, k});
+    fromSnapshot.ComputeCoefficientsFromPrepared({g, k});
 '''
         code += '''    filter.ComputeCoefficients(spec);
     for (size_t lane = 0; lane < Size; ++lane)
@@ -260,7 +264,7 @@ void Test{name}()
                 code += '            auto scalarFromSnapshot = scalar;\n'
             code += '            scalar.ComputeCoefficients(scalarSpec);\n'
             if is_svf(name):
-                code += '            scalarFromSnapshot.ComputeCoefficientsFromSnapshot(scalar.MakeSnapshot());\n'
+                code += '            scalarFromSnapshot.ComputeCoefficientsFromPrepared({g[lane], k[lane]});\n'
             for f in fields:
                 code += f'            assert(Raw(scalar.m_state.{member(f)}) == Raw(filter.m_state.{member(f)}[lane]));\n'
                 if is_svf(name):
@@ -306,12 +310,13 @@ def test_tuning(cases, compiler, output, root):
         # an apparently harmless self-assignment that can quiet signaling NaNs.
         #
         header = (root/'build/lean/generated'/f'{name}Generic.hpp').read_text()
+        assert 'm_responseSnapshot' not in header, name
         method = header.split('void ComputeCoefficients(',1)[1].split('\n    }',1)[0]
         assert 'm_output.' not in method, name
         stores = set(re.findall(r'm_state\.(\w+(?:\.\w+)*) =', method))
         assert stores == {member(f) for f in coefficient_oracle(name)}, (name, stores)
         if is_svf(name):
-            prepared_method = header.split('void ComputeCoefficientsFromSnapshot(',1)[1].split('\n    }',1)[0]
+            prepared_method = header.split('void ComputeCoefficientsFromPrepared(',1)[1].split('\n    }',1)[0]
             prepared_stores = set(re.findall(r'm_state\.(\w+(?:\.\w+)*) =', prepared_method))
             assert prepared_stores == stores
             assert 'Math4096' not in prepared_method

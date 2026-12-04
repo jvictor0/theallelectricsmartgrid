@@ -88,27 +88,31 @@ connection, cascade/mixing/feedback composition, tuning contracts and endpoints.
 
 ## Sampled UI and coherent snapshots
 
-The production `#generate_cpp_sampled_filter` and `_generic` commands pair a
-processing step with `prepareCoefficients` and its response methods. The Lean
-preparer returns `State × Snapshot`. C++ `ComputeCoefficients` writes only the
-coefficient fields and caches the paired snapshot. `MakeSnapshot()` copies that
-record; `Process` does not alter it. Initialize coefficients before capture,
-and update them through `ComputeCoefficients` to keep the cache coherent.
-Direct writes to `m_state` bypass this contract.
+The `snapshotWith` clause of `#generate_cpp_sampled_filter` and `_generic` exports
+a Lean `State → Snapshot` function as `MakeSnapshot()`. The tuner returns only
+the next state. [StateResponse.lean](../Filters/StateResponse.lean) defines the
+installed-coefficient snapshots and response kernels. Its proofs connect the
+one-pole and SVF responses to the ideal warped-gain formulas under exact
+arithmetic.
 
-[Capture.lean](../Filters/Capture.lean) composes child preparers for nested
-filters. [Capture/Proofs.lean](../Filters/Capture/Proofs.lean) proves, for every
-family, that the state projection equals the existing updater, that preparation
-commutes with channel projection, and that the real snapshot is the one used by
-the cutoff/response theorems. Morph's snapshot theorem assumes its valid blend
-range. Thus captured `g` and mix weights come from tuning intermediates, without
-reconstructing them from rounded processing coefficients.
+Composite processors can export a read-only state action, as the comb and
+physical-model processors do. `HasSnapshot` lets the Lean composite call its
+children's snapshot functions. The sampled history calls the generated reader
+on capture. The ideal-response specifications in
+[Capture.lean](../Filters/Capture.lean) use paired preparation for their
+specification-derived responses.
 
 The shared [GeneratedFilterUI.hpp](../../../private/src/GeneratedFilterUI.hpp)
 adapts the raw record and selected function to `TransferFunctionGeneric`. It
 supplies lane metadata and prepared-frequency conversion. It has no virtual
 snapshot or complex-response requirement. Evaluation uses the generated filter's
 chosen numeric precision; the existing sampler stores float power values.
+
+A single-response generic sampled filter can add
+`prepareUIWith prepare evaluateWith evaluate`. The generated preparation takes
+the raw snapshot and returns a UI-only record. The generated evaluator reads
+that record with the usual frequency input. The UI prepares the sampled cohort
+before evaluating the frequency grid.
 
 ```cpp
 using Filter = OnePoleTPTLowPassGeneric<float, 3>;
@@ -494,14 +498,13 @@ preserves simultaneous record-update semantics while avoiding history writes.
 The production tuners separately prove that all history fields remain unchanged.
 
 Sampled-filter exports may additionally name `prepared <Lean function>` before
-their response list. This generates
-`ComputeCoefficientsFromSnapshot(const Snapshot& spec)` in the same filter. The
-function must accept that exact response snapshot and the processor state, and
-return the matching state/snapshot pair; the generator checks both record
-identities and numeric types. It reuses the snapshot declaration and cache,
-and still writes only changed state fields. `TPTSVF` uses this for already known
-integrator gain `g` and damping `k`, avoiding a conversion to frequency and back.
-Its ordinary cutoff/Q preparation delegates to the same Lean function.
+their response list. With a state-derived snapshot, the preparer has its own
+input record and returns the next state. The generated method is
+`ComputeCoefficientsFromPrepared(const PreparedCoefficients& spec)`.
+`TPTSVF` uses this for already known integrator gain `g` and damping `k`.
+Its ordinary cutoff/Q tuning shares the same coefficient calculation.
+The older paired export uses `ComputeCoefficientsFromSnapshot` with the
+response record as the prepared input.
 
 `Trig.sin2pi/cos2pi/tanPi` lower to `Math4096::Sin2pi/Cos2pi/TanPi`.
 `SatSin.sin2pi` lowers to `Math4096::SatSin2pi`, a periodic lookup of the
@@ -873,13 +876,14 @@ The Naive Reupping Ladder uses the sampled-processor export to capture its
 applied controls for the app's measured response table:
 
 ```lean
-#generate_cpp_sampled_processor_generic DSP.NaiveReuppingLadder.Runtime.process DSP.NaiveReuppingLadder.Runtime.prepareCoefficients
+#generate_cpp_sampled_processor_generic DSP.NaiveReuppingLadder.Runtime.process DSP.NaiveReuppingLadder.Runtime.tune
+  snapshotWith DSP.NaiveReuppingLadder.Runtime.snapshot
   resetWith DSP.NaiveReuppingLadder.Runtime.reset
   as NaiveReuppingLadderCoreGeneric to "build/lean/generated/NaiveReuppingLadderCoreGeneric.hpp"
 ```
 
-`resetWith` checks the complete state type and preserves the captured snapshot.
-The Lean reset preserves tuning. `Tanh` lowers to clamped cubic rational
+`resetWith` checks the complete state type. The Lean reset preserves the
+applied controls that the snapshot reads. `Tanh` lowers to clamped cubic rational
 arithmetic with explicit FMA. The real proof instance uses exact tanh.
 
 The splitter uses a processing/tuning/capture export without a response method:
@@ -912,14 +916,14 @@ conditions are folded only through the known primitive definitions.
 A generic sampled filter may add:
 
 ```lean
-preparedBank DSP.MultibandSaturator.install4Band
-prepareWith DSP.LinkwitzRileySplitter.prepareSection
+preparedBank DSP.MultibandSaturator.Runtime.install4Band prepareWith DSP.LinkwitzRileySplitter.prepareSection
 ```
 
-This emits a `PreparedSpec` and `InstallPrepared` method that preserve histories
-and update the cached response snapshot. The installer is checked against the
-same state and snapshot types as normal tuning. It takes its prepared record by
-value, making its inputs independent of the destination during installation.
+This emits a `PreparedSpec` and `InstallPrepared` method that preserve histories.
+With `snapshotWith`, installation returns only the state and capture reads it
+separately. The installer is checked against the same state record as tuning.
+It takes its prepared record by value to keep its inputs independent of the
+destination during installation.
 The pure installer is always inlined so this value does not become an aggregate
 copy across a function-call boundary.
 Callers can construct a local bank for the compiler to eliminate without

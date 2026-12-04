@@ -116,13 +116,10 @@ zero. For detector tuning, `t = min(r/2,1)` and
 `g = t / sqrt(max((1-t)*(1+t), t*t/gMax^2))`; this applies the gain cap before
 division and keeps the square root and division valid at Nyquist.
 
-The generated SVF exposes `ComputeCoefficientsFromSnapshot({g,k})`. It applies
-the existing snapshot as prepared coefficients, including its cached response,
-without changing integrator history. Both frequency/Q tuning and this direct
-path use Lean's `prepareFromSnapshot`. Proofs establish their equivalence,
-snapshot identity, preservation of all history fields, idempotence, channel
-lifting, and the SVF `Tuned` invariant for nonnegative real g and k. This avoids
-duplicating the generated SVF's coefficient equations in the handwritten ladder.
+The generated SVF exposes `ComputeCoefficientsFromPrepared({g,k})`. Frequency/Q
+tuning and direct gain/damping tuning share the same Lean coefficient calculation
+and preserve integrator history. The response snapshot reads the resulting
+installed coefficients on demand.
 
 The sine form also avoids low-frequency cancellation in `1-cos(2*pi*cutoff)`.
 The sample recurrence does not gain any transcendental calls; coefficient work
@@ -175,10 +172,10 @@ reducer use their existing response drawing logic. See the
 
 Regression coverage includes small positive/negative sine phases, the ladder's
 stage-corner gain and detector centers, mixed-channel Nyquist transitions, and
-the envelope time-constant approximation. Generated snapshot updates are checked
-against ordinary tuning at both precisions and widths 1–4, including history,
-idempotence, cached responses, and which state fields are written. The Lean
-proof audit covers the six new SVF preparation theorems.
+the envelope time-constant approximation. Prepared coefficient updates are
+checked against ordinary tuning at both precisions and widths 1–4, including
+history, idempotence, and capture from installed state. The Lean proof audit
+covers the six SVF preparation theorems.
 
 Validation passes the full core suite and alternate sample-rate target, all
 eight performance tests, Lean execution/codegen checks and the proof audit,

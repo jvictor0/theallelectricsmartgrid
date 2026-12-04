@@ -4,6 +4,7 @@
 #include "MultibandSaturatorCutoffs.hpp"
 #include "MultibandSaturatorPackedTuning.hpp"
 #include "MultibandSaturatorTuning.hpp"
+#include "MultibandSaturatorSnapshot.hpp"
 #include <type_traits>
 #include "PhaseUtils.hpp"
 #include "Metering.hpp"
@@ -14,6 +15,7 @@ template<size_t NumBands, size_t NumChannels>
 struct MultibandSaturator
 {
     static_assert(NumBands == 4, "the generated mastering core has four bands");
+    static_assert(NumChannels > 0, "shared response capture reads the first audio channel");
     using Core = MultibandSaturator4BandCoreGeneric<float, NumChannels>;
     using Vector = typename Core::Vector;
     using Cutoffs = MultibandSaturatorCutoffs<float, 4>;
@@ -126,29 +128,26 @@ struct MultibandSaturator
         }
     }
 
-    template<typename Target, typename Source>
-    static void CaptureSection(Target& target, const Source& source)
-    {
-        target.m_g = ResponseCore::Vector::Splat(source.m_g[0]);
-        target.m_k = ResponseCore::Vector::Splat(source.m_k[0]);
-    }
-
     // App coefficients are shared between audio channels. The single UI curve
     // describes common-channel input, including when mono bass is enabled.
     //
     Snapshot MakeSnapshot() const
     {
-        const auto& source = m_core.m_responseSnapshot;
+        const auto captured = MultibandSaturatorSnapshot<float, NumChannels>::Process(m_core.m_state);
+        const auto& tree = captured.m_splitter.m_tree;
         Snapshot snapshot;
-        CaptureSection(snapshot.m_splitter.m_tree.m_value, source.m_splitter.m_tree.m_value);
-        CaptureSection(snapshot.m_splitter.m_tree.m_low.m_value, source.m_splitter.m_tree.m_low.m_value);
-        CaptureSection(snapshot.m_splitter.m_tree.m_high.m_value, source.m_splitter.m_tree.m_high.m_value);
+        using Section = decltype(snapshot.m_splitter.m_tree.m_value);
+        snapshot.m_splitter.m_tree.m_value = AdaptSVFCoefficients<Section>(tree.m_value);
+        using LowSection = decltype(snapshot.m_splitter.m_tree.m_low.m_value);
+        snapshot.m_splitter.m_tree.m_low.m_value = AdaptSVFCoefficients<LowSection>(tree.m_low.m_value);
+        using HighSection = decltype(snapshot.m_splitter.m_tree.m_high.m_value);
+        snapshot.m_splitter.m_tree.m_high.m_value = AdaptSVFCoefficients<HighSection>(tree.m_high.m_value);
         for (size_t band = 0; band < NumBands; ++band)
         {
-            snapshot.m_bandGain[band] = ResponseCore::Vector::Splat(source.m_bandGain[band][0]);
+            snapshot.m_bandGain[band] = captured.m_bandGain[band];
         }
 
-        snapshot.m_masterGain = ResponseCore::Vector::Splat(source.m_masterGain[0]);
+        snapshot.m_masterGain = captured.m_masterGain;
         return snapshot;
     }
 

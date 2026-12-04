@@ -8,6 +8,7 @@
 #include "NonagonAHD.hpp"
 #include "PhysicalModelingInitialize.hpp"
 #include "PhysicalModelingProcess.hpp"
+#include "PhysicalModelingSnapshot.hpp"
 #include "MultiChannelNumber.hpp"
 #include "PhaseUtils.hpp"
 #include "SampleTimer.hpp"
@@ -51,6 +52,31 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
         GeneratedResponseSnapshot<LowPass, &LowPass::MagnitudeSquared> m_excitationLowPass;
         typename Comb::Snapshot m_combFilter;
         Vector m_srrRate = Vector::Splat(1);
+        Vector m_excitationGain = Vector::Splat(x_excitationGain);
+
+        struct PreparedResponse
+        {
+            typename decltype(m_mainSVF)::PreparedResponse m_mainSVF;
+            typename decltype(m_excitationLowPass)::PreparedResponse m_excitationLowPass;
+        };
+
+        void PrepareResponse(PreparedResponse& response) const
+        {
+            m_mainSVF.PrepareResponse(response.m_mainSVF);
+            m_excitationLowPass.PrepareResponse(response.m_excitationLowPass);
+        }
+
+        ResponseVector PreSrrPower(const Frequency& frequency, const PreparedResponse& response) const
+        {
+            return m_mainSVF.MagnitudeSquaredResponses(frequency, response.m_mainSVF);
+        }
+
+        ResponseVector PostSrrPower(const Frequency& frequency, const PreparedResponse& response) const
+        {
+            return m_excitationLowPass.MagnitudeSquaredResponses(frequency, response.m_excitationLowPass)
+                * m_combFilter.MagnitudeSquaredResponses(frequency)
+                * (m_excitationGain * m_excitationGain);
+        }
 
         ResponseVector PreSrrPower(const Frequency& frequency) const
         {
@@ -61,12 +87,17 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
         {
             return m_excitationLowPass.MagnitudeSquaredResponses(frequency)
                 * m_combFilter.MagnitudeSquaredResponses(frequency)
-                * (x_excitationGain * x_excitationGain);
+                * (m_excitationGain * m_excitationGain);
         }
 
         ResponseVector MagnitudeSquaredResponses(const Frequency& frequency) const override
         {
             return PreSrrPower(frequency) * PostSrrPower(frequency);
+        }
+
+        ResponseVector MagnitudeSquaredResponses(const Frequency& frequency, const PreparedResponse& response) const
+        {
+            return PreSrrPower(frequency, response) * PostSrrPower(frequency, response);
         }
     };
 
@@ -74,13 +105,16 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
 
     Snapshot MakeSnapshot() const
     {
+        const auto captured = PhysicalModelingSnapshot<float, Size>::Process(m_state);
         Snapshot snapshot;
-        const auto& svf = m_state.m_exciter.m_svfSnapshot;
-        snapshot.m_mainSVF = typename SVF::Snapshot{{svf.m_svf.m_g, svf.m_svf.m_k}, svf.m_low, svf.m_band, svf.m_high};
-        const auto& lowPass = m_state.m_outputFilter.m_coefficients;
-        snapshot.m_excitationLowPass = typename LowPass::Snapshot{lowPass.m_g, lowPass.m_k};
-        snapshot.m_combFilter = Comb::MakeSnapshot(m_state.m_comb);
-        snapshot.m_srrRate = m_state.m_exciter.m_rate;
+        using Morph = typename SVF::Snapshot;
+        const auto& exciter = captured.m_exciter;
+        snapshot.m_mainSVF = Morph{AdaptSVFCoefficients<decltype(Morph{}.m_svf)>(exciter.m_svf),
+            exciter.m_low, exciter.m_band, exciter.m_high};
+        snapshot.m_excitationLowPass = AdaptSVFCoefficients<typename LowPass::Snapshot>(captured.m_outputFilter);
+        snapshot.m_combFilter = Comb::AdaptSnapshot(captured.m_comb);
+        snapshot.m_srrRate = captured.m_reducer.m_rate;
+        snapshot.m_excitationGain = captured.m_excitationGain;
         return snapshot;
     }
 

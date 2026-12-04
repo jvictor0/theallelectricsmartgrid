@@ -62,7 +62,7 @@ def emptyState {R Clock : Type} [OfNat R 0] (placeholder : Clock) : State R (Qua
     delay := DelayBuffer.empty (by decide)
     settings := ⟨0, 0, 0⟩
     first := ⟨DelayBuffer.empty (by decide), clock⟩
-    damping := ⟨⟨⟨⟨0, 0⟩⟩, ⟨0, 0⟩⟩, ⟨⟨0⟩, ⟨0⟩⟩⟩
+    damping := ⟨⟨⟨0, 0⟩⟩, ⟨0, 0⟩⟩
     second := ⟨DelayBuffer.empty (by decide), clock⟩
     wet := 0 }
 

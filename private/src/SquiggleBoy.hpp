@@ -350,8 +350,9 @@ struct SquiggleBoy
             QuadMixerInternal::TrackInput& mixerTrack = m_mixerState.m_tracks[track];
             mixerTrack.m_input = squiggleBoyTrack.Processs(m_trackState[track], lfoClock);
             mixerTrack.m_sub = squiggleBoyTrack.m_amp.m_subOut;
-            mixerTrack.m_x = squiggleBoyTrack.m_pan.m_outputX;
-            mixerTrack.m_y = squiggleBoyTrack.m_pan.m_outputY;
+            const auto& pan = squiggleBoyTrack.m_pan.Position();
+            mixerTrack.m_x = pan.m_x;
+            mixerTrack.m_y = pan.m_y;
         }
 
         m_deepVocoderState.m_enabled = m_sourceMixer.IsVocoderEnabled(m_sourceMixerState);
@@ -1317,10 +1318,11 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         for (size_t track = 0; track < x_numTracks; ++track)
         {
             SquiggleBoyTrack& squiggleBoyTrack = m_tracks[track];
+            const auto pan = squiggleBoyTrack.m_pan.MakeSnapshot();
             for (size_t i = 0; i < x_voicesPerTrack; ++i)
             {
                 size_t voice = track * x_voicesPerTrack + i;
-                uiState->SetPos(voice, squiggleBoyTrack.m_pan.m_outputX[i], squiggleBoyTrack.m_pan.m_outputY[i]);
+                uiState->SetPos(voice, pan.m_x[i], pan.m_y[i]);
                 uiState->m_voiceFilterUIState[track].m_filterMachine.store(m_voiceConfig[track * x_voicesPerTrack].m_filterMachine);
                 uiState->PopulateVoiceSourceUIState(
                     voice,

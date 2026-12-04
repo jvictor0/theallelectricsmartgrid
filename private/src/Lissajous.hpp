@@ -36,10 +36,15 @@ struct LissajousLFOGeneric
             m_radius.Update(Vector::Splat(0.5f));
         }
 
+        typename Figure::Snapshot Controls() const
+        {
+            return {m_multX, m_multY, m_centerX, m_centerY,
+                m_phaseShift, m_radius.m_expParam, Vector::Splat(x_maxRadius)};
+        }
+
         void Compute(const Vector& phase, Vector& outX, Vector& outY) const
         {
-            const auto result = Figure::Evaluate({m_multX, m_multY, m_centerX, m_centerY,
-                m_phaseShift, m_radius.m_expParam, Vector::Splat(x_maxRadius)}, phase);
+            const auto result = Figure::Evaluate(Controls(), phase);
             outX = result.m_x;
             outY = result.m_y;
         }

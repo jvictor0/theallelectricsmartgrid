@@ -1,13 +1,14 @@
 #pragma once
 
-#include "BitCrush.hpp"
 #include "MultiChannelNumber.hpp"
 #include "PhaseUtils.hpp"
 #include "SampleTimer.hpp"
-#include "Saturator.hpp"
 #include "SmartGridOneEncoders.hpp"
 #include "SquiggleBoyShapeBase.hpp"
 #include "TPTSVFFilter.hpp"
+#include "VoiceShapeSVF.hpp"
+#include "VoiceShapeSVFSnapshot.hpp"
+#include "VoiceShapeSVFTuning.hpp"
 
 // Saturated 2-pole SVF low-pass into the sample rate reducer, then a 2-pole
 // SVF high-pass, so the high-pass also removes bass the reducer generates. One
@@ -17,6 +18,11 @@ template <size_t Size>
 struct SVF2PoleShapeGeneric : SquiggleBoyShapeBase
 {
     using Vector = MultiChannelNumber<float, Size>;
+    using Core = VoiceShapeSVF<float, Size>;
+    using Capture = VoiceShapeSVFSnapshot<float, Size>;
+    using Tuning = VoiceShapeSVFTuning<float, Size>;
+    using LowPass = TPTSVFLowPassGeneric<float, Size>;
+    using HighPass = TPTSVFHighPassGeneric<float, Size>;
 
     struct Snapshot : PowerResponseSnapshot<Size>
     {
@@ -25,6 +31,25 @@ struct SVF2PoleShapeGeneric : SquiggleBoyShapeBase
         using typename Base::ResponseVector;
         typename TPTSVFLowPassFilterGeneric<float, Size>::Snapshot m_lp;
         typename TPTSVFHighPassFilterGeneric<float, Size>::Snapshot m_hp;
+        Vector m_srrRate = Vector::Splat(1);
+
+        struct PreparedResponse
+        {
+            typename decltype(m_lp)::PreparedResponse m_lp;
+            typename decltype(m_hp)::PreparedResponse m_hp;
+        };
+
+        void PrepareResponse(PreparedResponse& response) const
+        {
+            m_lp.PrepareResponse(response.m_lp);
+            m_hp.PrepareResponse(response.m_hp);
+        }
+
+        ResponseVector MagnitudeSquaredResponses(const Frequency& frequency, const PreparedResponse& response) const
+        {
+            return m_lp.MagnitudeSquaredResponses(frequency, response.m_lp)
+                * m_hp.MagnitudeSquaredResponses(frequency, response.m_hp);
+        }
 
         ResponseVector MagnitudeSquaredResponses(const Frequency& frequency) const override
         {
@@ -36,9 +61,11 @@ struct SVF2PoleShapeGeneric : SquiggleBoyShapeBase
 
     Snapshot MakeSnapshot() const
     {
+        const auto captured = Capture::Process(m_state);
         Snapshot snapshot;
-        snapshot.m_lp = m_lpSVF.MakeSnapshot();
-        snapshot.m_hp = m_hpSVF.MakeSnapshot();
+        snapshot.m_lp = AdaptSVFCoefficients<typename LowPass::Snapshot>(captured.m_lowPass);
+        snapshot.m_hp = AdaptSVFCoefficients<typename HighPass::Snapshot>(captured.m_highPass);
+        snapshot.m_srrRate = captured.m_reducer.m_rate;
         return snapshot;
     }
 
@@ -50,17 +77,9 @@ struct SVF2PoleShapeGeneric : SquiggleBoyShapeBase
         });
     }
 
-    using Saturator = TanhSaturatorGeneric<float, Size, true>;
-
-    TPTSVFLowPassFilterGeneric<float, Size> m_lpSVF;
-    TPTSVFHighPassFilterGeneric<float, Size> m_hpSVF;
-    SampleRateReducerGeneric<Size> m_sampleRateReducer;
-
-    // Normalized tanh saturation, Tanh(gain * x) / Tanh(gain), with a
-    // per-channel gain.
-    //
-    Vector m_saturationGain;
-    Vector m_saturationTanhGain;
+    typename Core::State m_state{};
+    TPTSVFControlsGeneric<float, Size> m_lowPassControls;
+    TPTSVFControlsGeneric<float, Size> m_highPassControls;
 
     // The base frequency is in cycles per sample.
     //
@@ -87,38 +106,24 @@ struct SVF2PoleShapeGeneric : SquiggleBoyShapeBase
     };
 
     SVF2PoleShapeGeneric()
-        : m_saturationGain(Vector::Splat(0.25))
-        , m_saturationTanhGain(Saturator::Tanh(Vector::Splat(0.25)))
     {
-    }
-
-    void SetSaturationGain(const Vector& gain)
-    {
-        if (gain != m_saturationGain)
-        {
-            m_saturationGain = gain;
-            m_saturationTanhGain = Saturator::Tanh(gain);
-        }
-    }
-
-    Vector Saturate(const Vector& x) const
-    {
-        return Saturator::Tanh(x * m_saturationGain) / m_saturationTanhGain;
+        const auto cutoff = Vector::Splat(0.1f);
+        const auto q = Vector::Splat(0.5f);
+        Tuning::Process(m_state, typename Tuning::Input{
+            {cutoff, q}, {cutoff, q}, Vector::Splat(1), Vector::Splat(0.25f)});
     }
 
     Vector Process(const Input& input, const Vector& x)
     {
-        Vector hpCutoff = input.m_hpCutoffFactor.m_expParam;
-        m_hpSVF.SetCutoffAndResonance(HighPassFreq(input.m_baseFreq, hpCutoff), input.m_hpResonance.m_expParam);
-        m_lpSVF.SetCutoffAndResonance(
-            LowPassFreq(input.m_baseFreq, hpCutoff, input.m_lpCutoffFactor.m_expParam),
-            input.m_lpResonance.m_expParam);
-        SetSaturationGain(input.m_saturationGain.m_expParam);
-
-        m_sampleRateReducer.SetFreq(SampleRateReducerFreq(input.m_baseFreq, input.m_sampleRateReducerFreq.m_expParam));
-        m_lpSVF.Process(Saturate(x));
-        m_hpSVF.Process(m_sampleRateReducer.Process(Saturate(m_lpSVF.GetLowPass())));
-        return Saturate(m_hpSVF.GetHighPass());
+        const auto hpCutoff = input.m_hpCutoffFactor.m_expParam;
+        const auto high = m_highPassControls.ClampCutoff(HighPassFreq(input.m_baseFreq, hpCutoff));
+        const auto low = m_lowPassControls.ClampCutoff(
+            LowPassFreq(input.m_baseFreq, hpCutoff, input.m_lpCutoffFactor.m_expParam));
+        const auto highQ = m_highPassControls.m_resonance.Update(input.m_hpResonance.m_expParam);
+        const auto lowQ = m_lowPassControls.m_resonance.Update(input.m_lpResonance.m_expParam);
+        const auto rate = SampleRateReducerFreq(input.m_baseFreq, input.m_sampleRateReducerFreq.m_expParam);
+        return Core::Process(m_state, typename Core::Input{
+            {{low, lowQ}, {high, highQ}, rate, input.m_saturationGain.m_expParam}, x});
     }
 
     void SetEncoderParams(

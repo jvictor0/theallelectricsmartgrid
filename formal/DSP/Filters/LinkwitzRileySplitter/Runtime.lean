@@ -1,5 +1,6 @@
 import DSP.Filters.LinkwitzRileySplitter.Prepared
 import DSP.Filters.TPTSVF.Runtime
+import DSP.Filters.StateResponse
 
 namespace DSP.LinkwitzRileySplitter.Runtime
 
@@ -27,6 +28,48 @@ structure SplitNode (R L H LP HP : Type) where
 
 structure State (numBands : Nat) (R : Type) where
   tree : TreeState R (Topology.balanced numBands)
+
+structure Snapshot (numBands : Nat) (R : Type) where
+  tree : TreeData (TPTSVF.Runtime.Snapshot R) (Topology.balanced numBands)
+
+def snapshotTree {R : Type} : (t : Topology) → TreeState R t → TreeData (TPTSVF.Runtime.Snapshot R) t
+  | .leaf, _ => ⟨⟩
+  | .branch low high, s =>
+    ⟨HasSnapshot.snapshot s.first, snapshotTree low s.low, snapshotTree high s.high⟩
+
+instance {n : Nat} {R : Type} : HasSnapshot (State n R) (Snapshot n R) :=
+  ⟨fun s => ⟨snapshotTree _ s.tree⟩⟩
+
+def mapSnapshotTree {R S : Type} (f : R → S) :
+    (t : Topology) → TreeData (TPTSVF.Runtime.Snapshot R) t → TreeData (TPTSVF.Runtime.Snapshot S) t
+  | .leaf, _ => ⟨⟩
+  | .branch low high, s =>
+    ⟨⟨f s.value.k, f s.value.a1, f s.value.a2, f s.value.a3⟩,
+      mapSnapshotTree f low s.low, mapSnapshotTree f high s.high⟩
+
+structure PreparedWeight (R : Type) where
+  low : R
+  high : R
+
+/-- Compute the snapshot-only factors of the common-phase LR weights. -/
+def prepareWeight {R : Type} [Mul R] (s : TPTSVF.Runtime.Snapshot R) : PreparedWeight R :=
+  ⟨s.a3 * s.a3, s.a1 * s.a1⟩
+
+/-- The zero-weight case represents an untuned crossover with zero response. -/
+def normalizationDenominator {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [IfLess R]
+    (low high : R) : R :=
+  let total := low + high
+  IfLess.ifLess 0 total total 1
+
+def normalizeWeights {R : Type} [OfNat R 0] [OfNat R 1] [Add R] [Div R] [IfLess R]
+    (low high : R) : R × R :=
+  let denominator := normalizationDenominator low high
+  -- A positive subnormal denominator can have an overflowing reciprocal.
+  (low / denominator, high / denominator)
+
+def PreparedWeight.evaluate {R : Type} [OfNat R 0] [OfNat R 1] [Mul R] [Add R] [Div R]
+    [IfLess R] (s : PreparedWeight R) (sineFourth cosineFourth : R) : R × R :=
+  normalizeWeights (s.low * cosineFourth) (s.high * sineFourth)
 
 structure Output (numBands : Nat) (R : Type) where
   bands : Fin numBands → R

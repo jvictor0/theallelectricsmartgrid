@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RandomSeed.hpp"
+#include "QuadReverbDampingSnapshot.hpp"
 #include "SquiggleBoyQuadReverbEverySample.hpp"
 #include "SquiggleBoyQuadReverbEverySample64.hpp"
 #include "SquiggleBoyQuadReverbFramed.hpp"
@@ -61,8 +62,8 @@ struct SquiggleBoyQuadReverb
 
     typename DampingFilter::Snapshot MakeDampingSnapshot() const
     {
-        const auto& snapshot = m_state.m_damping.m_snapshot;
-        return {{snapshot.m_highPass.m_g}, {snapshot.m_lowPass.m_g}};
+        const auto snapshot = QuadReverbDampingSnapshot<Number, 4>::Process(m_state);
+        return {{snapshot.m_highPass.m_G}, {snapshot.m_lowPass.m_G}};
     }
 
     static void CheckSpec([[maybe_unused]] const LogicalSpec& spec)

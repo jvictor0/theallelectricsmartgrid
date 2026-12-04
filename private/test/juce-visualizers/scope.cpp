@@ -150,10 +150,12 @@ DOCTEST_TEST_CASE("Analyser: spectrum and oversampled response share the frequen
     auto& filter = ui->m_squiggleBoyUIState.m_voiceFilterUIState[1];
     TrioSquiggleBoyShape::Snapshot filterSnapshot;
     filterSnapshot.m_filterMachine = VoiceMachine::FilterMachine::SVF2Pole;
-    filterSnapshot.m_svf.m_lp.m_g = TrioFloat::Splat(1000.0f);
-    filterSnapshot.m_svf.m_lp.m_k = TrioFloat::Splat(1.0f);
-    filterSnapshot.m_svf.m_hp.m_g = TrioFloat::Splat(0.0f);
-    filterSnapshot.m_svf.m_hp.m_k = TrioFloat::Splat(1.0f);
+    TPTSVFLowPassFilterGeneric<float, 3> low;
+    TPTSVFHighPassFilterGeneric<float, 3> high;
+    low.ComputeCoefficientsFromPrepared({TrioFloat::Splat(1000.0f), TrioFloat::Splat(1.0f)});
+    high.ComputeCoefficientsFromPrepared({TrioFloat(), TrioFloat::Splat(1.0f)});
+    filterSnapshot.m_svf.m_lp = low.MakeSnapshot();
+    filterSnapshot.m_svf.m_hp = high.MakeSnapshot();
     filter.m_history.Push(filterSnapshot);
     auto writer = std::make_unique<ScopeWriterGeneric<3, 3>>(1, 4096);
     int voiceOffset = 0;
@@ -207,9 +209,9 @@ DOCTEST_TEST_CASE("Filter SRR analyser: both sides of an image use the output-fr
     TrioSquiggleBoyShape shape;
     auto& svf = shape.m_svf2Pole;
     auto q = TrioFloat::Splat(0.70710678f);
-    svf.m_lpSVF.SetCutoffAndQ(TrioFloat::Splat(0.02f), q);
-    svf.m_hpSVF.SetCutoffAndQ(TrioFloat(0.12f, 0.499f, 0.12f), q);
-    svf.m_sampleRateReducer.SetFreq(TrioFloat(0.25f, 0.25f, 1.0f));
+    using Tuning = decltype(shape)::SVF2PoleShape::Tuning;
+    Tuning::Process(svf.m_state, Tuning::Input{{TrioFloat::Splat(0.02f), q},
+        {TrioFloat(0.12f, 0.499f, 0.12f), q}, TrioFloat(0.25f, 0.25f, 1.0f), TrioFloat::Splat(0.25f)});
     auto snapshot = shape.MakeSnapshot(VoiceMachine::FilterMachine::SVF2Pole);
     filter.m_history.Push(snapshot);
 

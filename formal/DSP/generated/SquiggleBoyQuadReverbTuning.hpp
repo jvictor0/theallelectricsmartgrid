@@ -49,16 +49,14 @@ struct SquiggleBoyQuadReverbTuning
         const Vector v4 = Math4096::TanPi(v3);
         const Vector v5 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v4);
         const Vector v6 = (v4 / v5);
-        const Vector v7 = (input.m_dampingBase * input.m_dampingWidth);
-        const Vector v8 = (input.m_dampingBase * input.m_dampingWidth);
-        const Vector v9 = Vector::IfLess(v7, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xff7ceep-25f : 0x1fef9db22d0e56p-54)), v8, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xff7ceep-25f : 0x1fef9db22d0e56p-54)));
-        const Vector v10 = Math4096::TanPi(v9);
-        const Vector v11 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v10);
-        const Vector v12 = (v10 / v11);
-        state.m_damping.m_filter.m_highPass.m_lowPass.m_G = v6;
-        state.m_damping.m_filter.m_lowPass.m_G = v12;
-        state.m_damping.m_snapshot.m_highPass.m_g = v4;
-        state.m_damping.m_snapshot.m_lowPass.m_g = v10;
+        const Vector v9 = (input.m_dampingBase * input.m_dampingWidth);
+        const Vector v10 = (input.m_dampingBase * input.m_dampingWidth);
+        const Vector v11 = Vector::IfLess(v9, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xff7ceep-25f : 0x1fef9db22d0e56p-54)), v10, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xff7ceep-25f : 0x1fef9db22d0e56p-54)));
+        const Vector v12 = Math4096::TanPi(v11);
+        const Vector v13 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) + v12);
+        const Vector v14 = (v12 / v13);
+        state.m_damping.m_highPass.m_lowPass.m_G = v6;
+        state.m_damping.m_lowPass.m_G = v14;
     }
 
 };

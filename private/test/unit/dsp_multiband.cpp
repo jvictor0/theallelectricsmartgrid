@@ -115,7 +115,7 @@ DOCTEST_TEST_CASE("MultibandSaturator: packed cutoff tuning matches the tangent 
 
     DOCTEST_CHECK(saturator.Process(controls, sample, true) == reference.Process(clamped, sample, true));
     const auto initial = saturator.MakeSnapshot();
-    DOCTEST_CHECK(initial.m_splitter.m_tree.m_low.m_value.m_g[0] > 0.0f);
+    DOCTEST_CHECK(initial.m_splitter.m_tree.m_low.m_value.m_a2[0] > 0.0f);
 
     controls.m_bassFreq.m_expParam = 0.00001f;
     controls.m_crossoverFreqFactor[0].m_expParam = 0.5f;
@@ -131,7 +131,11 @@ DOCTEST_TEST_CASE("MultibandSaturator: packed cutoff tuning matches the tangent 
         saturator.SetCoefficients(controls);
         const auto snapshot = saturator.MakeSnapshot();
         const auto expected = std::tan(M_PI * std::clamp(cutoff, 0.0001f, 0.499f));
-        DOCTEST_CHECK(snapshot.m_splitter.m_tree.m_value.m_g[0] == doctest::Approx(expected).epsilon(1e-6).scale(0));
+        const auto& section = snapshot.m_splitter.m_tree.m_value;
+        const auto& installed = saturator.m_core.m_state.m_splitter.m_tree.m_first;
+        DOCTEST_CHECK(section.m_a1[0] == installed.m_a1[0]);
+        DOCTEST_CHECK(section.m_a3[0] == installed.m_a3[0]);
+        DOCTEST_CHECK(section.m_a2[0] / section.m_a1[0] == doctest::Approx(expected).epsilon(1e-6).scale(0));
     }
 }
 
@@ -170,6 +174,44 @@ DOCTEST_TEST_CASE("MultibandSaturator: sampled power matches small common-channe
             DOCTEST_CHECK(power == doctest::Approx(std::norm(measured)).epsilon(0.002).scale(1));
         }
     }
+}
+
+DOCTEST_TEST_CASE("MultibandSaturator: prepared response guards an untuned crossover at the endpoints")
+{
+    using Core = MultibandSaturator4BandCoreGeneric<float, 1>;
+    Core::Snapshot snapshot{};
+    snapshot.m_bandGain.fill(Core::Vector::Splat(1));
+    snapshot.m_masterGain = Core::Vector::Splat(1);
+    const auto prepared = Core::PrepareResponse(snapshot);
+    for (double cycles : {0.0, 0.25, 0.5})
+    {
+        const auto f = ResponseFrequency::CyclesPerSample(cycles).Broadcast<Core::Vector>();
+        DOCTEST_CHECK(Core::MagnitudeSquaredPrepared(prepared, f)[0] == 0.0f);
+    }
+}
+
+DOCTEST_TEST_CASE("MultibandSaturator: normalizes subnormal crossover weights at DC")
+{
+    using Core = MultibandSaturator4BandCoreGeneric<float, 4>;
+    using Vector = Core::Vector;
+    Core::Snapshot snapshot{};
+    snapshot.m_bandGain.fill(Vector::Splat(1));
+    snapshot.m_masterGain = Vector::Splat(1);
+    auto& tree = snapshot.m_splitter.m_tree;
+    const auto setSection = [](auto& section)
+    {
+        section.m_a1 = Vector::Splat(1);
+        section.m_a3 = Vector(1e-20f, 0.0f, 1e-30f, 0.5f);
+    };
+    setSection(tree.m_value);
+    setSection(tree.m_low.m_value);
+    setSection(tree.m_high.m_value);
+    const auto prepared = Core::PrepareResponse(snapshot);
+    DOCTEST_REQUIRE(std::fpclassify(prepared.m_middle.m_low[0]) == FP_SUBNORMAL);
+    const auto dc = ResponseFrequency::CyclesPerSample(0.0).Broadcast<Vector>();
+    const Vector expected(1, 0, 0, 1);
+    DOCTEST_CHECK(Core::MagnitudeSquaredPrepared(prepared, dc) == expected);
+    DOCTEST_CHECK(Core::MagnitudeSquared(snapshot, dc) == expected);
 }
 
 DOCTEST_TEST_CASE("Meter: externally computed saturation preserves frame boundaries and reduction")

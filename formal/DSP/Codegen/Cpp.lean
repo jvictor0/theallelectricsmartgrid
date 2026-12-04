@@ -2528,7 +2528,7 @@ def renderHeader (function : Name) (cppName : String) (generic : Bool)
 the same evaluator as processors, but returns the value without committing state. -/
 def renderFunction (function : Name) (method : String) (parameters runtime : Array Expr)
     (resultType : Expr) (numberType : Option Expr) (arithmetic : Array FVarId) (inputName : String)
-    (declareRecords recordResult : Bool) :
+    (declareRecords recordResult : Bool) (snapshotName : String := "Snapshot") :
     MetaM (Array String × Array String) := do
   let snapshotFields ← fieldShape (← inferType runtime[0]!) numberType
   let .record _ := snapshotFields
@@ -2584,11 +2584,11 @@ def renderFunction (function : Name) (method : String) (parameters runtime : Arr
     unless body.any (fun line =>
         (line.splitToList fun c => !(c.isAlphanum || c == '_')).contains name) do
       body := #[s!"static_cast<void>({name});"] ++ body
-  let record ← renderRecord "Snapshot" snapshotFields
+  let record ← renderRecord snapshotName snapshotFields
   let declarations := if declareRecords then aliases ++ record ++ outputDeclaration else #[]
   let includes := includes ++ emissionIncludes emission
   return (includes, declarations ++
-    #[s!"    static {resultCppType} {method}(const Snapshot& snapshot, const {inputCppType}& input)", "    {"] ++
+    #[s!"    static {resultCppType} {method}(const {snapshotName}& snapshot, const {inputCppType}& input)", "    {"] ++
     body.map (fun line => if line.isEmpty then "" else "        " ++ line) ++ #["    }", ""])
 
 /-- Close a record's arithmetic parameter before comparing signatures from
@@ -2598,30 +2598,35 @@ def recordSignature (type : Expr) (numberType : Option Expr) : MetaM Expr :=
   | none => pure type
   | some number => mkForallFVars #[number] type
 
-/-- Capture coefficients from the same logical specification used by tuning.
-The returned record is independent of the live processor's histories. -/
+/-- Read a response record from the tuning specification or from processor state. -/
 def renderSnapshot (function : Name) (parameters runtime : Array Expr)
     (resultType : Expr) (numberType : Option Expr) (arithmetic : Array FVarId)
-    (expectedSpec : Expr) : MetaM (Array String × Array String) := do
+    (expectedInput : Expr) (fromState declareRecords : Bool) : MetaM (Array String × Array String) := do
   let inputType ← inferType runtime[0]!
-  unless ← isDefEq (← recordSignature inputType numberType) expectedSpec do
-    throwError "C++ codegen: snapshot capture uses a different logical specification"
+  unless ← isDefEq (← recordSignature inputType numberType) expectedInput do
+    if fromState then
+      throwError "C++ codegen: snapshot capture uses a different state record"
+    else
+      throwError "C++ codegen: snapshot capture uses a different logical specification"
   let inputFields ← fieldShape inputType numberType
   let outputFields ← fieldShape resultType numberType
   let .record _ := outputFields
     | throwError "C++ codegen: snapshot capture must return a record"
-  let locals := [(runtime[0]!.fvarId!, readValue inputFields "spec")]
+  let input := if fromState then "m_state" else "spec"
+  let locals := [(runtime[0]!.fvarId!, readValue inputFields input)]
   let (_, emission) ← (do
     let result ← evaluate (mkAppN (mkConst function) parameters) locals
     emit "Snapshot result{};"
     commitValue outputFields result "result"
     emit "return result;").run { numberType, arithmetic }
   let placed := placeGatherLanes emission
-  let body := if placed.any (fun line => (line.splitOn "spec.").length > 1)
+  let body := if fromState || placed.any (fun line => (line.splitOn "spec.").length > 1)
     then placed else #["static_cast<void>(spec);"] ++ placed
+  let method := if fromState then "    Snapshot MakeSnapshot() const" else
+    "    static Snapshot MakeSnapshot(const LogicalSpec& spec)"
+  let declarations ← if declareRecords then renderRecord "Snapshot" outputFields else pure #[]
   return (emissionIncludes emission,
-    (← renderRecord "Snapshot" outputFields) ++
-    #["    static Snapshot MakeSnapshot(const LogicalSpec& spec)", "    {"] ++
+    declarations ++ #[method, "    {"] ++
     (pruneTemporaries body).map (fun line => if line.isEmpty then "" else "        " ++ line) ++ #["    }", ""])
 
 private def entryParameters (parameters : Array Expr) (contract : Bool) : MetaM (Array Expr) := do
@@ -2638,7 +2643,9 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
     (resetState : Option Expr := none) (preparation : Bool := false)
     (declareCache : Bool := true) (copySpec : Bool := false)
     (resetOutput : Option Expr := none) (boundedIndices : Bool := false)
-    (recordFunctionResult : Bool := false) (entryContract : Bool := false) :
+    (recordFunctionResult : Bool := false) (entryContract : Bool := false)
+    (snapshotFromState : Bool := false) (uiPreparation : Bool := false)
+    (snapshotName : String := "Snapshot") :
     MetaM (Array String × Array String) := do
   unless validIdentifier cppName && cppName.toList.head!.isUpper do
     throwError "C++ codegen: processor name must be a simple uppercase C++ identifier"
@@ -2691,19 +2698,26 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
       let outputShape ← fieldShape resultType numberType
       let .record _ := outputShape | throwError "C++ codegen: preparation must return a record"
       let (inputDeclaration, inputCppType) ← match inputShape with
+        | .record _ =>
+          if uiPreparation then pure (#[], "Snapshot")
+          else do
+            let declaration ← renderRecord "Input" inputShape
+            pure (declaration, "Input")
         | .scalar ty => pure (#[],ty)
-        | .record _ => pure (← renderRecord "Input" inputShape,"Input")
         | _ => throwError "C++ codegen: preparation input must be numeric or a record"
+      let resultName := if uiPreparation then "PreparedResponse" else "Prepared"
+      let methodName := if uiPreparation then "PrepareResponse" else "Prepare"
       let (_, emission) ← (do
         let output ← evaluate (mkAppN (mkConst function) parameters)
           [(runtime[0]!.fvarId!,readValue inputShape "input")]
-        emit "Prepared result{};"
+        emit (resultName ++ " result{};")
         commitValue outputShape output "result"
         emit "return result;").run {numberType,arithmetic}
       return (emissionIncludes emission,
-        inputDeclaration ++ (← renderRecord "Prepared" outputShape) ++
-        #[s!"    static Prepared Prepare(const {inputCppType}& input)", "    {"] ++
-        (pruneTemporaries (placeGatherLanes emission)).map ("        " ++ ·) ++ #["    }", ""])
+        inputDeclaration ++ (← renderRecord resultName outputShape) ++
+        #[s!"    static {resultName} {methodName}(const {inputCppType}& input)", "    {"] ++
+        (pruneTemporaries (placeGatherLanes emission)).map
+          (fun line => if line.isEmpty then "" else "        " ++ line) ++ #["    }", ""])
     if let some expected := resetState then
       let stateType ← inferType runtime[0]!
       let resultType ← whnf resultType
@@ -2734,9 +2748,10 @@ def generateParts (function : Name) (cppName : String) (generic : Bool)
         #["    void Reset()", "    {"] ++ (pruneTemporaries (placeGatherLanes emission)).map ("        " ++ ·) ++ #["    }", ""])
     if let some expected := captureSpec then
       return ← renderSnapshot function parameters runtime resultType numberType arithmetic expected
+        snapshotFromState declareRecords
     if let some method := method then
       return ← renderFunction function method parameters runtime resultType numberType arithmetic
-        inputName declareRecords recordFunctionResult
+        inputName declareRecords recordFunctionResult snapshotName
     if tuningState.isSome then runtime := #[runtime[1]!, runtime[0]!]
     let inputVariable := if tuningState.isSome then "spec" else "input"
     let stateType ← inferType runtime[0]!
@@ -3052,7 +3067,8 @@ def generateFilterResponses (step : Name) (responses : Array (Name × String))
     (cppName : String) (generic : Bool) (tuning : Option Name := none)
     (capture : Bool := false) (preparedTuning : Option Name := none)
     (reset : Option Name := none) (preparedBank : Option Name := none)
-    (preparation : Option Name := none) (externalResponse : Bool := false) : MetaM String := do
+    (preparation : Option Name := none) (externalResponse : Bool := false)
+    (stateCapture : Option Name := none) (uiResponse : Option (Name × Name) := none) : MetaM String := do
   if preparedBank.isSome && !(generic && capture && tuning.isSome) then
     throwError "C++ codegen: prepared bank requires a generic sampled filter"
   if preparation.isSome && preparedBank.isNone then
@@ -3065,42 +3081,59 @@ def generateFilterResponses (step : Name) (responses : Array (Name × String))
   let (stepIncludes, stepBody) ← generateParts step cppName generic none "Input"
   let mut includes := stepIncludes
   let mut body := stepBody
-  let mut methods := #["Process", "Reset", "State", "Output", "LogicalSpec", "ComputeCoefficients", "ComputeCoefficientsFromSnapshot", "MakeSnapshot", "UIState", "PreparedSpec", "InstallPrepared", "Preparation"]
+  let mut methods := #["Process", "Reset", "State", "Output", "LogicalSpec", "ComputeCoefficients",
+    "ComputeCoefficientsFromSnapshot", "ComputeCoefficientsFromPrepared", "PreparedCoefficients",
+    "MakeSnapshot", "UIState", "PreparedSpec", "InstallPrepared", "Preparation"]
   let mut tuningMembers := #[]
   if let some tuning := tuning then
     let info ← getConstInfo step
     let expected ← forallTelescopeReducing info.type fun parameters _ => do
       let type ← inferType parameters[parameters.size - 2]!
       recordSignature type (if generic then some parameters[0]! else none)
-    let snapshotSignature ← if externalResponse then do
+    let snapshotSignature ← if externalResponse && stateCapture.isNone then do
       forallTelescopeReducing (← getConstInfo tuning).type fun parameters result => do
         let result ← whnf result
         unless result.isAppOfArity ``Prod 2 do
           throwError "C++ codegen: external response requires tuning to return State and Snapshot"
         return some (← recordSignature result.getAppArgs[1]! (if generic then some parameters[0]! else none))
-    else if capture then do
+    else if capture && !externalResponse then do
       let responseType := (← getConstInfo responses[0]!.1).type
       forallTelescopeReducing responseType fun parameters _ => do
         let type ← inferType parameters[parameters.size - 2]!
         return some (← recordSignature type (if generic then some parameters[0]! else none))
       else pure none
     let (extraIncludes, tuningBody) ← generateParts tuning cppName generic none "LogicalSpec" true
-      (some expected) none snapshotSignature
+      (some expected) none (if stateCapture.isSome then none else snapshotSignature)
     includes := includes ++ extraIncludes
-    if externalResponse then
+    if externalResponse && stateCapture.isNone then
       let fields ← forallTelescopeReducing (← getConstInfo tuning).type fun parameters result => do
         let result ← whnf result
         fieldShape result.getAppArgs[1]! (if generic then some parameters[0]! else none)
       tuningMembers ← renderRecord "Snapshot" fields
     tuningMembers := tuningMembers ++ #[s!"    // Coefficients generated from {tuning}.", "    //", ""] ++ tuningBody
+    if let some snapshot := stateCapture then
+      if let some expectedResult := snapshotSignature then
+        let actual ← forallTelescopeReducing (← getConstInfo snapshot).type fun parameters result =>
+          recordSignature result (if generic then some parameters[0]! else none)
+        unless ← isDefEq actual expectedResult do
+          throwError "C++ codegen: capture must return the response Snapshot"
+      let (captureIncludes, captureBody) ← generateParts snapshot cppName generic none "State"
+        externalResponse (captureSpec := some expected) (snapshotFromState := true)
+      includes := includes ++ captureIncludes
+      tuningMembers := tuningMembers ++ #[s!"    // Snapshot generated from {snapshot}.", "    //", ""] ++ captureBody
     if let some prepared := preparedTuning then
-      let (extraIncludes, preparedBody) ← generateParts prepared cppName generic none "Snapshot" false
-        (some expected) none snapshotSignature "ComputeCoefficientsFromSnapshot"
+      let (extraIncludes, preparedBody) ← if stateCapture.isSome then
+        generateParts prepared cppName generic none "PreparedCoefficients" true
+          (some expected) none none "ComputeCoefficientsFromPrepared"
+      else
+        generateParts prepared cppName generic none "Snapshot" false
+          (some expected) none snapshotSignature "ComputeCoefficientsFromSnapshot"
       includes := includes ++ extraIncludes
       tuningMembers := tuningMembers ++ #[s!"    // Prepared coefficients generated from {prepared}.", "    //", ""] ++ preparedBody
     if let some prepared := preparedBank then
       let (extraIncludes, preparedBody) ← generateParts prepared cppName generic none "PreparedSpec" true
-        (some expected) none snapshotSignature "InstallPrepared" (declareCache := false) (copySpec := true)
+        (some expected) none (if stateCapture.isSome then none else snapshotSignature)
+        "InstallPrepared" (declareCache := false) (copySpec := true)
       includes := includes ++ extraIncludes
       tuningMembers := tuningMembers ++ preparedBody
   if let some prepare := preparation then
@@ -3127,6 +3160,30 @@ def generateFilterResponses (step : Name) (responses : Array (Name × String))
     for line in extraIncludes do
       unless includes.contains line do includes := includes.push line
     body := body ++ #[s!"    // Response generated from {response}.", "    //", ""] ++ responseBody
+  if let some (prepare, evaluate) := uiResponse then
+    unless capture && responses.size == 1 && responses[0]!.2 == "MagnitudeSquared" do
+      throwError "C++ codegen: prepared UI response requires one sampled MagnitudeSquared method"
+    let responseInputs ← forallTelescopeReducing (← getConstInfo responses[0]!.1).type fun args _ => do
+      let number := if generic then some args[0]! else none
+      return (← recordSignature (← inferType args[args.size - 2]!) number,
+        ← recordSignature (← inferType args[args.size - 1]!) number)
+    let preparedType ← forallTelescopeReducing (← getConstInfo prepare).type fun args result => do
+      let number := if generic then some args[0]! else none
+      unless ← isDefEq (← recordSignature (← inferType args.back!) number) responseInputs.1 do
+        throwError "C++ codegen: UI preparation must take the response Snapshot"
+      recordSignature result number
+    forallTelescopeReducing (← getConstInfo evaluate).type fun args _ => do
+      let number := if generic then some args[0]! else none
+      unless (← isDefEq (← recordSignature (← inferType args[args.size - 2]!) number) preparedType) &&
+          (← isDefEq (← recordSignature (← inferType args[args.size - 1]!) number) responseInputs.2) do
+        throwError "C++ codegen: prepared UI response must take the prepared record and response Frequency"
+    let (prepIncludes, prepBody) ← generateParts prepare cppName generic none "Snapshot"
+      (preparation := true) (uiPreparation := true)
+    let (evalIncludes, evalBody) ← generateParts evaluate cppName generic (some "MagnitudeSquaredPrepared")
+      "Frequency" false (snapshotName := "PreparedResponse")
+    for line in prepIncludes ++ evalIncludes do
+      unless includes.contains line do includes := includes.push line
+    body := body ++ prepBody ++ evalBody
   body := body ++ tuningMembers
   if let some reset := reset then
     let (resetIncludes, resetBody) ← generateResetParts step reset cppName generic
@@ -3507,9 +3564,11 @@ elab "#generate_cpp_function_generic " function:ident " as " cppName:ident " met
   logInfo m!"Generated {output} from {function.getId} as a pure function with MultiChannelNumber arithmetic"
 
 syntax cppBank := "preparedBank " ident " prepareWith " ident
+syntax cppStateCapture := "snapshotWith " ident
+syntax cppUIResponse := "prepareUIWith " ident " evaluateWith " ident
 
 elab "#generate_cpp_sampled_filter " step:ident tuning:ident
-    preparedSyntax:(cppPrepared)? resetSyntax:(cppReset)?
+    captureSyntax:(cppStateCapture)? preparedSyntax:(cppPrepared)? resetSyntax:(cppReset)?
     "[" entries:cppResponse,* "]" " as " cppName:ident " to " path:str : command => do
   let pairs ← entries.getElems.mapM fun entry => do
     match entry with
@@ -3518,13 +3577,15 @@ elab "#generate_cpp_sampled_filter " step:ident tuning:ident
   let code ← liftTermElabM <| generateFilterResponses step.getId pairs cppName.getId.toString false (some tuning.getId) true
     (preparedSyntax.map (fun p => p.raw[1].getId))
     (resetSyntax.map (fun p => p.raw[1].getId))
+    (stateCapture := captureSyntax.map (fun p => p.raw[1].getId))
   let output : System.FilePath := path.getString
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
   logInfo m!"Generated {output} with captured response and sampled UI"
 
 elab "#generate_cpp_sampled_filter_generic " step:ident tuning:ident
-    preparedSyntax:(cppPrepared)? resetSyntax:(cppReset)? bankSyntax:(cppBank)?
+    captureSyntax:(cppStateCapture)? preparedSyntax:(cppPrepared)? resetSyntax:(cppReset)? bankSyntax:(cppBank)?
+    uiSyntax:(cppUIResponse)?
     "[" entries:cppResponse,* "]" " as " cppName:ident " to " path:str : command => do
   let pairs ← entries.getElems.mapM fun entry => do
     match entry with
@@ -3535,6 +3596,8 @@ elab "#generate_cpp_sampled_filter_generic " step:ident tuning:ident
     (resetSyntax.map (fun p => p.raw[1].getId))
     (bankSyntax.map (fun p => p.raw[1].getId))
     (bankSyntax.map (fun p => p.raw[3].getId))
+    (stateCapture := captureSyntax.map (fun p => p.raw[1].getId))
+    (uiResponse := uiSyntax.map (fun p => (p.raw[1].getId, p.raw[3].getId)))
   let output : System.FilePath := path.getString
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
@@ -3542,10 +3605,12 @@ elab "#generate_cpp_sampled_filter_generic " step:ident tuning:ident
 
 /-- Generate the same sampled processor and snapshot for a response evaluated by
 an external reader, such as an audited response table. -/
-elab "#generate_cpp_sampled_processor_generic " step:ident tuning:ident "resetWith" reset:ident
+elab "#generate_cpp_sampled_processor_generic " step:ident tuning:ident
+    captureSyntax:(cppStateCapture)? "resetWith" reset:ident
     " as " cppName:ident " to " path:str : command => do
   let code ← liftTermElabM <| generateFilterResponses step.getId #[] cppName.getId.toString true
     (some tuning.getId) (reset := some reset.getId) (externalResponse := true)
+    (stateCapture := captureSyntax.map (fun p => p.raw[1].getId))
   let output : System.FilePath := path.getString
   if let some parent := output.parent then IO.FS.createDirAll parent
   IO.FS.writeFile output code
