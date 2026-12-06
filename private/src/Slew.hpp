@@ -202,8 +202,8 @@ struct ParamSlew
     }
 };
 
-// One-pole slew that lands exactly on its target once within x_settleDistance, so
-// consumers that test for changes or for exact endpoints see the glide finish.
+// One-pole slew that lands exactly on its target when it gets close enough or
+// the float update rounds back to the previous output.
 //
 struct SettlingSlew
 {
@@ -241,8 +241,9 @@ struct SettlingSlew
 
     float Process()
     {
-        m_filter.Process(m_target);
-        if (std::abs(m_target - m_filter.m_output) < x_settleDistance)
+        const float previous = m_filter.m_output;
+        const float next = m_filter.Process(m_target);
+        if (next == previous || std::abs(m_target - next) < x_settleDistance)
         {
             m_filter.m_output = m_target;
         }

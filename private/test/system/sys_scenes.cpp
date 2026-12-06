@@ -127,6 +127,44 @@ DOCTEST_TEST_CASE("sys_scenes: encoder value per-scene with blend crossfade")
     DOCTEST_CHECK_FALSE(rig.SawNaN());
 }
 
+DOCTEST_TEST_CASE("sys_scenes: full-right blend settles and an extra turn preserves the left scene")
+{
+    synthrig::SynthRig rig;
+    rig.RunFrames(2);
+
+    int ex = -1, ey = -1;
+    DOCTEST_REQUIRE(FindConnected(rig, ex, ey));
+    rig.SetLeftScene(0);
+    rig.SetRightScene(1);
+
+    rig.Internal().SetBlendFactor(1.0f);
+    rig.SetEncoder(ex, ey, 1.0f);
+    rig.RunFrames(kSettleFrames);
+    DOCTEST_REQUIRE(rig.EncoderValue(ex, ey) == 1.0f);
+
+    rig.Internal().SetBlendFactor(0.0f);
+    rig.SetEncoder(ex, ey, 0.25f);
+    rig.RunFrames(kSettleFrames);
+    const float leftBefore = rig.EncoderValue(ex, ey);
+    DOCTEST_REQUIRE(std::fabs(leftBefore - 0.25f) <= kTol);
+
+    rig.SetBlend(1.0f);
+    rig.RunSeconds(0.001);
+    DOCTEST_CHECK(rig.Blend() > 0.0f);
+    DOCTEST_CHECK(rig.Blend() < 1.0f);
+    rig.RunSeconds(0.049);
+    DOCTEST_CHECK(rig.Blend() == 1.0f);
+
+    rig.IncEncoder(ex, ey, 1);
+    rig.RunFrames(kSettleFrames);
+    DOCTEST_CHECK(rig.EncoderValue(ex, ey) == 1.0f);
+
+    rig.SetBlend(0.0f);
+    rig.RunFrames(kSettleFrames);
+    DOCTEST_CHECK(rig.Blend() == 0.0f);
+    DOCTEST_CHECK(rig.EncoderValue(ex, ey) == leftBefore);
+}
+
 // ---------------------------------------------------------------------------
 // Test 2: Scene pads — left/right semantics according to blend position
 // ---------------------------------------------------------------------------
