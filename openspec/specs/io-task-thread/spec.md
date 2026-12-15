@@ -1,7 +1,7 @@
 # I/O Task Thread Specification
 
 ## Purpose
-The I/O task thread (`private/src/IOTaskThread.hpp`) centralizes all file-system work — sample directory browsing, sample bank loading and reloading, recording persistence, and deferred deletion of retired banks — on a dedicated background worker so that file I/O never occurs on the realtime audio thread. Producers push `IoTaskElement` tasks into a bounded queue; the worker processes them against the configured absolute sample root and pushes completed tasks to an acknowledgment queue, which the audio side drains once per process frame (every `SampleTimer::x_samplesPerProcessFrame` engine samples) to install results atomically. Sampler-looper-recording uses this capability for the disk half of its workflow, and the sample source machines (see source-machine-oscillators) consume the installed `AudioBufferBank`s.
+The I/O task thread (`private/src/IOTaskThread.hpp`) centralizes all file-system work — sample bank loading and reloading, recording persistence, and deferred deletion of retired banks — on a dedicated background worker so that file I/O never occurs on the realtime audio thread. Producers push `IoTaskElement` tasks into a bounded queue; the worker processes them against the configured absolute sample root and pushes completed tasks to an acknowledgment queue, which the audio side drains once per process frame (every `SampleTimer::x_samplesPerProcessFrame` engine samples) to install results atomically. Sampler-looper-recording uses this capability for the disk half of its workflow, and the installed `AudioBufferBank`s retain the recordings associated with each voice.
 
 ## Requirements
 
@@ -43,7 +43,7 @@ The system SHALL address sample directories only by paths relative to the config
 - **THEN** the path normalizes to "loops/water" and resolves to "/Users/x/samples/loops/water"
 
 ### Requirement: Producer Task API
-The system SHALL expose one producer method per task type: `PushDirectoryExplorerCommand` (with optional bank sink), `PushInitializeDirectoryExplorer`, `PushLoadAudioBufferBankFromDirectory`, `PushReloadDirectory`, `PushDeleteAudioBuffer`, and `PushPersistRecording`; each fills an `IoTaskElement` with the task type and its parameters (relative path copied into a fixed 4096-byte buffer, sink pointer, recording buffer, create-directory flag, voice ID) and pushes it to the task queue.
+The system SHALL expose one producer method per task type: `PushLoadAudioBufferBankFromDirectory`, `PushReloadDirectory`, `PushDeleteAudioBuffer`, and `PushPersistRecording`; each fills an `IoTaskElement` with the task type and its parameters (relative path copied into a fixed 4096-byte buffer, sink pointer, recording buffer, create-directory flag, voice ID) and pushes it to the task queue.
 
 #### Scenario: Load task carries its sink
 - **WHEN** `PushLoadAudioBufferBankFromDirectory("loops/fire", &bankPtr)` is called
@@ -92,20 +92,8 @@ A failed write produces no result bank, and the buffer is still reset at acknowl
 - **WHEN** `WriteToFile` returns false for a persist task that has a sink
 - **THEN** no result bank is produced, and acknowledgment only resets the recording buffer
 
-### Requirement: DirectoryExplorer Command Routing
-The system SHALL route DirectoryExplorerCommand tasks to the explorer's state machine on the worker thread: Up, Down, Left, and Right navigate the directory tree; Yes loads the explorer's selected relative directory as a fresh `AudioBufferBank` result and resets the explorer; No resets the explorer without loading; and after every explorer command or initialization the explorer repopulates its UI states.
-`InitializeDirectoryExplorer` initializes the browser from the sample root and an optional starting relative directory so browsing can begin at a track's current sample directory.
-
-#### Scenario: Confirming a selection loads a bank
-- **WHEN** a DirectoryExplorerCommand task with message Yes is processed while the explorer's selection is "loops/earth"
-- **THEN** the worker loads "loops/earth" as a new `AudioBufferBank` result, resets the explorer, and refreshes the explorer UI states
-
-#### Scenario: Declining resets only
-- **WHEN** a DirectoryExplorerCommand task with message No is processed
-- **THEN** the explorer resets and no bank is produced
-
 ### Requirement: Reload Reuses Unchanged Audio Buffers
-The system SHALL process a ReloadDirectory task by building a map of the existing bank's `AudioBuffer`s keyed by file name, then constructing a new bank that reuses the mapped buffer for every WAV file still present in the directory, loads only files without a match, drops buffers whose files no longer exist, and copies the previous bank position onto the new bank; when the task carries no existing bank it behaves as a fresh load.
+The system SHALL process a ReloadDirectory task by building a map of the existing bank's `AudioBuffer`s keyed by file name, then constructing a new bank that reuses the mapped buffer for every WAV file still present in the directory, loads only files without a match, drops buffers whose files no longer exist; when the task carries no existing bank it behaves as a fresh load.
 
 #### Scenario: Unchanged file reuses its buffer
 - **WHEN** a reload runs and "kick.wav" exists in both the old bank and the directory
@@ -115,12 +103,8 @@ The system SHALL process a ReloadDirectory task by building a map of the existin
 - **WHEN** a reload runs and a file present in the old bank is no longer in the directory
 - **THEN** the new bank omits that buffer
 
-#### Scenario: Bank position survives the reload
-- **WHEN** the old bank's position is 0.6 and a reload completes
-- **THEN** the new bank's position is 0.6
-
 ### Requirement: Idempotent Shutdown Before Dependent Teardown
-The system SHALL stop the worker via `Shutdown()`, which sets the running flag false and joins the thread; the call is idempotent (the destructor also invokes it), and owners holding objects that in-flight tasks reference — recording buffers, sample banks, directory explorers — must call `Shutdown()` before destroying those objects, since a task still executing on the worker would otherwise dereference freed memory.
+The system SHALL stop the worker via `Shutdown()`, which sets the running flag false and joins the thread; the call is idempotent (the destructor also invokes it), and owners holding objects that in-flight tasks reference — recording buffers and sample banks — must call `Shutdown()` before destroying those objects, since a task still executing on the worker would otherwise dereference freed memory.
 
 #### Scenario: Shutdown joins the worker
 - **WHEN** `Shutdown()` is called while the worker is running

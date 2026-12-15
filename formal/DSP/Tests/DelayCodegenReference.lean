@@ -83,7 +83,7 @@ private def reverbRows {R : Type} [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3
     ({ delaySamples := Packed.ofFn (cast ∘ spec.delaySamples), feedback := Packed.ofFn (cast ∘ spec.feedback)
        dampingBase := Packed.ofFn (cast ∘ spec.dampingBase), dampingWidth := Packed.ofFn (cast ∘ spec.dampingWidth)
        saturatorGain := Packed.ofFn (cast ∘ spec.saturatorGain) } :
-      Spec (Packed R))
+      Spec (QuadReverb.Packed R))
   let empty := QuadReverb.emptyState (WanderingRandomLFO.FramedStream.init 1 0)
   let mut state := ((initializeFramed ⟨specAt 0, 0⟩).run empty).2
   for n in [:24064] do

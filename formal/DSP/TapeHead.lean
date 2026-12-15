@@ -24,13 +24,13 @@ abbrev Loop := Fin 6
 structure State where
   loopSelector : Vector Loop 4
 
-structure Input where
+structure Input (Fractions : Type := Vector Float32 4) where
   writePhase : Float
   cycleRatio : Vector Float 6
   crossed : Vector Bool 6
   requestedLoop : Vector Loop 4
   speed : Vector Float 4
-  fraction : Vector Float32 4
+  fraction : Fractions
 
 structure Output where
   readPhase : Vector Float 4

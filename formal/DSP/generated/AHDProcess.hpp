@@ -17,6 +17,17 @@ struct AHDProcess
     static_assert(std::numeric_limits<double>::is_iec559 && std::numeric_limits<double>::digits == 53);
     static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
 
+    struct State
+    {
+        size_t m_stage;
+        double m_position;
+        double m_startOutput;
+        double m_rawOutput;
+        double m_holdFactor;
+        double m_idlePhase;
+        bool m_armed;
+    };
+
     struct Input
     {
         double m_deltaPhase;
@@ -282,7 +293,7 @@ struct AHDProcess
                                 }
 
                                 const bool v86 = (input.m_trigger == true);
-                                double v87;
+                                [[maybe_unused]] double v87;
                                 if (v86)
                                 {
                                     v87 = 0.0;
@@ -375,7 +386,7 @@ struct AHDProcess
                                     if (v101)
                                     {
                                         const bool v102 = (input.m_trigger == true);
-                                        double v103;
+                                        [[maybe_unused]] double v103;
                                         if (v102)
                                         {
                                             v103 = 0.0;
@@ -410,7 +421,7 @@ struct AHDProcess
                                         else
                                         {
                                             const bool v108 = (input.m_trigger == true);
-                                            double v109;
+                                            [[maybe_unused]] double v109;
                                             if (v108)
                                             {
                                                 v109 = 0.0;
@@ -850,7 +861,7 @@ struct AHDProcess
                             }
 
                             const bool v203 = (input.m_trigger == true);
-                            double v204;
+                            [[maybe_unused]] double v204;
                             if (v203)
                             {
                                 v204 = 0.0;
@@ -943,7 +954,7 @@ struct AHDProcess
                                 if (v218)
                                 {
                                     const bool v219 = (input.m_trigger == true);
-                                    double v220;
+                                    [[maybe_unused]] double v220;
                                     if (v219)
                                     {
                                         v220 = 0.0;
@@ -978,7 +989,7 @@ struct AHDProcess
                                     else
                                     {
                                         const bool v225 = (input.m_trigger == true);
-                                        double v226;
+                                        [[maybe_unused]] double v226;
                                         if (v225)
                                         {
                                             v226 = 0.0;

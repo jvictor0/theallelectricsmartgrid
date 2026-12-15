@@ -146,11 +146,6 @@ void AssertEncoderValues(synthrig::SynthRig& rig,
     }
 }
 
-float ParamValue(synthrig::SynthRig& rig, SmartGridOneEncoders::Param param)
-{
-    return rig.Internal().m_squiggleBoy.m_encoders.GetValue(param);
-}
-
 float FaderValue(synthrig::SynthRig& rig, size_t fader)
 {
     return rig.Internal().m_squiggleBoyState.m_faders[fader];
@@ -200,12 +195,10 @@ std::string BuildPatchWithoutFaders(synthrig::SynthRig& rig)
     return DumpJSON(rootJ);
 }
 
-void CheckParamNear(synthrig::SynthRig& rig,
-                    SmartGridOneEncoders::Param param,
+void CheckParamNear(float actual,
                     const char* name,
                     float expected)
 {
-    float actual = ParamValue(rig, param);
     DOCTEST_CHECK_MESSAGE(
         std::fabs(actual - expected) <= kTol,
         std::string(name) << " expected=" << expected << " actual=" << actual);
@@ -439,9 +432,10 @@ DOCTEST_TEST_CASE("sys_patch_roundtrip: default-nonzero params survive save/load
     // These float params have exact 1.0 defaults. A fresh save/load must not
     // convert them to silence or fully-closed zero values.
     //
-    CheckParamNear(source, Param::MasterVolume, "MasterVolume before save", 1.0f);
-    CheckParamNear(source, Param::LPCutoff, "LPCutoff before save", 1.0f);
-    CheckParamNear(source, Param::Source1LP, "Source1LP before save", 1.0f);
+    const auto& sourceEncoders = source.Internal().m_squiggleBoy.m_encoders;
+    CheckParamNear(sourceEncoders.GetValue<Param::MasterVolume>()[0], "MasterVolume before save", 1.0f);
+    CheckParamNear(sourceEncoders.GetValue<Param::LPCutoff>(0)[0], "LPCutoff before save", 1.0f);
+    CheckParamNear(sourceEncoders.GetValue<Param::Source1LP>()[0], "Source1LP before save", 1.0f);
 
     std::string json = source.SavePatch();
     DOCTEST_REQUIRE_FALSE(json.empty());
@@ -451,9 +445,10 @@ DOCTEST_TEST_CASE("sys_patch_roundtrip: default-nonzero params survive save/load
     DOCTEST_REQUIRE(loaded.LoadPatch(json));
     loaded.RunFrames(kSettleFrames);
 
-    CheckParamNear(loaded, Param::MasterVolume, "MasterVolume after load", 1.0f);
-    CheckParamNear(loaded, Param::LPCutoff, "LPCutoff after load", 1.0f);
-    CheckParamNear(loaded, Param::Source1LP, "Source1LP after load", 1.0f);
+    const auto& loadedEncoders = loaded.Internal().m_squiggleBoy.m_encoders;
+    CheckParamNear(loadedEncoders.GetValue<Param::MasterVolume>()[0], "MasterVolume after load", 1.0f);
+    CheckParamNear(loadedEncoders.GetValue<Param::LPCutoff>(0)[0], "LPCutoff after load", 1.0f);
+    CheckParamNear(loadedEncoders.GetValue<Param::Source1LP>()[0], "Source1LP after load", 1.0f);
 
     DOCTEST_CHECK_FALSE(loaded.SawNaN());
 }

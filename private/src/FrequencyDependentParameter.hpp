@@ -3,6 +3,7 @@
 #include "Math.hpp"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 
@@ -36,7 +37,7 @@ struct FrequencyDependentParameter
 
     struct Parameter
     {
-        float m_parameters[x_numParameters];
+        std::array<float, x_numParameters> m_parameters;
 
         Parameter()
         {

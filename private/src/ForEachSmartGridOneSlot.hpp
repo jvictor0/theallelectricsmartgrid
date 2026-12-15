@@ -1,7 +1,6 @@
 F(Source, VoiceMachine::SourceMachine, DualWaveShapingVCO, DualVCOSource, SmartGrid::Color::Red)
 F(Source, VoiceMachine::SourceMachine, Thru, ThruSource, SmartGrid::Color::Red)
 F(Source, VoiceMachine::SourceMachine, PhysicalModeling, PhysicalModelingSource, SmartGrid::Color::Red)
-F(Source, VoiceMachine::SourceMachine, Sample, SampleSource, SmartGrid::Color::Red)
 F(Shape, SingletonMachine, Unit, Shape, SmartGrid::Color::Green)
 F(PanningAndSequencing, SingletonMachine, Unit, PanAndMelody, SmartGrid::Color::Orange)
 F(VoiceLFOs, SingletonMachine, Unit, VoiceLFOs, SmartGrid::Color::Blue)

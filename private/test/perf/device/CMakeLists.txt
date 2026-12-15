@@ -4,23 +4,29 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_OBJCXX_STANDARD 17)
 get_filename_component(REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
+set(SMARTGRID_PERF_DSP_ROOT "${REPO_ROOT}" CACHE PATH "Checkout whose synth and DSP headers are measured")
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     message(FATAL_ERROR "Use the root perf-ipad-build target for this iOS app")
 endif()
-execute_process(COMMAND git -C "${REPO_ROOT}" rev-parse HEAD
+execute_process(COMMAND git -C "${SMARTGRID_PERF_DSP_ROOT}" rev-parse HEAD
     OUTPUT_VARIABLE PERF_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
-execute_process(COMMAND git -C "${REPO_ROOT}" status --porcelain --untracked-files=normal
+execute_process(COMMAND git -C "${SMARTGRID_PERF_DSP_ROOT}" status --porcelain --untracked-files=normal
     OUTPUT_VARIABLE PERF_STATUS OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
 set(PERF_DIRTY false)
 if(PERF_STATUS)
     set(PERF_DIRTY true)
 endif()
 configure_file(BuildInfo.hpp.in BuildInfo.hpp @ONLY)
-add_executable(SmartGridPerf MACOSX_BUNDLE Main.mm Cases.cpp ButterworthCase.cpp PartialMachineCase.cpp ../density.cpp ../responses.cpp)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/SmartGridBuildInfo.hpp"
+    "#pragma once\nnamespace SmartGridBuildInfo { inline constexpr char x_gitCommitSha[] = \"${PERF_COMMIT}\"; }\n")
+add_executable(SmartGridPerf MACOSX_BUNDLE Main.mm Cases.cpp ButterworthCase.cpp PartialMachineCase.cpp
+    SynthRigCase.cpp ../density.cpp ../responses.cpp)
 set(LADDER_RESPONSE "${REPO_ROOT}/JUCE/SmartGridOne/Assets/NaiveReuppingLadderResponse.bin")
-target_sources(SmartGridPerf PRIVATE "${LADDER_RESPONSE}")
-set_source_files_properties("${LADDER_RESPONSE}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-target_include_directories(SmartGridPerf PRIVATE "${REPO_ROOT}/private/src" "${REPO_ROOT}/formal/DSP/generated" "${CMAKE_CURRENT_BINARY_DIR}")
+set(STRESS_PATCH "${REPO_ROOT}/private/test/perf/fixtures/modulation-stress.json")
+target_sources(SmartGridPerf PRIVATE "${LADDER_RESPONSE}" "${STRESS_PATCH}")
+set_source_files_properties("${LADDER_RESPONSE}" "${STRESS_PATCH}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+target_include_directories(SmartGridPerf PRIVATE "${SMARTGRID_PERF_DSP_ROOT}/private/test"
+    "${SMARTGRID_PERF_DSP_ROOT}/private/src" "${SMARTGRID_PERF_DSP_ROOT}/formal/DSP/generated" "${CMAKE_CURRENT_BINARY_DIR}")
 target_sources(SmartGridPerf PRIVATE NonagonCase.cpp)
 target_compile_definitions(SmartGridPerf PRIVATE SMARTGRID_PERF_NONAGON=1)
 target_compile_options(SmartGridPerf PRIVATE -fno-fast-math -ffp-contract=off -O3 -funroll-loops "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")

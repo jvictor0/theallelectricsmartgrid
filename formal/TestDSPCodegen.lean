@@ -2,6 +2,7 @@ import DSP.Filters.StateResponse
 import DSP.Filters.Runtime
 import DSP.Codegen.Cpp
 import DSP.Tests.CodegenFixtures
+import DSP.Tests.DelayKernels
 import DSP.Tests.PackedStorage
 import DSP.Filters.Responses
 import DSP.Filters.LinkwitzRileySplitter
@@ -9,11 +10,24 @@ import DSP.Filters.Capture
 import DSP.Filters.MultibandSaturator.Exports
 import DSP.DelayBuffer.Quad
 import DSP.PolyXFader
+import DSP.SmartGridOne.Envelope
 import Nonagon.Runtime
 
 #generate_cpp DSP.Tests.swapProcessor as SwapProcessor to "build/lean/codegen-test/fixtures/SwapProcessor.hpp"
 #generate_cpp DSP.Tests.gainProcessor as GainProcessor to "build/lean/codegen-test/fixtures/GainProcessor.hpp"
 #generate_cpp DSP.Tests.indexedStateFold as IndexedStateFold to "build/lean/codegen-test/fixtures/IndexedStateFold.hpp"
+#generate_cpp_bounded DSP.Tests.largeTableRead as LargeTableRead to "build/lean/codegen-test/fixtures/LargeTableRead.hpp"
+#generate_cpp_view SmartGridOne.Envelope.playbackInput module_entry as AHDPlaybackInput
+  to "build/lean/codegen-test/fixtures/AHDPlaybackInput.hpp"
+
+open Lean Elab Command in
+run_cmd liftTermElabM do
+  let fill ← DSP.Codegen.generate ``DSP.Tests.largeTableFill "LargeTableFill"
+  unless fill.contains "std::array<double, 537>" && fill.contains "< 537;" do
+    throwError "large finite tables must allocate indexed storage and initialize it in a loop"
+  let read ← IO.FS.readFile "build/lean/codegen-test/fixtures/LargeTableRead.hpp"
+  unless read.contains "input.m_table.m_values[input.m_index]" do
+    throwError "large finite table reads must index the input directly"
 #generate_cpp DSP.Tests.boundedEdit as BoundedEdit to "build/lean/codegen-test/fixtures/BoundedEdit.hpp"
 #generate_cpp DSP.Tests.boundedExit as BoundedExit to "build/lean/codegen-test/fixtures/BoundedExit.hpp"
 #generate_cpp_bounded DSP.Tests.finiteTableStep as FiniteTableStep to "build/lean/codegen-test/fixtures/FiniteTableStep.hpp"
@@ -254,6 +268,27 @@ run_cmd liftTermElabM do
 
 namespace DSP.Tests
 
+structure SharedFourierInput where
+  previous : Bool
+  inverse : Bool
+
+private def sharedFourier {size : Nat} [FourierStorage.Transform (Vector Float32 4) 1024 size]
+    (input : SharedFourierInput) : StateM (FourierStorage.Shared (Vector Float32 4) 1024 size) Float32 := do
+  if input.inverse then
+    FourierStorage.inverseShared
+  else if input.previous then
+    FourierStorage.forwardPrevious
+  else
+    FourierStorage.forwardCurrent
+  focus FourierStorage.Shared.analysis (fun s analysis => {s with analysis})
+    (FourierStorage.OwnedSpectrum.readReal 1 2)
+
+def sharedFourierHost [FourierStorage.Transform (Vector Float32 4) 1024 1024] (input : SharedFourierInput) :=
+  sharedFourier (size := 1024) input
+
+def sharedFourierEngine [FourierStorage.Transform (Vector Float32 4) 1024 4096] (input : SharedFourierInput) :=
+  sharedFourier (size := 4096) input
+
 structure TransformContractState where
   ports : FourierStorage.View Float 4 4
 
@@ -282,6 +317,20 @@ def popReversedPriority (_ : PUnit.{1}) :
     (@PriorityQueueStorage.pop Float (Fin 4) 4 reversedPriority decideReversedPriority)
 
 end DSP.Tests
+
+#generate_cpp_state DSP.Tests.sharedFourierHost owning as SharedFourierHost
+  to "build/lean/codegen-test/fixtures/SharedFourierHost.hpp"
+#generate_cpp_state DSP.Tests.sharedFourierEngine owning as SharedFourierEngine
+  to "build/lean/codegen-test/fixtures/SharedFourierEngine.hpp"
+
+open Lean Elab Command in
+run_cmd liftTermElabM do
+  for rate in ["1", "4"] do
+    let delay ← IO.FS.readFile s!"build/lean/generated/QuadDelayModule{rate}.hpp"
+    let frame ← IO.FS.readFile s!"build/lean/generated/QuadDelayFrame{rate}.hpp"
+    unless !delay.contains "m_queue" && !delay.contains "PriorityQueueStorage<" &&
+        delay.contains s!"QuadDelayFrame{rate}::Process" && frame.contains "PriorityQueueStorage<" do
+      throwError "Quad Delay traversal scratch must belong to the outlined grain call"
 
 #generate_cpp_state DSP.Tests.transformContract outlined
   as TransformContract to "build/lean/codegen-test/fixtures/TransformContract.hpp"
@@ -437,13 +486,13 @@ run_cmd liftTermElabM do
     throwError "generated view must borrow the current table and use a saved value across a possible write"
   unless table.contains "state.m_table.m_rows[" && !table.contains "state.m_table.m_rows = " do
     throwError "tabulation must write the replacement slots directly without copying the table back"
-  let code ← DSP.Codegen.generateEffect ``DSP.Tests.recordPairUpdate "StateUpdate" (ownRecord := true)
+  let (code, _) ← DSP.Codegen.generateEffect ``DSP.Tests.recordPairUpdate "StateUpdate" (ownRecord := true)
   let [swap, increment] := code.splitOn "else\n" | throwError "expected one state update branch"
   if code.contains "state.m_values" || increment.contains "state.m_left = " then
     throwError "unmodified fields should not be written by an in-place branch"
   unless swap.contains "state.m_left = " && increment.contains "state.m_right = " do
     throwError "stores should remain in their own update branch"
-  let focused ← DSP.Codegen.generateEffect ``DSP.Tests.nestedUpdate "FocusedUpdate" (ownRecord := true)
+  let (focused, _) ← DSP.Codegen.generateEffect ``DSP.Tests.nestedUpdate "FocusedUpdate" (ownRecord := true)
   unless focused.contains "RecordPairUpdate::Process(state.m_first," &&
       !focused.contains "state.m_second" do
     throwError "focus must pass the current child field without accessing its sibling"
@@ -618,7 +667,6 @@ run_cmd liftTermElabM do
       (``DSP.Tests.unsupportedLiteral, "unsupported external implementation"),
       (``DSP.Tests.unsupportedDecision, "unsupported external implementation"),
       (``DSP.Tests.unsupportedStaticCount, "unsupported external implementation"),
-      (``DSP.Tests.unsupportedSize, "256-element export limit"),
       (``DSP.Tests.unsupportedUnsafe, "unsafe/partial definition"),
       (``DSP.Tests.wrongState, "returned state type differs"),
       (``DSP.Tests.wrongStateOnly, "returned state type differs")] do

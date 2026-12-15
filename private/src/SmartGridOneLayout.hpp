@@ -38,7 +38,6 @@ struct SmartGridOneLayout
         DualVCOSource,
         ThruSource,
         PhysicalModelingSource,
-        SampleSource,
         Shape,
         PanAndMelody,
         VoiceLFOs,

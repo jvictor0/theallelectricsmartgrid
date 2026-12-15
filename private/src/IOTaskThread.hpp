@@ -2,7 +2,6 @@
 
 #include "AudioBuffer.hpp"
 #include "CircularQueue.hpp"
-#include "DirectoryExplorer.hpp"
 #include "RecordingBuffer.hpp"
 #include "ThreadId.hpp"
 
@@ -23,8 +22,6 @@ struct IoTaskElement
     enum class TaskType
     {
         None,
-        DirectoryExplorerCommand,
-        InitializeDirectoryExplorer,
         LoadAudioBufferBankFromDirectory,
         ReloadDirectory,
         DeleteAudioBuffer,
@@ -32,8 +29,6 @@ struct IoTaskElement
     };
 
     TaskType m_taskType;
-    DirectoryExplorer::MessageType m_messageType;
-    DirectoryExplorer* m_directoryExplorer;
     void* m_result;
     void* m_sink;
     AudioBufferBank* m_audioBufferBank;
@@ -51,8 +46,6 @@ struct IoTaskElement
     void Reset()
     {
         m_taskType = TaskType::None;
-        m_messageType = DirectoryExplorer::MessageType::Up;
-        m_directoryExplorer = nullptr;
         m_result = nullptr;
         m_sink = nullptr;
         m_audioBufferBank = nullptr;
@@ -78,31 +71,6 @@ struct IoTaskElement
 
         std::strncpy(dest, src, capacity - 1);
         dest[capacity - 1] = '\0';
-    }
-
-    void SetDirectoryExplorerCommand(DirectoryExplorer* directoryExplorer, DirectoryExplorer::MessageType messageType)
-    {
-        Reset();
-        m_taskType = TaskType::DirectoryExplorerCommand;
-        m_directoryExplorer = directoryExplorer;
-        m_messageType = messageType;
-    }
-
-    void SetDirectoryExplorerCommand(DirectoryExplorer* directoryExplorer, DirectoryExplorer::MessageType messageType, AudioBufferBank** audioBufferBankSink)
-    {
-        Reset();
-        m_taskType = TaskType::DirectoryExplorerCommand;
-        m_directoryExplorer = directoryExplorer;
-        m_messageType = messageType;
-        m_sink = audioBufferBankSink;
-    }
-
-    void SetDirectoryExplorerInit(const char* relativePath, DirectoryExplorer* directoryExplorer)
-    {
-        Reset();
-        m_taskType = TaskType::InitializeDirectoryExplorer;
-        m_directoryExplorer = directoryExplorer;
-        CopyPathIntoBuffer(m_pathRelative, x_pathBufferSize, relativePath);
     }
 
     void SetLoadAudioBufferBankFromDirectory(const char* relativePath, AudioBufferBank** sink)
@@ -457,40 +425,6 @@ struct IoTaskElement
     {
         switch (m_taskType)
         {
-            case TaskType::DirectoryExplorerCommand:
-            {
-                if (!m_directoryExplorer)
-                {
-                    break;
-                }
-
-                if (m_messageType == DirectoryExplorer::MessageType::Yes)
-                {
-                    const std::string relativeString = m_directoryExplorer->SelectedDirectoryRelativePathString();
-                    LoadAudioBufferBankFromRelativePath(relativeString.c_str(), rootPath);
-                    m_directoryExplorer->Reset();
-                }
-                else
-                {
-                    m_directoryExplorer->Process(m_messageType);
-                    m_result = nullptr;
-                }
-
-                break;
-            }
-
-            case TaskType::InitializeDirectoryExplorer:
-            {
-                if (!m_directoryExplorer)
-                {
-                    break;
-                }
-
-                std::filesystem::path relative(m_pathRelative);
-                m_directoryExplorer->Init(rootPath, relative);
-                break;
-            }
-
             case TaskType::LoadAudioBufferBankFromDirectory:
             {
                 LoadAudioBufferBankFromRelativePath(m_pathRelative, rootPath);
@@ -527,11 +461,6 @@ struct IoTaskElement
             }
         }
 
-        if (m_directoryExplorer &&
-            (m_taskType == TaskType::DirectoryExplorerCommand || m_taskType == TaskType::InitializeDirectoryExplorer))
-        {
-            m_directoryExplorer->PopulateUIStates();
-        }
     }
 
     void Acknowledge()
@@ -539,9 +468,7 @@ struct IoTaskElement
         const bool acknowledgeBank =
             m_taskType == TaskType::LoadAudioBufferBankFromDirectory
             || m_taskType == TaskType::ReloadDirectory
-            || (m_taskType == TaskType::PersistRecording && m_sink)
-            || (m_taskType == TaskType::DirectoryExplorerCommand
-                && m_messageType == DirectoryExplorer::MessageType::Yes);
+            || (m_taskType == TaskType::PersistRecording && m_sink);
 
         if (acknowledgeBank)
         {
@@ -591,20 +518,6 @@ struct IoTaskThread
         Shutdown();
     }
 
-    bool PushDirectoryExplorerCommand(DirectoryExplorer* directoryExplorer, DirectoryExplorer::MessageType messageType)
-    {
-        IoTaskElement task;
-        task.SetDirectoryExplorerCommand(directoryExplorer, messageType);
-        return m_taskQueue.Push(task);
-    }
-
-    bool PushDirectoryExplorerCommand(DirectoryExplorer* directoryExplorer, DirectoryExplorer::MessageType messageType, AudioBufferBank** audioBufferBankSink)
-    {
-        IoTaskElement task;
-        task.SetDirectoryExplorerCommand(directoryExplorer, messageType, audioBufferBankSink);
-        return m_taskQueue.Push(task);
-    }
-
     void SetSampleDirectoryRootAbsolute(const std::filesystem::path& absolutePath)
     {
         m_sampleDirectoryRootAbsolute = absolutePath;
@@ -613,13 +526,6 @@ struct IoTaskThread
     bool HasSampleDirectoryRootAbsolute() const
     {
         return !m_sampleDirectoryRootAbsolute.empty();
-    }
-
-    bool PushInitializeDirectoryExplorer(const char* relativePath, DirectoryExplorer* directoryExplorer)
-    {
-        IoTaskElement task;
-        task.SetDirectoryExplorerInit(relativePath, directoryExplorer);
-        return m_taskQueue.Push(task);
     }
 
     bool PushLoadAudioBufferBankFromDirectory(const char* relativePath, AudioBufferBank** sink)

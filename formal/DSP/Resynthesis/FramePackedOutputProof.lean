@@ -41,7 +41,7 @@ theorem exactTransform_inverse_get (packed : FourierStorage.Spectrum (Lanes ℝ)
     simp only [map_get]
   exact congrArg (fun transform => exactInverse transform lane sample) equal
 
-private theorem output_dft (state : ExactFrame)
+theorem output_dft (state : ExactFrame)
     (dc : ∀ lane, ((state.transform.synthesis.real.get 0).get lane,
       (state.transform.synthesis.imag.get 0).get lane) = (0, 0)) :
     viewDFT state.transform.synthesis = fun lane =>
@@ -90,7 +90,8 @@ private theorem packedInverse_projects [transform : FourierStorage.Transform (La
     projection ((FrameAccess.ifft (S := ExactFrame)).run state).2 =
       (FrameStorage.ifft.run (projection state)).2 := by
   letI := exactFrameAccess
-  let output (table : FourierStorage.Samples (Lanes ℝ) 16384) := {state with transform.output := table}
+  let output (table : FourierStorage.Samples (Lanes ℝ) 16384) : ExactFrame :=
+    {state with transform.output := table}
   change packedScene draw graph exactInverse false (output (transform.inverse state.transform.synthesis)) =
     (FrameStorage.ifft.run (packedScene draw graph exactInverse false state)).2
   have replace (table : FourierStorage.Samples (Lanes ℝ) 16384) :

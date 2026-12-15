@@ -18,9 +18,19 @@ struct TheoryOfTimeStorage
 {
     using State = TheoryOfTimeStep::State;
 
-    // Both inverse readers borrow this allocation for the lifetime of the clock.
-    //
-    std::unique_ptr<State> m_runtime{new State};
+    std::unique_ptr<State> m_ownedRuntime;
+    State* m_runtime;
+
+    TheoryOfTimeStorage()
+        : m_ownedRuntime(new State)
+        , m_runtime(m_ownedRuntime.get())
+    {
+    }
+
+    explicit TheoryOfTimeStorage(State& runtime)
+        : m_runtime(&runtime)
+    {
+    }
 };
 
 struct TheoryOfTime : public TheoryOfTimeStorage, public TheoryOfTimeBase
@@ -92,6 +102,13 @@ struct TheoryOfTime : public TheoryOfTimeStorage, public TheoryOfTimeBase
         TheoryOfTimeInitCore::Process(m_runtime->m_core, GetConfiguration());
     }
 
+    explicit TheoryOfTime(State& runtime)
+        : TheoryOfTimeStorage(runtime)
+        , TheoryOfTimeBase(runtime.m_core.m_base)
+    {
+        TheoryOfTimeInitCore::Process(runtime.m_core, GetConfiguration());
+    }
+
     void PopulateUIState(UIState* uiState)
     {
         TheoryOfTimeBase::PopulateUIState(*uiState);
@@ -145,7 +162,12 @@ struct TheoryOfTime : public TheoryOfTimeStorage, public TheoryOfTimeBase
         const auto events = TheoryOfTimeStep::Process(*m_runtime, frame);
         input.m_restart = false;
         input.m_seedPhase.reset();
+        Publish(events);
+    }
 
+    template<class Events>
+    void Publish(const Events& events)
+    {
         if (m_messageOutBuffer)
         {
             if (events.m_start)

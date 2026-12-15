@@ -17,6 +17,28 @@ namespace
 {
     static constexpr int x_midiClocksPerMasterLoop = 24;
 
+    enum class ClockStatus : unsigned
+    {
+        Stopped,
+        Armed,
+        Running
+    };
+
+    auto& ClockState(TheNonagonSquiggleBoyInternal& system)
+    {
+        return system.m_nonagon.m_nonagon.m_dsp->m_processor.m_core.m_externalClock.m_processor;
+    }
+
+    ClockStatus ClockMode(TheNonagonSquiggleBoyInternal& system)
+    {
+        return static_cast<ClockStatus>(ClockState(system).m_mode);
+    }
+
+    void ResetClock(TheNonagonSquiggleBoyInternal& system)
+    {
+        ClockState(system) = {0, 0, SampleTimer::HzToCycPerSamp(1.0), 0};
+    }
+
     SmartGrid::MessageIn RealtimeMessage(SmartGrid::MessageIn::Mode mode)
     {
         return SmartGrid::MessageIn(0, SmartGrid::MidiToMessageIn::x_realtimeRouteId, mode, 0, 0);
@@ -82,7 +104,7 @@ namespace
         double multiplier = system.m_nonagon.m_nonagon.m_theoryOfTime.GetCycleRatio(loopIndex);
         double selectedPhase = phase * multiplier;
         selectedPhase = selectedPhase - std::floor(selectedPhase);
-        double expectedSelectedPhase = static_cast<double>(system.m_clockSynchronizer.m_ticksOffset) /
+        double expectedSelectedPhase = static_cast<double>(ClockState(system).m_ticksOffset) /
             static_cast<double>(x_midiClocksPerMasterLoop);
 
         system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiClock));
@@ -93,7 +115,7 @@ namespace
 
         return ClockTickObservation{
             CircularDistance(selectedPhase, expectedSelectedPhase),
-            system.m_clockSynchronizer.m_freqOut,
+            ClockState(system).m_freqOut,
             selectedPhase,
             expectedSelectedPhase
         };
@@ -186,7 +208,7 @@ namespace
         system.SetExternalClock(true);
         system.m_running = false;
         system.m_clockTick = false;
-        system.m_clockSynchronizer = ExternalClockSync();
+        ResetClock(system);
 
         DOCTEST_CHECK(system.ExternalClockLoopIndex() == loopIndex);
     }
@@ -210,7 +232,7 @@ namespace
         AdvanceSamples(rig, clockInterval - startOffset - 1);
 
         ClockTickObservation armedObservation = AdvanceClockTick(rig);
-        DOCTEST_CHECK(system.m_clockSynchronizer.m_state == ExternalClockSync::State::Running);
+        DOCTEST_CHECK(ClockMode(system) == ClockStatus::Running);
         DOCTEST_CHECK(armedObservation.m_freqOut > 0.0);
 
         for (int i = 1; i <= x_midiClocksPerMasterLoop * 2; ++i)
@@ -225,7 +247,7 @@ namespace
             DOCTEST_CAPTURE(loopIndex);
             DOCTEST_CAPTURE(observation.m_selectedPhase);
             DOCTEST_CAPTURE(observation.m_expectedSelectedPhase);
-            DOCTEST_CAPTURE(system.m_clockSynchronizer.m_ticksOffset);
+            DOCTEST_CAPTURE(ClockState(system).m_ticksOffset);
             DOCTEST_CHECK(observation.m_freqOut > 0.0);
             DOCTEST_CHECK(observation.m_phaseError < phaseErrorBound);
         }
@@ -251,7 +273,7 @@ namespace
         AdvanceSamples(rig, clockInterval - startOffset - 1);
 
         ClockTickObservation armedObservation = AdvanceClockTick(rig);
-        DOCTEST_CHECK(system.m_clockSynchronizer.m_state == ExternalClockSync::State::Running);
+        DOCTEST_CHECK(ClockMode(system) == ClockStatus::Running);
         DOCTEST_CHECK(armedObservation.m_freqOut > 0.0);
 
         for (int i = 1; i <= x_midiClocksPerMasterLoop * 2; ++i)
@@ -268,7 +290,7 @@ namespace
             DOCTEST_CAPTURE(loopIndex);
             DOCTEST_CAPTURE(observation.m_selectedPhase);
             DOCTEST_CAPTURE(observation.m_expectedSelectedPhase);
-            DOCTEST_CAPTURE(system.m_clockSynchronizer.m_ticksOffset);
+            DOCTEST_CAPTURE(ClockState(system).m_ticksOffset);
             DOCTEST_CHECK(observation.m_freqOut > 0.0);
             DOCTEST_CHECK(observation.m_phaseError < 0.02);
         }
@@ -302,12 +324,12 @@ DOCTEST_TEST_CASE("MIDI clock sync external transport arms until clock")
     system.SetExternalClock(true);
     system.m_running = false;
     system.m_clockTick = false;
-    system.m_clockSynchronizer = ExternalClockSync();
+    ResetClock(system);
 
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiStart));
 
     DOCTEST_CHECK(system.m_running == false);
-    DOCTEST_CHECK(system.m_clockSynchronizer.m_state == ExternalClockSync::State::Armed);
+    DOCTEST_CHECK(ClockMode(system) == ClockStatus::Armed);
 
     AdvanceSample(rig);
 
@@ -317,14 +339,14 @@ DOCTEST_TEST_CASE("MIDI clock sync external transport arms until clock")
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiClock));
     AdvanceSample(rig);
 
-    DOCTEST_CHECK(system.m_clockSynchronizer.m_state == ExternalClockSync::State::Running);
+    DOCTEST_CHECK(ClockMode(system) == ClockStatus::Running);
     DOCTEST_CHECK(system.m_running == true);
     DOCTEST_CHECK(system.m_nonagon.m_state.m_running == true);
 
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiStop));
 
     DOCTEST_CHECK(system.m_running == true);
-    DOCTEST_CHECK(system.m_clockSynchronizer.m_state == ExternalClockSync::State::Stopped);
+    DOCTEST_CHECK(ClockMode(system) == ClockStatus::Stopped);
 
     AdvanceSample(rig);
 
@@ -340,8 +362,8 @@ DOCTEST_TEST_CASE("MIDI clock sync armed clock does not update tempo")
     system.SetExternalClock(true);
     system.m_running = false;
     system.m_clockTick = false;
-    system.m_clockSynchronizer = ExternalClockSync();
-    system.m_clockSynchronizer.m_freqOut = 0.000003;
+    ResetClock(system);
+    ClockState(system).m_freqOut = 0.000003;
 
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiStart));
 
@@ -353,8 +375,8 @@ DOCTEST_TEST_CASE("MIDI clock sync armed clock does not update tempo")
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiClock));
     AdvanceSample(rig);
 
-    DOCTEST_CHECK(system.m_clockSynchronizer.m_state == ExternalClockSync::State::Running);
-    DOCTEST_CHECK(system.m_clockSynchronizer.m_freqOut == doctest::Approx(0.000003));
+    DOCTEST_CHECK(ClockMode(system) == ClockStatus::Running);
+    DOCTEST_CHECK(ClockState(system).m_freqOut == doctest::Approx(0.000003));
     DOCTEST_CHECK(system.m_nonagon.m_state.m_theoryOfTimeInput.m_freq == doctest::Approx(0.000003));
 }
 
@@ -364,7 +386,7 @@ DOCTEST_TEST_CASE("MIDI clock sync restarts at the origin while stopped voice ga
     auto& system = rig.Internal();
     system.SetExternalClock(true);
     const auto increment = SampleTimer::HzToCycPerSamp(0.5);
-    system.m_clockSynchronizer.m_freqOut = increment;
+    ClockState(system).m_freqOut = increment;
     auto& settings = system.m_nonagon.m_stateSaver;
     settings.Get("IndexArpClockSelect", 0)->Set(static_cast<int>(TheoryOfTimeBase::x_globalLoop));
     settings.Get("TrigOnSubTrigger", 0)->Set(true);
@@ -375,12 +397,12 @@ DOCTEST_TEST_CASE("MIDI clock sync restarts at the origin while stopped voice ga
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiStart));
     AdvanceSample(rig);
     auto& nonagon = system.m_nonagon.m_nonagon;
-    DOCTEST_REQUIRE(nonagon.m_initialized);
+    DOCTEST_REQUIRE(nonagon.Sequence().m_initialized);
     auto& time = nonagon.m_theoryOfTime;
     auto& amp = system.m_squiggleBoy.m_tracks[0].m_amp.m_ahd;
-    auto& history = (*amp.m_playback)[0];
-    nonagon.m_packet.m_controls.m_gate = 3u;
-    nonagon.m_sequencer.m_gateBounds[1] = {true, {0.0, 0.5}};
+    auto& history = amp.Playback(0);
+    nonagon.Sequence().m_packet.m_controls.m_gate = 3u;
+    nonagon.Sequence().m_core.m_gateBounds[1] = {true, {0.0, 0.5}};
     time.m_sample.m_unmodulatedPhase = 0.4;
     time.m_sample.m_modulatedPhase = 0.4;
     time.m_sample.m_running = true;
@@ -398,7 +420,7 @@ DOCTEST_TEST_CASE("MIDI clock sync restarts at the origin while stopped voice ga
 
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiClock));
     AdvanceSample(rig);
-    DOCTEST_REQUIRE(system.m_clockSynchronizer.IsRunning());
+    DOCTEST_REQUIRE(ClockMode(system) == ClockStatus::Running);
     DOCTEST_CHECK(time.m_sample.m_started);
     DOCTEST_CHECK(time.m_sample.m_previousModulatedGlobalTickPosition == -1);
     DOCTEST_CHECK(time.m_sample.m_modulatedGlobalTickPosition == 0);
@@ -407,35 +429,42 @@ DOCTEST_TEST_CASE("MIDI clock sync restarts at the origin while stopped voice ga
     DOCTEST_CHECK(time.m_sample.m_modulatedPhaseIncrement == doctest::Approx(increment).epsilon(1e-10));
     DOCTEST_CHECK(time.m_phaseClock.m_phase == continuousPhase);
     DOCTEST_CHECK(time.m_unmodulatedPhaseClock.m_phase == continuousUnmodulatedPhase);
+    const auto& modulated = time.ModulatedInverse().m_writer.m_observations;
+    const auto& unmodulated = time.UnmodulatedInverse().m_writer.m_observations;
+    DOCTEST_REQUIRE(modulated.m_present);
+    DOCTEST_REQUIRE(unmodulated.m_present);
+    DOCTEST_CHECK(modulated.m_value.m_current.m_phase == continuousPhase);
+    DOCTEST_CHECK(unmodulated.m_value.m_current.m_phase == continuousUnmodulatedPhase);
+    DOCTEST_CHECK(modulated.m_value.m_current.m_time == static_cast<double>(SampleTimer::GetSample()));
+    DOCTEST_CHECK(unmodulated.m_value.m_current.m_time == static_cast<double>(SampleTimer::GetSample()));
     DOCTEST_CHECK(time.m_phaseClock.m_increment == 0.0);
     DOCTEST_CHECK(time.m_unmodulatedPhaseClock.m_increment == 0.0);
     DOCTEST_CHECK(time.m_runtime->m_core.m_modulator.m_lfo.m_rawOutput == 0.0);
-    DOCTEST_CHECK(system.m_clockSynchronizer.m_freqOut == doctest::Approx(increment));
+    DOCTEST_CHECK(ClockState(system).m_freqOut == doctest::Approx(increment));
     DOCTEST_CHECK(nonagon.Gate(0));
     DOCTEST_CHECK_FALSE(nonagon.Gate(1));
     system.m_nonagon.PopulateUIState();
     DOCTEST_CHECK(system.m_nonagon.m_uiState.m_preGate[1].load());
     DOCTEST_CHECK_FALSE(system.m_nonagon.m_uiState.m_gate[1].load());
-    DOCTEST_REQUIRE(amp.m_channels[0].m_triggered);
-    DOCTEST_CHECK(amp.m_channels[0].m_rawOutput > 0.0);
-    const auto attackPhase = history.m_voice.m_core.m_position /
-        system.m_squiggleBoy.m_trackState[0].m_ampInput.m_ahdInput.m_channels[0].m_attackIncrement;
+    DOCTEST_REQUIRE(amp.Observation(0).m_triggered);
+    DOCTEST_CHECK(amp.RawOutput(0) > 0.0);
+    const auto attackPhase = history.m_voice.m_core.m_position / amp.m_state->m_processor.m_spec.m_attackIncrement[0];
     DOCTEST_CHECK(attackPhase == doctest::Approx(increment).epsilon(1e-10));
     DOCTEST_CHECK(history.m_history.m_count == 1);
     DOCTEST_CHECK(std::get<0>(history.m_history.m_data[0]) == 0.0);
 
     AdvanceSample(rig);
     DOCTEST_CHECK_FALSE(time.m_sample.m_started);
-    DOCTEST_CHECK_FALSE(amp.m_channels[0].m_triggered);
+    DOCTEST_CHECK_FALSE(amp.Observation(0).m_triggered);
 
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiClock));
     system.Apply(RealtimeMessage(SmartGrid::MessageIn::Mode::MidiStart));
-    DOCTEST_CHECK(system.m_clockSynchronizer.m_state == ExternalClockSync::State::Armed);
+    DOCTEST_CHECK(ClockMode(system) == ClockStatus::Armed);
     DOCTEST_CHECK_FALSE(system.m_clockTick);
     AdvanceSample(rig, SmartGrid::MessageIn::Mode::MidiClock);
     DOCTEST_CHECK(time.m_sample.m_started);
     DOCTEST_CHECK(time.m_sample.m_previousModulatedGlobalTickPosition == -1);
-    DOCTEST_CHECK(amp.m_channels[0].m_triggered);
+    DOCTEST_CHECK(amp.Observation(0).m_triggered);
 }
 
 DOCTEST_TEST_CASE("MIDI clock sync consumes tick for one sample")
@@ -445,7 +474,7 @@ DOCTEST_TEST_CASE("MIDI clock sync consumes tick for one sample")
 
     system.SetExternalClock(true);
     system.m_clockTick = false;
-    system.m_clockSynchronizer = ExternalClockSync();
+    ResetClock(system);
 
     AdvanceSample(rig);
 
@@ -454,43 +483,40 @@ DOCTEST_TEST_CASE("MIDI clock sync consumes tick for one sample")
 
     AdvanceSample(rig);
     DOCTEST_CHECK_FALSE(system.m_clockTick);
-    DOCTEST_CHECK(system.m_clockSynchronizer.m_samplesSinceLastClock == 0);
+    DOCTEST_CHECK(ClockState(system).m_samplesSinceLastClock == 0);
 
     AdvanceSample(rig);
     DOCTEST_CHECK_FALSE(system.m_clockTick);
-    DOCTEST_CHECK(system.m_clockSynchronizer.m_samplesSinceLastClock == 1);
+    DOCTEST_CHECK(ClockState(system).m_samplesSinceLastClock == 1);
 }
 
 DOCTEST_TEST_CASE("MIDI clock sync external mode overrides tempo parameter")
 {
-    GlobalEnv::ResetPerTest();
-    TheNonagonSquiggleBoyInternal& system = SystemFixture::SharedSystem();
+    synthrig::SynthRig rig;
+    auto& system = rig.Internal();
 
     system.m_running = false;
     system.m_clockTick = false;
-    system.m_squiggleBoyState.m_tempo.m_expParam = 0.001;
-    system.m_clockSynchronizer = ExternalClockSync();
-    system.m_clockSynchronizer.m_freqOut = 0.002;
+    ResetClock(system);
+    ClockState(system).m_freqOut = 0.002;
 
     system.SetExternalClock(false);
-    system.SetNonagonInputs();
-    DOCTEST_CHECK(system.m_nonagon.m_state.m_theoryOfTimeInput.m_freq == doctest::Approx(0.001));
+    AdvanceSample(rig);
+    const float knob = system.m_squiggleBoy.m_encoders.GetValue<SmartGridOneEncoders::Param::Tempo>()[0];
+    const double internalFrequency = SampleTimer::HzToCycPerSamp(Tuning::x_minTempoHz * std::exp2(8 * knob));
+    DOCTEST_CHECK(system.m_nonagon.m_state.m_theoryOfTimeInput.m_freq == doctest::Approx(internalFrequency));
 
     system.SetExternalClock(true);
-    system.SetNonagonInputs();
+    AdvanceSample(rig);
     DOCTEST_CHECK(system.m_nonagon.m_state.m_theoryOfTimeInput.m_freq == doctest::Approx(0.002));
 
-    system.m_clockSynchronizer.m_freqOut = 0.0;
-    system.SetNonagonInputs();
-    DOCTEST_CHECK(system.m_nonagon.m_state.m_theoryOfTimeInput.m_freq == std::numeric_limits<double>::denorm_min());
-    DOCTEST_CHECK(system.m_nonagon.m_state.m_theoryOfTimeInput.m_freq != doctest::Approx(0.001));
-
-    system.m_clockSynchronizer.m_freqOut = -0.001;
-    system.SetNonagonInputs();
+    ClockState(system).m_freqOut = 0.0;
+    AdvanceSample(rig);
     DOCTEST_CHECK(system.m_nonagon.m_state.m_theoryOfTimeInput.m_freq == std::numeric_limits<double>::denorm_min());
 
-    system.SetExternalClock(false);
-    system.m_clockSynchronizer = ExternalClockSync();
+    ClockState(system).m_freqOut = -0.001;
+    AdvanceSample(rig);
+    DOCTEST_CHECK(system.m_nonagon.m_state.m_theoryOfTimeInput.m_freq == std::numeric_limits<double>::denorm_min());
 }
 
 DOCTEST_TEST_CASE("MIDI clock sync stabilizes to constant tempo and phase over many cycles")
@@ -506,8 +532,7 @@ DOCTEST_TEST_CASE("MIDI clock sync stabilizes to constant tempo and phase over m
 
     system.SetExternalClock(true);
     system.m_clockTick = false;
-    system.m_clockSynchronizer = ExternalClockSync();
-    system.m_squiggleBoyState.m_tempo.m_expParam = 1.0 / 257.0;
+    ResetClock(system);
 
     AdvanceSample(rig, SmartGrid::MessageIn::Mode::MidiStart);
 
@@ -536,7 +561,7 @@ DOCTEST_TEST_CASE("MIDI clock sync stabilizes to constant tempo and phase over m
     DOCTEST_REQUIRE(finalCycleFreqs.size() == x_midiClocksPerMasterLoop);
     DOCTEST_REQUIRE(finalCyclePhaseErrors.size() == x_midiClocksPerMasterLoop);
     DOCTEST_CHECK(system.m_nonagon.m_state.m_theoryOfTimeInput.m_freq == doctest::Approx(x_expectedFreq).epsilon(0.001));
-    DOCTEST_CHECK(system.m_clockSynchronizer.m_freqOut == doctest::Approx(x_expectedFreq).epsilon(0.001));
+    DOCTEST_CHECK(ClockState(system).m_freqOut == doctest::Approx(x_expectedFreq).epsilon(0.001));
     DOCTEST_CHECK((*minMaxFreq.second - *minMaxFreq.first) < x_expectedFreq * 0.001);
     DOCTEST_CHECK(maxPhaseError < 0.001);
 }

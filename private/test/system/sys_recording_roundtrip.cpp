@@ -47,8 +47,8 @@
 //             AudioBufferBank and hands it to the audio thread via the ack queue.
 //
 //   reload:   On the next ProcessFrame, IoTaskThread::Acknowledge installs that
-//             AudioBufferBank pointer into the voice config (the SampleSource
-//             then plays it). RecordingBuffer::Reset is also acked here.
+//             AudioBufferBank pointer into the voice config. The same acknowledgement
+//             resets the recording buffer.
 //             PostStopRecording additionally pushes a ReloadDirectory for any
 //             voice that already had a bank.
 //
@@ -426,7 +426,7 @@ DOCTEST_TEST_CASE("WP-9: record -> persist writes a well-formed master-loop WAV"
     DOCTEST_CHECK(meanAbsErr < 5.0e-5);
     DOCTEST_CHECK(mismatches == 0);
 
-    // ---- on-persist reload installed the bank into the voice's SampleSource ----
+    // The voice now owns the reloaded recording bank.
     //
     AudioBufferBank* bank = boy.m_voiceConfig[0].m_audioBufferBank;
     DOCTEST_REQUIRE(bank != nullptr);

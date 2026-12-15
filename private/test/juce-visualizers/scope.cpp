@@ -4,6 +4,7 @@
 #include "QuadDelayEnvelopeVisualizerComponent.hpp"
 #include "PartialMachineComponents.hpp"
 #include "TPTSVFFilter.hpp"
+#include "VoiceShapeSVFTuning.hpp"
 #include <memory>
 
 namespace
@@ -207,10 +208,10 @@ DOCTEST_TEST_CASE("Filter SRR analyser: both sides of an image use the output-fr
     auto ui = std::make_unique<TheNonagonSquiggleBoyInternal::UIState>();
     auto& filter = ui->m_squiggleBoyUIState.m_voiceFilterUIState[0];
     TrioSquiggleBoyShape shape;
-    auto& svf = shape.m_svf2Pole;
+    auto& svf = shape.m_state.m_svf.m_processor.m_core;
     auto q = TrioFloat::Splat(0.70710678f);
-    using Tuning = decltype(shape)::SVF2PoleShape::Tuning;
-    Tuning::Process(svf.m_state, Tuning::Input{{TrioFloat::Splat(0.02f), q},
+    using Tuning = VoiceShapeSVFTuning<float, 3>;
+    Tuning::Process(svf, Tuning::Input{{TrioFloat::Splat(0.02f), q},
         {TrioFloat(0.12f, 0.499f, 0.12f), q}, TrioFloat(0.25f, 0.25f, 1.0f), TrioFloat::Splat(0.25f)});
     auto snapshot = shape.MakeSnapshot(VoiceMachine::FilterMachine::SVF2Pole);
     filter.m_history.Push(snapshot);

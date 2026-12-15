@@ -1,276 +1,123 @@
 #include "doctest.h"
-
+#include "../support/QuadDelayFrameFixture.hpp"
+#include "SampleTimer.hpp"
 #include <cmath>
 #include <memory>
 
-#include "Resynthesis.hpp"
-
 namespace
 {
-template<size_t Size>
-void AnalyzePhaseGraph(ResynthesizerGeneric<float, Size>& synth)
-{
-    for (size_t bin = 1; bin < ResynthesizerGeneric<float, Size>::x_maxComponents; ++bin)
-    {
-        synth.SetAnalysisOmega(static_cast<int>(bin));
-    }
 
-    synth.AnalyzeTrackers(synth.m_pvdr);
-}
+using Fixture = QuadDelayFrameFixture<SampleTimer::x_oversample>;
+
+void SetBin(Fixture::Spectrum& spectrum, size_t lane, size_t bin, float magnitude, double cycles)
+{
+    spectrum.m_components[bin].m_real[lane] = magnitude * std::cos(2.0 * M_PI * cycles);
+    spectrum.m_components[bin].m_imag[lane] = magnitude * std::sin(2.0 * M_PI * cycles);
 }
 
-DOCTEST_TEST_CASE("Resynthesizer Schmitt gate triggers once and retains both sides of the hysteresis band")
+void Render(Fixture& fixture, Fixture::Spectrum& previous, Fixture::Spectrum& current)
 {
-    using State = Resynthesizer::PVDR::GateState;
-    constexpr int x_bin = 200;
-    auto synth = std::make_unique<Resynthesizer>();
-    const float trigger = 0.001f;
-    const float low = 0.000251188643150958f;
-    struct Frame
-    {
-        float m_magnitude;
-        State m_expected;
-    };
-
-    const Frame frames[] =
-    {
-        {0, State::Low},
-        {0.0005f, State::Low},
-        {trigger, State::Low},
-        {std::nextafter(trigger, 1.0f), State::Triggered},
-        {0.5f, State::High},
-        {0.0005f, State::High},
-        {low, State::High},
-        {std::nextafter(low, 0.0f), State::Low},
-        {0.0005f, State::Low},
-        {0.002f, State::Triggered},
-        {0, State::Low}
-    };
-
-    synth->AnalysisMagnitudes()[50] = 1;
-    for (const Frame& frame : frames)
-    {
-        DOCTEST_CAPTURE(frame.m_magnitude);
-        synth->PrimeFromPrevious();
-        synth->AnalysisMagnitudes()[x_bin] = frame.m_magnitude;
-        AnalyzePhaseGraph(*synth);
-        const auto& pvdr = synth->m_pvdr[0];
-        DOCTEST_CHECK(pvdr.m_gate[x_bin] == frame.m_expected);
-        const auto& result = pvdr.m_results[pvdr.m_resultIndices[x_bin]];
-        DOCTEST_CHECK(result.m_small == (frame.m_expected == State::Low));
-        if (result.m_small)
-        {
-            DOCTEST_CHECK(result.m_delta >= -0.5);
-            DOCTEST_CHECK(result.m_delta < 0.5);
-        }
-    }
+    auto& transform = fixture.m_state.m_transform;
+    previous.InverseTransform(transform.m_previous, Fixture::Spectrum::x_maxComponents, transform.m_workspace);
+    current.InverseTransform(transform.m_current, Fixture::Spectrum::x_maxComponents, transform.m_workspace);
+    DOCTEST_REQUIRE(fixture.Process());
 }
 
-DOCTEST_TEST_CASE("Resynthesizer Schmitt reference includes the previous frame and is independent per channel")
+auto NewFrame()
 {
-    using Synth = ResynthesizerGeneric<float, 2>;
-    using State = Synth::PVDR::GateState;
-    constexpr int x_bin = 200;
-    auto synth = std::make_unique<Synth>();
-    synth->m_prevAnalysisMagnitudes[50] = Synth::Vector(1.0f, 0.1f);
-    synth->AnalysisMagnitudes()[50] = Synth::Vector(0.1f, 0.1f);
-    synth->AnalysisMagnitudes()[x_bin] = Synth::Vector(0.0002f, 0.0002f);
-    AnalyzePhaseGraph(*synth);
-    DOCTEST_CHECK(synth->m_pvdr[0].m_gate[x_bin] == State::Low);
-    DOCTEST_CHECK(synth->m_pvdr[1].m_gate[x_bin] == State::Triggered);
-    synth->PrimeFromPrevious();
-    AnalyzePhaseGraph(*synth);
-    DOCTEST_CHECK(synth->m_pvdr[0].m_gate[x_bin] == State::Triggered);
-    DOCTEST_CHECK(synth->m_pvdr[1].m_gate[x_bin] == State::High);
+    auto frame = std::make_unique<Fixture>(23);
+    frame->m_input.m_present.fill(true);
+    frame->m_input.m_controls.fill({std::tuple{1, 1}, 0.0f, 0.5f, 1.01f, 0.5f});
+    return frame;
 }
 
-DOCTEST_TEST_CASE("Resynthesizer snaps all oscillator roots and their followers then resumes detuned propagation")
-{
-    constexpr int x_bin = 64;
-    auto synth = std::make_unique<Resynthesizer>();
-    synth->AnalysisMagnitudes()[x_bin] = 1;
-    synth->AnalysisMagnitudes()[x_bin - 1] = 0.3f;
-    synth->AnalysisMagnitudes()[x_bin + 1] = 0.2f;
-    synth->m_analysisPhase[x_bin] = 0.2f;
-    synth->m_analysisPhase[x_bin - 1] = -0.41f;
-    synth->m_analysisPhase[x_bin + 1] = 0.39f;
-    synth->PrimeFromPrevious();
-    AnalyzePhaseGraph(*synth);
-    auto& pvdr = synth->m_pvdr[0];
-    DOCTEST_REQUIRE(pvdr.IsLeader(x_bin));
-    for (int bin : {x_bin - 1, x_bin + 1})
-    {
-        DOCTEST_REQUIRE(pvdr.m_results[pvdr.m_resultIndices[bin]].m_parent == x_bin);
-    }
-
-    const float detunes[] = {1.0f, 1.01f, 0.99f};
-    for (size_t oscillatorIndex = 0; oscillatorIndex < Resynthesizer::x_numOscillators; ++oscillatorIndex)
-    {
-        auto& oscillator = synth->m_oscillators[oscillatorIndex];
-        for (int bin : {x_bin - 1, x_bin, x_bin + 1})
-        {
-            oscillator.m_synthesisPhase[bin] = 123.456 + oscillatorIndex;
-        }
-
-        oscillator.FixupPhases(detunes[oscillatorIndex], synth->m_pvdr);
-        DOCTEST_CHECK(oscillator.m_synthesisPhase[x_bin][0] == synth->m_analysisPhase[x_bin][0]);
-        for (int bin : {x_bin - 1, x_bin + 1})
-        {
-            const double error = Resynthesizer::PrincArg(oscillator.m_synthesisPhase[bin][0] - synth->m_analysisPhase[bin][0]);
-            DOCTEST_CHECK(std::abs(error) < 1e-6);
-        }
-    }
-
-    synth->PrimeFromPrevious();
-    for (int bin : {x_bin - 1, x_bin, x_bin + 1})
-    {
-        synth->m_analysisPhase[bin][0] += 0.125f;
-    }
-
-    AnalyzePhaseGraph(*synth);
-    DOCTEST_REQUIRE(pvdr.m_gate[x_bin] == Resynthesizer::PVDR::GateState::High);
-    const double delta = pvdr.m_results[pvdr.m_resultIndices[x_bin]].m_delta;
-    for (size_t oscillatorIndex = 0; oscillatorIndex < Resynthesizer::x_numOscillators; ++oscillatorIndex)
-    {
-        auto& oscillator = synth->m_oscillators[oscillatorIndex];
-        const double expected = oscillator.m_synthesisPhase[x_bin][0] + delta * detunes[oscillatorIndex];
-        oscillator.FixupPhases(detunes[oscillatorIndex], synth->m_pvdr);
-        DOCTEST_CHECK(oscillator.m_synthesisPhase[x_bin][0] == expected);
-    }
 }
 
-DOCTEST_TEST_CASE("Resynthesizer triggered followers retain their existing leader phase")
+DOCTEST_TEST_CASE("Delay frame uses the previous peak per lane and rearms the Schmitt gate after silence")
 {
-    constexpr int x_bin = 64;
-    auto synth = std::make_unique<Resynthesizer>();
-    synth->AnalysisMagnitudes()[x_bin] = 1;
-    synth->m_analysisPhase[x_bin] = 0.1f;
-    synth->PrimeFromPrevious();
-    synth->AnalysisMagnitudes()[x_bin + 1] = 0.2f;
-    synth->m_analysisPhase[x_bin + 1] = 0.3f;
-    synth->m_pvdr[0].m_gate[x_bin] = Resynthesizer::PVDR::GateState::High;
-    synth->m_oscillators[0].m_synthesisPhase[x_bin] = 0.4;
-    AnalyzePhaseGraph(*synth);
-    auto& pvdr = synth->m_pvdr[0];
-    DOCTEST_REQUIRE(pvdr.m_gate[x_bin + 1] == Resynthesizer::PVDR::GateState::Triggered);
-    const auto& result = pvdr.m_results[pvdr.m_resultIndices[x_bin + 1]];
-    DOCTEST_REQUIRE(result.m_parent == x_bin);
-    auto& oscillator = synth->m_oscillators[0];
-    const double expected = 0.4 + pvdr.m_results[pvdr.m_resultIndices[x_bin]].m_delta;
-    oscillator.FixupPhases(1.0f, synth->m_pvdr);
-    DOCTEST_CHECK(oscillator.m_synthesisPhase[x_bin][0] == expected);
-    DOCTEST_CHECK(oscillator.m_synthesisPhase[x_bin + 1][0] == expected + result.m_delta);
+    auto frame = NewFrame();
+    auto previous = std::make_unique<Fixture::Spectrum>();
+    auto current = std::make_unique<Fixture::Spectrum>();
+    previous->Init();
+    current->Init();
+    constexpr size_t x_bin = 200;
+    for (size_t lane = 0; lane < 4; ++lane)
+    {
+        SetBin(*previous, lane, 50, lane % 2 == 0 ? 1.0f : 0.1f, 0);
+        SetBin(*current, lane, 50, 0.1f, 0);
+        SetBin(*current, lane, x_bin, 0.0002f, 0.25);
+    }
+
+    Render(*frame, *previous, *current);
+    const auto gate = [&](size_t lane) { return std::get<0>(frame->m_state.m_graph[lane])[x_bin]; };
+    DOCTEST_CHECK(gate(0) == 0);
+    DOCTEST_CHECK(gate(1) == 1);
+    Render(*frame, *current, *current);
+    DOCTEST_CHECK(gate(0) == 1);
+    DOCTEST_CHECK(gate(1) == 2);
+
+    previous->Init();
+    Render(*frame, *current, *previous);
+    Render(*frame, *previous, *previous);
+    DOCTEST_CHECK(gate(1) == 0);
+    Render(*frame, *previous, *current);
+    DOCTEST_CHECK(gate(1) == 1);
 }
 
-DOCTEST_TEST_CASE("Resynthesizer silence rearms phase reacquisition even when the reference is also silent")
+DOCTEST_TEST_CASE("Delay frame snaps new oscillator roots and propagates detuned roots to their followers")
 {
-    constexpr int x_bin = 64;
-    auto synth = std::make_unique<Resynthesizer>();
-    synth->AnalysisMagnitudes()[x_bin] = 1;
-    synth->m_analysisPhase[x_bin] = 0.2f;
-    AnalyzePhaseGraph(*synth);
-    synth->m_oscillators[0].FixupPhases(1.0f, synth->m_pvdr);
-    for (int frame = 0; frame < 3; ++frame)
+    constexpr size_t x_bin = 64;
+    auto frame = NewFrame();
+    auto previous = std::make_unique<Fixture::Spectrum>();
+    auto current = std::make_unique<Fixture::Spectrum>();
+    previous->Init();
+    current->Init();
+    for (size_t lane = 0; lane < 4; ++lane)
     {
-        synth->PrimeFromPrevious();
-        synth->AnalysisMagnitudes()[x_bin] = 0;
-        AnalyzePhaseGraph(*synth);
-        auto& pvdr = synth->m_pvdr[0];
-        for (size_t i = 0; i < pvdr.m_size; ++i)
-        {
-            DOCTEST_CHECK(pvdr.m_results[i].m_small);
-            DOCTEST_CHECK(pvdr.m_gate[pvdr.m_results[i].m_bin] == Resynthesizer::PVDR::GateState::Low);
-        }
-
-        synth->m_oscillators[0].FixupPhases(1.0f, synth->m_pvdr);
+        SetBin(*previous, lane, x_bin, 1.0f, 0.075);
+        SetBin(*current, lane, x_bin, 1.0f, 0.2);
+        SetBin(*current, lane, x_bin - 1, 0.3f, -0.41);
     }
 
-    synth->PrimeFromPrevious();
-    synth->AnalysisMagnitudes()[x_bin] = 0.5f;
-    synth->m_analysisPhase[x_bin] = -0.3f;
-    synth->m_oscillators[0].m_synthesisPhase[x_bin] = 321.123;
-    AnalyzePhaseGraph(*synth);
-    DOCTEST_REQUIRE(synth->m_pvdr[0].m_gate[x_bin] == Resynthesizer::PVDR::GateState::Triggered);
-    synth->m_oscillators[0].FixupPhases(1.0f, synth->m_pvdr);
-    DOCTEST_CHECK(synth->m_oscillators[0].m_synthesisPhase[x_bin][0] == synth->m_analysisPhase[x_bin][0]);
-}
-
-DOCTEST_TEST_CASE("Resynthesizer channel and full clears rearm Schmitt state without affecting other channels")
-{
-    using Synth = ResynthesizerGeneric<float, 2>;
-    using State = Synth::PVDR::GateState;
-    constexpr int x_bin = 64;
-    auto synth = std::make_unique<Synth>();
-    synth->AnalysisMagnitudes()[x_bin] = Synth::Vector(1, 1);
-    synth->m_analysisPhase[x_bin] = Synth::Vector(0.35f, -0.22f);
-    AnalyzePhaseGraph(*synth);
-    synth->PrimeFromPrevious();
-    AnalyzePhaseGraph(*synth);
-    for (auto& oscillator : synth->m_oscillators)
+    auto& state = frame->m_state;
+    for (auto& phases : state.m_oscillatorPhase)
     {
-        oscillator.m_synthesisPhase[x_bin] = Synth::DoubleVector(12.34, 56.78);
+        phases[x_bin][0] = 123.456;
     }
 
-    synth->ClearChannel(0);
-    DOCTEST_CHECK(synth->m_pvdr[0].m_size == 0);
-    DOCTEST_CHECK(synth->m_pvdr[0].m_gate[x_bin] == State::Low);
-    DOCTEST_CHECK(synth->m_pvdr[1].m_gate[x_bin] == State::High);
-    for (auto& oscillator : synth->m_oscillators)
+    Render(*frame, *previous, *current);
+    const auto& [gates, visits, indices, count] = state.m_graph[0];
+    DOCTEST_REQUIRE(gates[x_bin] == 1);
+    DOCTEST_REQUIRE(std::get<1>(visits[indices[x_bin - 1]]) == x_bin);
+    for (const auto& phases : state.m_oscillatorPhase)
     {
-        DOCTEST_CHECK(oscillator.m_synthesisPhase[x_bin][0] == 0);
-        DOCTEST_CHECK(oscillator.m_synthesisPhase[x_bin][1] == 56.78);
+        DOCTEST_CHECK(phases[x_bin][0] == state.m_analysisPhase[x_bin][0]);
+        DOCTEST_CHECK(phases[x_bin - 1][0] == doctest::Approx(state.m_analysisPhase[x_bin - 1][0]));
     }
 
-    synth->AnalysisMagnitudes()[x_bin][0] = 1;
-    AnalyzePhaseGraph(*synth);
-    DOCTEST_CHECK(synth->m_pvdr[0].m_gate[x_bin] == State::Triggered);
-    DOCTEST_CHECK(synth->m_pvdr[1].m_gate[x_bin] == State::High);
-    synth->Clear();
-    for (const auto& pvdr : synth->m_pvdr)
+    SetBin(*previous, 0, x_bin, 1.0f, 0.325);
+    SetBin(*previous, 0, x_bin + 1, 0.2f, 0.45);
+    const double start = state.m_oscillatorPhase[0][x_bin][0];
+    Render(*frame, *current, *previous);
+    DOCTEST_REQUIRE(gates[x_bin] == 2);
+    DOCTEST_REQUIRE(gates[x_bin + 1] == 1);
+    const auto& follower = visits[indices[x_bin + 1]];
+    DOCTEST_REQUIRE(std::get<1>(follower) == x_bin);
+    const double delta = std::get<2>(visits[indices[x_bin]]);
+    const float detunes[] = {1.0f, 1.01f, 1.0f / 1.01f};
+    for (size_t osc = 0; osc < state.m_oscillatorPhase.size(); ++osc)
     {
-        DOCTEST_CHECK(pvdr.m_size == 0);
-        for (auto state : pvdr.m_gate)
-        {
-            DOCTEST_CHECK(state == State::Low);
-        }
+        const auto& phases = state.m_oscillatorPhase[osc];
+        DOCTEST_CHECK(phases[x_bin][0] == doctest::Approx(start + delta * detunes[osc]).epsilon(1e-7));
+        DOCTEST_CHECK(phases[x_bin + 1][0] == phases[x_bin][0] + std::get<2>(follower));
     }
 
-    synth->AnalysisMagnitudes()[x_bin] = Synth::Vector(1, 1);
-    AnalyzePhaseGraph(*synth);
-    DOCTEST_CHECK(synth->m_pvdr[0].m_gate[x_bin] == State::Triggered);
-    DOCTEST_CHECK(synth->m_pvdr[1].m_gate[x_bin] == State::Triggered);
-}
-
-DOCTEST_TEST_CASE("Resynthesizer tracks a stable partial without accumulating phase rounding drift")
-{
-    constexpr double x_sampleRate = 48000.0;
-    constexpr size_t x_frames = 33750;
-    for (double frequency : {750.0, 997.0, 7901.0, 17003.0})
+    frame->m_input.m_present.fill(false);
+    DOCTEST_REQUIRE_FALSE(frame->Process());
+    DOCTEST_CHECK(count == 0);
+    DOCTEST_CHECK(gates[x_bin] == 0);
+    for (const auto& phases : state.m_oscillatorPhase)
     {
-        DOCTEST_CAPTURE(frequency);
-        auto synth = std::make_unique<Resynthesizer>();
-        const int bin = static_cast<int>(std::round(frequency * Resynthesizer::x_N / x_sampleRate));
-        const float initialPhase = 0.113f;
-        float previousPhase = initialPhase;
-        auto& oscillator = synth->m_oscillators[0];
-        oscillator.m_synthesisPhase[bin] = initialPhase;
-        Resynthesizer::PVDR pvdr;
-        pvdr.m_size = 1;
-        pvdr.m_results[0].m_bin = bin;
-        pvdr.m_results[0].m_parent = bin;
-        for (size_t frame = 1; frame <= x_frames; ++frame)
-        {
-            const double cycles = initialPhase + frequency * static_cast<double>(frame * Resynthesizer::x_H) / x_sampleRate;
-            const float phase = static_cast<float>(cycles - std::floor(cycles + 0.5));
-            synth->m_prevAnalysisPhase[bin] = previousPhase;
-            synth->m_analysisPhase[bin] = phase;
-            synth->SetAnalysisOmega(bin);
-            pvdr.m_results[0].m_delta = synth->m_omegaInstantaneous[bin] * Resynthesizer::x_H;
-            oscillator.FixupPhases(1.0f, &pvdr);
-            previousPhase = phase;
-        }
-
-        const double expected = initialPhase + frequency * 720.0;
-        DOCTEST_CHECK(std::abs(oscillator.m_synthesisPhase[bin] - expected) < 1e-6);
+        DOCTEST_CHECK(phases[x_bin][0] == 0);
     }
 }

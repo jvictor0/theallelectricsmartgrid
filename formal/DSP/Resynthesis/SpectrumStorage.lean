@@ -154,7 +154,7 @@ instance modelRenderStorage : RenderStorage S R P where
   round := SpectrumStorage.round
   ratio := SpectrumStorage.ratio
 
-variable [RenderStorage S R P]
+variable [render : RenderStorage S R P]
 
 abbrev renderSynthesisMath [Div P] : SynthesisMath S R P where
   ratio := RenderStorage.ratio

@@ -138,9 +138,9 @@ struct Dual
         {
             for (size_t j = 0; j < 2; ++j)
             {
-                core.m_morphRandom[j].SetSeed(seed++);
-                core.m_vco[j].SetLeftBank(m_left.get());
-                core.m_vco[j].SetRightBank(m_right.get());
+                core.SetMorphSeed(j, seed++);
+                core.SetLeftBank(j, m_left.get());
+                core.SetRightBank(j, m_right.get());
             }
         }
     }

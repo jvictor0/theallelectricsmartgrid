@@ -3,12 +3,12 @@
 #include "../support/GlobalEnv.hpp"
 #include "../support/TimeRig.hpp"
 #include "AudioBuffer.hpp"
-#include "DualSampleSource.hpp"
+#include "BitCrush.hpp"
 #include "DualWaveShapingVCO.hpp"
+#include "GangedRandomLFO.hpp"
 #include "../support/NaiveReuppingLadderReference.hpp"
 #include "../support/WaveTableFixture.hpp"
 #include "Noise.hpp"
-#include "PhasorPlayHead.hpp"
 #include "PhysicalModelingSource.hpp"
 #include "TPTSVFFilter.hpp"
 #include "TrioUtils.hpp"
@@ -23,6 +23,28 @@
 //
 namespace
 {
+
+template<size_t Size, class State>
+void InstallMorphRound(State& state)
+{
+    auto& round = state.m_round;
+    auto& playback = state.m_playback;
+    for (size_t lane = 0; lane < Size; ++lane)
+    {
+        round.m_source[lane] = playback.m_source[lane];
+        round.m_target[lane] = playback.m_target[lane];
+        round.m_shape[lane] = playback.m_shape[lane];
+        round.m_movingIncrement[lane] = playback.m_movingIncrement[lane];
+    }
+
+    GangedRandomLFORoundBounds::Process(round, {Size});
+    using Install = GangedRandomLFOInstall<float, Size>;
+    using Vector = typename Install::Vector;
+    using Wide = typename Install::WideVector;
+    Install::Process(playback, typename Install::Input{Vector(round.m_source.data()), Vector(round.m_target.data()),
+        Vector(round.m_shape.data()), Wide(round.m_waitingSamples.data()), Wide(round.m_movingIncrement.data()),
+        round.m_initialFrameStart, round.m_initialPosition, round.m_roundSamples});
+}
 
 struct ChannelDifference
 {
@@ -68,21 +90,6 @@ std::unique_ptr<AdaptiveWaveTableBank<float, Size>> MakeWaveTable(int harmonic)
         }
     }
 
-    return bank;
-}
-
-std::shared_ptr<AudioBufferBank> MakeSineBank(size_t length, double cyclesPerSample)
-{
-    auto buffer = std::make_shared<AudioBuffer>();
-    buffer->m_buffer.resize(length);
-    for (size_t i = 0; i < length; ++i)
-    {
-        buffer->m_buffer[i] = static_cast<float>(std::sin(2.0 * M_PI * cyclesPerSample * static_cast<double>(i)));
-    }
-
-    buffer->ComputeSectionExtrema();
-    auto bank = std::make_shared<AudioBufferBank>();
-    bank->m_audioBuffers.push_back(buffer);
     return bank;
 }
 
@@ -346,10 +353,10 @@ DOCTEST_TEST_CASE("Trio: dual wave shaping VCO channels match mono cores")
         vco.SetRightBank(right.get());
     }
 
-    for (auto& vco : trio->m_vco)
+    for (size_t oscillator = 0; oscillator < 2; ++oscillator)
     {
-        vco.SetLeftBank(left.get());
-        vco.SetRightBank(right.get());
+        trio->SetLeftBank(oscillator, left.get());
+        trio->SetRightBank(oscillator, right.get());
     }
 
     std::unique_ptr<DualWaveShapingVCOGeneric<1>> mono[3];
@@ -358,28 +365,35 @@ DOCTEST_TEST_CASE("Trio: dual wave shaping VCO channels match mono cores")
         mono[i] = std::make_unique<DualWaveShapingVCOGeneric<1>>();
         for (size_t j = 0; j < 2; ++j)
         {
-            mono[i]->m_vco[j].SetLeftBank(monoLeft.get());
-            mono[i]->m_vco[j].SetRightBank(monoRight.get());
+            mono[i]->SetLeftBank(j, monoLeft.get());
+            mono[i]->SetRightBank(j, monoRight.get());
 
             // Hold matching owned morph sources while comparing vector DSP.
             //
-            auto& random = trio->m_morphRandom[j];
-            random.m_source[i] = 0.3f * i;
-            random.m_target[i] = 0.3f * i;
-            random.m_round.m_waitingIncrement[i] = 1.0 / 100000.0;
-            random.m_movingIncrement[i] = 1.0 / 32.0;
-            auto& monoRandom = mono[i]->m_morphRandom[j];
-            monoRandom.m_source[0] = random.m_source[i];
-            monoRandom.m_target[0] = random.m_target[i];
-            monoRandom.m_round.m_waitingIncrement[0] = random.m_round.m_waitingIncrement[i];
-            monoRandom.m_movingIncrement[0] = random.m_movingIncrement[i];
-            monoRandom.ResetRound();
+            trio->VisitMorph(j, [i](auto& random)
+            {
+                random.m_playback.m_source[i] = 0.3f * i;
+                random.m_playback.m_target[i] = 0.3f * i;
+                random.m_round.m_waitingIncrement[i] = 1.0 / 100000.0;
+                random.m_playback.m_movingIncrement[i] = 1.0 / 32.0;
+            });
+            mono[i]->VisitMorph(j, [i](auto& random)
+            {
+                random.m_playback.m_source[0] = 0.3f * i;
+                random.m_playback.m_target[0] = 0.3f * i;
+                random.m_round.m_waitingIncrement[0] = 1.0 / 100000.0;
+                random.m_playback.m_movingIncrement[0] = 1.0 / 32.0;
+                InstallMorphRound<1>(random);
+            });
         }
     }
 
-    for (auto& random : trio->m_morphRandom)
+    for (size_t oscillator = 0; oscillator < 2; ++oscillator)
     {
-        random.ResetRound();
+        trio->VisitMorph(oscillator, [](auto& random)
+        {
+            InstallMorphRound<3>(random);
+        });
     }
 
     TrioDualWaveShapingVCO::Input trioInput;
@@ -434,16 +448,22 @@ DOCTEST_TEST_CASE("Trio: dual wave shaping VCO channels match mono cores")
             oscInput.m_phaseMod = previous[1 - oscillator] * trioInput.m_crossModIndex[oscillator];
             oscInput.m_morphHarmonics = PhaseUtils::ExpParamGeneric<float, 3>::ComputeRange(
                 oscInput.m_freq, TrioFloat::Splat(oscInput.m_maxFreq), trioInput.m_morphHarmonics[oscillator]);
-            oscInput.m_wtBlend = trio->m_morphRandom[oscillator].GetOutput();
+            oscInput.m_wtBlend = trio->VisitMorph(oscillator, [](const auto& random)
+            {
+                return random.m_playback.m_output;
+            });
             reference[oscillator].Process(oscInput);
 
-            const auto& actual = trio->m_vco[oscillator];
             const auto& expected = reference[oscillator];
-            DOCTEST_CHECK(actual.m_phaseMod == oscInput.m_phaseMod);
-            DOCTEST_CHECK(actual.m_out == expected.m_out);
+            trio->VisitOscillator(oscillator, [&](const auto& actual)
+            {
+                DOCTEST_CHECK(actual.m_phaseMod == oscInput.m_phaseMod);
+                DOCTEST_CHECK(actual.m_sample == expected.m_out);
+            });
+            const auto top = trio->GetTop(oscillator);
             DOCTEST_CHECK(modulation[oscillator] == expected.m_out * 0.5f + 0.5f);
-            DOCTEST_CHECK(actual.m_top.m_triggered.ToBits() == expected.m_top.m_triggered.ToBits());
-            DOCTEST_CHECK(actual.m_top.m_offset == expected.m_top.m_offset);
+            DOCTEST_CHECK(top.m_triggered.ToBits() == expected.m_top.m_triggered.ToBits());
+            DOCTEST_CHECK(top.m_offset == expected.m_top.m_offset);
         }
 
         const TrioFloat fade = trioInput.m_fade * 0.25f;
@@ -460,8 +480,8 @@ DOCTEST_TEST_CASE("Trio: dual wave shaping VCO channels match mono cores")
             float monoOutput = mono[i]->Process(monoInput[i]);
             output.Add(i, trioOutput[i], monoOutput);
 
-            const auto& trioTop = trio->m_vco[0].m_top;
-            const auto& monoTop = mono[i]->m_vco[0].m_top;
+            const auto trioTop = trio->GetTop(0);
+            const auto monoTop = mono[i]->GetTop(0);
             DOCTEST_REQUIRE(trioTop.m_triggered[i] == monoTop.m_triggered[0]);
             if (monoTop.m_triggered[0])
             {
@@ -619,194 +639,5 @@ DOCTEST_TEST_CASE("Trio: staggered comb edits preserve channel isolation and rea
     {
         DOCTEST_CHECK(controller.m_accepted.m_frequency[lane] == frequency[lane]);
         DOCTEST_CHECK(controller.m_accepted.m_dampOctaves[lane] == doctest::Approx(1 + 6 * damp[lane]));
-    }
-}
-
-DOCTEST_TEST_CASE("Trio: phasor play head channels match mono heads")
-{
-    GlobalEnv::ResetPerTest();
-    TimeRig rig;
-    rig.SetGlobalPeriodSamples(1024.0);
-    rig.SetRunning(true);
-    rig.AdvanceSamples(8);
-
-    TrioPhasorPlayHead trio;
-    PhasorPlayHead mono[3];
-    TrioPhasorPlayHead::Input trioInput;
-    PhasorPlayHead::Input monoInput[3];
-    const float start[3] = {0.0f, 0.25f, 0.6f};
-    const float length[3] = {1.0f, 0.5f, 0.0f};
-    const float speed[3] = {1.0f, -0.5f, 2.0f};
-    trioInput.m_theoryOfTime = rig.Get();
-    for (size_t i = 0; i < 3; ++i)
-    {
-        trioInput.m_start[i] = start[i];
-        trioInput.m_length[i] = length[i];
-        trioInput.m_speed[i] = speed[i];
-        trioInput.m_loopIndex[i] = static_cast<int>(TimeRig::x_globalLoop);
-        monoInput[i].m_theoryOfTime = rig.Get();
-        monoInput[i].m_start = start[i];
-        monoInput[i].m_length = length[i];
-        monoInput[i].m_speed = speed[i];
-        monoInput[i].m_loopIndex = static_cast<int>(TimeRig::x_globalLoop);
-    }
-
-    ChannelDifference position;
-    double maxZeroLength = 0.0;
-    for (size_t sample = 0; sample < 2400; ++sample)
-    {
-        TrioFloat trioPosition = trio.Process(trioInput);
-        for (size_t i = 0; i < 3; ++i)
-        {
-            float monoPosition = mono[i].Process(monoInput[i]);
-            if (length[i] > 0.0f)
-            {
-                position.Add(i, trioPosition[i], monoPosition);
-            }
-            else
-            {
-                maxZeroLength = std::max(maxZeroLength, std::abs(static_cast<double>(trioPosition[i])) + std::abs(monoPosition));
-            }
-        }
-
-        rig.AdvanceSample();
-    }
-
-    for (size_t i = 0; i < 2; ++i)
-    {
-        DOCTEST_INFO("channel=" << i);
-        DOCTEST_CHECK(position.m_maxDifference[i] == 0.0);
-        DOCTEST_CHECK(position.m_maxMagnitude[i] > 0.1);
-    }
-
-    DOCTEST_CHECK(maxZeroLength == 0.0);
-}
-
-DOCTEST_TEST_CASE("Trio: sample source channels match mono cores with their own banks")
-{
-    GlobalEnv::ResetPerTest();
-    TimeRig rig;
-    rig.SetGlobalPeriodSamples(4096.0);
-    rig.SetRunning(true);
-    rig.AdvanceSamples(8);
-
-    std::shared_ptr<AudioBufferBank> banks[3] = {
-        MakeSineBank(16384, 0.01),
-        MakeSineBank(12000, 0.023),
-        MakeSineBank(20000, 0.004)};
-
-    // Keep the synthesis frames and overlap-add buffers off the stack.
-    //
-    auto trio = std::make_unique<TrioSampleSource>();
-    std::unique_ptr<SampleSourceGeneric<1>> mono[3];
-    TrioSampleSource::Input trioInput;
-    SampleSourceGeneric<1>::Input monoInput[3];
-    const float start[3] = {0.0f, 0.3f, 0.5f};
-    const float length[3] = {1.0f, 0.5f, 0.25f};
-    const float speed[3] = {1.0f, 0.5f, -1.0f};
-    trioInput.m_theoryOfTime = rig.Get();
-    for (size_t i = 0; i < 3; ++i)
-    {
-        mono[i] = std::make_unique<SampleSourceGeneric<1>>();
-        mono[i]->m_grainManager.m_resynthesizer.m_phaseRandom[0] =
-            trio->m_grainManager.m_resynthesizer.m_phaseRandom[i];
-        mono[i]->SetAudioBufferBank(0, banks[i].get());
-        trio->SetAudioBufferBank(i, banks[i].get());
-
-        trioInput.m_phasorPlayHeadInput.m_start[i] = start[i];
-        trioInput.m_phasorPlayHeadInput.m_length[i] = length[i];
-        trioInput.m_phasorPlayHeadInput.m_speed[i] = speed[i];
-        trioInput.m_phasorPlayHeadInput.m_loopIndex[i] = static_cast<int>(TimeRig::x_globalLoop);
-        monoInput[i].m_theoryOfTime = rig.Get();
-        monoInput[i].m_phasorPlayHeadInput.m_start = start[i];
-        monoInput[i].m_phasorPlayHeadInput.m_length = length[i];
-        monoInput[i].m_phasorPlayHeadInput.m_speed = speed[i];
-        monoInput[i].m_phasorPlayHeadInput.m_loopIndex = static_cast<int>(TimeRig::x_globalLoop);
-    }
-
-    ChannelDifference output;
-    for (size_t sample = 0; sample < 12000; ++sample)
-    {
-        TrioFloat trioOutput = trio->Process(trioInput);
-        for (size_t i = 0; i < 3; ++i)
-        {
-            output.Add(i, trioOutput[i], mono[i]->Process(monoInput[i])[0]);
-            DOCTEST_REQUIRE(trio->m_top.m_triggered[i] == mono[i]->m_top.m_triggered[0]);
-            DOCTEST_CHECK(trio->m_grainManager.m_resynthesizer.m_phaseRandom[i].m_seed ==
-                mono[i]->m_grainManager.m_resynthesizer.m_phaseRandom[0].m_seed);
-        }
-
-        rig.AdvanceSample();
-    }
-
-    output.Check(1e-5);
-}
-
-DOCTEST_TEST_CASE("Trio: removing a sample bank clears its audio without affecting other channels")
-{
-    GlobalEnv::ResetPerTest();
-    auto bank = MakeSineBank(16384, 32.0 / 4096.0);
-    auto silence = MakeSineBank(16384, 0.0);
-    auto trio = std::make_unique<TrioSampleSource>();
-    auto reference = std::make_unique<SampleSource>();
-    TrioSampleSource::Input input;
-    SampleSource::Input referenceInput;
-    bool keepOtherBank = true;
-    DOCTEST_SUBCASE("Another channel keeps the shared grain manager running")
-    {
-    }
-
-    DOCTEST_SUBCASE("Removing the last bank pauses the shared grain manager")
-    {
-        keepOtherBank = false;
-    }
-
-    trio->SetAudioBufferBank(0, bank.get());
-    if (keepOtherBank)
-    {
-        trio->SetAudioBufferBank(1, bank.get());
-    }
-
-    reference->m_grainManager.m_resynthesizer.m_phaseRandom[0] =
-        trio->m_grainManager.m_resynthesizer.m_phaseRandom[1];
-    reference->SetAudioBufferBank(0, bank.get());
-    constexpr size_t x_frame = TrioSampleSource::GrainManagerType::SynthesisOLA::x_frameSize;
-    double beforeEnergy = 0;
-    for (size_t sample = 0; sample < 4 * x_frame; ++sample)
-    {
-        TrioFloat output = trio->Process(input);
-        reference->Process(referenceInput);
-        if (sample >= 3 * x_frame)
-        {
-            beforeEnergy += output[0] * output[0];
-        }
-    }
-
-    DOCTEST_REQUIRE(beforeEnergy > 1.0);
-    trio->SetAudioBufferBank(0, nullptr);
-    for (size_t sample = 0; sample < 17; ++sample)
-    {
-        TrioFloat output = trio->Process(input);
-        float referenceOutput = reference->Process(referenceInput)[0];
-        DOCTEST_REQUIRE(output[0] == 0.0f);
-        if (keepOtherBank)
-        {
-            DOCTEST_REQUIRE(output[1] == doctest::Approx(referenceOutput).epsilon(1e-5));
-        }
-    }
-
-    // Reattach before the old frame would have drained. Its queued samples and
-    // spectral state must not leak into the new silent bank.
-    //
-    trio->SetAudioBufferBank(0, silence.get());
-    for (size_t sample = 0; sample < 2 * x_frame; ++sample)
-    {
-        TrioFloat output = trio->Process(input);
-        float referenceOutput = reference->Process(referenceInput)[0];
-        DOCTEST_REQUIRE(output[0] == 0.0f);
-        if (keepOtherBank)
-        {
-            DOCTEST_REQUIRE(output[1] == doctest::Approx(referenceOutput).epsilon(1e-5));
-        }
     }
 }

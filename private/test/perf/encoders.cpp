@@ -46,9 +46,9 @@ void Load(synthrig::SynthRig& rig, const char* path)
             random.SetSeed(seed++);
         }
 
-        for (auto& random : track.m_source.m_dualWaveShapingVCO.m_morphRandom)
+        for (size_t oscillator = 0; oscillator < 2; ++oscillator)
         {
-            random.SetSeed(seed++);
+            track.m_source.m_dualWaveShapingVCO.SetMorphSeed(oscillator, seed++);
         }
     }
 
@@ -69,11 +69,9 @@ void Load(synthrig::SynthRig& rig, const char* path)
 
 float Blend(const std::string& mode, size_t hostFrame)
 {
-    float phase =
-        static_cast<float>(hostFrame % SampleTimer::x_hostSampleRate) / SampleTimer::x_hostSampleRate;
     return mode == "fixed" || mode == "knobs"
                ? 0
-               : mode == "right" ? 1 : mode == "mid" ? 0.5f : phase < 0.5f ? phase * 2 : 2 - phase * 2;
+               : mode == "right" ? 1 : mode == "mid" ? 0.5f : SweptBlend(hostFrame);
 }
 
 float GestureWeight(size_t gesture, size_t hostFrame)
@@ -320,7 +318,7 @@ void Matrix(synthrig::SynthRig& rig, const std::string& mode, double seconds, co
             {
                 SampleTimer::s_instance->m_sample = firstSample + frame * SampleTimer::x_oversample + sample;
                 synth.m_encoders.m_values = bank.m_valueCaches[SampleTimer::GetSubSampleIndex()].data();
-                synth.SetEncoderParameters(rig.Internal().m_squiggleBoyState);
+                synth.PrepareMixAndTracks(rig.Internal().m_squiggleBoyState);
                 asm volatile("" : : "r"(&synth) : "memory");
             }
         }

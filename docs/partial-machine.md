@@ -1,6 +1,6 @@
 # Partial Machine
 
-The **Partial Machine** (`PartialMachine` in `private/src/PartialMachine.hpp`) is a global send effect that analyzes the incoming send bus as mono, tracks spectral partials, and resynthesizes them into the quadraphonic field.
+The **Partial Machine** ([Lean module](../formal/DSP/SmartGridOne/PartialMachine.lean), [engine call](../private/src/PartialMachine.hpp)) is a global send effect that analyzes the incoming send bus as mono, tracks spectral partials, and resynthesizes them into the quadraphonic field.
 
 Unlike the source machines, this is not selected per voice. It is the third global send/return processor beside the Quad Delay and Quad Reverb.
 

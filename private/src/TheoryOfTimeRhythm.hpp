@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../formal/PhaseTime/generated/TheoryOfTimeRhythmSlot.hpp"
+#include <array>
 #include <atomic>
 #include <cassert>
 #include <cstddef>
@@ -13,7 +14,7 @@ struct TheoryOfTimeRhythm
     static constexpr size_t x_maxSize = 16;
     int m_resetLoopIndex;
     int m_size;
-    bool m_gate[x_maxSize];
+    std::array<bool, x_maxSize> m_gate;
 
     TheoryOfTimeRhythm()
     {

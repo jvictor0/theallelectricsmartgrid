@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ASD.hpp"
 #include "SquiggleBoyShape.hpp"
 #include "SquiggleBoySource.hpp"
 #include "VoiceMachineEnums.hpp"
@@ -7,6 +8,17 @@
 #include "PhaseUtils.hpp"
 #include "Filter.hpp"
 #include "Slew.hpp"
+#include "LissajousPanInit.hpp"
+#include "LissajousPanModule.hpp"
+#include "LissajousPanPrepared.hpp"
+#include "SubModuleControls.hpp"
+#include "SubModuleInit.hpp"
+#include "SubModulePrepared.hpp"
+#include "PolyXFaderModuleControls.hpp"
+#include "PolyXFaderModuleInit.hpp"
+#include "PolyXFaderModulePrepared.hpp"
+#include "TrackPitchControls.hpp"
+#include "TrackPitchInit.hpp"
 #include "NonagonAHD.hpp"
 #include "ASD.hpp"
 #include "GangedRandomLFO.hpp"
@@ -30,6 +42,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstring>
+#include <type_traits>
 
 struct TheoryOfTime;
 struct AudioBufferBank;
@@ -42,20 +55,37 @@ struct SquiggleLFOGeneric
 
     static constexpr size_t x_numPhasors = 6;
 
-    PolyXFader m_polyXFader;
-    Vector m_output;
+    using Module = PolyXFaderModuleControls<float, Size>;
+    using Initialize = PolyXFaderModuleInit<float, Size>;
+    using Prepared = PolyXFaderModulePrepared<float, Size>;
+
+    typename Module::State m_state{};
 
     ScopeWriterHolderGeneric<Size> m_scopeWriter;
+
+    struct LiveInput
+    {
+        struct Fader
+        {
+            size_t m_size = x_numPhasors;
+            std::array<Vector, x_numPhasors> m_externalWeights;
+            Vector m_trig;
+
+            Fader()
+            {
+                m_externalWeights.fill(Vector::Splat(1));
+            }
+        } m_polyXFaderInput;
+    };
 
     struct Input
     {
         typename PolyXFader::Input m_polyXFaderInput = PolyXFader::MakeInput();
-        PhaseUtils::ExpParamGeneric<float, Size> m_mult;
 
         Input()
-            : m_mult(1, PolyXFader::x_maxMappedMult)
         {
             m_polyXFaderInput.m_size = x_numPhasors;
+            m_polyXFaderInput.m_mult = Vector::Splat(1);
         }
     };
 
@@ -66,13 +96,49 @@ struct SquiggleLFOGeneric
 
     Vector Process(Input& input, const PolyXFaderClockInput& clock)
     {
-        input.m_polyXFaderInput.m_mult = input.m_mult.m_expParam;
-        m_polyXFader.Process(input.m_polyXFaderInput, clock);
-        m_output = m_polyXFader.m_rawOutput;
+        const auto& frame = input.m_polyXFaderInput;
+        assert(frame.m_size <= PolyXFader::x_maxSize);
+        using Frame = typename Prepared::template Input<PolyXFaderClockInput, decltype(frame.m_externalWeights)>;
+        const Frame prepared{{frame.m_size, {clock}, {{frame.m_externalWeights}, frame.m_trig}},
+            {frame.m_attackFrac, frame.m_mult, frame.m_shape, frame.m_amplitude,
+                frame.m_center, frame.m_slope, frame.m_phaseShift, frame.m_shFade}};
+        const auto output = Prepared::Process(m_state, prepared);
+        m_scopeWriter.Write(output.m_sample);
+        return output.m_raw;
+    }
 
-        m_scopeWriter.Write(m_polyXFader.m_output);
+    template<bool second, class Clock>
+    void Process(const SmartGridOneEncoders& encoders, const LiveInput& input, const Clock& clock,
+        size_t track)
+    {
+        const auto& fader = input.m_polyXFaderInput;
+        const typename Module::template Input<SmartGridOneEncoders::ContinuousView<Vector>,
+            Clock, decltype(fader.m_externalWeights)> frame{
+            encoders.BorrowContinuousView<Vector>(), {track, second,
+                {fader.m_size, {clock}, {{fader.m_externalWeights}, fader.m_trig}}}};
 
-        return m_output;
+        const auto result = Module::Process(m_state, frame);
+        m_scopeWriter.Write(result.m_sample);
+    }
+
+    const Vector& Raw() const
+    {
+        return m_state.m_processor.m_core.m_rawOutput;
+    }
+
+    const Vector& Scaled() const
+    {
+        return m_state.m_processor.m_core.m_output;
+    }
+
+    const Vector& Amplitude() const
+    {
+        return m_state.m_amplitude;
+    }
+
+    auto ComputeLogicalPeriods(const TheoryOfTimeBase& time) const
+    {
+        return PolyXFader::ComputeLogicalPeriods(m_state.m_processor.m_core, time);
     }
 
     void PopulateScopeState(const TheoryOfTimeBase& time)
@@ -83,7 +149,7 @@ struct SquiggleLFOGeneric
         }
 
         const double origin = time.GetPhaseClock(PhaseDomain::Modulated).m_transportOrigin;
-        auto periods = m_polyXFader.ComputeLogicalPeriods(time);
+        auto periods = ComputeLogicalPeriods(time);
         for (size_t i = 0; i < Size; ++i)
         {
             m_scopeWriter.SetPeriodicAtVoice(i, {origin, periods[i]});
@@ -91,8 +157,9 @@ struct SquiggleLFOGeneric
     }
 
     SquiggleLFOGeneric()
-        : m_output(Vector::Splat(0))
     {
+        Initialize::Process(m_state, typename Initialize::Input{OPLowPassFilterGeneric<float, 1>::AlphaFromNatFreq(
+            static_cast<float>(SampleTimer::HzToCycPerSamp(500.0)))[0]});
     }
 };
 
@@ -116,77 +183,52 @@ struct SquiggleBoyTrackGeneric
     struct AmpSection
     {
         using Envelope = NonagonAHDGeneric<Size>;
-        using MutingEnvelope = ASDGeneric<Size>;
         using Wavefolder = WavefolderGeneric<Size>;
+        using SubModule = SubModuleControls<float, Size>;
+        using SubInitialize = SubModuleInit<float, Size>;
+        using SubPrepared = SubModulePrepared<float, Size>;
+        using PreparedSubFrame = typename SubPrepared::template Input<bool[Size], Vector, Vector,
+            typename Wavefolder::Table>;
 
         static constexpr float x_subSlewMinSeconds = 0.001f;
-        static constexpr float x_subRiseMaxSeconds = 1.0f;
-        static constexpr float x_subFallMaxSeconds = 5.0f;
 
         Envelope m_ahd;
         Envelope m_modulationAHD;
-        MutingEnvelope m_mutingASD;
+        typename SubModule::State m_subState{};
+        const typename Wavefolder::Table& m_subFundamentals = SharedWavefolderFundamentals();
+        SampleTopGeneric<Size> m_subTop;
 
         Vector m_output;
         Vector m_subOut;
         Vector m_subModOut;
         Vector m_voiceModOut;
 
-        OPLowPassFilterGeneric<float, Size> m_freqDependentGainSlew;
-        Vector m_freqDependentGainTarget;
-
-        Wavefolder m_subWavefolder;
-        MultiChannelNumber<double, Size> m_subEnvelope;
-
         ScopeWriterHolderGeneric<Size> m_scopeWriter;
         ScopeWriterHolderGeneric<Size> m_subScopeWriter;
         ScopeWriterHolderGeneric<Size> m_modulationEnvelopeScopeWriter;
         ScopeWriterHolderGeneric<Size> m_ampEnvelopeScopeWriter;
-        Vector m_subRunning;
 
-        struct Input
+        template<typename EnvelopeInput>
+        struct AmpInput
         {
-            SourceMachine m_sourceMachine;
+            SourceMachine m_sourceMachine = SourceMachine::DualWaveShapingVCO;
             Vector m_vcoTargetFreq;
-            typename Envelope::InputSetter m_ahdInputSetter;
-            typename Envelope::Input m_ahdInput;
+            EnvelopeInput m_ahdInput;
             double m_mutingPhaseDelta = 0.0;
-            typename Envelope::InputSetter m_modulationAHDInputSetter;
-            typename Envelope::Input m_modulationAHDInput;
-            typename MutingEnvelope::Input m_mutingASDInput;
+            EnvelopeInput m_modulationAHDInput;
+            std::array<bool, Size> m_mutingGates{};
 
             PhaseUtils::ZeroedExpParamGeneric<float, Size> m_gain;
-            PhaseUtils::ZeroedExpParamGeneric<float, Size> m_subGain;
-            PhaseUtils::ExpParamGeneric<float, Size> m_subDrive;
-            Vector m_subShape;
-            PhaseUtils::ExpParamGeneric<float, Size> m_subRiseSeconds;
-            PhaseUtils::ExpParamGeneric<float, Size> m_subFallSeconds;
+            bool m_subTrig[Size]{};
+        };
 
-            bool m_subTrig[Size];
+        using LiveInput = AmpInput<typename Envelope::LiveInput>;
 
-            void SetAHD(const Vector& attack, const Vector& hold, const Vector& decay, const Vector& amplitude)
-            {
-                m_ahdInputSetter.Set(attack, hold, decay, amplitude, false, m_ahdInput);
-            }
-
-            void SetModulationAHD(const Vector& attack, const Vector& hold, const Vector& decay, const Vector& amplitude)
-            {
-                m_modulationAHDInputSetter.Set(attack, hold, decay, amplitude, true, m_modulationAHDInput);
-            }
-
-            Input()
-                : m_sourceMachine(SourceMachine::DualWaveShapingVCO)
-                , m_vcoTargetFreq(Vector::Splat(0))
-                , m_subDrive(0.125f, 8.0f)
-                , m_subShape(Vector::Splat(0))
-                , m_subRiseSeconds(x_subSlewMinSeconds, x_subRiseMaxSeconds)
-                , m_subFallSeconds(x_subSlewMinSeconds, x_subFallMaxSeconds)
-            {
-                for (size_t i = 0; i < Size; ++i)
-                {
-                    m_subTrig[i] = false;
-                }
-            }
+        struct Input : AmpInput<typename Envelope::Input>
+        {
+            decltype(PreparedSubFrame::m_targets) m_preparedSub{
+                Vector::Splat(0), Vector::Splat(0.125f), Vector::Splat(0), Vector::Splat(0),
+                Vector::Splat(x_subSlewMinSeconds), Vector::Splat(x_subSlewMinSeconds)};
         };
 
         AmpSection()
@@ -194,9 +236,18 @@ struct SquiggleBoyTrackGeneric
             , m_subOut(Vector::Splat(0))
             , m_subModOut(Vector::Splat(0))
             , m_voiceModOut(Vector::Splat(0))
-            , m_freqDependentGainTarget(Vector::Splat(1))
         {
-            m_freqDependentGainSlew.SetAlphaFromNatFreq(SampleTimer::HzToCycPerSamp(250.0));
+            const auto gainAlpha = OPLowPassFilterGeneric<float, Size>::AlphaFromNatFreq(
+                Vector::Splat(SampleTimer::HzToCycPerSamp(250.0)));
+            SubInitialize::Process(m_subState,
+                typename SubInitialize::Input{Vector::Splat(static_cast<float>(SampleTimer::x_samplePeriod)), gainAlpha});
+        }
+
+        template<typename Output>
+        void PublishSubTop(const Output& result)
+        {
+            m_subTop.m_triggered = MultiChannelBool<Size>::FromComparison(result.m_crossed.Load() != 0.0f);
+            m_subTop.m_offset = result.m_offset;
         }
 
         void WriteEnvelopeScopes()
@@ -205,15 +256,14 @@ struct SquiggleBoyTrackGeneric
             m_ampEnvelopeScopeWriter.Write(m_ahd.m_output);
             for (size_t i = 0; i < Size; ++i)
             {
-                const AHD& modulationAHD = m_modulationAHD.m_channels[i];
-                const AHD& ahd = m_ahd.m_channels[i];
+                const auto& modulationAHD = m_modulationAHD.Observation(i);
+                const auto& ahd = m_ahd.Observation(i);
                 if (modulationAHD.m_triggered)
                 {
                     m_modulationEnvelopeScopeWriter.RecordStartAtVoice(i, 0.0);
                 }
 
-                if (modulationAHD.m_voiceCellCrossed && modulationAHD.m_state == AHD::State::Idle
-                    && m_modulationEnvelopeScopeWriter.IsStartedAtVoice(i))
+                if (modulationAHD.m_endAfterCrossing && m_modulationEnvelopeScopeWriter.IsStartedAtVoice(i))
                 {
                     m_modulationEnvelopeScopeWriter.RecordEndAtVoice(i);
                 }
@@ -223,8 +273,7 @@ struct SquiggleBoyTrackGeneric
                     m_ampEnvelopeScopeWriter.RecordStartAtVoice(i, 0.0);
                 }
 
-                if (ahd.m_voiceCellCrossed && ahd.m_state == AHD::State::Idle
-                    && m_ampEnvelopeScopeWriter.IsStartedAtVoice(i))
+                if (ahd.m_endAfterCrossing && m_ampEnvelopeScopeWriter.IsStartedAtVoice(i))
                 {
                     m_ampEnvelopeScopeWriter.RecordEndAtVoice(i);
                 }
@@ -233,56 +282,55 @@ struct SquiggleBoyTrackGeneric
 
         Vector Process(Input& input, const Vector& filterOutput, const Vector& sub)
         {
-            for (size_t i = 0; i < Size; ++i)
-            {
-                if (!input.m_ahdInput.Triggered(i))
-                {
-                    continue;
-                }
+            return Process(input, filterOutput, sub, nullptr, 0);
+        }
 
-                float vcoTargetHz = static_cast<float>(SampleTimer::CycPerSampToHz(input.m_vcoTargetFreq[i]));
-                if (vcoTargetHz < 100 || !VoiceMachine::IsSynthLike(input.m_sourceMachine))
+#ifndef NDEBUG
+        static void CheckSubTargets(const Vector& waveform, const Vector& drive, const Vector& driveKnob,
+            const Vector& shape, const Vector& rise, const Vector& fall)
+        {
+            for (size_t lane = 0; lane < Size; ++lane)
+            {
+                assert(-1.0f <= waveform[lane] && waveform[lane] <= 1.0f);
+                assert(0.125f <= drive[lane] && drive[lane] <= 8.0f);
+                assert(0.0f <= driveKnob[lane] && driveKnob[lane] <= 1.0f);
+                assert(0.0f <= shape[lane] && shape[lane] <= 1.0f);
+                assert(rise[lane] >= x_subSlewMinSeconds);
+                assert(fall[lane] >= x_subSlewMinSeconds);
+            }
+        }
+#endif
+
+        template<typename Channels, typename Encoders>
+        Vector Process(Channels& input, const Vector& filterOutput, const Vector& sub,
+            const Encoders& encoders, size_t track)
+        {
+            const auto triggered = input.m_ahdInput.TriggerMask();
+            const Vector& gain = input.m_gain.m_expParam;
+
+            const typename Envelope::Muting muting{input.m_mutingGates, input.m_mutingPhaseDelta};
+            const Vector ahdEnv = [&]()
+            {
+                if constexpr (!std::is_same_v<Encoders, std::nullptr_t>)
                 {
-                    m_freqDependentGainTarget[i] = 1.0f;
+                    using Role = typename Envelope::Role;
+                    m_modulationAHD.template Process<Role::Modulation>(encoders, track,
+                        input.m_modulationAHDInput, nullptr);
+                    return m_ahd.template Process<Role::Amp>(encoders, track, input.m_ahdInput, muting);
                 }
                 else
                 {
-                    m_freqDependentGainTarget[i] = 1.0f / std::sqrt(vcoTargetHz / 100);
+                    m_modulationAHD.Process(input.m_modulationAHDInput);
+                    return m_ahd.Process(input.m_ahdInput, muting);
                 }
+            }();
 
-                if (m_ahd.m_channels[i].m_state != AHD::State::Idle)
+            for (size_t i = 0; i < Size; ++i)
+            {
+                if (m_ahd.Observation(i).m_endBeforeTrigger)
                 {
                     m_scopeWriter.RecordEndAtVoice(i);
                 }
-
-                m_subRunning[i] = input.m_subTrig[i] ? 1.0f : 0.0f;
-            }
-
-            Vector freqDependentGain = m_freqDependentGainSlew.Process(m_freqDependentGainTarget);
-
-            for (size_t i = 0; i < Size; ++i)
-            {
-                const AHD::Input& ahdInput = input.m_ahdInput.m_channels[i];
-                ASD::Input& mutingInput = input.m_mutingASDInput.m_channels[i];
-                mutingInput.m_deltaPhase = input.m_mutingPhaseDelta;
-                mutingInput.m_attackIncrement = ahdInput.m_attackIncrement;
-                mutingInput.m_decayIncrement = ahdInput.m_decayIncrement;
-            }
-
-            Vector mutingEnvelope = m_mutingASD.Process(input.m_mutingASDInput);
-            Vector ampDepth;
-            for (size_t i = 0; i < Size; ++i)
-            {
-                AHD::Input& ahdInput = input.m_ahdInput.m_channels[i];
-                ampDepth[i] = ahdInput.m_amplitude;
-                ahdInput.m_amplitude = 1.0f - (1.0f - ampDepth[i]) * mutingEnvelope[i];
-            }
-
-            m_modulationAHD.Process(input.m_modulationAHDInput);
-            Vector ahdEnv = PhaseUtils::ZeroedExpParamGeneric<float, Size>::Compute(10.0f, m_ahd.Process(input.m_ahdInput));
-            for (size_t i = 0; i < Size; ++i)
-            {
-                input.m_ahdInput.m_channels[i].m_amplitude = ampDepth[i];
             }
 
             static_assert(SampleTimer::x_samplePeriod / x_subSlewMinSeconds <= 0.05);
@@ -290,46 +338,60 @@ struct SquiggleBoyTrackGeneric
             // The track and encoder mappings supply a full-scale sine, normalized
             // Drive and Shape, and positive slew times.
             //
-            for (size_t i = 0; i < Size; ++i)
+            if constexpr (std::is_same_v<Encoders, std::nullptr_t>)
             {
-                assert(-1.0f <= sub[i] && sub[i] <= 1.0f);
-                assert(0.125f <= input.m_subDrive.m_expParam[i] && input.m_subDrive.m_expParam[i] <= 8.0f);
-                assert(0.0f <= input.m_subDrive.m_baseParam[i] && input.m_subDrive.m_baseParam[i] <= 1.0f);
-                assert(0.0f <= input.m_subShape[i] && input.m_subShape[i] <= 1.0f);
-                assert(input.m_subRiseSeconds.m_expParam[i] >= x_subSlewMinSeconds);
-                assert(input.m_subFallSeconds.m_expParam[i] >= x_subSlewMinSeconds);
+                const auto& targets = input.m_preparedSub;
+                CheckSubTargets(sub, targets.m_drive, targets.m_driveKnob, targets.m_shape,
+                    targets.m_riseSeconds, targets.m_fallSeconds);
             }
 #endif
-            using SubCore = SubOscillatorVoice<float, Size>;
-            struct
+            const auto source = static_cast<unsigned>(input.m_sourceMachine);
+            const auto period = Vector::Splat(static_cast<float>(SampleTimer::x_samplePeriod));
+            const double engineRate = SampleTimer::x_sampleRate;
+            const auto publish = [&](const auto& amp)
             {
-                struct
-                {
-                    Wavefolder& m_wavefolder;
-                    MultiChannelNumber<double, Size>& m_envelope;
-                } m_core;
+                m_subModOut = amp.m_sub.m_modulation;
+                m_subOut = amp.m_sub.m_audio;
+                m_voiceModOut = amp.m_voiceTap;
+                m_output = amp.m_audio;
+            };
+            if constexpr (std::is_same_v<Encoders, std::nullptr_t>)
+            {
+                const PreparedSubFrame frame{{sub, ahdEnv, period, gain,
+                    {triggered, {input.m_subTrig}, {input.m_vcoTargetFreq}, source, engineRate, {filterOutput}},
+                    {m_subFundamentals}}, input.m_preparedSub};
+                publish(SubPrepared::Process(m_subState, frame));
+            }
+            else
+            {
+                const typename SubModule::template Input<SmartGridOneEncoders::ContinuousView<Vector>,
+                    bool[Size], Vector, Vector, typename Wavefolder::Table> frame{encoders.template BorrowContinuousView<Vector>(),
+                    {track, {sub, ahdEnv, period, gain,
+                        {triggered, {input.m_subTrig}, {input.m_vcoTargetFreq}, source, engineRate, {filterOutput}}},
+                        {m_subFundamentals}}};
+                const auto result = SubModule::Process(m_subState, frame);
+#ifndef NDEBUG
+                const auto& processor = m_subState.m_processor;
+                const auto& curves = processor.m_mapping;
+                CheckSubTargets(result.m_oscillator.m_sample, curves.m_drive.m_mapped, curves.m_drive.m_previous,
+                    processor.m_shape, curves.m_rise.m_mapped, curves.m_fall.m_mapped);
+#endif
+                PublishSubTop(result.m_oscillator);
+                publish(result.m_amp);
+            }
 
-                const typename Wavefolder::Table& m_table;
-            } subState{{m_subWavefolder, m_subEnvelope}, *m_subWavefolder.m_fundamentals};
-            const auto subResult = SubCore::Process(subState, typename SubCore::Input{
-                sub, input.m_subDrive.m_expParam, input.m_subDrive.m_baseParam, input.m_subShape, m_subRunning, ahdEnv,
-                Vector::Splat(static_cast<float>(SampleTimer::x_samplePeriod)), input.m_subRiseSeconds.m_expParam,
-                input.m_subFallSeconds.m_expParam, freqDependentGain, input.m_subGain.m_expParam, input.m_gain.m_expParam});
-            m_subModOut = subResult.m_modulation;
-            m_voiceModOut = freqDependentGain * ahdEnv * filterOutput;
             m_scopeWriter.Write(m_voiceModOut);
             m_subScopeWriter.Write(m_subModOut);
 
             for (size_t i = 0; i < Size; ++i)
             {
-                const AHD& ahd = m_ahd.m_channels[i];
+                const auto& ahd = m_ahd.Observation(i);
                 if (ahd.m_triggered)
                 {
                     m_scopeWriter.RecordStartAtVoice(i, 0.0);
                 }
 
-                if (ahd.m_voiceCellCrossed && ahd.m_state == AHD::State::Idle
-                    && m_scopeWriter.IsStartedAtVoice(i))
+                if (ahd.m_endAfterCrossing && m_scopeWriter.IsStartedAtVoice(i))
                 {
                     m_scopeWriter.RecordEndAtVoice(i);
                 }
@@ -337,50 +399,51 @@ struct SquiggleBoyTrackGeneric
 
             WriteEnvelopeScopes();
 
-            m_subOut = subResult.m_audio;
-            m_output = m_voiceModOut * input.m_gain.m_expParam;
-
             return m_output;
         }
     };
 
     struct PanSection
     {
-        using LissajousLFO = LissajousLFOGeneric<Size>;
-        using Core = VoicePan<float, Size>;
         using Capture = VoicePanSnapshot<float, Size>;
+        using Module = LissajousPanModule<float, Size>;
+        using Initialize = LissajousPanInit<float, Size>;
+        using Prepared = LissajousPanPrepared<float, Size>;
 
-        typename Core::State m_state{};
+        typename Module::State m_state{};
 
-        struct Input : LissajousLFO::Input
+        PanSection()
         {
-            float m_input;
+            Initialize::Process(m_state);
+        }
 
-            Input()
-                : m_input(0)
-            {
-            }
+        struct Input
+        {
+            float m_input = 0;
         };
 
         void Process(const Input& input)
         {
-            struct InputView
-            {
-                typename LissajousLFO::Figure::Snapshot m_controls;
-                Vector m_phase;
-            };
+            Prepared::Process(m_state, typename Prepared::Input{Vector::Splat(input.m_input)});
+        }
 
-            Core::Process(m_state, InputView{input.Controls(), Vector::Splat(input.m_input)});
+        void Process(const SmartGridOneEncoders& encoders, const Input& input, size_t track)
+        {
+            assert(track < SmartGridOneLayout::x_numTrios);
+            const typename Module::template Input<SmartGridOneEncoders::ContinuousView<Vector>> frame{
+                encoders.BorrowContinuousView<Vector>(),
+                {Vector::Splat(input.m_input), track, static_cast<float>(Size * Size)}};
+            Module::Process(m_state, frame);
         }
 
         const auto& Position() const
         {
-            return m_state.m_position;
+            return m_state.m_processor.m_core.m_position;
         }
 
         typename Capture::Output MakeSnapshot() const
         {
-            return Capture::Process(m_state);
+            return Capture::Process(m_state.m_processor.m_core);
         }
     };
 
@@ -409,11 +472,12 @@ struct SquiggleBoyTrackGeneric
     // Double state: the slowest portamento stalls short of the target pitch in
     // float at the engine rate.
     //
-    OPLowPassFilterGeneric<double, Size> m_baseFreqSlew;
-    PhaseUtils::ExpParamGeneric<float, Size> m_baseFreqSlewAmount;
+    using PitchControls = TrackPitchControls<float, Size>;
+    static constexpr float x_minPortamentoCutoff = SampleTimer::HzToCycPerSamp(0.125);
+    static_assert(0.0f < x_minPortamentoCutoff && x_minPortamentoCutoff <= 1.0f / 8192.0f);
+    typename PitchControls::State m_pitch{};
     GangedRandomLFO<Size> m_gangedRandomLFO[x_numGangedRandomLFOs];
     Source m_source;
-    VCOGeneric<Size> m_sub;
     Shape m_shape;
     AmpSection m_amp;
     PanSection m_pan;
@@ -430,7 +494,7 @@ struct SquiggleBoyTrackGeneric
     RecordingDecimator m_recordingDecimator;
     size_t m_recordingSubSample;
 
-    struct Input
+    struct LiveInput
     {
         struct SubInput
         {
@@ -449,13 +513,13 @@ struct SquiggleBoyTrackGeneric
         const GangedRandomLFOInput* m_gangedRandomLFOInput;
 
         SubInput m_subInput;
-        typename Source::Input m_sourceInput;
-        typename Shape::Input m_shapeInput;
-        typename AmpSection::Input m_ampInput;
+        typename Source::LiveInput m_sourceInput;
+        typename Shape::LiveInput m_shapeInput;
+        typename AmpSection::LiveInput m_ampInput;
         typename PanSection::Input m_panInput;
-        typename SquiggleLFO::Input m_squiggleLFOInput[2];
+        typename SquiggleLFO::LiveInput m_squiggleLFOInput[2];
 
-        Input()
+        LiveInput()
             : m_voiceConfig{}
             , m_gangedRandomLFOInput(nullptr)
         {
@@ -470,10 +534,6 @@ struct SquiggleBoyTrackGeneric
             m_shapeInput.m_sourceMachine = m_voiceConfig[0]->m_sourceMachine;
             m_shapeInput.m_filterMachine = m_voiceConfig[0]->m_filterMachine;
             m_ampInput.m_sourceMachine = m_voiceConfig[0]->m_sourceMachine;
-            for (size_t i = 0; i < Size; ++i)
-            {
-                m_sourceInput.m_audioBufferBank[i] = m_voiceConfig[i]->m_audioBufferBank;
-            }
         }
 
         void SetGates()
@@ -488,149 +548,50 @@ struct SquiggleBoyTrackGeneric
             setContext(m_sourceInput.m_physicalModelingInput.m_ahdInput);
             for (size_t i = 0; i < Size; ++i)
             {
-                m_ampInput.m_mutingASDInput.Set(i, m_mutingControl[i]);
+                m_ampInput.m_mutingGates[i] = m_mutingControl[i].m_gate;
 
                 const bool triggered = m_ampInput.m_ahdInput.Triggered(i);
                 m_squiggleLFOInput[0].m_polyXFaderInput.m_trig[i] = triggered;
                 m_squiggleLFOInput[1].m_polyXFaderInput.m_trig[i] = triggered;
             }
         }
-
-        void SetTheoryOfTimeInputs(TheoryOfTime* theoryOfTime)
-        {
-            m_sourceInput.m_theoryOfTime = theoryOfTime;
-        }
     };
 
     SquiggleBoyTrackGeneric()
-        : m_baseFreqSlewAmount(SampleTimer::HzToCycPerSamp(0.125), SampleTimer::HzToCycPerSamp(500.0))
-        , m_output(Vector::Splat(0))
+        : m_output(Vector::Splat(0))
         , m_recordingSubSample(0)
     {
+        using PitchInit = TrackPitchInit<float, Size>;
+        PitchInit::Process(m_pitch, typename PitchInit::Input{Vector::Splat(x_minPortamentoCutoff)});
     }
 
     // targetFreq is the note frequency per voice in cycles per sample before
     // portamento; gainFader is the track fader.
     //
-    void SetEncoderParams(
+    void PrepareTrackInputs(
         SmartGridOneEncoders& encoders,
-        Input& input,
+        LiveInput& input,
         size_t track,
         const Vector& targetFreq,
         const Vector& gainFader)
     {
-        Vector slewFrequency = m_baseFreqSlewAmount.Update(
-            Vector::Splat(1) - encoders.GetValue<Size>(Param::Portamento, track));
-        m_baseFreqSlew.m_alpha = OPLowPassFilterGeneric<float, Size>::AlphaFromNatFreqApprox(slewFrequency).template Convert<double>();
-        Vector baseFreq = m_baseFreqSlew.Process(targetFreq.template Convert<double>()).template Convert<float>();
+        const typename PitchControls::template Input<SmartGridOneEncoders::ContinuousView<Vector>> frame{
+            encoders.BorrowContinuousView<Vector>(), {track, targetFreq, Vector::Splat(x_minPortamentoCutoff)}};
+        const Vector baseFreq = PitchControls::Process(m_pitch, frame);
 
         input.SetMachines();
-        m_source.SetEncoderParams(
-            encoders,
-            input.m_sourceInput,
-            track,
-            baseFreq);
-
-        for (size_t i = 0; i < Size; ++i)
-        {
-            AudioBufferBank* audioBufferBank = input.m_voiceConfig[i]->m_audioBufferBank;
-            if (audioBufferBank)
-            {
-                audioBufferBank->m_bankPosition = std::clamp(
-                    encoders.GetValue(Param::SampleBankPosition, static_cast<int>(track * Size + i)), 0.0f, 1.0f);
-            }
-        }
 
         input.m_subInput.m_baseFreq = baseFreq;
 
-        input.m_ampInput.m_subGain.Update(encoders.GetValue<Size>(Param::SubOscillator, track));
-        input.m_ampInput.m_subDrive.Update(encoders.GetValue<Size>(Param::SubTanhGain, track));
-        input.m_ampInput.m_subShape = encoders.GetValue<Size>(Param::SubShape, track);
-        input.m_ampInput.m_subRiseSeconds.Update(encoders.GetValue<Size>(Param::SubSlewRise, track));
-        input.m_ampInput.m_subFallSeconds.Update(encoders.GetValue<Size>(Param::SubSlewFall, track));
-
-        m_shape.SetEncoderParams(encoders, input.m_shapeInput, track, baseFreq);
-
-        input.m_ampInput.SetModulationAHD(
-            encoders.GetValue<Size>(Param::ModAHDAttack, track),
-            encoders.GetValue<Size>(Param::ModAHDHold, track),
-            encoders.GetValue<Size>(Param::ModAHDDecay, track),
-            encoders.GetValue<Size>(Param::ModAmplitude, track));
-
         input.m_ampInput.m_vcoTargetFreq = targetFreq;
-        input.m_ampInput.SetAHD(
-            encoders.GetValue<Size>(Param::AmpAHDAttack, track),
-            encoders.GetValue<Size>(Param::AmpAHDHold, track),
-            encoders.GetValue<Size>(Param::AmpAHDDecay, track),
-            encoders.GetValue<Size>(Param::AmpAmplitude, track));
-
         input.m_ampInput.m_gain.Update(gainFader);
-
-        // Voices spread around the pan circle by their place in the track,
-        // and tracks offset within that spacing.
-        //
-        Vector staticOffset;
-        Vector lfoPhaseSpread;
-        for (size_t i = 0; i < Size; ++i)
-        {
-            lfoPhaseSpread[i] = static_cast<float>(i) / Size;
-            staticOffset[i] = lfoPhaseSpread[i] + static_cast<float>(track) / (Size * Size);
-        }
-
-        input.m_panInput.m_radius.Update(encoders.GetValue<Size>(Param::PanRadius, track));
-        input.m_panInput.m_phaseShift = staticOffset + encoders.GetValue<Size>(Param::PanPhaseShift, track);
-        input.m_panInput.m_multX = encoders.GetValue<Size>(Param::PanMultX, track) * 4 + 1;
-        input.m_panInput.m_multY = encoders.GetValue<Size>(Param::PanMultY, track) * 4 + 1;
-        input.m_panInput.m_centerX = encoders.GetValue<Size>(Param::PanCenterX, track) * 2 - 1;
-        input.m_panInput.m_centerY = encoders.GetValue<Size>(Param::PanCenterY, track) * 2 - 1;
-
-        static constexpr Param x_lfoParams[2][8] =
-        {
-            {
-                Param::LFO1Skew,
-                Param::LFO1Mult,
-                Param::LFO1Shape,
-                Param::LFO1Amplitude,
-                Param::LFO1Center,
-                Param::LFO1Slope,
-                Param::LFO1PhaseShift,
-                Param::LFO1SampleAndHold
-            },
-            {
-                Param::LFO2Skew,
-                Param::LFO2Mult,
-                Param::LFO2Shape,
-                Param::LFO2Amplitude,
-                Param::LFO2Center,
-                Param::LFO2Slope,
-                Param::LFO2PhaseShift,
-                Param::LFO2SampleAndHold
-            }
-        };
-
-        for (size_t lfo = 0; lfo < 2; ++lfo)
-        {
-            const Param* params = x_lfoParams[lfo];
-            typename SquiggleLFO::Input& lfoInput = input.m_squiggleLFOInput[lfo];
-            lfoInput.m_polyXFaderInput.m_attackFrac = encoders.GetValue<Size>(params[0], track);
-            lfoInput.m_mult.Update(encoders.GetValue<Size>(params[1], track));
-            lfoInput.m_polyXFaderInput.m_shape = encoders.GetValue<Size>(params[2], track);
-            lfoInput.m_polyXFaderInput.m_amplitude = encoders.GetValue<Size>(params[3], track);
-            lfoInput.m_polyXFaderInput.m_center = Vector::Splat(1) - encoders.GetValue<Size>(params[4], track);
-            lfoInput.m_polyXFaderInput.m_slope = encoders.GetValue<Size>(params[5], track);
-            lfoInput.m_polyXFaderInput.m_phaseShift = encoders.GetValue<Size>(params[6], track) * lfoPhaseSpread;
-            lfoInput.m_polyXFaderInput.m_shFade = encoders.GetValue<Size>(params[7], track);
-        }
 
         input.SetGates();
     }
 
-    Vector Processs(Input& input, const TheoryOfTimeBase& time)
-    {
-        return Processs(input, PolyXFaderGeneric<Size>::MakeClockInput(time, PhaseDomain::Modulated));
-    }
-
-    Vector Processs(Input& input, const PolyXFaderClockInput& clock)
+    template<class Clock>
+    Vector Processs(LiveInput& input, const Clock& clock,
+        const SmartGridOneEncoders& encoders, size_t track)
     {
         for (size_t i = 0; i < x_numGangedRandomLFOs; ++i)
         {
@@ -639,17 +600,16 @@ struct SquiggleBoyTrackGeneric
 
         input.SetMachines();
 
-        Vector source = m_source.Process(input.m_sourceInput);
-        Vector shaped = m_shape.Process(input.m_shapeInput, source);
+        Vector source = m_source.Process(input.m_sourceInput, encoders, track, input.m_subInput.m_baseFreq);
+        const Vector shaped = m_shape.Process(encoders, input.m_shapeInput, track, input.m_subInput.m_baseFreq, source);
+
         m_shape.WriteScopes(m_source.m_top);
+        m_output = m_amp.Process(input.m_ampInput, shaped, input.m_subInput.m_baseFreq, encoders, track);
+        m_amp.m_subScopeWriter.RecordStarts(m_amp.m_subTop);
 
-        Vector sub = m_sub.Process(input.m_subInput.m_baseFreq * 0.5f);
-        m_output = m_amp.Process(input.m_ampInput, shaped, sub);
-        m_amp.m_subScopeWriter.RecordStarts(m_sub.m_top);
-
-        m_pan.Process(input.m_panInput);
-        m_squiggleLFO[0].Process(input.m_squiggleLFOInput[0], clock);
-        m_squiggleLFO[1].Process(input.m_squiggleLFOInput[1], clock);
+        m_pan.Process(encoders, input.m_panInput, track);
+        m_squiggleLFO[0].template Process<false>(encoders, input.m_squiggleLFOInput[0], clock, track);
+        m_squiggleLFO[1].template Process<true>(encoders, input.m_squiggleLFOInput[1], clock, track);
 
         Vector recorded = m_recordingDecimator.Process(m_output);
         ++m_recordingSubSample;

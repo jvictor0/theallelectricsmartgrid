@@ -1,5 +1,6 @@
 #include "../Bench.hpp"
 #include "PartialMachine.hpp"
+#include "../../support/EffectEncoderFixture.hpp"
 
 namespace
 {
@@ -36,31 +37,25 @@ void MeasurePartialMachine(size_t callbacks, const Workload& workload, std::ostr
             mono += 0.018 * std::sin(6.283185307179586 * (bin * time + phase));
         }
 
-        signal[tick] = QuadFloat::Splat(static_cast<float>(mono * 0.25));
+        signal[tick] = QuadFloat::Splat(static_cast<float>(mono * (workload.m_residualOnly ? 0.001 : 0.25)));
     }
 
     auto partialMachine = std::make_unique<PartialMachine>();
-    partialMachine->m_core.m_residualSeed = 17;
-    PartialMachine::Input input;
-    if (workload.m_residualOnly)
-    {
-        input.m_spectralModelInput.m_gainThreshold = 1.0f;
-    }
-
-    PartialMachine::InputSetter setter;
-    PartialMachine::InputSetter::Input knobs;
-    knobs.m_parameterLinearFrequency = QuadFloat(0.1f, 0.2f, 0.3f, 0.4f);
-    knobs.m_attack = QuadFloat::Splat(0.1f);
-    knobs.m_decay = QuadFloat::Splat(0.5f);
-    knobs.m_portamento = QuadFloat::Splat(0.25f);
-    knobs.m_density = QuadFloat::Splat(0.0f);
-    knobs.m_bwBaseFrequency = QuadFloat::Splat(0.1f);
-    knobs.m_bwWidth = QuadFloat::Splat(0.9f);
-    knobs.m_bassCutoff = QuadFloat::Splat(0.1f);
-    knobs.m_azimuthFactor = QuadFloat::Splat(0.5f);
-    knobs.m_reductionFeedback = QuadFloat::Splat(0.5f);
-    knobs.m_unison = QuadFloat::Splat(1.0f);
-    knobs.m_pitchShiftDepth = QuadFloat::Splat(0.5f);
+    partialMachine->Stream().m_machine.m_residualSeed = 17;
+    using Param = SmartGridOneEncoders::Param;
+    auto controls = std::make_unique<EffectEncoderFixture>();
+    controls->Knob(Param::PartialMachineLinearFrequency) = QuadFloat(0.1f, 0.2f, 0.3f, 0.4f);
+    controls->Knob(Param::PartialMachineAttack) = QuadFloat::Splat(0.1f);
+    controls->Knob(Param::PartialMachineDecay) = QuadFloat::Splat(0.5f);
+    controls->Knob(Param::PartialMachinePortamento) = QuadFloat::Splat(0.25f);
+    controls->Knob(Param::PartialMachineDensity) = QuadFloat::Splat(0.0f);
+    controls->Knob(Param::PartialMachineBWBase) = QuadFloat::Splat(0.1f);
+    controls->Knob(Param::PartialMachineBWWidth) = QuadFloat::Splat(0.9f);
+    controls->Knob(Param::PartialMachineBassCutoff) = QuadFloat::Splat(0.1f);
+    controls->Knob(Param::PartialMachineAzimuthFactor) = QuadFloat::Splat(0.5f);
+    controls->Knob(Param::PartialMachineReductionFeedback) = QuadFloat::Splat(0.5f);
+    controls->Knob(Param::PartialMachineUnison) = QuadFloat::Splat(1.0f);
+    controls->Knob(Param::PartialMachinePitchShiftDepth) = QuadFloat::Splat(0.5f);
 
     std::vector<double> cpuMicros;
     std::vector<double> wallMicros;
@@ -72,16 +67,11 @@ void MeasurePartialMachine(size_t callbacks, const Workload& workload, std::ostr
     {
         auto wallStart = std::chrono::steady_clock::now();
         double cpuStart = CPUSeconds();
-        knobs.m_pitchShift = QuadFloat::Splat(0.5f + 0.12f * static_cast<float>(std::sin(block * 0.1)));
+        controls->Knob(Param::PartialMachinePitchShift) = QuadFloat::Splat(0.5f + 0.12f * static_cast<float>(std::sin(block * 0.1)));
         QuadFloat sample;
         for (size_t tick = 0; tick < x_ticks; ++tick)
         {
-            if (partialMachine->NextProcessDoesAnalysis())
-            {
-                setter.SetInput(knobs, input);
-            }
-
-            sample = partialMachine->Process(signal[(block * x_ticks + tick) % x_period], input);
+            sample = partialMachine->Process(signal[(block * x_ticks + tick) % x_period], 0.0, controls->m_encoders);
         }
 
         const double cpu = (CPUSeconds() - cpuStart) * 1e6;
@@ -98,10 +88,10 @@ void MeasurePartialMachine(size_t callbacks, const Workload& workload, std::ostr
     Require(std::isfinite(checksum) && (workload.m_tones == 0 ? checksum == 0 : checksum > 0),
         "Invalid Partial Machine output");
     auto uiState = std::make_unique<PartialMachine::UIState>();
-    partialMachine->PopulateUIState(*uiState, input);
+    partialMachine->PopulateUIState(*uiState, 0.0);
     const size_t trackedAtoms = uiState->GetCurrentSnapshot().m_numAtoms;
-    Require(!(workload.m_residualOnly || workload.m_tones == 0) || trackedAtoms == 0,
-        "Zero-atom workload tracked a peak");
+    Require(trackedAtoms == (workload.m_residualOnly ? 0 : workload.m_tones),
+        "Partial Machine workload did not reach its expected atom count");
     std::sort(cpuMicros.begin(), cpuMicros.end());
     std::sort(wallMicros.begin(), wallMicros.end());
     const size_t p99 = (callbacks - 1) * 99 / 100;

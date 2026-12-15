@@ -3,6 +3,8 @@ import PhaseTime.InverseAtomic
 
 namespace PhaseTime.InverseRuntime
 
+open DSP.Codegen
+
 structure ReadInput where
   phase : Float
   cutoff : Float
@@ -34,11 +36,20 @@ section
 
 variable {S : Type} [Access Float n S]
 
+def readFloorM (input : ReadInput) (range : Index.FloatFits input.phase.floor)
+    (decode : Float → Float32 → Option Float) : StateM S (Option Float) :=
+  let index := fun (_ : Unit) => Index.fromFloat input.phase.floor range
+  have successorFits : Index.Fits (index () + 1) := by
+    have bounds := range.2
+    change Index.Fits (input.phase.floor.toInt64.toInt + 1)
+    unfold Index.Fits
+    omega
+  readPayloadUsingM input.phase input.cutoff index
+    (fun _ => (Int64.ofInt (Index.add (index ()) 1 successorFits)).toFloat) decode
+
 def readBoundedM (input : ReadInput) (range : PhaseInGrid input.phase)
     (decode : Float → Float32 → Option Float) : StateM S (Option Float) :=
-  let index := fun (_ : Unit) => gridFloor input.phase range
-  readPayloadUsingM input.phase input.cutoff (fun _ => (index ()).val)
-    (fun _ => (Int64.ofInt (gridNext (index ()))).toFloat) decode
+  readFloorM input range.floorFits decode
 
 end
 
@@ -148,17 +159,27 @@ def checkedReadM {m : Type → Type} [Monad m] {A : Type} (revision : m UInt64) 
   else
     return none
 
+def readAtomicFloorPayloadM {capacity : Nat} (input : ReadInput)
+    (range : Index.FloatFits input.phase.floor) (positive : 0 < capacity) (fits : capacity ≤ 2 ^ 52) :
+    StateM (AtomicState capacity) Float :=
+  letI := AtomicState.access positive fits input.missing
+  (·.getD input.missing) <$> readFloorM input range
+    (fun base delta => some (decodeTimestamp base delta))
+
 def readAtomicPayloadM {capacity : Nat} (input : ReadInput)
     (range : PhaseInGrid input.phase) (positive : 0 < capacity) (fits : capacity ≤ 2 ^ 52) :
     StateM (AtomicState capacity) Float :=
-  letI := AtomicState.access positive fits input.missing
-  (·.getD input.missing) <$> readBoundedM input range
-    (fun base delta => some (decodeTimestamp base delta))
+  readAtomicFloorPayloadM input range.floorFits positive fits
+
+def readAtomicFloor {capacity : Nat} (input : ReadInput) (s : AtomicState capacity)
+    (range : Index.FloatFits input.phase.floor) (positive : 0 < capacity) (fits : capacity ≤ 2 ^ 52) :
+    Option Float × AtomicState capacity :=
+  (checkedReadM AtomicState.loadRevision (readAtomicFloorPayloadM input range positive fits)).run s
 
 def readAtomicFloat {capacity : Nat} (input : ReadInput) (s : AtomicState capacity)
     (range : PhaseInGrid input.phase) (positive : 0 < capacity) (fits : capacity ≤ 2 ^ 52) :
     Option Float × AtomicState capacity :=
-  (checkedReadM AtomicState.loadRevision (readAtomicPayloadM input range positive fits)).run s
+  readAtomicFloor input s range.floorFits positive fits
 
 structure ClearInput (capacity : Nat) where
   slot : Fin capacity

@@ -12,6 +12,7 @@
 
 void RunButterworth(const std::vector<std::string>& arguments, std::ostream& output);
 void RunPartialMachine(const std::vector<std::string>& arguments, std::ostream& output);
+void RunSynthRig(const std::vector<std::string>& arguments, std::ostream& output);
 #if defined(SMARTGRID_PERF_NONAGON)
 void RunNonagon(const std::vector<std::string>& arguments, std::ostream& output);
 #endif
@@ -122,7 +123,6 @@ void RunResynthesis(const std::vector<std::string>& arguments, std::ostream& out
     for (int repeat = 0; repeat < repeats; ++repeat)
     {
         MeasureResynthesis<1>(seconds, output);
-        MeasureResynthesis<3>(seconds, output);
         MeasureResynthesis<4>(seconds, output);
     }
 }
@@ -158,6 +158,9 @@ const std::vector<BenchmarkCase>& BenchmarkCases()
 {
     static const std::vector<BenchmarkCase> x_cases
     {
+        {"synthrig", "Render a fresh full SynthRig with transport running after a half-second warmup. "
+            "Reports total and per-block thread CPU and wall time, output peak, and engine rate. "
+            "Arguments: [init|stress|both] [REPEATS] [AUDIO_SECONDS_PER_CASE] [fixed|sweep|both|right] [full-tape].", RunSynthRig},
 #if defined(SMARTGRID_PERF_NONAGON)
         {"nonagon", "Measure generated Nonagon alone and through the app adapter. Measures steady "
             "samples and individual forward or warmed reverse changes with eight or 32 section candidates. "
@@ -189,8 +192,8 @@ const std::vector<BenchmarkCase>& BenchmarkCases()
             "Arguments: [REPEATS] [AUDIO_SECONDS_PER_CASE].", RunTheoryOfTime},
         {"partial-machine", "Run the Partial Machine on silence, residual-only input, and 12 and 256 tracked tones. "
             "Reports isolated effect timing over 1024-host-frame callbacks. Arguments: [CALLBACKS].", RunPartialMachine},
-        {"resynthesis", "Process Hann-windowed 48 kHz grains through the full phase vocoder, including packed FFTs, "
-            "pitch shift, unison, and the engine-rate synthesis frame. Reports CPU and wall timing for one, three, and four lanes. "
+        {"resynthesis", "Render already-windowed 48 kHz grains through the packed analysis FFTs, "
+            "pitch shift, unison and engine-rate IFFT. The four-lane 1x and 4x timings exclude capture, synthesis Hann and overlap-add. "
             "Arguments: [REPEATS] [AUDIO_SECONDS_PER_CASE].", RunResynthesis}
     };
     return x_cases;

@@ -1,5 +1,5 @@
 // F(SourceMachine, Modulator, ComponentConstructor): source-pair encoder views.
-// Sample and Thru have no source modulation view.
+// Thru has no source modulation view.
 //
 F(DualWaveShapingVCO, SourceMod1,
     std::make_unique<ScopeComponent>(

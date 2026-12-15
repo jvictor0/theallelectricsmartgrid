@@ -55,6 +55,7 @@
 #pragma GCC diagnostic pop
 #endif
 #include "NonagonAHD.hpp"
+#include "AHDPlaybackInput.hpp"
 #include "NonagonMelodyWindow.hpp"
 #include "NonagonVoicePoint.hpp"
 #include "EnumTable.hpp"
@@ -605,7 +606,10 @@ void VerifyNonagonProcess()
             input.m_sample.m_deltas.m_deltaPhase = phase - previousPhase;
             previousPhase = phase;
             packet = NonagonProcess::Process(state, input);
-            return AHDHistoryPlayback::Process(*envelope, context.ForVoice(0, settingsEnvelope)).m_level;
+            const auto history = AHDPlaybackInput::Process(AHDPlaybackInput::Input<NonagonEnvelopeContext>{
+                {context}, 0, {settingsEnvelope.m_attackIncrement, settingsEnvelope.m_holdLoops,
+                    settingsEnvelope.m_decayIncrement, settingsEnvelope.m_releaseFactor}});
+            return AHDHistoryPlayback::Process(*envelope, history).m_level;
         };
 
         const double forwardPhase = holdLoops == 0.25 ? 5.0 / 48.0 : 1.0 / 48.0;
@@ -662,12 +666,15 @@ void VerifyNonagonProcess()
             sampled.m_sample.m_deltas.m_deltaPhase = phase - previousPhase;
             previousPhase = phase;
             packet = NonagonProcess::Process(sampledState, sampled);
-            const double level = AHDHistoryPlayback::Process(
-                *envelope, context.ForVoice(0, applicationInput.m_channels[0])).m_level;
+            const auto& settings = applicationInput.m_channels[0];
+            const auto history = AHDPlaybackInput::Process(AHDPlaybackInput::Input<NonagonEnvelopeContext>{
+                {context}, 0, {settings.m_attackIncrement, settings.m_holdLoops,
+                    settings.m_decayIncrement, settings.m_releaseFactor}});
+            const double level = AHDHistoryPlayback::Process(*envelope, history).m_level;
             applicationEnvelope.Process(applicationInput);
-            const auto& published = applicationEnvelope.m_channels[0];
+            const auto& published = applicationEnvelope.Observation(0);
             const auto& events = packet.m_controls.m_ahd[0].m_events;
-            assert(published.m_rawOutput == level);
+            assert(applicationEnvelope.RawOutput(0) == level);
             assert(published.m_triggered == ((events.m_trigger & 1u) != 0));
             assert(published.m_voiceCellCrossed == events.m_voiceCellCrossed);
             return level;

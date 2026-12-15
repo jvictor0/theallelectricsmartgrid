@@ -2,6 +2,8 @@
 #include "MultibandSaturator.hpp"
 #include "LinkwitzRileySplitter4BandGeneric.hpp"
 #include "SampleTimer.hpp"
+#include "QuadMasterChain.hpp"
+#include <memory>
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -88,6 +90,52 @@ void CheckGeneratedMastering(bool mono)
         DOCTEST_CHECK(saturator.m_masterMeter.m_frameSamples == (sample + 1) % SampleTimer::x_oversample);
     }
 }
+}
+
+DOCTEST_TEST_CASE("Mastering modules preserve the seeded gains and each binary32 knob endpoint on both buses")
+{
+    SmartGridOneContext context;
+    auto encoders = std::make_unique<SmartGridOneEncoders>(&context);
+    DualMasteringChain master;
+    DualMasteringChain::Input reference;
+    using Param = SmartGridOneEncoders::Param;
+    constexpr std::array ids{Param::LowEq, Param::LowMidEq, Param::HighMidEq, Param::HighEq,
+        Param::LowBandCutoff, Param::MidBandCutoff, Param::HighBandCutoff, Param::MasterGain};
+    for (unsigned int mask : {0u, 0x55u, 0xaau, 0xf0u, 0xffu, 0xffu, 0u})
+    {
+        std::array<float, ids.size()> knobs{};
+        for (size_t i = 0; i < ids.size(); ++i)
+        {
+            knobs[i] = static_cast<float>((mask >> i) & 1u);
+            encoders->m_encoderBankBank.m_valueCaches[0][SmartGridOneEncoders::EncoderIndex(ids[i], 0)] =
+                QuadFloat::Splat(knobs[i]);
+        }
+
+        for (size_t band = 0; band < 4; ++band)
+        {
+            reference.SetGain(band, knobs[band]);
+        }
+
+        reference.SetBassFreq(knobs[4]);
+        reference.SetCrossoverFreq(0, knobs[5]);
+        reference.SetCrossoverFreq(1, knobs[6]);
+        reference.SetMasterGain(knobs[7]);
+        master.Process(*encoders, QuadFloat::Splat(0.0f), StereoFloat::Splat(0.0f));
+
+        const auto check = [](const auto& c, const auto& expected)
+        {
+            DOCTEST_CHECK(c.m_low.m_mapped == expected.m_gain[0].m_expParam[0]);
+            DOCTEST_CHECK(c.m_lowMid.m_mapped == expected.m_gain[1].m_expParam[0]);
+            DOCTEST_CHECK(c.m_highMid.m_mapped == expected.m_gain[2].m_expParam[0]);
+            DOCTEST_CHECK(c.m_high.m_mapped == expected.m_gain[3].m_expParam[0]);
+            DOCTEST_CHECK(c.m_bass.m_mapped == expected.m_bassFreq.m_expParam[0]);
+            DOCTEST_CHECK(c.m_midFactor.m_mapped == expected.m_crossoverFreqFactor[0].m_expParam[0]);
+            DOCTEST_CHECK(c.m_highFactor.m_mapped == expected.m_crossoverFreqFactor[1].m_expParam[0]);
+            DOCTEST_CHECK(c.m_gain.m_mapped == expected.m_masterGain.m_expParam[0]);
+        };
+        check(master.m_state.m_processor.m_quad.m_processor.m_curves, reference.m_quadMasteringChainInput.m_saturatorInput);
+        check(master.m_state.m_processor.m_stereo.m_processor.m_curves, reference.m_stereoMasteringChainInput.m_saturatorInput);
+    }
 }
 
 DOCTEST_TEST_CASE("MultibandSaturator: generated LR audio, packed cutoffs, meter taps and mono routing")

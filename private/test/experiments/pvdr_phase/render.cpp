@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include "Resynthesis.hpp"
+#include "ExperimentResynthesis.hpp"
 #include "OLA.hpp"
 
 namespace

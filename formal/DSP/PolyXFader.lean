@@ -19,6 +19,18 @@ def fractional {R : Type} [Sub R] (floor : R → R) (phase : R) : R :=
 
 def minOf {R : Type} [IfLess R] (a b : R) : R := IfLess.ifLess a b a b
 
+structure Clock32 where
+  masterPhase : Float
+  cycleRatios : Vector Float MaxLoops
+  minWaveMultLimit : Float32
+  waveMultLimits : Vector Float32 MaxLoops
+
+def clock32 (phase period maxWaveCycles : Float) (ratios : Vector Float MaxLoops) : Clock32 :=
+  let budget := maxWaveCycles * period
+  let limits := Vector.ofFn fun i => (budget / ratios.get i).toFloat32
+  let minimum := Fin.foldl MaxLoops (fun prior i => minOf prior (limits.get i)) (limits.get 0)
+  ⟨phase, ratios, minimum, limits⟩
+
 def maxOf {R : Type} [IfLess R] (a b : R) : R := IfLess.ifLess a b b a
 
 def clamp {R : Type} [IfLess R] (lo hi x : R) : R := maxOf lo (minOf hi x)

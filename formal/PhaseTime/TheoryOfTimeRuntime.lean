@@ -2,6 +2,7 @@ import PhaseTime.ClockRuntime
 import PhaseTime.TopologyRuntime
 import DSP.PolyXFader
 import DSP.DelayMath
+import DSP.SmartGridOne.ParameterCurve
 
 namespace PhaseTime.TheoryOfTimeRuntime
 
@@ -206,10 +207,10 @@ structure Controls (R : Type) where
   slope : R
   depth : R
 
-structure ModulatorSettings where
+structure ModulatorSettings (R : Type := Float32) [DSP.Widening R] where
   useTargets : Bool
-  targets : Controls Float
-  mapped : Controls Float32
+  targets : Controls (DSP.WideType R)
+  mapped : Controls R
 
 structure Configuration where
   engineRate : Float
@@ -217,12 +218,10 @@ structure Configuration where
   controlAlpha : Float
   holdAlpha : Float32
 
-structure ModulatorMemory where
-  smooth : Controls Float
-  multBase : Float32
-  mappedMult : Float32
-  depthBase : Float32
-  mappedDepth : Float32
+structure ModulatorMemory (R : Type := Float32) [DSP.Widening R] where
+  smooth : Controls (DSP.WideType R)
+  mult : SmartGridOne.ParameterCurve.Cache R
+  depth : SmartGridOne.ParameterCurve.Cache R
 
 structure Modulator where
   memory : ModulatorMemory
@@ -231,8 +230,11 @@ structure Modulator where
 def initialLFO (holdAlpha : Float32) : DSP.PolyXFader.State Float32 :=
   ⟨0, 0, 0, 0, Vector.ofFn fun _ => 0, Vector.ofFn fun _ => 0, holdAlpha, 0, 0, 0, 0⟩
 
+def initialMemory (R : Type) [DSP.Widening R] [OfNat R 0] [OfNat R 1] [OfNat (DSP.WideType R) 0] :
+    ModulatorMemory R := ⟨⟨0, 0, 0, 0, 0, 0⟩, ⟨0, 1⟩, ⟨0, 0⟩⟩
+
 def initialModulator (holdAlpha : Float32) : Modulator :=
-  ⟨⟨⟨0, 0, 0, 0, 0, 0⟩, 0, 1, 0, 0⟩, initialLFO holdAlpha⟩
+  ⟨initialMemory Float32, initialLFO holdAlpha⟩
 
 structure ModulatorInitialization where
   holdAlpha : Float32
@@ -240,7 +242,8 @@ structure ModulatorInitialization where
 def initModulator (input : ModulatorInitialization) : StateM Modulator PUnit :=
   set (initialModulator input.holdAlpha)
 
-def smoothControls (alpha : Float) (target prior : Controls Float) : Controls Float :=
+def smoothControls {W : Type} [OfNat W 0] [OfNat W 1] [Sub W] [Mul W] [DSP.FMA W]
+    (alpha : W) (target prior : Controls W) : Controls W :=
   ⟨DSP.OnePoleZOHLowPass.onePoleStep alpha target.skew prior.skew,
     DSP.OnePoleZOHLowPass.onePoleStep alpha target.mult prior.mult,
     DSP.OnePoleZOHLowPass.onePoleStep alpha target.shape prior.shape,
@@ -248,57 +251,49 @@ def smoothControls (alpha : Float) (target prior : Controls Float) : Controls Fl
     DSP.OnePoleZOHLowPass.onePoleStep alpha target.slope prior.slope,
     DSP.OnePoleZOHLowPass.onePoleStep alpha target.depth prior.depth⟩
 
-def mappedDepth (depth : Float32) : Float32 :=
-  ((DSP.DelayMath.exp2Float32 (depth * (Float.log2 225).toFloat32)) - 1) / 224
+section Controls
+open DSP SmartGridOne.ParameterCurve
+variable {R : Type} [Widening R] [LaneOps R] [DelayMath R] [Mul R] [Div R] [Sub R]
+  [OfNat R 1] [OfNat R 4] [OfNat R 224] [OfNat (WideType R) 0] [OfNat (WideType R) 1]
+  [OfNat (WideType R) 225] [BinaryLog (WideType R)] [FMA (WideType R)] [Sub (WideType R)] [Mul (WideType R)]
 
-def controlState (settings : ModulatorSettings) (alpha : Float) (s : ModulatorMemory) : ModulatorMemory :=
+def mappedDepth (depth : R) : R :=
+  zeroedPrepared (Widening.narrow (R := R) (BinaryLog.constant 225)) 224 depth
+
+def controlState (settings : ModulatorSettings R) (alpha : WideType R) (s : ModulatorMemory R) : ModulatorMemory R :=
   if settings.useTargets then
     let smooth := smoothControls alpha settings.targets s.smooth
-    let mult := smooth.mult.toFloat32
-    let depth := smooth.depth.toFloat32
-    { s with
-      smooth := smooth
-      multBase := mult
-      mappedMult := if mult != s.multBase then DSP.DelayMath.exp2Float32 (mult * 4) else s.mappedMult
-      depthBase := depth
-      mappedDepth := if depth != s.depthBase then mappedDepth depth else s.mappedDepth }
+    let key := Widening.narrow (R := R) smooth.mult
+    let mult := s.mult.mapKey LaneOps.anyDifferent (fun value : R => DelayMath.exp2 (value * 4)) key id id
+    let depth := s.depth.mapKey LaneOps.anyDifferent mappedDepth (Widening.narrow smooth.depth) id id
+    ⟨smooth, mult, depth⟩
   else s
 
-def currentControls (settings : ModulatorSettings) (s : ModulatorMemory) : Controls Float32 :=
+def currentControls (settings : ModulatorSettings R) (s : ModulatorMemory R) : Controls R :=
   if settings.useTargets then
-    ⟨s.smooth.skew.toFloat32, s.mappedMult, s.smooth.shape.toFloat32,
-      (1 - s.smooth.center).toFloat32, s.smooth.slope.toFloat32, s.mappedDepth⟩
+    ⟨Widening.narrow s.smooth.skew, s.mult.mapped, Widening.narrow s.smooth.shape,
+      Widening.narrow (1 - s.smooth.center), Widening.narrow s.smooth.slope, s.depth.mapped⟩
   else settings.mapped
 
-/-- Narrow a positive multiplier ceiling toward zero. Binary64 arithmetic
-    supplies the half-ulp step even when the binary32 result is subnormal. -/
-def narrowLimit (limit : Float) : Float32 :=
-  let rounded := limit.toFloat32
-  let wide := rounded.toFloat
-  if wide > limit then
-    let step := wide * 0.000000059604644775390625
-    let least := 1.40129846432481707092372958328991613e-45
-    (wide - (if step < least then least else step)).toFloat32
-  else rounded
+end Controls
 
 def loopRatio (s : Base) (i : Loop) : Float :=
   (Int64.ofInt (s.sample.loops.get i).cycleRatio.toInt).toFloat
 
 def prepareLFO (cfg : Configuration) (base : Base) (control : Controls Float32)
     (period : Float) (running restart : Bool) : DSP.PolyXFader.Input Float32 :=
-  let budget := cfg.maxWaveCycles * period
-  let limits := Vector.ofFn fun i => narrowLimit (budget / loopRatio base i)
-  let minimum := Fin.foldl 6 (fun prior i => DSP.PolyXFader.minOf prior (limits.get i)) 3.402823466e38
   let controls := ClockRuntime.modulatorControls ⟨
     fun i => ⟨(base.sample.loops.get i).cycleRatio.toInt⟩,
     control.skew, base.unmodulatedPhaseClock.transportPhase, base.sample.running, running, restart⟩
+  let ratios := Vector.ofFn (loopRatio base)
+  let clock := DSP.PolyXFader.clock32 controls.phase period cfg.maxWaveCycles ratios
   { size := 6
-    masterPhase := controls.phase
-    cycleRatio := Vector.ofFn (loopRatio base)
+    masterPhase := clock.masterPhase
+    cycleRatio := clock.cycleRatios
     phaseShift := -0.75
     mult := control.mult
-    minWaveMultLimit := minimum
-    waveMultLimits := limits
+    minWaveMultLimit := clock.minWaveMultLimit
+    waveMultLimits := clock.waveMultLimits
     attackFrac := controls.attack
     shape := control.shape
     slope := control.slope
@@ -394,7 +389,18 @@ def stepModulator (input : ModulatorUpdate) (s : Modulator)
   let after := ((get : StateM Modulator Modulator).run written.2).1
   (ClockRuntime.modulationOffset ⟨input.depth, after.lfo.rawOutput, input.restart⟩, written.2)
 
-def stepCore (input : StepInput) (s : Core) (range : (modulatorUpdate input s).lfo.BoundedRamps) : MidiEvents × Core :=
+private def finishCore (input : StepInput) (timing : ClockRuntime.Prepared) (offset : Float)
+    (wasRunning : Bool) (engineRate : Float) : StateM Core MidiEvents := do
+  DSP.focus Core.base (fun s base => {s with base})
+    (stepBase ⟨timing.phase, offset, timing.periodSamples, input.running, input.restart⟩)
+  let after ← get
+  let tick := MidiInput.mk engineRate input.frequency after.base.sample.unmodulatedPhase
+    wasRunning input.running after.base.sample.started
+  DSP.focus Core.midi (fun s midi => {s with midi}) (stepMidi tick)
+
+def RampsValid (input : StepInput) (s : Core) : Prop := (modulatorUpdate input s).lfo.BoundedRamps
+
+def stepCore (input : StepInput) (s : Core) (range : RampsValid input s) : MidiEvents × Core :=
   let before := ((get : StateM Core Core).run s).1
   let phase := input.seedPhase.getD before.base.sample.unmodulatedPhase
   let timing := ClockRuntime.prepare ⟨phase, input.frequency, input.running, input.restart⟩
@@ -403,12 +409,7 @@ def stepCore (input : StepInput) (s : Core) (range : (modulatorUpdate input s).l
   let lfo := modulatorUpdate input before
   let (offset, next) := DSP.focusWith Core.modulator (fun s modulator => { s with modulator })
     (stepModulator lfo) s range
-  let (_, next) := (DSP.focus Core.base (fun s base => { s with base })
-    (stepBase ⟨timing.phase, offset, timing.periodSamples, input.running, input.restart⟩)).run next
-  let after := ((get : StateM Core Core).run next).1
-  let tick := MidiInput.mk engineRate input.frequency after.base.sample.unmodulatedPhase
-    wasRunning input.running after.base.sample.started
-  (DSP.focus Core.midi (fun s midi => { s with midi }) (stepMidi tick)).run next
+  (finishCore input timing offset wasRunning engineRate).run next
 
 def initCore (input : Configuration) : StateM Core PUnit := do
   modify fun s => { s with configuration := input, midi := ⟨1, 0⟩ }
@@ -451,7 +452,7 @@ def HistoriesFit (histories : ClockRuntime.Histories) (input : ClockRuntime.Hist
   (WriteInput.mk input.modulatedPhase input.engineSample).InRange histories.modulated.model ∧
   (WriteInput.mk input.unmodulatedPhase input.engineSample).InRange histories.unmodulated.model
 
-def step (input : StepInput) (s : Runtime) (range : (modulatorUpdate input s.core).lfo.BoundedRamps)
+def step (input : StepInput) (s : Runtime) (range : RampsValid input s.core)
     (fits : HistoriesFit s.histories (historyInput input (stepCore input s.core range).2)) : MidiEvents × Runtime :=
   let phase := DSP.focusWith Runtime.core (fun s core => { s with core }) (stepCore input) s range
   let next := phase.2

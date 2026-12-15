@@ -1,6 +1,7 @@
 #include "doctest.h"
 #include "../support/GlobalEnv.hpp"
 #include "SmartGridOneEncoders.hpp"
+#include "NonagonNote.hpp"
 #include "../support/SynthRig.hpp"
 #include "../support/HostFrames.hpp"
 
@@ -135,14 +136,14 @@ DOCTEST_TEST_CASE("encoder visualizers: Sheafy UI publishes held outputs includi
     rig.RunFrames(1);
     auto& nonagon = rig.Internal().m_nonagon;
     auto& engine = nonagon.m_nonagon;
-    engine.m_packet.m_change.m_present = true;
-    engine.m_packet.m_change.m_value.m_noteStarted = 0x1ffu;
+    engine.Sequence().m_packet.m_change.m_present = true;
+    engine.Sequence().m_packet.m_change.m_value.m_noteStarted = 0x1ffu;
     for (size_t trio = 0; trio < 3; ++trio)
     {
         nonagon.m_state.m_trigLogic.m_unisonMaster[trio] = trio == 0 ? 1 : -1;
         for (size_t voice = 0; voice < 3; ++voice)
         {
-            auto& held = engine.m_sequencer.m_heldNote[trio * 3 + voice];
+            auto& held = engine.Sequence().m_core.m_heldNote[trio * 3 + voice];
             auto& section = held.m_pitch.m_selectedSection;
             const size_t source = trio == 0 ? 1 : voice;
             for (size_t axis = 0; axis < 3; ++axis)
@@ -151,7 +152,15 @@ DOCTEST_TEST_CASE("encoder visualizers: Sheafy UI publishes held outputs includi
                 section.m_total[axis] = 4;
             }
 
-            engine.SetVoiceTrigger(trio * 3 + voice, true);
+            const size_t index = trio * 3 + voice;
+            const auto note = NonagonNote::EvaluateFields(held);
+            engine.m_output.m_voltPerOct[index] = static_cast<float>(note.m_volts);
+            for (size_t axis = 0; axis < 3; ++axis)
+            {
+                engine.m_output.m_extraTimbre[index][axis] = static_cast<float>(note.m_timbre[axis]);
+            }
+
+            engine.SetVoiceTrigger(index, true);
         }
     }
 
@@ -169,10 +178,10 @@ DOCTEST_TEST_CASE("encoder visualizers: Sheafy UI publishes held outputs includi
             }
 
             engine.SetVoiceTrigger(voice, false);
-            std::get<0>(engine.m_sequencer.m_logic.m_snd.m_entries[voice]) = {};
+            std::get<0>(engine.Sequence().m_core.m_logic.m_snd.m_entries[voice]) = {};
         }
 
-        engine.m_packet.m_change.m_present = false;
+        engine.Sequence().m_packet.m_change.m_present = false;
         engine.PublishOutputs();
     }
 }
@@ -321,14 +330,14 @@ DOCTEST_TEST_CASE("modulator catalogue: DSP sources retain numeric destinations 
         auto& source = synth.m_tracks[voice / 3];
         const size_t lane = voice % 3;
         const float offset = 0.01f * static_cast<float>(voice);
-        source.m_amp.m_modulationAHD.m_channels[lane].m_rawOutput = 0.11f + offset;
-        source.m_amp.m_ahd.m_channels[lane].m_rawOutput = 0.22f + offset;
-        source.m_amp.m_modulationAHD.m_channels[lane].m_amplitude = 0.33f + offset;
-        source.m_amp.m_ahd.m_channels[lane].m_amplitude = 0.44f + offset;
+        source.m_amp.m_modulationAHD.Voice(lane).m_standalone.m_rawOutput = 0.11f + offset;
+        source.m_amp.m_ahd.Voice(lane).m_standalone.m_rawOutput = 0.22f + offset;
+        source.m_amp.m_modulationAHD.Observation(lane).m_amplitude = 0.33f + offset;
+        source.m_amp.m_ahd.Observation(lane).m_amplitude = 0.44f + offset;
         for (size_t lfo = 0; lfo < 2; ++lfo)
         {
-            source.m_squiggleLFO[lfo].m_output[lane] = 0.51f + 0.1f * lfo + offset;
-            source.m_squiggleLFO[lfo].m_polyXFader.m_amplitude[lane] = 0.71f + 0.1f * lfo + offset;
+            source.m_squiggleLFO[lfo].m_state.m_processor.m_core.m_rawOutput[lane] = 0.51f + 0.1f * lfo + offset;
+            source.m_squiggleLFO[lfo].m_state.m_amplitude[lane] = 0.71f + 0.1f * lfo + offset;
         }
 
         for (size_t sheaf = 0; sheaf < 3; ++sheaf)
@@ -342,7 +351,7 @@ DOCTEST_TEST_CASE("modulator catalogue: DSP sources retain numeric destinations 
         }
     }
 
-    synth.SetVoiceModulators(input);
+    synth.SetVoiceModulators(input, SampleTimer::IsHostFrame());
     synth.m_encoders.GetModulatorManager().Gather();
     for (size_t voice = 0; voice < 9; ++voice)
     {
@@ -377,12 +386,12 @@ DOCTEST_TEST_CASE("modulator catalogue: DSP sources retain numeric destinations 
     {
         for (size_t lfo = 0; lfo < 2; ++lfo)
         {
-            synth.m_quadSquiggleLFO[lfo].m_output[channel] = 0.15f + 0.1f * channel + 0.2f * lfo;
-            synth.m_quadSquiggleLFO[lfo].m_polyXFader.m_amplitude[channel] = 0.25f + 0.1f * channel + 0.2f * lfo;
+            synth.m_quadSquiggleLFO[lfo].m_state.m_processor.m_core.m_rawOutput[channel] = 0.15f + 0.1f * channel + 0.2f * lfo;
+            synth.m_quadSquiggleLFO[lfo].m_state.m_amplitude[channel] = 0.25f + 0.1f * channel + 0.2f * lfo;
         }
     }
 
-    synth.SetQuadModulators();
+    synth.SetQuadModulators(SampleTimer::IsHostFrame());
     synth.m_encoders.GetModulatorManager().Gather();
     const auto& quad = synth.m_encoders.GetModulatorValues(SmartGridOneModulators::Group::QuadDelay);
     for (size_t channel = 0; channel < 4; ++channel)
@@ -400,7 +409,7 @@ DOCTEST_TEST_CASE("modulator catalogue: DSP sources retain numeric destinations 
 
     synth.m_globalGangedRandomLFO[0].m_output[0] = 0.23f;
     synth.m_globalGangedRandomLFO[1].m_output[0] = 0.67f;
-    synth.SetGlobalModulators();
+    synth.SetGlobalModulators(SampleTimer::IsHostFrame());
     synth.m_encoders.GetModulatorManager().Gather();
     const auto& global = synth.m_encoders.GetModulatorValues(SmartGridOneModulators::Group::Global);
     DOCTEST_CHECK(global.m_value[2][0] == doctest::Approx(0.23f));

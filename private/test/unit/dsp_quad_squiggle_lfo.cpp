@@ -77,19 +77,19 @@ DOCTEST_TEST_CASE("Quad SquiggleLFO: four-lane instance matches mono lanes with 
             m.m_phaseShift = phaseShift;
             m.m_shFade = shFade;
             m.m_trig[0] = trig;
-            monoInput[lane].m_mult.Update(mult[lane]);
+            m.m_mult = PhaseUtils::ExpParam::Evaluate(1.0f, 4.0f, Mono::Vector::Splat(mult[lane]));
         }
 
-        quadInput.m_mult.Update(mult);
+        quadInput.m_polyXFaderInput.m_mult = PhaseUtils::ExpParamGeneric<float, 4>::Evaluate(1.0f, 4.0f, mult);
         quad.Process(quadInput, time);
         for (size_t lane = 0; lane < 4; ++lane)
         {
             DOCTEST_CAPTURE(sample);
             DOCTEST_CAPTURE(lane);
             mono[lane].Process(monoInput[lane], time);
-            DOCTEST_CHECK(quad.m_output[lane] == doctest::Approx(mono[lane].m_output[0]).epsilon(0.00001).scale(1.0));
-            DOCTEST_CHECK(quad.m_polyXFader.m_output[lane] == doctest::Approx(mono[lane].m_polyXFader.m_output[0]).epsilon(0.00001).scale(1.0));
-            DOCTEST_CHECK(quad.m_polyXFader.m_amplitude[lane] == mono[lane].m_polyXFader.m_amplitude[0]);
+            DOCTEST_CHECK(quad.Raw()[lane] == doctest::Approx(mono[lane].Raw()[0]).epsilon(0.00001).scale(1.0));
+            DOCTEST_CHECK(quad.Scaled()[lane] == doctest::Approx(mono[lane].Scaled()[0]).epsilon(0.00001).scale(1.0));
+            DOCTEST_CHECK(quad.Amplitude()[lane] == mono[lane].Amplitude()[0]);
         }
 
         clock.m_unmodulatedPhase += 1.0 / 4800.0;
@@ -140,5 +140,5 @@ DOCTEST_TEST_CASE("Quad SquiggleLFO: published periods cover each lane's partici
 
     mix.m_size = 0;
     lfo.Process(input, time);
-    DOCTEST_CHECK(lfo.m_polyXFader.ComputeLogicalPeriods(time) == QuadDouble::Splat(1.0));
+    DOCTEST_CHECK(lfo.ComputeLogicalPeriods(time) == QuadDouble::Splat(1.0));
 }

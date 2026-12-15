@@ -1,5 +1,6 @@
 #pragma once
 
+#include "support/QuadReverbInputSetter.hpp"
 #include "Bench.hpp"
 #include "LegacyQuadReverb.hpp"
 #include "QuadReverb.hpp"

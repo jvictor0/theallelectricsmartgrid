@@ -2,55 +2,11 @@
 #include "../../../formal/PhaseTime/generated/Phasor2TickStep.hpp"
 #include "TheoryOfTime.hpp"
 #include "PolyXFader.hpp"
-#include "PhasorPlayHead.hpp"
 #include "RecordingBuffer.hpp"
-#include "ExternalClockSync.hpp"
+#include "../support/ExternalClockSyncReference.hpp"
 #include "../support/GlobalEnv.hpp"
 #include <cmath>
 #include <memory>
-
-DOCTEST_TEST_CASE("AbsoluteTime: sample playback applies speed before wrapping")
-{
-    TheoryOfTime time;
-    TheoryOfTimeBase::Input clock;
-    clock.m_running = true;
-    PhasorPlayHead head;
-    PhasorPlayHead::Input input;
-    input.m_theoryOfTime = &time;
-    input.m_loopIndex = TheoryOfTimeBase::x_globalLoop;
-    input.m_speed = 0.5f;
-
-    clock.m_unmodulatedPhase = 1.5;
-    time.TheoryOfTimeBase::Process(clock);
-    DOCTEST_CHECK(head.Process(input) == doctest::Approx(0.75));
-    input.m_speed = -0.5f;
-    DOCTEST_CHECK(head.Process(input) == doctest::Approx(0.25));
-    input.m_speed = 0.25f;
-    DOCTEST_CHECK(head.Process(input) == doctest::Approx(0.375));
-    input.m_speed = 0.0f;
-    input.m_start = 0.2f;
-    DOCTEST_CHECK(head.Process(input) == doctest::Approx(0.2));
-    input.m_speed = 0.5f;
-    input.m_length = 0.4f;
-    DOCTEST_CHECK(head.Process(input) == doctest::Approx(0.5));
-
-    const float speeds[] = {-4, -3, -2, -1.5f, -4.0f / 3, -1, -0.5f, -0.25f,
-        0, 0.25f, 0.5f, 1, 4.0f / 3, 1.5f, 2, 3, 4};
-    const double phases[] = {-0.5, 0.5, 1.5, 2.5, 1048576.375};
-    for (double phase : phases)
-    {
-        clock.m_unmodulatedPhase = phase;
-        time.TheoryOfTimeBase::Process(clock);
-        for (float speed : speeds)
-        {
-            input.m_speed = speed;
-            double travel = phase * speed;
-            double expected = input.m_start + input.m_length * (travel - std::floor(travel));
-            expected -= std::floor(expected);
-            DOCTEST_CHECK(head.Process(input) == doctest::Approx(expected));
-        }
-    }
-}
 
 DOCTEST_TEST_CASE("AbsoluteTime: PolyXFader partial lobes remain loop periodic")
 {

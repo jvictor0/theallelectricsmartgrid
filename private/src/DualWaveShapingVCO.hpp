@@ -2,9 +2,11 @@
 
 #include "MachinePadConfig.hpp"
 
-#include "BitCrush.hpp"
-#include "DualWaveShapingVCOStep.hpp"
-#include "GangedRandomLFO.hpp"
+#include "DualVCOInit.hpp"
+#include "DualVCOMapping.hpp"
+#include "DualVCOPrepared.hpp"
+#include "GangedRandomLFOResetProcessor.hpp"
+#include "RandomSeed.hpp"
 #include "MultiChannelNumber.hpp"
 #include "PhaseUtils.hpp"
 #include "SmartGridOneEncoders.hpp"
@@ -12,6 +14,7 @@
 #include "SmartGridOneScopeEnums.hpp"
 #include "VectorPhaseShaper.hpp"
 #include <cassert>
+#include <utility>
 
 // Two cross phase-modulated vector phase shapers, crossfaded and bit crushed.
 // Processes one sample per call for every channel.
@@ -22,16 +25,75 @@ struct DualWaveShapingVCOGeneric : MachinePadConfig
     using Vector = MultiChannelNumber<float, Size>;
     using VCO = VectorPhaseShaperGeneric<Size>;
 
-    VCO m_vco[2];
-    GangedRandomLFO<Size> m_morphRandom[2];
-    BitRateReducerGeneric<Size> m_bitRateReducer;
+    using Bank = typename VCO::Bank;
+    using Module = DualVCOMapping<float, Size>;
+    using Prepared = DualVCOPrepared<float, Size>;
+    using Initialize = DualVCOInit<float, Size>;
+    typename Module::State m_state{};
     Vector m_output;
 
-    // Encoder mappings
-    //
-    PhaseUtils::ExpParamGeneric<float, Size> m_offsetFreqFactorParam;
-    PhaseUtils::ExpParamGeneric<float, Size> m_detuneParam;
-    PhaseUtils::ZeroedExpParamGeneric<float, Size> m_crossModIndexParam[2];
+    template<class Observe>
+    decltype(auto) VisitOscillator(size_t index, Observe&& observe)
+    {
+        auto& core = m_state.m_processor.m_core.m_core;
+        return index == 0 ? observe(core.m_first) : observe(core.m_second);
+    }
+
+    template<class Observe>
+    decltype(auto) VisitOscillator(size_t index, Observe&& observe) const
+    {
+        const auto& core = m_state.m_processor.m_core.m_core;
+        return index == 0 ? observe(core.m_first) : observe(core.m_second);
+    }
+
+    SampleTopGeneric<Size> GetTop(size_t index) const
+    {
+        return VisitOscillator(index, [](const auto& oscillator)
+        {
+            const auto& top = oscillator.m_core.m_top;
+            return SampleTopGeneric<Size>{MultiChannelBool<Size>::FromComparison(top.m_crossed.Load() != 0.0f),
+                top.m_offset};
+        });
+    }
+
+    float MorphValue(size_t oscillator, size_t lane) const
+    {
+        const auto& core = m_state.m_processor.m_core;
+        return oscillator == 0 ? core.m_firstMorph.m_playback.m_output[lane]
+            : core.m_secondMorph.m_playback.m_output[lane];
+    }
+
+    template<class Observe>
+    decltype(auto) VisitMorph(size_t oscillator, Observe&& observe)
+    {
+        auto& core = m_state.m_processor.m_core;
+        return oscillator == 0 ? observe(core.m_firstMorph) : observe(core.m_secondMorph);
+    }
+
+    void SetMorphSeed(size_t oscillator, uint64_t seed)
+    {
+        using Reset = GangedRandomLFOResetProcessor<float, Size>;
+        VisitMorph(oscillator, [seed](auto& morph)
+        {
+            Reset::Process(morph, typename Reset::Input{seed});
+        });
+    }
+
+    Bank* SetLeftBank(size_t oscillator, Bank* bank)
+    {
+        return VisitOscillator(oscillator, [&](auto& state)
+        {
+            return std::exchange(state.m_core.m_banks.m_left.m_bank, bank);
+        });
+    }
+
+    Bank* SetRightBank(size_t oscillator, Bank* bank)
+    {
+        return VisitOscillator(oscillator, [&](auto& state)
+        {
+            return std::exchange(state.m_core.m_banks.m_right.m_bank, bank);
+        });
+    }
 
     ScopeWriterHolderGeneric<Size> m_scopeWriter[2];
 
@@ -65,9 +127,8 @@ struct DualWaveShapingVCOGeneric : MachinePadConfig
 
     DualWaveShapingVCOGeneric()
         : m_output(Vector::Splat(0))
-        , m_offsetFreqFactorParam(4.0f)
-        , m_detuneParam(1.03f)
     {
+        Initialize::Process(m_state, typename Initialize::Input{NextRandomSeed(), NextRandomSeed()});
     }
 
     void SetScopeWriters(ScopeWriterInput<Size>* scopeWriter, size_t track)
@@ -88,7 +149,7 @@ struct DualWaveShapingVCOGeneric : MachinePadConfig
     {
         static_assert(1.0f / 32.0f <= VCO::x_maxFreq && VCO::x_maxFreq <= 1.0f);
 #ifndef NDEBUG
-        // The track pitch slew supplies the base pitch. SetEncoderParams supplies
+        // The track pitch slew supplies the base pitch. The module supplies
         // the two exponentiated pitch factors and the normalized Harmonics controls.
         // These bounds match the per-lane Lean HarmonicInputBounds contract.
         //
@@ -96,74 +157,38 @@ struct DualWaveShapingVCOGeneric : MachinePadConfig
         {
             const float base = input.m_baseFreq[lane];
             assert(base == 0.0f || (0x1p-96f <= base && base <= 0x1p96f));
-            assert(0.5f <= input.m_offsetFreqFactor[lane] && input.m_offsetFreqFactor[lane] <= 8.0f);
-            assert(0.5f <= input.m_detune[lane] && input.m_detune[lane] <= 2.0f);
-            assert(0.0f <= input.m_morphHarmonics[0][lane] && input.m_morphHarmonics[0][lane] <= 1.0f);
-            assert(0.0f <= input.m_morphHarmonics[1][lane] && input.m_morphHarmonics[1][lane] <= 1.0f);
-            assert(0.0f <= input.m_bitCrushAmount[lane] && input.m_bitCrushAmount[lane] <= 1.0f);
         }
+
+        CheckControls(input.m_offsetFreqFactor, input.m_detune, input.m_morphHarmonics[0],
+            input.m_morphHarmonics[1], input.m_bitCrushAmount);
 #endif
-        using Core = DualWaveShapingVCOStep<float, Size>;
-        struct OscillatorInput
+        using Frame = typename Prepared::template Input<Vector, AdaptiveWaveTableLevels>;
+        const Frame frame{{{input.m_baseFreq}, Vector::Splat(VCO::x_maxFreq),
+            Vector::Splat(VCO::x_dScalePerFreq), {x_adaptiveWaveTableLevels}, SampleTimer::x_samplePeriod, Size},
+            {input.m_v[0], input.m_v[1], input.m_d[0], input.m_d[1], input.m_morphHarmonics[0],
+                input.m_morphHarmonics[1], input.m_crossModIndex[0], input.m_crossModIndex[1],
+                input.m_fade, input.m_bitCrushAmount, input.m_offsetFreqFactor, input.m_detune}};
+        return Publish(Prepared::Process(m_state, frame), modOut);
+    }
+
+#ifndef NDEBUG
+    static void CheckControls(const Vector& offset, const Vector& detune, const Vector& harmonicsFirst,
+        const Vector& harmonicsSecond, const Vector& bitCrush)
+    {
+        for (size_t lane = 0; lane < Size; ++lane)
         {
-            struct
-            {
-                const Vector& m_dKnob;
-                const Vector& m_vKnob;
-            } m_knobs;
+            assert(0.5f <= offset[lane] && offset[lane] <= 8.0f);
+            assert(0.5f <= detune[lane] && detune[lane] <= 2.0f);
+            assert(0.0f <= harmonicsFirst[lane] && harmonicsFirst[lane] <= 1.0f);
+            assert(0.0f <= harmonicsSecond[lane] && harmonicsSecond[lane] <= 1.0f);
+            assert(0.0f <= bitCrush[lane] && bitCrush[lane] <= 1.0f);
+        }
+    }
+#endif
 
-            const Vector& m_harmonics;
-            const Vector& m_crossModIndex;
-        };
-
-        const struct
-        {
-            OscillatorInput m_first;
-            OscillatorInput m_second;
-            const Vector& m_baseFreq;
-            const Vector& m_offsetFreqFactor;
-            const Vector& m_detune;
-            const Vector& m_fade;
-            const Vector& m_bitCrushAmount;
-            Vector m_maxFreq;
-            Vector m_scalePerFrequency;
-            const AdaptiveWaveTableLevels& m_bands;
-            double m_period;
-            size_t m_count;
-        } coreInput{
-            {{input.m_d[0], input.m_v[0]}, input.m_morphHarmonics[0], input.m_crossModIndex[0]},
-            {{input.m_d[1], input.m_v[1]}, input.m_morphHarmonics[1], input.m_crossModIndex[1]},
-            input.m_baseFreq, input.m_offsetFreqFactor, input.m_detune, input.m_fade, input.m_bitCrushAmount,
-            Vector::Splat(VCO::x_maxFreq), Vector::Splat(VCO::x_dScalePerFreq), x_adaptiveWaveTableLevels,
-            SampleTimer::x_samplePeriod, Size};
-
-        struct OscillatorState
-        {
-            typename VCO::StateView m_core;
-            Vector& m_sample;
-            Vector& m_frequency;
-            Vector& m_phaseMod;
-        };
-
-        struct
-        {
-            OscillatorState m_first;
-            OscillatorState m_second;
-            typename BitRateReducerGeneric<Size>::State& m_reducer;
-        } coreState{
-            {m_vco[0].StepState(), m_vco[0].m_out, m_vco[0].m_freq, m_vco[0].m_phaseMod},
-            {m_vco[1].StepState(), m_vco[1].m_out, m_vco[1].m_freq, m_vco[1].m_phaseMod},
-            m_bitRateReducer};
-
-        struct StateView
-        {
-            decltype(coreState)& m_core;
-            typename GangedRandomLFO<Size>::StateView m_firstMorph;
-            typename GangedRandomLFO<Size>::StateView m_secondMorph;
-        };
-
-        StateView state{coreState, m_morphRandom[0].BorrowProcessor(), m_morphRandom[1].BorrowProcessor()};
-        const auto result = Core::Process(state, coreInput);
+    template<typename Output>
+    Vector Publish(const Output& result, Vector (&modOut)[2])
+    {
         modOut[0] = result.m_firstModulation;
         modOut[1] = result.m_secondModulation;
         m_output = result.m_sample;
@@ -175,34 +200,39 @@ struct DualWaveShapingVCOGeneric : MachinePadConfig
     {
         for (size_t j = 0; j < 2; ++j)
         {
-            m_scopeWriter[j].Write(m_vco[j].m_out);
-            m_scopeWriter[j].RecordStarts(m_vco[j].m_top);
+            VisitOscillator(j, [&](const auto& oscillator)
+            {
+                auto& writer = m_scopeWriter[j];
+                writer.Write(oscillator.m_sample);
+                const auto& top = oscillator.m_core.m_top;
+                const auto triggered = MultiChannelBool<Size>::FromComparison(top.m_crossed.Load() != 0.0f);
+                writer.RecordStarts(triggered, top.m_offset);
+            });
         }
     }
 
-    void SetEncoderParams(
-        SmartGridOneEncoders& encoders,
-        Input& input,
-        size_t track,
-        const Vector& baseFreq)
+    Vector Process(const SmartGridOneEncoders& encoders, size_t track, const Vector& baseFreq,
+        Vector (&modOut)[2])
     {
-        using Param = SmartGridOneEncoders::Param;
-
-        input.m_baseFreq = baseFreq;
-        input.m_morphHarmonics[0] = encoders.GetValue<Size>(Param::Harmonics1, track);
-        input.m_morphHarmonics[1] = encoders.GetValue<Size>(Param::Harmonics2, track);
-
-        input.m_v[0] = encoders.GetValue<Size>(Param::VPSV1, track);
-        input.m_v[1] = encoders.GetValue<Size>(Param::VPSV2, track);
-        input.m_d[0] = encoders.GetValue<Size>(Param::VPSD1, track);
-        input.m_d[1] = encoders.GetValue<Size>(Param::VPSD2, track);
-        input.m_crossModIndex[0] = m_crossModIndexParam[0].Update(encoders.GetValue<Size>(Param::PhaseMod1, track));
-        input.m_crossModIndex[1] = m_crossModIndexParam[1].Update(encoders.GetValue<Size>(Param::PhaseMod2, track));
-
-        input.m_fade = encoders.GetValue<Size>(Param::OscillatorMix, track);
-        input.m_bitCrushAmount = encoders.GetValue<Size>(Param::BitReduction, track);
-        input.m_offsetFreqFactor = m_offsetFreqFactorParam.Update(encoders.GetValue<Size>(Param::PitchOffset, track));
-        input.m_detune = m_detuneParam.Update(encoders.GetValue<Size>(Param::OscillatorDetune, track));
+        assert(track < SmartGridOneLayout::x_numTrios);
+        static_assert(1.0f / 32.0f <= VCO::x_maxFreq && VCO::x_maxFreq <= 1.0f);
+#ifndef NDEBUG
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            const float base = baseFreq[lane];
+            assert(base == 0.0f || (0x1p-96f <= base && base <= 0x1p96f));
+        }
+#endif
+        using Frame = typename Module::template Input<SmartGridOneEncoders::ContinuousView<Vector>, Vector, AdaptiveWaveTableLevels>;
+        const Frame frame{encoders.BorrowContinuousView<Vector>(), {track, {{baseFreq}, Vector::Splat(VCO::x_maxFreq),
+            Vector::Splat(VCO::x_dScalePerFreq), {x_adaptiveWaveTableLevels}, SampleTimer::x_samplePeriod, Size}}};
+        const auto result = Module::Process(m_state, frame);
+#ifndef NDEBUG
+        const auto& controls = m_state.m_processor.m_spec;
+        CheckControls(controls.m_offsetFreqFactor, controls.m_detune, controls.m_harmonicsFirst,
+            controls.m_harmonicsSecond, controls.m_bitCrushAmount);
+#endif
+        return Publish(result, modOut);
     }
 };
 

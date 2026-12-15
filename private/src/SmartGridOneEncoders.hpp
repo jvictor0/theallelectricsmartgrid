@@ -3,7 +3,8 @@
 #include "BitSet.hpp"
 #include "EncoderBankBank.hpp"
 #include "ModulationMatrixUIState.hpp"
-#include "MultiChannelNumber.hpp"
+#include "TrioUtils.hpp"
+#include "QuadUtils.hpp"
 #include "SampleTimer.hpp"
 #include "Tuning.hpp"
 #include "SmartGridOneLayout.hpp"
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <type_traits>
 
 struct SmartGridOneEncoders
 {
@@ -336,49 +338,49 @@ struct SmartGridOneEncoders
         return mode == ParamMode::Quad ? BankMode::Quad : BankMode::Global;
     }
 
-    // Value getters - use encoder index (Param enum) for O(1) lookup, not grid position
-    //
-    float GetValue(Param param, int voice)
+    template<typename Value>
+    struct ContinuousView
     {
-        if (Layout::GetParamMode(param) == ParamMode::Voice)
+        static_assert(std::is_same_v<Value, float> || std::is_same_v<Value, MultiChannelNumber<float, 1>>
+            || std::is_same_v<Value, TrioFloat> || std::is_same_v<Value, QuadFloat>);
+
+        struct Cache
         {
-            size_t trio = static_cast<size_t>(voice) / x_voicesPerTrio;
-            size_t trioVoice = static_cast<size_t>(voice) % x_voicesPerTrio;
-            return m_values[EncoderIndex(param, trio)][trioVoice];
-        }
+            const QuadFloat* m_values;
 
-        return m_values[EncoderIndex(param, 0)][voice];
-    }
-
-    float GetValue(Param param)
-    {
-        return GetValue(param, 0);
-    }
-
-    // Values for a track of Size consecutive voices, starting at voice
-    // track * Size.
-    //
-    template <size_t Size>
-    [[gnu::always_inline]]
-    MultiChannelNumber<float, Size> GetValue(Param param, size_t track)
-    {
-        if constexpr (Size == 3 || Size == 4)
-        {
-            bool isVoiceMode = Layout::GetParamMode(param) == ParamMode::Voice;
-            if ((Size == 3 && isVoiceMode) || (!isVoiceMode && track == 0))
+            Value operator[](size_t id) const
             {
-                return MultiChannelNumber<float, Size>::FromVector(
-                    m_values[EncoderIndex(param, isVoiceMode ? track : 0)].Load());
+                assert(id < Layout::x_numParamInstances);
+                if constexpr (std::is_same_v<Value, float> || std::is_same_v<Value, MultiChannelNumber<float, 1>>)
+                {
+                    return m_values[id][0];
+                }
+                else
+                {
+                    return Value::FromVector(m_values[id].Load());
+                }
             }
-        }
+        } m_getValue;
+    };
 
-        MultiChannelNumber<float, Size> result;
-        for (size_t i = 0; i < Size; ++i)
-        {
-            result[i] = GetValue(param, static_cast<int>(track * Size + i));
-        }
+    template<typename Value>
+    ContinuousView<Value> BorrowContinuousView() const
+    {
+        return {{m_values}};
+    }
 
-        return result;
+    template<Param Id>
+    auto GetValue(size_t trio) const
+    {
+        static_assert(Layout::GetParamMode(Id) == ParamMode::Voice);
+        return BorrowContinuousView<TrioFloat>().m_getValue[EncoderIndex(Id, trio)];
+    }
+
+    template<Param Id>
+    QuadFloat GetValue() const
+    {
+        static_assert(Layout::GetParamMode(Id) != ParamMode::Voice);
+        return BorrowContinuousView<QuadFloat>().m_getValue[EncoderIndex(Id, 0)];
     }
 
     int GetSwitchVal(Param param, int voice)
@@ -392,7 +394,9 @@ struct SmartGridOneEncoders
         bool isVoiceMode = Layout::GetParamMode(param) == ParamMode::Voice;
         size_t trio = isVoiceMode ? static_cast<size_t>(voice) / x_voicesPerTrio : 0;
         size_t channel = isVoiceMode ? static_cast<size_t>(voice) % x_voicesPerTrio : static_cast<size_t>(voice);
-        int switchVal = static_cast<int>(std::round(m_encoderBankBank.GetNormalizedValueByEncoderIndex(EncoderIndex(param, trio), channel) * static_cast<float>(paramSwitch.m_numValues - 1)));
+        const auto* cell = m_encoderBankBank.GetEncoder(EncoderIndex(param, trio));
+        const float normalized = cell ? cell->m_output[channel] : 0.0f;
+        int switchVal = static_cast<int>(std::round(normalized * static_cast<float>(paramSwitch.m_numValues - 1)));
         return std::max(0, std::min(paramSwitch.m_numValues - 1, switchVal));
     }
 
@@ -656,9 +660,16 @@ struct SmartGridOneEncoders
     //
     void Process()
     {
-        m_values = m_encoderBankBank.m_valueCaches[SampleTimer::GetSubSampleIndex()].data();
-        m_encoderBankBank.Process();
-        if (SampleTimer::IsHostFrame())
+        Process(SampleTimer::GetHostFramePosition());
+    }
+
+    void Process(size_t framePosition)
+    {
+        assert(framePosition < SampleTimer::x_oversample);
+        m_values = m_encoderBankBank.m_valueCaches[framePosition].data();
+        const bool beginHostFrame = framePosition == 0;
+        m_encoderBankBank.Process(beginHostFrame);
+        if (beginHostFrame)
         {
             m_visibleMotion.Process(m_encoderBankBank);
         }

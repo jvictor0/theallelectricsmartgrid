@@ -1,5 +1,6 @@
 #include "Bench.hpp"
 #include "Lissajous.hpp"
+#include "Slew.hpp"
 #include "QuadMixer.hpp"
 #include "VCO.hpp"
 #include <cstring>

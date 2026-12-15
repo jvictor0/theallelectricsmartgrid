@@ -5,7 +5,7 @@ import Mathlib.Tactic.Positivity
 
 namespace DSP.WhiteNoise
 
-@[reducible] noncomputable local instance : Word32Lanes ℝ :=
+@[reducible] noncomputable scoped instance : Word32Lanes ℝ :=
   Word32Lanes.scalar fun n => (n : ℝ)
 
 private theorem low16_bounds (bits : BitVec 32) :

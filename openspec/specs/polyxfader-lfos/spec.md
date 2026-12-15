@@ -44,6 +44,7 @@ The voice LFO multiplier is an exponential parameter spanning 1 to 16.
 The existing partial-lobe construction SHALL remain periodic in the incoming loop phase, including for fractional multipliers. Center/slope controls and topology-dependent external weights SHALL retain their existing mapping. The audio-rate processing SHALL be generated from Lean, using Theory of Time phase, ratios and phase travel as inputs.
 
 Each loop's effective waveform multiplier SHALL be the smaller of the mapped Mult and the nominal rate ceiling divided by that loop's nominal rate. The rate ceiling SHALL equal the maximum internal tempo times the largest ratio reachable from the grid. A loop SHALL retain its own effective multiplier when its blend weight changes or another loop changes rate.
+The per-loop ceiling uses the ordinary Float32 rounding of the quotient computed in double precision.
 
 #### Scenario: Mult at maximum nominal topology
 - **WHEN** the internal tempo is at its maximum, all five links have multiplier five, and the mapped Mult exceeds one
@@ -79,7 +80,7 @@ Voice and quad LFO scopes SHALL use the latest run's musical phase zero, mapped 
 - **THEN** the parameter's voice-4 channel output reflects 0.8 through the crossfade modulation math while other voices follow their own LFO values
 
 ### Requirement: Quad LFO Integration into the Modulation Matrix
-The system SHALL run the two quad LFOs as four-lane `SquiggleLFOGeneric<4>` instances, one lane per quad channel, controlled from the `QuadLFOs` encoder bank through interpolated four-lane encoder reads (`GetValue<4>(param, 0)`). Each lane SHALL match an independent mono LFO given that channel's parameters, trigger and phase offset. The system SHALL publish their raw (pre-amplitude-centering) outputs and amplitudes to the corresponding globally indexed manager sources; the instrument's four Quad groups SHALL gather these sources into slots 6 and 7.
+The system SHALL run the two quad LFOs as four-lane `SquiggleLFOGeneric<4>` instances, one lane per quad channel, controlled from the `QuadLFOs` encoder bank through the current four-lane encoder view. Each lane SHALL match an independent mono LFO given that channel's parameters, trigger and phase offset. The system SHALL publish their raw (pre-amplitude-centering) outputs and amplitudes to the corresponding globally indexed manager sources; the instrument's four Quad groups SHALL gather these sources into slots 6 and 7.
 Phase-shift knobs SHALL offset channel `i` by `knob × i / 4`, so full spread places the four channels a quarter-cycle apart. Each channel's Sample-and-Hold trigger SHALL be the modulated cycle-boundary crossing of that channel's active delay read-head loop (`ReadTapeHead::m_loopSelector`), not the merely requested delay loop index.
 
 #### Scenario: Quarter-cycle channel spread

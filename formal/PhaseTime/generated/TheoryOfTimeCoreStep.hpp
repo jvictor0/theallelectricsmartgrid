@@ -99,10 +99,18 @@ struct TheoryOfTimeCoreStep
                     double m_depth;
                 } m_smooth;
 
-                float m_multBase;
-                float m_mappedMult;
-                float m_depthBase;
-                float m_mappedDepth;
+                struct
+                {
+                    float m_previous;
+                    float m_mapped;
+                } m_mult;
+
+                struct
+                {
+                    float m_previous;
+                    float m_mapped;
+                } m_depth;
+
             } m_memory;
 
             struct
@@ -195,10 +203,10 @@ struct TheoryOfTimeCoreStep
         const double v35 = state.m_modulator.m_memory.m_smooth.m_center;
         const double v36 = state.m_modulator.m_memory.m_smooth.m_slope;
         const double v37 = state.m_modulator.m_memory.m_smooth.m_depth;
-        const float v38 = state.m_modulator.m_memory.m_multBase;
-        const float v39 = state.m_modulator.m_memory.m_mappedMult;
-        const float v40 = state.m_modulator.m_memory.m_depthBase;
-        const float v41 = state.m_modulator.m_memory.m_mappedDepth;
+        const float v38 = state.m_modulator.m_memory.m_mult.m_previous;
+        const float v39 = state.m_modulator.m_memory.m_mult.m_mapped;
+        const float v40 = state.m_modulator.m_memory.m_depth.m_previous;
+        const float v41 = state.m_modulator.m_memory.m_depth.m_mapped;
         double v55;
         if (input.m_seedPhase.m_present)
         {
@@ -234,16 +242,16 @@ struct TheoryOfTimeCoreStep
 
         const double v61 = (1.0 / input.m_frequency);
         const bool v62 = (input.m_controls.m_useTargets == true);
-        double v99;
-        double v100;
-        double v101;
         double v102;
         double v103;
         double v104;
-        float v105;
-        float v106;
-        float v107;
+        double v105;
+        double v106;
+        double v107;
         float v108;
+        float v109;
+        float v110;
+        float v111;
         if (v62)
         {
             const double v63 = (1.0 - v2);
@@ -265,270 +273,244 @@ struct TheoryOfTimeCoreStep
             const double v79 = (v78 * v37);
             const double v80 = std::fma(v2, input.m_controls.m_targets.m_depth, v79);
             const float v81 = static_cast<float>(v68);
-            const float v82 = static_cast<float>(v80);
-            const bool v83 = (v81 == v38);
-            const bool v84 = !v83;
-            const bool v85 = (v84 == true);
+            const bool v82 = (v38 == v81);
+            const bool v83 = !v82;
+            const bool v84 = (v83 == true);
+            float v87;
             float v88;
-            if (v85)
+            if (v84)
             {
-                const float v86 = (v81 * 0x800000p-21f);
-                const float v87 = MultiChannelNumber<float, 1>::Splat(v86).Exp2()[0];
-                v88 = v87;
+                const float v85 = (v81 * 0x800000p-21f);
+                const float v86 = MultiChannelNumber<float, 1>::Splat(v85).Exp2()[0];
+                v87 = v81;
+                v88 = v86;
             }
             else
             {
+                v87 = v38;
                 v88 = v39;
             }
 
-            const bool v89 = (v82 == v40);
-            const bool v90 = !v89;
-            const bool v91 = (v90 == true);
-            float v98;
-            if (v91)
+            const float v89 = static_cast<float>(v80);
+            const bool v90 = (v40 == v89);
+            const bool v91 = !v90;
+            const bool v92 = (v91 == true);
+            float v100;
+            float v101;
+            if (v92)
             {
-                const double v92 = std::log2(0x1c200000000000p-45);
-                const float v93 = static_cast<float>(v92);
-                const float v94 = (v82 * v93);
-                const float v95 = MultiChannelNumber<float, 1>::Splat(v94).Exp2()[0];
-                const float v96 = (v95 - 1.0f);
-                const float v97 = (v96 / 0xe00000p-16f);
-                v98 = v97;
+                const float v93 = static_cast<float>(v80);
+                const float v94 = static_cast<float>(v80);
+                const float v95 = static_cast<float>(0x1f414fdb498226p-50);
+                const float v96 = (v94 * v95);
+                const float v97 = MultiChannelNumber<float, 1>::Splat(v96).Exp2()[0];
+                const float v98 = (v97 - 1.0f);
+                const float v99 = (v98 / 0xe00000p-16f);
+                v100 = v93;
+                v101 = v99;
             }
             else
             {
-                v98 = v41;
+                v100 = v40;
+                v101 = v41;
             }
 
-            v99 = v65;
-            v100 = v68;
-            v101 = v71;
-            v102 = v74;
-            v103 = v77;
-            v104 = v80;
-            v105 = v81;
-            v106 = v88;
-            v107 = v82;
-            v108 = v98;
+            v102 = v65;
+            v103 = v68;
+            v104 = v71;
+            v105 = v74;
+            v106 = v77;
+            v107 = v80;
+            v108 = v87;
+            v109 = v88;
+            v110 = v100;
+            v111 = v101;
         }
         else
         {
-            v99 = v32;
-            v100 = v33;
-            v101 = v34;
-            v102 = v35;
-            v103 = v36;
-            v104 = v37;
-            v105 = v38;
-            v106 = v39;
-            v107 = v40;
-            v108 = v41;
+            v102 = v32;
+            v103 = v33;
+            v104 = v34;
+            v105 = v35;
+            v106 = v36;
+            v107 = v37;
+            v108 = v38;
+            v109 = v39;
+            v110 = v40;
+            v111 = v41;
         }
 
-        const bool v109 = (input.m_controls.m_useTargets == true);
-        float v115;
-        float v116;
-        float v117;
+        const bool v112 = (input.m_controls.m_useTargets == true);
         float v118;
         float v119;
         float v120;
-        if (v109)
+        float v121;
+        float v122;
+        float v123;
+        if (v112)
         {
-            const float v110 = static_cast<float>(v99);
-            const float v111 = static_cast<float>(v101);
-            const double v112 = (1.0 - v102);
-            const float v113 = static_cast<float>(v112);
-            const float v114 = static_cast<float>(v103);
-            v115 = v110;
-            v116 = v106;
-            v117 = v111;
+            const float v113 = static_cast<float>(v102);
+            const float v114 = static_cast<float>(v104);
+            const double v115 = (1.0 - v105);
+            const float v116 = static_cast<float>(v115);
+            const float v117 = static_cast<float>(v106);
             v118 = v113;
-            v119 = v114;
-            v120 = v108;
+            v119 = v109;
+            v120 = v114;
+            v121 = v116;
+            v122 = v117;
+            v123 = v111;
         }
         else
         {
-            v115 = input.m_controls.m_mapped.m_skew;
-            v116 = input.m_controls.m_mapped.m_mult;
-            v117 = input.m_controls.m_mapped.m_shape;
-            v118 = input.m_controls.m_mapped.m_center;
-            v119 = input.m_controls.m_mapped.m_slope;
-            v120 = input.m_controls.m_mapped.m_depth;
+            v118 = input.m_controls.m_mapped.m_skew;
+            v119 = input.m_controls.m_mapped.m_mult;
+            v120 = input.m_controls.m_mapped.m_shape;
+            v121 = input.m_controls.m_mapped.m_center;
+            v122 = input.m_controls.m_mapped.m_slope;
+            v123 = input.m_controls.m_mapped.m_depth;
         }
 
-        const double v121 = (1.0 / input.m_frequency);
-        const double v122 = (v1 * v121);
-        std::array<float, 6> v123;
-        for (std::size_t v124 = 0; v124 < 6; ++v124)
+        std::array<float, 6> v124;
+        for (std::size_t v125 = 0; v125 < 6; ++v125)
         {
-            const size_t v130 = std::get<2>(state.m_base.m_sample.m_loops[v124]);
-            const std::int64_t v135 = static_cast<std::int64_t>(v130);
-            const double v136 = static_cast<double>(v135);
-            const double v137 = (v122 / v136);
-            const float v138 = static_cast<float>(v137);
-            const double v139 = static_cast<double>(v138);
-            const size_t v145 = std::get<2>(state.m_base.m_sample.m_loops[v124]);
-            const std::int64_t v150 = static_cast<std::int64_t>(v145);
-            const double v151 = static_cast<double>(v150);
-            const double v152 = (v122 / v151);
-            const bool v153 = (v152 < v139);
-            float v159;
-            if (v153)
-            {
-                const double v154 = (v139 * 0x10000000000000p-76);
-                const bool v155 = (v154 < 0x10000000000000p-201);
-                double v156;
-                if (v155)
-                {
-                    v156 = 0x10000000000000p-201;
-                }
-                else
-                {
-                    v156 = v154;
-                }
-
-                const double v157 = (v139 - v156);
-                const float v158 = static_cast<float>(v157);
-                v159 = v158;
-            }
-            else
-            {
-                v159 = v138;
-            }
-
-            v123[v124] = v159;
+            const size_t v131 = std::get<2>(state.m_base.m_sample.m_loops[v125]);
+            const std::int64_t v136 = static_cast<std::int64_t>(v131);
+            const double v137 = static_cast<double>(v136);
+            const double v138 = (1.0 / v137);
+            const float v139 = static_cast<float>(v138);
+            v124[v125] = v139;
         }
 
-        [[maybe_unused]] float loop_v160;
-        loop_v160 = 0xffffffp104f;
-        for (std::size_t v161 = 0; v161 < 6; ++v161)
-        {
-            const bool v162 = (loop_v160 < v123[v161]);
-            float v163;
-            if (v162)
-            {
-                v163 = loop_v160;
-            }
-            else
-            {
-                v163 = v123[v161];
-            }
-
-            loop_v160 = v163;
-        }
-
-        std::array<float, 6> v164;
-        for (std::size_t v165 = 0; v165 < 6; ++v165)
-        {
-            const size_t v171 = std::get<2>(state.m_base.m_sample.m_loops[v165]);
-            const std::int64_t v176 = static_cast<std::int64_t>(v171);
-            const double v177 = static_cast<double>(v176);
-            const double v178 = (1.0 / v177);
-            const float v179 = static_cast<float>(v178);
-            v164[v165] = v179;
-        }
-
-        bool v182;
+        bool v142;
         if (input.m_running)
         {
-            bool v181;
+            bool v141;
             if (input.m_restart)
             {
-                v181 = true;
+                v141 = true;
             }
             else
             {
-                const bool v180 = !v13;
-                v181 = v180;
+                const bool v140 = !v13;
+                v141 = v140;
             }
 
-            v182 = v181;
+            v142 = v141;
         }
         else
         {
-            v182 = false;
+            v142 = false;
         }
 
-        const bool v183 = (v182 == true);
-        double v187;
-        if (v183)
+        const bool v143 = (v142 == true);
+        double v147;
+        if (v143)
         {
-            v187 = 0.0;
+            v147 = 0.0;
         }
         else
         {
-            const bool v184 = (v28 == true);
-            double v186;
-            if (v184)
+            const bool v144 = (v28 == true);
+            double v146;
+            if (v144)
             {
-                v186 = v24;
+                v146 = v24;
             }
             else
             {
-                const double v185 = (v23 - v26);
-                v186 = v185;
+                const double v145 = (v23 - v26);
+                v146 = v145;
             }
 
-            v187 = v186;
+            v147 = v146;
         }
 
-        const float v188 = (0xcccccdp-24f * v115);
-        const float v189 = (0xcccccdp-27f + v188);
-        std::array<double, 6> v190;
-        for (std::size_t v191 = 0; v191 < 6; ++v191)
+        const float v148 = (0xcccccdp-24f * v118);
+        const float v149 = (0xcccccdp-27f + v148);
+        std::array<double, 6> v150;
+        for (std::size_t v151 = 0; v151 < 6; ++v151)
         {
-            const size_t v197 = std::get<2>(state.m_base.m_sample.m_loops[v191]);
-            const std::int64_t v202 = static_cast<std::int64_t>(v197);
-            const double v203 = static_cast<double>(v202);
-            v190[v191] = v203;
+            const size_t v157 = std::get<2>(state.m_base.m_sample.m_loops[v151]);
+            const std::int64_t v162 = static_cast<std::int64_t>(v157);
+            const double v163 = static_cast<double>(v162);
+            v150[v151] = v163;
         }
 
-        const float v204 = (-0xc00000p-24f);
-        const bool v205 = (input.m_controls.m_useTargets == true);
-        if (v205)
+        const double v164 = (1.0 / input.m_frequency);
+        const double v165 = (v1 * v164);
+        std::array<float, 6> v166;
+        for (std::size_t v167 = 0; v167 < 6; ++v167)
         {
-            state.m_modulator.m_memory.m_smooth.m_skew = v99;
-            state.m_modulator.m_memory.m_smooth.m_mult = v100;
-            state.m_modulator.m_memory.m_smooth.m_shape = v101;
-            state.m_modulator.m_memory.m_smooth.m_center = v102;
-            state.m_modulator.m_memory.m_smooth.m_slope = v103;
-            state.m_modulator.m_memory.m_smooth.m_depth = v104;
-            state.m_modulator.m_memory.m_multBase = v105;
-            state.m_modulator.m_memory.m_mappedMult = v106;
-            state.m_modulator.m_memory.m_depthBase = v107;
-            state.m_modulator.m_memory.m_mappedDepth = v108;
-            const bool v206 = (input.m_restart == true);
-            if (v206)
+            const double v168 = (v165 / v150[v167]);
+            const float v169 = static_cast<float>(v168);
+            v166[v167] = v169;
+        }
+
+        [[maybe_unused]] float loop_v170;
+        loop_v170 = v166[0];
+        for (std::size_t v171 = 0; v171 < 6; ++v171)
+        {
+            const bool v172 = (loop_v170 < v166[v171]);
+            float v173;
+            if (v172)
             {
-                const size_t v207 = 0;
-                const float v208 = 0.0f;
-                const float v209 = 0.0f;
-                const float v210 = 0.0f;
-                std::array<float, 6> v211;
-                for (std::size_t v212 = 0; v212 < 6; ++v212)
+                v173 = loop_v170;
+            }
+            else
+            {
+                v173 = v166[v171];
+            }
+
+            loop_v170 = v173;
+        }
+
+        const float v174 = (-0xc00000p-24f);
+        const bool v175 = (input.m_controls.m_useTargets == true);
+        if (v175)
+        {
+            state.m_modulator.m_memory.m_smooth.m_skew = v102;
+            state.m_modulator.m_memory.m_smooth.m_mult = v103;
+            state.m_modulator.m_memory.m_smooth.m_shape = v104;
+            state.m_modulator.m_memory.m_smooth.m_center = v105;
+            state.m_modulator.m_memory.m_smooth.m_slope = v106;
+            state.m_modulator.m_memory.m_smooth.m_depth = v107;
+            state.m_modulator.m_memory.m_mult.m_previous = v108;
+            state.m_modulator.m_memory.m_mult.m_mapped = v109;
+            state.m_modulator.m_memory.m_depth.m_previous = v110;
+            state.m_modulator.m_memory.m_depth.m_mapped = v111;
+            const bool v176 = (input.m_restart == true);
+            if (v176)
+            {
+                const size_t v177 = 0;
+                const float v178 = 0.0f;
+                const float v179 = 0.0f;
+                const float v180 = 0.0f;
+                std::array<float, 6> v181;
+                for (std::size_t v182 = 0; v182 < 6; ++v182)
                 {
-                    v211[v212] = 0.0f;
+                    v181[v182] = 0.0f;
                 }
 
-                const float v213 = 0.0f;
-                const float v214 = 0.0f;
-                const float v215 = 0.0f;
-                const float v216 = 0.0f;
-                for (std::size_t v217 = 0; v217 < 6; ++v217)
+                const float v183 = 0.0f;
+                const float v184 = 0.0f;
+                const float v185 = 0.0f;
+                const float v186 = 0.0f;
+                for (std::size_t v187 = 0; v187 < 6; ++v187)
                 {
-                    state.m_modulator.m_lfo.m_weights[v217] = 0.0f;
+                    state.m_modulator.m_lfo.m_weights[v187] = 0.0f;
                 }
 
-                state.m_modulator.m_lfo.m_size = v207;
-                state.m_modulator.m_lfo.m_slope = v208;
-                state.m_modulator.m_lfo.m_center = v209;
-                state.m_modulator.m_lfo.m_totalWeight = v210;
-                state.m_modulator.m_lfo.m_values = v211;
+                state.m_modulator.m_lfo.m_size = v177;
+                state.m_modulator.m_lfo.m_slope = v178;
+                state.m_modulator.m_lfo.m_center = v179;
+                state.m_modulator.m_lfo.m_totalWeight = v180;
+                state.m_modulator.m_lfo.m_values = v181;
                 state.m_modulator.m_lfo.m_holdAlpha = v3;
-                state.m_modulator.m_lfo.m_heldValue = v213;
-                state.m_modulator.m_lfo.m_heldOutput = v214;
-                state.m_modulator.m_lfo.m_rawOutput = v215;
-                state.m_modulator.m_lfo.m_output = v216;
+                state.m_modulator.m_lfo.m_heldValue = v183;
+                state.m_modulator.m_lfo.m_heldOutput = v184;
+                state.m_modulator.m_lfo.m_rawOutput = v185;
+                state.m_modulator.m_lfo.m_output = v186;
             }
             else
             {
@@ -537,38 +519,38 @@ struct TheoryOfTimeCoreStep
         }
         else
         {
-            const bool v218 = (input.m_restart == true);
-            if (v218)
+            const bool v188 = (input.m_restart == true);
+            if (v188)
             {
-                const size_t v219 = 0;
-                const float v220 = 0.0f;
-                const float v221 = 0.0f;
-                const float v222 = 0.0f;
-                std::array<float, 6> v223;
-                for (std::size_t v224 = 0; v224 < 6; ++v224)
+                const size_t v189 = 0;
+                const float v190 = 0.0f;
+                const float v191 = 0.0f;
+                const float v192 = 0.0f;
+                std::array<float, 6> v193;
+                for (std::size_t v194 = 0; v194 < 6; ++v194)
                 {
-                    v223[v224] = 0.0f;
+                    v193[v194] = 0.0f;
                 }
 
-                const float v225 = 0.0f;
-                const float v226 = 0.0f;
-                const float v227 = 0.0f;
-                const float v228 = 0.0f;
-                for (std::size_t v229 = 0; v229 < 6; ++v229)
+                const float v195 = 0.0f;
+                const float v196 = 0.0f;
+                const float v197 = 0.0f;
+                const float v198 = 0.0f;
+                for (std::size_t v199 = 0; v199 < 6; ++v199)
                 {
-                    state.m_modulator.m_lfo.m_weights[v229] = 0.0f;
+                    state.m_modulator.m_lfo.m_weights[v199] = 0.0f;
                 }
 
-                state.m_modulator.m_lfo.m_size = v219;
-                state.m_modulator.m_lfo.m_slope = v220;
-                state.m_modulator.m_lfo.m_center = v221;
-                state.m_modulator.m_lfo.m_totalWeight = v222;
-                state.m_modulator.m_lfo.m_values = v223;
+                state.m_modulator.m_lfo.m_size = v189;
+                state.m_modulator.m_lfo.m_slope = v190;
+                state.m_modulator.m_lfo.m_center = v191;
+                state.m_modulator.m_lfo.m_totalWeight = v192;
+                state.m_modulator.m_lfo.m_values = v193;
                 state.m_modulator.m_lfo.m_holdAlpha = v3;
-                state.m_modulator.m_lfo.m_heldValue = v225;
-                state.m_modulator.m_lfo.m_heldOutput = v226;
-                state.m_modulator.m_lfo.m_rawOutput = v227;
-                state.m_modulator.m_lfo.m_output = v228;
+                state.m_modulator.m_lfo.m_heldValue = v195;
+                state.m_modulator.m_lfo.m_heldOutput = v196;
+                state.m_modulator.m_lfo.m_rawOutput = v197;
+                state.m_modulator.m_lfo.m_output = v198;
             }
             else
             {
@@ -576,60 +558,60 @@ struct TheoryOfTimeCoreStep
 
         }
 
-        TheoryOfTimeMonoLFO::Input v230;
-        v230.m_size = 6;
-        v230.m_masterPhase = v187;
-        v230.m_cycleRatio = v190;
-        v230.m_phaseShift = v204;
-        v230.m_mult = v116;
-        v230.m_minWaveMultLimit = loop_v160;
-        v230.m_waveMultLimits = v123;
-        v230.m_attackFrac = v189;
-        v230.m_shape = v117;
-        v230.m_slope = v119;
-        v230.m_center = v118;
-        v230.m_externalWeights = v164;
-        v230.m_trig = 0.0f;
-        v230.m_shFade = 0.0f;
-        v230.m_amplitude = 1.0f;
-        TheoryOfTimeMonoLFO::Process(state.m_modulator.m_lfo, v230);
-        const float v250 = state.m_modulator.m_lfo.m_rawOutput;
-        const bool v252 = (input.m_restart == true);
-        double v257;
-        if (v252)
+        TheoryOfTimeMonoLFO::Input v200;
+        v200.m_size = 6;
+        v200.m_masterPhase = v147;
+        v200.m_cycleRatio = v150;
+        v200.m_phaseShift = v174;
+        v200.m_mult = v119;
+        v200.m_minWaveMultLimit = loop_v170;
+        v200.m_waveMultLimits = v166;
+        v200.m_attackFrac = v149;
+        v200.m_shape = v120;
+        v200.m_slope = v122;
+        v200.m_center = v121;
+        v200.m_externalWeights = v124;
+        v200.m_trig = 0.0f;
+        v200.m_shFade = 0.0f;
+        v200.m_amplitude = 1.0f;
+        TheoryOfTimeMonoLFO::Process(state.m_modulator.m_lfo, v200);
+        const float v220 = state.m_modulator.m_lfo.m_rawOutput;
+        const bool v222 = (input.m_restart == true);
+        double v227;
+        if (v222)
         {
-            v257 = 0.0;
+            v227 = 0.0;
         }
         else
         {
-            const float v253 = (-0x800000p-22f);
-            const float v254 = (v253 * v120);
-            const float v255 = (v254 * v250);
-            const double v256 = static_cast<double>(v255);
-            v257 = v256;
+            const float v223 = (-0x800000p-22f);
+            const float v224 = (v223 * v123);
+            const float v225 = (v224 * v220);
+            const double v226 = static_cast<double>(v225);
+            v227 = v226;
         }
 
-        TheoryOfTimeBaseStep::Input v258;
-        v258.m_phase = v60;
-        v258.m_offset = v257;
-        v258.m_periodSamples = v61;
-        v258.m_running = input.m_running;
-        v258.m_restart = input.m_restart;
-        TheoryOfTimeBaseStep::Process(state.m_base, v258);
-        const double v263 = state.m_base.m_sample.m_unmodulatedPhase;
-        const bool v274 = state.m_base.m_sample.m_started;
-        Phasor2TickStep::Input v314;
-        v314.m_engineRate = v0;
-        v314.m_frequency = input.m_frequency;
-        v314.m_phase = v263;
-        v314.m_wasRunning = v13;
-        v314.m_running = input.m_running;
-        v314.m_started = v274;
-        [[maybe_unused]] const auto v315 = Phasor2TickStep::Process(state.m_midi, v314);
+        TheoryOfTimeBaseStep::Input v228;
+        v228.m_phase = v60;
+        v228.m_offset = v227;
+        v228.m_periodSamples = v61;
+        v228.m_running = input.m_running;
+        v228.m_restart = input.m_restart;
+        TheoryOfTimeBaseStep::Process(state.m_base, v228);
+        const double v233 = state.m_base.m_sample.m_unmodulatedPhase;
+        const bool v244 = state.m_base.m_sample.m_started;
+        Phasor2TickStep::Input v284;
+        v284.m_engineRate = v0;
+        v284.m_frequency = input.m_frequency;
+        v284.m_phase = v233;
+        v284.m_wasRunning = v13;
+        v284.m_running = input.m_running;
+        v284.m_started = v244;
+        [[maybe_unused]] const auto v285 = Phasor2TickStep::Process(state.m_midi, v284);
         Output output;
-        output.m_start = v315.m_start;
-        output.m_stop = v315.m_stop;
-        output.m_clock = v315.m_clock;
+        output.m_start = v285.m_start;
+        output.m_stop = v285.m_stop;
+        output.m_clock = v285.m_clock;
         return output;
     }
 

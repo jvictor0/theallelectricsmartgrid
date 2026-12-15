@@ -66,16 +66,13 @@ engine input + return * feedback -> tanh saturation -> order-8 Butterworth decim
 
 The decimator follows the saturator so its harmonics are filtered too. The delay line, analysis window and hop use host samples. All tape heads use continuous master phase. The inverse maps phase to engine time; DelayLine converts that result to host time, preserving physical grain durations. Each grain's spectrum stays on the 4096-point host-rate grid and is interpolated by a larger inverse transform into an engine-rate frame of the same 85.333 ms duration (see [Phase Vocoder](phase-vocoder.md)); there is no separate output upsampler. Rotation and damping run every engine sample. At `x_oversample = 1` the decimator is a passthrough. The delay has no internal LFO or LFO frequency, depth, or phase controls.
 
-[Quad Delay's Lean sample processor](../formal/DSP/QuadDelay.lean) owns the
-write cadence, feedback and saturation, decimation, output read, rotation and
-damping. It returns an event when a new grain is due. The app dispatches that
-event using the shared Theory of Time inverse and existing audio storage.
-[GrainManager](../formal/DSP/GrainManager.lean) resolves the grain's window,
-reads the two frames from the live tape, and supplies them to the generated
-resynthesizer. The sampler uses the same clock and grain planning with its own
-sample-bank readers.
+The [Quad Delay module](../formal/DSP/SmartGridOne/Delay.lean) owns the tape,
+heads, filters, spectral frame and output ring. On a launch it queries Theory
+of Time's modulated inverse for each head, asks [GrainManager](../formal/DSP/GrainManager.lean)
+to capture the two windows and calls its owned frame renderer. The C++ send
+passes the live clock and encoder inputs into the module once per engine sample.
 
-## Read/Write Head Computation (`QuadDelayInputSetter`)
+## Read and write heads
 
 `PhaseClock` belongs to TheoryOfTime. While running it retains a constant offset
 and sets `q = modulatedMusicalPhase + offset`. While stopped it advances by
@@ -126,14 +123,14 @@ earliestStart = oldestRecordedSample + H + 1
 # It contributes no new grain.
 ```
 
-Here `N = 4096`, `H = 1024` is the analysis hop, and the extra samples support cubic audio interpolation. Starts within retained audio and safely behind the writer are unchanged. Requests too close to the writer use the latest complete frame, preventing zeros or stale samples beyond the recording frontier from entering the grain. At these limits the grain follows the recording frontier until its requested time falls behind the limit again. Physical addressing remains circular, including for negative positions. Recorded sample-bank playback uses an unbounded frontier and retains its existing behavior.
+Here `N = 4096`, `H = 1024` is the analysis hop, and the extra samples support cubic audio interpolation. Starts within retained audio and safely behind the writer are unchanged. Requests too close to the writer use the latest complete frame, preventing zeros or stale samples beyond the recording frontier from entering the grain. At these limits the grain follows the recording frontier until its requested time falls behind the limit again. Physical addressing remains circular, including for negative positions.
 
 ## Phase Vocoder Done Right
 
 Because the read head is moving through the audio buffer at a variable rate (due to the time warping), a simple read would result in severe pitch shifting (like scratching a vinyl record).
 
-To preserve the original pitch while allowing the time-warping to stretch and compress the audio, the delay uses a **Phase Vocoder** (`Resynthesizer` in `private/src/Resynthesis.hpp`).
-- One packed four-channel `GrainManagerGeneric` launches all channels together, with independent read positions, PVDR relationships and oscillator phases. Its FFTs and overlap-add ring carry four channels together.
+To preserve the original pitch while allowing the time-warping to stretch and compress the audio, the delay uses a **Phase Vocoder** implemented by [FrameRuntime](../formal/DSP/Resynthesis/FrameRuntime.lean).
+- The four-channel grain manager launches all channels together, with independent read positions, PVDR relationships and oscillator phases. Its FFTs and overlap-add ring carry four channels together.
 - For each synthesis frame, the system computes two analysis frames:
   1. One at the target read position `G(F(t) - d)`, after applying the real-time analysis-window limit above.
   2. One exactly `H` (hop size) absolute samples before that position.
@@ -165,7 +162,7 @@ At neutral PM, this adds exactly H samples (21.333 ms) to the delay's previous
 output timing. At either endpoint the added delay is 2 or `2H - 2` engine
 samples. Cleanup follows the fixed clock, so moving the PM head backward can
 revisit intact samples. Clearing a channel clears both its history and queued
-output. Sample playback and Partial Machine keep their existing OLA timing.
+output. Partial Machine uses its own overlap-add ring.
 
 PM acts on the reconstructed waveform before rotation and damping, including
 the output returned to feedback. It modulates the timing of transients and

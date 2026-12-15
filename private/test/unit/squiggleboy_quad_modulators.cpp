@@ -75,9 +75,9 @@ DOCTEST_TEST_CASE("Modulation noise draws only on host samples for every source 
             }
         }
 
-        synth.SetVoiceModulators(input);
-        synth.SetGlobalModulators();
-        synth.SetQuadModulators();
+        synth.SetVoiceModulators(input, SampleTimer::IsHostFrame());
+        synth.SetGlobalModulators(SampleTimer::IsHostFrame());
+        synth.SetQuadModulators(SampleTimer::IsHostFrame());
         DOCTEST_CHECK(RGen::s_gen == expectedGenerator);
         for (size_t voice = 0; voice < 9; ++voice)
         {
@@ -100,8 +100,10 @@ DOCTEST_TEST_CASE("Dual VCO morph generators own their six-second timing and wav
     auto& synth = rig.Internal().m_squiggleBoy;
     auto& vco = synth.m_tracks[0].m_source.m_dualWaveShapingVCO;
     const auto morphInput = GangedRandomLFOInput::Standard(6.0, 0.1f);
-    auto first = vco.m_morphRandom[0];
-    auto second = vco.m_morphRandom[1];
+    vco.SetMorphSeed(0, 12345);
+    vco.SetMorphSeed(1, 67890);
+    TrioGangedRandomLFO first(12345);
+    TrioGangedRandomLFO second(67890);
     TrioDualWaveShapingVCO::Input input;
     input.m_baseFreq = TrioFloat::Splat(0.001f);
     for (size_t sample = 0; sample < 64; ++sample)
@@ -112,8 +114,13 @@ DOCTEST_TEST_CASE("Dual VCO morph generators own their six-second timing and wav
         }
 
         vco.Process(input);
-        DOCTEST_CHECK(vco.m_morphRandom[0].GetOutput() == first.Process(morphInput));
-        DOCTEST_CHECK(vco.m_morphRandom[1].GetOutput() == second.Process(morphInput));
+        const auto firstOutput = first.Process(morphInput);
+        const auto secondOutput = second.Process(morphInput);
+        for (size_t lane = 0; lane < 3; ++lane)
+        {
+            DOCTEST_CHECK(vco.MorphValue(0, lane) == firstOutput[lane]);
+            DOCTEST_CHECK(vco.MorphValue(1, lane) == secondOutput[lane]);
+        }
     }
 
     for (size_t oscillator = 0; oscillator < 2; ++oscillator)
@@ -121,7 +128,10 @@ DOCTEST_TEST_CASE("Dual VCO morph generators own their six-second timing and wav
         synth.m_waveTableGenerator[oscillator].GenerateCompletely();
         synth.m_waveTableGenerator[oscillator].m_leftVisible[0] = true;
         synth.m_waveTableGenerator[oscillator].m_rightVisible[0] = true;
-        vco.m_morphRandom[oscillator].m_output = TrioFloat::Splat(static_cast<float>(oscillator));
+        vco.VisitMorph(oscillator, [oscillator](auto& morph)
+        {
+            morph.m_playback.m_output = TrioFloat::Splat(static_cast<float>(oscillator));
+        });
         synth.m_tracks[0].m_gangedRandomLFO[2 + oscillator].m_output = TrioFloat::Splat(1.0f - oscillator);
     }
 
@@ -188,4 +198,110 @@ DOCTEST_TEST_CASE("Quad random LFOs publish all eight sources and each group dis
             DOCTEST_CHECK(snapshot.m_voices[channel].m_output == doctest::Approx(source + step));
         }
     }
+}
+
+DOCTEST_TEST_CASE("Trio and quad PolyXFaders read their own encoder banks and lane offsets")
+{
+    synthrig::SynthRig rig;
+    rig.RunSamples(1);
+    auto& synth = rig.Internal().m_squiggleBoy;
+    auto& encoders = synth.m_encoders;
+    auto& slot = encoders.m_encoderBankBank.m_valueCaches[SampleTimer::GetHostFramePosition()];
+    using Param = SmartGridOneEncoders::Param;
+    constexpr size_t x_trio = 1;
+    const QuadFloat trioKnobs(0.125f, 0.25f, 0.375f, 0.5f);
+    const QuadFloat quadKnobs(0.5f, 0.625f, 0.75f, 0.875f);
+    slot[encoders.EncoderIndex(Param::LFO1Amplitude, x_trio)] = trioKnobs;
+    slot[encoders.EncoderIndex(Param::QuadLFO1Amplitude, 0)] = quadKnobs;
+    slot[encoders.EncoderIndex(Param::LFO1PhaseShift, x_trio)] = QuadFloat::Splat(1);
+    slot[encoders.EncoderIndex(Param::QuadLFO1PhaseShift, 0)] = QuadFloat::Splat(1);
+
+    const auto clock = PolyXFaderInternal::MakeClockInput(*synth.m_theoryOfTime, PhaseDomain::Modulated);
+    auto& trio = synth.m_tracks[x_trio].m_squiggleLFO[0];
+    auto& quad = synth.m_quadSquiggleLFO[0];
+    trio.Process<false>(encoders, SquiggleLFOGeneric<3>::LiveInput{}, clock, x_trio);
+    quad.Process<false>(encoders, SquiggleLFOGeneric<4>::LiveInput{}, clock, 0);
+
+    for (size_t lane = 0; lane < 3; ++lane)
+    {
+        DOCTEST_CHECK(trio.Amplitude()[lane] == trioKnobs[lane]);
+        DOCTEST_CHECK(trio.m_state.m_processor.m_spec.m_phaseShift[lane] == static_cast<float>(lane) / 3);
+    }
+
+    for (size_t lane = 0; lane < 4; ++lane)
+    {
+        DOCTEST_CHECK(quad.Amplitude()[lane] == quadKnobs[lane]);
+        DOCTEST_CHECK(quad.m_state.m_processor.m_spec.m_phaseShift[lane] == static_cast<float>(lane) / 4);
+    }
+}
+
+DOCTEST_TEST_CASE("Quad PolyXFaders use the accepted delay loop and publish on the following sample")
+{
+    synthrig::SynthRig rig;
+    rig.RunSamples(1);
+    auto& internal = rig.Internal();
+    auto& synth = internal.m_squiggleBoy;
+    auto& encoders = synth.m_encoders;
+    auto& manager = encoders.GetModulatorManager();
+    auto& clock = synth.m_theoryOfTime->m_sample;
+    auto& heads = synth.m_delay.m_state.m_processor.m_core.m_heads;
+    constexpr size_t x_global = TheoryOfTimeBase::x_globalLoop;
+    constexpr size_t x_requested = x_global - 1;
+    constexpr float x_loopPosition = static_cast<float>(x_global - x_requested) / x_global;
+    heads.m_loopSelector.fill(x_global);
+    auto* timeSwitch = encoders.m_encoderBankBank.GetEncoder(
+        encoders.EncoderIndex(SmartGridOneEncoders::Param::DelayTime, 0));
+    DOCTEST_REQUIRE(timeSwitch);
+    const auto source1 = SmartGridOneModulators::GetSource(QuadModulator::LFO1);
+    const auto source2 = SmartGridOneModulators::GetSource(QuadModulator::LFO2);
+    synth.m_quadSquiggleLFO[0].m_state.m_processor.m_core.m_rawOutput = QuadFloat::Splat(0.77f);
+    synth.m_quadSquiggleLFO[1].m_state.m_processor.m_core.m_rawOutput = QuadFloat::Splat(0.81f);
+
+    struct Step
+    {
+        bool m_globalTick;
+        bool m_requestedTick;
+        size_t m_selected;
+        bool m_triggered;
+    };
+
+    const Step steps[] = {
+        {false, true, x_global, false},
+        {true, true, x_requested, true},
+        {true, false, x_requested, false},
+        {false, true, x_requested, true}
+    };
+
+    for (const auto& step : steps)
+    {
+        SampleTimer::IncrementSample();
+        const auto previous1 = synth.m_quadSquiggleLFO[0].Raw()[0];
+        const auto previous2 = synth.m_quadSquiggleLFO[1].Raw()[0];
+        synth.PrepareEncoders(internal.m_squiggleBoyState, SampleTimer::GetHostFramePosition());
+        DOCTEST_CHECK(manager.GetSource(source1).m_value[0] == previous1);
+        DOCTEST_CHECK(manager.GetSource(source2).m_value[0] == previous2);
+        timeSwitch->m_output = QuadFloat(x_loopPosition, 0.0f, 0.0f, 0.0f);
+        for (auto& loop : clock.m_loops)
+        {
+            std::get<6>(loop) = false;
+        }
+
+        std::get<6>(clock.m_loops[x_global]) = step.m_globalTick;
+        std::get<6>(clock.m_loops[x_requested]) = step.m_requestedTick;
+        synth.ProcessPreparedSample(internal.m_squiggleBoyState, AudioInputBuffer{});
+
+        DOCTEST_CHECK(heads.m_loopSelector[0] == step.m_selected);
+        DOCTEST_CHECK(heads.m_loopSelector[1] == x_global);
+        for (const auto& lfo : synth.m_quadSquiggleLFOInput)
+        {
+            DOCTEST_CHECK(static_cast<bool>(lfo.m_polyXFaderInput.m_trig[0]) == step.m_triggered);
+            DOCTEST_CHECK(static_cast<bool>(lfo.m_polyXFaderInput.m_trig[1]) == step.m_globalTick);
+        }
+
+        DOCTEST_CHECK(manager.GetSource(source1).m_value[0] == previous1);
+        DOCTEST_CHECK(manager.GetSource(source2).m_value[0] == previous2);
+    }
+
+    DOCTEST_CHECK(synth.m_quadSquiggleLFO[0].Raw()[0] != 0.77f);
+    DOCTEST_CHECK(synth.m_quadSquiggleLFO[1].Raw()[0] != 0.81f);
 }

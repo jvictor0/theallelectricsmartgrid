@@ -26,7 +26,7 @@ struct MorphingWaveTableGeneric
         PackedTablesView m_right;
     };
 
-    inline static const Bank s_silence;
+    inline static const Bank& s_silence = x_silenceAdaptiveWaveTableBank<Number, Size>;
     Bank* m_leftBank = nullptr;
     Bank* m_rightBank = nullptr;
 

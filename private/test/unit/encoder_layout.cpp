@@ -8,7 +8,6 @@ DOCTEST_TEST_CASE("encoder layout: voice presence determines page and slot insta
     DOCTEST_CHECK(Layout::GetPageInstance(Layout::Page::PanAndMelody, 0) != Layout::GetPageInstance(Layout::Page::PanAndMelody, 1));
     DOCTEST_CHECK(Layout::GetPageInstance(Layout::Page::Delay, 0) == Layout::GetPageInstance(Layout::Page::Delay, 2));
     DOCTEST_CHECK(Layout::GetSlotInstance(Layout::Slot::PanningAndSequencing, 0) != Layout::GetSlotInstance(Layout::Slot::PanningAndSequencing, 2));
-    DOCTEST_CHECK(Layout::GetPage(Layout::Slot::Source, VoiceMachine::SourceMachine::Sample) == Layout::Page::SampleSource);
     DOCTEST_CHECK(Layout::GetPage(Layout::Slot::PanningAndSequencing, SingletonMachine::Unit) == Layout::Page::PanAndMelody);
     DOCTEST_CHECK(Layout::GetParamMode(Layout::Param::Harmonics1) == Layout::ParamMode::Voice);
     DOCTEST_CHECK(Layout::GetParamMode(Layout::Param::DelayTime) == Layout::ParamMode::Quad);
@@ -29,7 +28,6 @@ DOCTEST_TEST_CASE("encoder layout: voice presence determines page and slot insta
     auto quadTables = Layout::BuildPageAndSlotTables(modes, Layout::x_pageMembers, Layout::x_slotRoutes);
     DOCTEST_CHECK(quadTables.m_slots[static_cast<size_t>(Layout::Slot::Delay)].m_mode == Layout::ParamMode::Quad);
     DOCTEST_CHECK(tables.m_pages[static_cast<size_t>(Layout::Page::DualVCOSource)].m_numInstances == 3);
-    DOCTEST_CHECK(tables.m_pages[static_cast<size_t>(Layout::Page::SampleSource)].m_numInstances == 1);
     DOCTEST_CHECK(tables.m_slots[static_cast<size_t>(Layout::Slot::Source)].m_numInstances == 3);
     DOCTEST_CHECK(tables.m_slots[static_cast<size_t>(Layout::Slot::PanningAndSequencing)].m_numInstances == 1);
 }

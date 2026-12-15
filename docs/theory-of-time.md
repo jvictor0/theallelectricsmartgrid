@@ -51,7 +51,7 @@ Loop 5 is the global loop (`x_globalLoop`). Each child selects a higher-index pa
 loopPhase = globalPhase * cycleRatio
 ```
 
-This is a direct function of the current phase and accepted topology, including after reverse motion, seeks, or jumps across many cycles. Periodic outputs reduce phase with `phase - floor(phase)` only where they need a circle coordinate. Sample playback applies speed before this reduction; LFO waveform evaluation reduces its input before applying its periodic shaping multiplier.
+This is a direct function of the current phase and accepted topology, including after reverse motion, seeks, or jumps across many cycles. Periodic outputs reduce phase with `phase - floor(phase)` only where they need a circle coordinate. LFO waveform evaluation reduces its input before applying its periodic shaping multiplier.
 
 ## Time-warp modulation controls
 

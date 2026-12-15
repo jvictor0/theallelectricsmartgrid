@@ -823,8 +823,8 @@ DOCTEST_TEST_CASE("encoder_bipolar: DSP getters convert once while UI stays norm
     rig.Compute();
     DOCTEST_CHECK(rig.Carrier().GetValue() == -0.5f);
     DOCTEST_CHECK(rig.Carrier().m_bankedValue == 0.25f);
-    DOCTEST_CHECK(rig.m_banks.GetValueByEncoderIndex(0, 0) == -0.5f);
-    DOCTEST_CHECK(rig.m_banks.GetNormalizedValueByEncoderIndex(0, 0) == 0.25f);
+    DOCTEST_CHECK(rig.m_banks.m_valueCaches[SampleTimer::GetHostFramePosition()][0][0] == -0.5f);
+    DOCTEST_CHECK(rig.Carrier().m_output[0] == 0.25f);
     DOCTEST_CHECK(rig.m_banks.GetValue(0, 0, 0, 0) == -0.5f);
 
     EncoderBankUIState ui;
@@ -969,7 +969,7 @@ DOCTEST_TEST_CASE("encoder_bipolar: gesture sweeps a bipolar parameter across ze
         carrier.Compute(false);
         for (size_t voice = 0; voice < 2; ++voice)
         {
-            DOCTEST_CHECK(carrier.GetValue(voice) == doctest::Approx(expected[i]));
+            DOCTEST_CHECK(carrier.GetLatestValue(voice) == doctest::Approx(expected[i]));
         }
 
         DOCTEST_CHECK(rig.OtherTrio().GetValue(0) == -0.5f);

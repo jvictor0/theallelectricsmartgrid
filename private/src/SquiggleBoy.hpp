@@ -12,7 +12,7 @@
 #include "BitCrush.hpp"
 #include "Lissajous.hpp"
 #include "QuadMixer.hpp"
-#include "QuadDelay.hpp"
+#include "QuadDelaySend.hpp"
 #include "QuadReverb.hpp"
 #include "PolyXFader.hpp"
 #include "GangedRandomLFO.hpp"
@@ -32,13 +32,14 @@
 #include "SquiggleBoyVoiceConfig.hpp"
 #include "RecordingManager.hpp"
 #include "Saturator.hpp"
-#include "DirectoryExplorer.hpp"
 #include "SnapshotUIState.hpp"
 #include "Oversample.hpp"
+#include "NormGen.hpp"
 #include "TransferFunction.hpp"
 
 #include <algorithm>
 #include <cstring>
+#include <type_traits>
 
 struct SquiggleBoy
 {
@@ -76,19 +77,15 @@ struct SquiggleBoy
     SquiggleLFOGeneric<4> m_quadSquiggleLFO[2];
 
     SourceMixer m_sourceMixer;
-    SourceMixer::Input m_sourceMixerState;
+    SourceMixer::LiveInput m_sourceMixerState;
 
     DeepVocoder m_deepVocoder;
-    DeepVocoder::Input m_deepVocoderState;
 
     PartialMachine m_partialMachine;
-    PartialMachine::Input m_partialMachineState;
-    PartialMachine::InputSetter m_partialMachineInputSetter;
-    PartialMachine::InputSetter::Input m_partialMachineInputSetterInput;
 
     QuadMixerInternal m_mixer;
 
-    QuadDelay m_delay;
+    QuadDelaySend m_delay;
     QuadReverb m_reverb;
 
 
@@ -98,22 +95,22 @@ struct SquiggleBoy
     size_t m_inputSubSample;
 
     SquiggleBoyVoiceConfig m_voiceConfig[x_numVoices];
-    SquiggleBoyTrack::Input m_trackState[x_numTracks];
+    SquiggleBoyTrack::LiveInput m_trackState[x_numTracks];
     GangedRandomLFOInput m_gangedRandomLFOInput[x_numGangedRandomLFOs];
     GangedRandomLFOInput m_globalGangedRandomLFOInput[2];
-    SquiggleLFOGeneric<4>::Input m_quadSquiggleLFOInput[2];
+    SquiggleLFOGeneric<4>::LiveInput m_quadSquiggleLFOInput[2];
     MixerInput m_mixerState;
 
-    QuadDelayInputSetter m_delayInputSetter;
-    QuadReverbInputSetter m_reverbInputSetter;
-
-    QuadDelay::Input m_delayState;
     TheoryOfTime* m_theoryOfTime;
 
     PhaseUtils::SimpleOsc m_panPhase;
 
-    PhaseUtils::ZeroedExpParam m_masterVolume;
+    double PanPhase() const
+    {
+        return m_panPhase.m_phase;
+    }
 
+    PhaseUtils::ZeroedExpParam m_masterVolume;
     RGen m_rGen;
 
     bool m_firstFrame;
@@ -195,15 +192,25 @@ struct SquiggleBoy
         m_mixer.m_recordingDirectory = directory;
     }
 
-    void ProcessSends()
+    template<class Clock>
+    void ProcessQuadLFOs(const Clock& clock, const SmartGridOneEncoders& encoders, const QuadFloat& loopTicks)
     {
-        m_delayState.m_input = m_mixer.m_send[0];
-        m_mixerState.m_return[0] = m_delay.Process(m_delayState);
-        m_delayState.m_return = m_mixerState.m_return[0];
+        for (auto& lfo : m_quadSquiggleLFOInput)
+        {
+            lfo.m_polyXFaderInput.m_trig = loopTicks;
+        }
 
-        m_mixerState.m_return[1] = m_reverb.Process(m_mixer.m_send[1]);
+        m_quadSquiggleLFO[0].Process<false>(encoders, m_quadSquiggleLFOInput[0], clock, 0);
+        m_quadSquiggleLFO[1].Process<true>(encoders, m_quadSquiggleLFOInput[1], clock, 0);
+    }
 
-        m_mixerState.m_return[2] = m_partialMachine.Process(m_mixer.m_send[2], m_partialMachineState);
+    QuadFloat ProcessSends(SmartGridOneEncoders& encoders)
+    {
+        const auto delay = m_delay.ProcessWithLoopTicks(m_mixer.m_send[0], m_mixerState.m_return[0], encoders, *m_theoryOfTime);
+        m_mixerState.m_return[0] = delay.m_sample;
+        m_mixerState.m_return[1] = m_reverb.Process(encoders, m_mixer.m_send[1]);
+        m_mixerState.m_return[2] = m_partialMachine.Process(m_mixer.m_send[2], PanPhase(), encoders);
+        return delay.m_loopTicks;
     }
 
     void InitRandomWaveTables()
@@ -214,11 +221,11 @@ struct SquiggleBoy
             {
                 m_waveTableGenerator[i].Clear();
                 m_waveTableGenerator[i].GenerateCompletely();
-                m_waveTableGenerator[i].SetLeft(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i]);
+                m_waveTableGenerator[i].SetLeft(m_tracks[j].m_source.m_dualWaveShapingVCO, i);
 
                 m_waveTableGenerator[i].Clear();
                 m_waveTableGenerator[i].GenerateCompletely();
-                m_waveTableGenerator[i].SetRight(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i]);
+                m_waveTableGenerator[i].SetRight(m_tracks[j].m_source.m_dualWaveShapingVCO, i);
 
                 m_waveTableGenerator[i].m_leftVisible[j] = true;
                 m_waveTableGenerator[i].m_rightVisible[j] = false;
@@ -241,13 +248,13 @@ struct SquiggleBoy
                     bool needLeft = m_waveTableGenerator[i].m_leftVisible[j];
                     for (size_t k = 0; k < x_voicesPerTrack; ++k)
                     {
-                        if (m_tracks[j].m_source.m_dualWaveShapingVCO.m_morphRandom[i].Output(k) < 1)
+                        if (m_tracks[j].m_source.m_dualWaveShapingVCO.MorphValue(i, k) < 1)
                         {
                             needLeft = false;
                             m_waveTableGenerator[i].m_leftVisible[j] = true;
                         }
 
-                        if (m_tracks[j].m_source.m_dualWaveShapingVCO.m_morphRandom[i].Output(k) > 0)
+                        if (m_tracks[j].m_source.m_dualWaveShapingVCO.MorphValue(i, k) > 0)
                         {
                             needRight = false;
                             m_waveTableGenerator[i].m_rightVisible[j] = true;
@@ -257,7 +264,7 @@ struct SquiggleBoy
                     if (needRight)
                     {
                         INFO("New right wavetable for VCO %zu track %zu", i, j);
-                        m_waveTableGenerator[i].SetRight(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i]);
+                        m_waveTableGenerator[i].SetRight(m_tracks[j].m_source.m_dualWaveShapingVCO, i);
                         m_waveTableGenerator[i].m_rightVisible[j] = false;
                         m_waveTableGenerator[i].Clear();
                         break;
@@ -266,7 +273,7 @@ struct SquiggleBoy
                     if (needLeft)
                     {
                         INFO("New left wavetable for VCO %zu track %zu", i, j);
-                        m_waveTableGenerator[i].SetLeft(&m_tracks[j].m_source.m_dualWaveShapingVCO.m_vco[i]);
+                        m_waveTableGenerator[i].SetLeft(m_tracks[j].m_source.m_dualWaveShapingVCO, i);
                         m_waveTableGenerator[i].m_leftVisible[j] = false;
                         m_waveTableGenerator[i].Clear();
                         break;
@@ -313,7 +320,15 @@ struct SquiggleBoy
         return result;
     }
 
-    void ProcessSample(const AudioInputBuffer& audioInputBuffer, bool transportRunning)
+    void ProcessSample(const AudioInputBuffer& audioInputBuffer, bool transportRunning, SmartGridOneEncoders& encoders)
+    {
+        ProcessSample(audioInputBuffer, transportRunning, encoders,
+            PolyXFaderInternal::MakeClockInput(*m_theoryOfTime, PhaseDomain::Modulated));
+    }
+
+    template<class Clock>
+    void ProcessSample(const AudioInputBuffer& audioInputBuffer, bool transportRunning,
+        SmartGridOneEncoders& encoders, const Clock& lfoClock)
     {
         m_sourceMixerState.SetInputs(UpsampleInputs(audioInputBuffer));
 
@@ -324,7 +339,6 @@ struct SquiggleBoy
         }
 
         m_panPhase.Process();
-        m_partialMachineState.m_synthesisContextInput.m_azimuthOffset = m_panPhase.m_phase;
 
         for (size_t j = 0; j < x_numQuadGangedRandomLFOs; ++j)
         {
@@ -334,30 +348,24 @@ struct SquiggleBoy
         m_globalGangedRandomLFO[0].Process(SampleTimer::x_samplePeriod, m_globalGangedRandomLFOInput[0]);
         m_globalGangedRandomLFO[1].Process(SampleTimer::x_samplePeriod, m_globalGangedRandomLFOInput[1]);
 
-        const auto lfoClock = PolyXFaderInternal::MakeClockInput(*m_theoryOfTime, PhaseDomain::Modulated);
-        for (size_t lfo = 0; lfo < 2; ++lfo)
-        {
-            m_quadSquiggleLFO[lfo].Process(m_quadSquiggleLFOInput[lfo], lfoClock);
-        }
-
-        m_sourceMixer.Process(m_sourceMixerState);
+        m_sourceMixer.Process(m_sourceMixerState, encoders);
 
         for (size_t track = 0; track < x_numTracks; ++track)
         {
             SquiggleBoyTrack& squiggleBoyTrack = m_tracks[track];
-            m_trackState[track].m_panInput.m_input = static_cast<float>(m_panPhase.m_phase);
+            m_trackState[track].m_panInput.m_input = static_cast<float>(PanPhase());
 
             QuadMixerInternal::TrackInput& mixerTrack = m_mixerState.m_tracks[track];
-            mixerTrack.m_input = squiggleBoyTrack.Processs(m_trackState[track], lfoClock);
+            mixerTrack.m_input = squiggleBoyTrack.Processs(m_trackState[track], lfoClock, encoders, track);
             mixerTrack.m_sub = squiggleBoyTrack.m_amp.m_subOut;
             const auto& pan = squiggleBoyTrack.m_pan.Position();
             mixerTrack.m_x = pan.m_x;
             mixerTrack.m_y = pan.m_y;
         }
 
-        m_deepVocoderState.m_enabled = m_sourceMixer.IsVocoderEnabled(m_sourceMixerState);
-        float deepVocoderInput = m_sourceMixer.GetDeepVocoderInput(m_sourceMixerState);
-        m_deepVocoder.Process(deepVocoderInput, m_deepVocoderState);
+        const auto feed = m_sourceMixer.ReadVocoderFeed(m_sourceMixerState);
+        m_deepVocoder.Process(feed.m_signal, feed.m_enabled, encoders);
+
         for (size_t i = 0; i < SourceMixer::x_numSources; ++i)
         {
             const auto position = m_sourceMixerState.m_sources[i].m_monitorPosition;
@@ -380,9 +388,10 @@ struct SquiggleBoy
         m_mixerState.m_scopeWriter[static_cast<size_t>(SmartGridOne::QuadScopes::Dry)].Write(m_mixer.m_dryOutput);
         m_mixerState.m_scopeWriter[static_cast<size_t>(SmartGridOne::QuadScopes::Sub)].Write(m_mixer.m_subOutput);
 
-        ProcessSends();
+        const auto loopTicks = ProcessSends(encoders);
 
-        m_output = m_mixer.ProcessReturns(m_mixerState);
+        m_output = m_mixer.ProcessReturns(m_mixerState, encoders);
+        ProcessQuadLFOs(lfoClock, encoders, loopTicks);
 
         WriteQuadScopes();
         
@@ -443,55 +452,7 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
 
         struct VoiceSourceUIState
         {
-            struct SampleDirectoryUIState
-            {
-                static constexpr size_t x_pathCapacity = 512;
-
-                struct UISnapshot
-                {
-                    char m_path[x_pathCapacity];
-                };
-
-                struct UIState : SnapshotUIState<UISnapshot>
-                {
-                };
-
-                UIState m_uiState;
-
-                static void CopyPath(char* destination, const char* source)
-                {
-                    if (!destination)
-                    {
-                        return;
-                    }
-
-                    if (!source)
-                    {
-                        destination[0] = '\0';
-                        return;
-                    }
-
-                    std::strncpy(destination, source, x_pathCapacity - 1);
-                    destination[x_pathCapacity - 1] = '\0';
-                }
-
-                const char* GetPath() const
-                {
-                    return m_uiState.GetCurrentSnapshot().m_path;
-                }
-
-                void SetPath(const char* path)
-                {
-                    UISnapshot& snapshot = m_uiState.BeginSnapshot();
-                    CopyPath(snapshot.m_path, path);
-                    m_uiState.CommitSnapshot();
-                }
-            };
-
             std::atomic<SquiggleBoyTrack::VoiceConfig::SourceMachine> m_sourceMachine;
-            AudioBufferBank::UIState m_audioBufferBankUIState;
-            SampleSource::UIState m_sampleSourceUIState;
-            SampleDirectoryUIState m_sampleDirectoryUIState;
 
             VoiceSourceUIState()
                 : m_sourceMachine(SquiggleBoyTrack::VoiceConfig::SourceMachine::DualWaveShapingVCO)
@@ -533,14 +494,13 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
 
         MultibandSaturator<4, 2>::UIState m_stereoMasteringChainUIState;
 
-        QuadDelay::UIState m_delayUIState;
+        QuadDelayUIState m_delayUIState;
         QuadReverb::UIState m_reverbUIState;
         PartialMachine::UIState m_partialMachineUIState;
 
         SourceMixer::UIState m_sourceMixerUIState;
         DeepVocoder::UIState m_deepVocoderUIState;
 
-        DirectoryExplorer::UIState m_directoryExplorerUIState;
 
         void ReadMeters()
         {
@@ -588,28 +548,6 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
             mixer->m_masterChain.m_stereoMasteringChain.m_saturator.SetupUIState(&m_stereoMasteringChainUIState);
         }
 
-
-        void PopulateVoiceSourceUIState(
-            size_t i,
-            SquiggleBoyTrack::VoiceConfig* voiceConfig,
-            SquiggleBoyTrack::Source* squiggleBoySource,
-            size_t channel)
-        {
-            m_voiceSourceUIState[i].m_sourceMachine.store(voiceConfig->m_sourceMachine);
-
-            AudioBufferBank* bank = voiceConfig->m_audioBufferBank;
-            const char* path = (bank && !bank->m_directoryName.empty()) ? bank->m_directoryName.c_str() : "";
-            m_voiceSourceUIState[i].m_sampleDirectoryUIState.SetPath(path);
-
-            if (voiceConfig->m_sourceMachine == SquiggleBoyTrack::VoiceConfig::SourceMachine::Sample)
-            {
-                squiggleBoySource->m_sampleSource.PopulateUIState(&m_voiceSourceUIState[i].m_sampleSourceUIState, channel);
-                if (bank)
-                {
-                    bank->PopulateUIState(&m_voiceSourceUIState[i].m_audioBufferBankUIState);
-                }
-            }
-        }
 
         void SetPos(size_t i, float x, float y)
         {
@@ -661,7 +599,7 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
     {
         if (m_theoryOfTime)
         {
-            m_delay.SetupScopeWriter(&uiState->m_delayUIState);
+            m_delay.SetupScopeWriter(&uiState->m_delayUIState, m_theoryOfTime->ModulatedInverse());
             const auto* inverse = &m_theoryOfTime->ModulatedInverse();
             for (auto scope : {SmartGridOne::VoiceScopes::LFO1, SmartGridOne::VoiceScopes::LFO2,
                 SmartGridOne::VoiceScopes::ModulationEnvelope, SmartGridOne::VoiceScopes::AmpEnvelope})
@@ -776,15 +714,11 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
 
     struct Input
     {
-        float m_baseFreq[x_numVoices];
-        
         float m_sheafyModulators[x_numVoices][3];
 
         float m_faders[x_numFaders];
-        bool m_transportRunning = false;
-
-        PhaseUtils::ExpParam m_tempo;
         PhaseUtils::ExpParam m_masterTune;
+        bool m_transportRunning = false;
 
         float GetGainFader(size_t i)
         {
@@ -792,13 +726,12 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         }
 
         Input()
-            : m_tempo(SampleTimer::HzToCycPerSamp(Tuning::x_minTempoHz), SampleTimer::HzToCycPerSamp(Tuning::x_maxTempoHz))
-            , m_masterTune(SampleTimer::HzToCycPerSamp(Tuning::x_minMasterTuneHz), SampleTimer::HzToCycPerSamp(Tuning::x_maxMasterTuneHz))
+            : m_masterTune(SampleTimer::HzToCycPerSamp(Tuning::x_minMasterTuneHz),
+                SampleTimer::HzToCycPerSamp(Tuning::x_maxMasterTuneHz))
         {
             m_masterTune.Update(Tuning::x_defaultMasterTune);
             for (size_t i = 0; i < x_numVoices; ++i)
             {
-                m_baseFreq[i] = PhaseUtils::VOctToNatural(0.0, SampleTimer::x_samplePeriod);
                 m_sheafyModulators[i][0] = 0;
                 m_sheafyModulators[i][1] = 0;
                 m_sheafyModulators[i][2] = 0;
@@ -884,7 +817,6 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
     {
         for (size_t track = 0; track < x_numTracks; ++track)
         {
-            m_trackState[track].SetTheoryOfTimeInputs(m_theoryOfTime);
 
             for (size_t i = 0; i < x_voicesPerTrack; ++i)
             {
@@ -898,7 +830,6 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
 
         m_recordingManager.m_ioTaskThread = m_ioTaskThread;
 
-        m_delay.m_delayLine.m_inverter = &m_theoryOfTime->ModulatedInverse();
     }
 
     SquiggleBoyWithEncoderBank(SmartGridOneContext* context, StateSaver* stateSaver)
@@ -933,7 +864,7 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         m_encoders.ResetBank(bank);
     }
 
-    void SetVoiceModulators(Input& input)
+    void SetVoiceModulators(Input& input, bool beginHostFrame)
     {
         using SmartGridOneModulators::GetSource;
         auto& modulatorManager = m_encoders.GetModulatorManager();
@@ -952,17 +883,19 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
                     modulatorManager.Set(GetSource(SmartGridOneModulators::GetVoiceRandom(j), track), trackVoice, squiggleBoyTrack.m_gangedRandomLFO[j].Output(trackVoice));
                 }
 
-                const AHD& modulationAHD = squiggleBoyTrack.m_amp.m_modulationAHD.m_channels[trackVoice];
-                const AHD& ampAHD = squiggleBoyTrack.m_amp.m_ahd.m_channels[trackVoice];
-                modulatorManager.Set(GetSource(VoiceModulator::ModulationEnvelope, track), trackVoice, modulationAHD.m_rawOutput);
-                modulatorManager.Set(GetSource(VoiceModulator::AmpEnvelope, track), trackVoice, ampAHD.m_rawOutput);
+                const auto& modulationAHD = squiggleBoyTrack.m_amp.m_modulationAHD.Observation(trackVoice);
+                const auto& ampAHD = squiggleBoyTrack.m_amp.m_ahd.Observation(trackVoice);
+                modulatorManager.Set(GetSource(VoiceModulator::ModulationEnvelope, track), trackVoice,
+                    squiggleBoyTrack.m_amp.m_modulationAHD.RawOutput(trackVoice));
+                modulatorManager.Set(GetSource(VoiceModulator::AmpEnvelope, track), trackVoice,
+                    squiggleBoyTrack.m_amp.m_ahd.RawOutput(trackVoice));
                 modulatorManager.SetAmplitude(GetSource(VoiceModulator::ModulationEnvelope, track), trackVoice, modulationAHD.m_amplitude);
                 modulatorManager.SetAmplitude(GetSource(VoiceModulator::AmpEnvelope, track), trackVoice, ampAHD.m_amplitude);
 
-                modulatorManager.Set(GetSource(VoiceModulator::LFO1, track), trackVoice, squiggleBoyTrack.m_squiggleLFO[0].m_output[trackVoice]);
-                modulatorManager.Set(GetSource(VoiceModulator::LFO2, track), trackVoice, squiggleBoyTrack.m_squiggleLFO[1].m_output[trackVoice]);
-                modulatorManager.SetAmplitude(GetSource(VoiceModulator::LFO1, track), trackVoice, squiggleBoyTrack.m_squiggleLFO[0].m_polyXFader.m_amplitude[trackVoice]);
-                modulatorManager.SetAmplitude(GetSource(VoiceModulator::LFO2, track), trackVoice, squiggleBoyTrack.m_squiggleLFO[1].m_polyXFader.m_amplitude[trackVoice]);
+                modulatorManager.Set(GetSource(VoiceModulator::LFO1, track), trackVoice, squiggleBoyTrack.m_squiggleLFO[0].Raw()[trackVoice]);
+                modulatorManager.Set(GetSource(VoiceModulator::LFO2, track), trackVoice, squiggleBoyTrack.m_squiggleLFO[1].Raw()[trackVoice]);
+                modulatorManager.SetAmplitude(GetSource(VoiceModulator::LFO1, track), trackVoice, squiggleBoyTrack.m_squiggleLFO[0].Amplitude()[trackVoice]);
+                modulatorManager.SetAmplitude(GetSource(VoiceModulator::LFO2, track), trackVoice, squiggleBoyTrack.m_squiggleLFO[1].Amplitude()[trackVoice]);
 
                 modulatorManager.Set(GetSource(VoiceModulator::Sheaf1, track), trackVoice, input.m_sheafyModulators[voice][0]);
                 modulatorManager.Set(GetSource(VoiceModulator::Sheaf2, track), trackVoice, input.m_sheafyModulators[voice][1]);
@@ -970,7 +903,7 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
 
                 modulatorManager.Set(GetSource(VoiceModulator::Spread, track), trackVoice, static_cast<float>(trackVoice) / (x_voicesPerTrack - 1));
 
-                if (SampleTimer::IsHostFrame())
+                if (beginHostFrame)
                 {
                     modulatorManager.Set(GetSource(VoiceModulator::Noise, track), trackVoice, m_rGen.UniGen());
                 }
@@ -978,7 +911,7 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         }
     }
 
-    void SetQuadModulators()
+    void SetQuadModulators(bool beginHostFrame)
     {
         using SmartGridOneModulators::GetSource;
         auto& modulatorManager = m_encoders.GetModulatorManager();
@@ -997,21 +930,21 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
             }
 
 
-            modulatorManager.Set(GetSource(QuadModulator::LFO1), i, m_quadSquiggleLFO[0].m_output[i]);
-            modulatorManager.Set(GetSource(QuadModulator::LFO2), i, m_quadSquiggleLFO[1].m_output[i]);
-            modulatorManager.SetAmplitude(GetSource(QuadModulator::LFO1), i, m_quadSquiggleLFO[0].m_polyXFader.m_amplitude[i]);
-            modulatorManager.SetAmplitude(GetSource(QuadModulator::LFO2), i, m_quadSquiggleLFO[1].m_polyXFader.m_amplitude[i]);
+            modulatorManager.Set(GetSource(QuadModulator::LFO1), i, m_quadSquiggleLFO[0].Raw()[i]);
+            modulatorManager.Set(GetSource(QuadModulator::LFO2), i, m_quadSquiggleLFO[1].Raw()[i]);
+            modulatorManager.SetAmplitude(GetSource(QuadModulator::LFO1), i, m_quadSquiggleLFO[0].Amplitude()[i]);
+            modulatorManager.SetAmplitude(GetSource(QuadModulator::LFO2), i, m_quadSquiggleLFO[1].Amplitude()[i]);
 
             modulatorManager.Set(GetSource(QuadModulator::Spread), i, static_cast<float>(i % 4) / 3);
 
-            if (SampleTimer::IsHostFrame())
+            if (beginHostFrame)
             {
                 modulatorManager.Set(GetSource(QuadModulator::Noise), i, m_rGen.UniGen());
             }
         }
     }
 
-    void SetGlobalModulators()
+    void SetGlobalModulators(bool beginHostFrame)
     {
         using SmartGridOneModulators::GetSource;
         auto& modulatorManager = m_encoders.GetModulatorManager();
@@ -1019,24 +952,19 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         modulatorManager.Set(GetSource(GlobalModulator::Random1), 0, m_globalGangedRandomLFO[0].Output(0));
         modulatorManager.Set(GetSource(GlobalModulator::Random2), 0, m_globalGangedRandomLFO[1].Output(0));
 
-        if (SampleTimer::IsHostFrame())
+        if (beginHostFrame)
         {
             modulatorManager.Set(GetSource(GlobalModulator::Noise), 0, m_rGen.UniGen());
         }
     }
 
-    void SetEncoderParameters(Input& input)
+    void PrepareMixAndTracks(Input& input)
     {
-        input.m_masterTune.Update(m_encoders.GetValue(Param::MasterTune));
         for (size_t track = 0; track < x_numTracks; ++track)
         {
-            SquiggleBoyTrack::Vector targetFreq;
-            for (size_t i = 0; i < x_voicesPerTrack; ++i)
-            {
-                targetFreq[i] = input.m_baseFreq[track * x_voicesPerTrack + i];
-            }
-
-            m_tracks[track].SetEncoderParams(
+            const SquiggleBoyTrack::Vector targetFreq(
+                m_deepVocoder.BaseFrequencies().data() + track * x_voicesPerTrack);
+            m_tracks[track].PrepareTrackInputs(
                 m_encoders,
                 m_trackState[track],
                 track,
@@ -1047,153 +975,23 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         for (size_t track = 0; track < x_numTracks; ++track)
         {
             QuadMixerInternal::TrackInput& mixerTrack = m_mixerState.m_tracks[track];
-            mixerTrack.m_gain.Update(m_encoders.GetValue<x_voicesPerTrack>(Param::AmpGain, track));
-            mixerTrack.m_sendGain[0].Update(m_encoders.GetValue<x_voicesPerTrack>(Param::DelaySend, track));
-            mixerTrack.m_sendGain[1].Update(m_encoders.GetValue<x_voicesPerTrack>(Param::ReverbSend, track));
-            mixerTrack.m_sendGain[2].Update(m_encoders.GetValue<x_voicesPerTrack>(Param::PartialMachineSend, track));
+            mixerTrack.m_gain.Update(m_encoders.GetValue<Param::AmpGain>(track));
+            mixerTrack.m_sendGain[0].Update(m_encoders.GetValue<Param::DelaySend>(track));
+            mixerTrack.m_sendGain[1].Update(m_encoders.GetValue<Param::ReverbSend>(track));
+            mixerTrack.m_sendGain[2].Update(m_encoders.GetValue<Param::PartialMachineSend>(track));
         }
 
-        QuadDelayInputSetter::Input delayInputSetterInput;
-        for (int i = 0; i < 4; ++i)
-        {
-            delayInputSetterInput.m_loopSelectorSwitchVal[i] =
-                m_encoders.GetSwitchVal(Param::DelayTime, i);
-            delayInputSetterInput.m_readHeadSpeedSwitchVal[i] = m_encoders.GetSwitchVal(Param::DelayReadSpeed, i);
-            delayInputSetterInput.m_rotateSwitchVal[i] = m_encoders.GetSwitchVal(Param::DelayRotate, i);
-            delayInputSetterInput.m_resynthShiftSwitchVal[i] = m_encoders.GetSwitchVal(Param::ResynthShiftInterval, i);
-        }
-
-        delayInputSetterInput.m_delayTimeFactorKnob = m_encoders.GetValue<4>(Param::DelayTimeFactor, 0);
-        delayInputSetterInput.m_feedbackKnob = m_encoders.GetValue<4>(Param::DelayFeedback, 0);
-        delayInputSetterInput.m_dampingBaseKnob = m_encoders.GetValue<4>(Param::DelayDampBase, 0);
-        delayInputSetterInput.m_dampingWidthKnob = m_encoders.GetValue<4>(Param::DelayDampWidth, 0);
-        delayInputSetterInput.m_resynthSlewUpKnob = m_encoders.GetValue<4>(Param::ResynthSlewUp, 0);
-        delayInputSetterInput.m_resynthUnisonKnob = m_encoders.GetValue<4>(Param::ResynthUnison, 0);
-        delayInputSetterInput.m_resynthShiftFadeKnob = m_encoders.GetValue<4>(Param::ResynthShiftFade, 0);
-        delayInputSetterInput.m_phaseModulationKnob = m_encoders.GetValue<4>(Param::DelayPhaseModulation, 0);
-
-        delayInputSetterInput.m_theoryOfTime = m_theoryOfTime;
-        m_delayInputSetter.Process(delayInputSetterInput, m_delayState);
-        m_mixerState.m_returnSendGain[0][1].Update(m_encoders.GetValue(Param::DelayReverbSend));
-        m_mixerState.m_returnSendGain[0][2].Update(m_encoders.GetValue(Param::DelayPartialMachineSend));
-        m_mixerState.m_returnGain[0].Update(m_encoders.GetValue(Param::DelayReturn));
-
-        static constexpr Param x_quadLFOSkew[2] = {Param::QuadLFO1Skew, Param::QuadLFO2Skew};
-        static constexpr Param x_quadLFOMult[2] = {Param::QuadLFO1Mult, Param::QuadLFO2Mult};
-        static constexpr Param x_quadLFOShape[2] = {Param::QuadLFO1Shape, Param::QuadLFO2Shape};
-        static constexpr Param x_quadLFOAmplitude[2] = {Param::QuadLFO1Amplitude, Param::QuadLFO2Amplitude};
-        static constexpr Param x_quadLFOCenter[2] = {Param::QuadLFO1Center, Param::QuadLFO2Center};
-        static constexpr Param x_quadLFOSlope[2] = {Param::QuadLFO1Slope, Param::QuadLFO2Slope};
-        static constexpr Param x_quadLFOPhaseShift[2] = {Param::QuadLFO1PhaseShift, Param::QuadLFO2PhaseShift};
-        static constexpr Param x_quadLFOSampleAndHold[2] = {Param::QuadLFO1SampleAndHold, Param::QuadLFO2SampleAndHold};
-        QuadFloat channelFrac(0.0f, 0.25f, 0.5f, 0.75f);
-        bool delayLoopTop[4];
-        for (int i = 0; i < 4; ++i)
-        {
-            delayLoopTop[i] = m_theoryOfTime->CrossedCycleBoundary(
-                m_delayInputSetter.m_readTapeHead.m_state.m_loopSelector[i],
-                PhaseDomain::Modulated);
-        }
-
-        for (size_t lfo = 0; lfo < 2; ++lfo)
-        {
-            SquiggleLFOGeneric<4>::Input& lfoInput = m_quadSquiggleLFOInput[lfo];
-            PolyXFaderGeneric<4>::Input& faderInput = lfoInput.m_polyXFaderInput;
-            faderInput.m_attackFrac = m_encoders.GetValue<4>(x_quadLFOSkew[lfo], 0);
-            lfoInput.m_mult.Update(m_encoders.GetValue<4>(x_quadLFOMult[lfo], 0));
-            faderInput.m_shape = m_encoders.GetValue<4>(x_quadLFOShape[lfo], 0);
-            faderInput.m_amplitude = m_encoders.GetValue<4>(x_quadLFOAmplitude[lfo], 0);
-            faderInput.m_center = QuadFloat::Splat(1.0f) - m_encoders.GetValue<4>(x_quadLFOCenter[lfo], 0);
-            faderInput.m_slope = m_encoders.GetValue<4>(x_quadLFOSlope[lfo], 0);
-            faderInput.m_phaseShift = m_encoders.GetValue<4>(x_quadLFOPhaseShift[lfo], 0) * channelFrac;
-            faderInput.m_shFade = m_encoders.GetValue<4>(x_quadLFOSampleAndHold[lfo], 0);
-            for (int i = 0; i < 4; ++i)
-            {
-                faderInput.m_trig[i] = delayLoopTop[i];
-            }
-        }
-
-        QuadReverbInputSetter::Input reverbInputSetterInput;
-        reverbInputSetterInput.m_reverbTimeKnob = m_encoders.GetValue<4>(Param::ReverbTime, 0);
-        reverbInputSetterInput.m_feedbackKnob = m_encoders.GetValue<4>(Param::ReverbFeedback, 0);
-        reverbInputSetterInput.m_dampingBaseKnob = m_encoders.GetValue<4>(Param::ReverbDampBase, 0);
-        reverbInputSetterInput.m_dampingWidthKnob = m_encoders.GetValue<4>(Param::ReverbDampWidth, 0);
-        reverbInputSetterInput.m_saturatorGainKnob = m_encoders.GetValue<4>(Param::ReverbSaturation, 0);
-        reverbInputSetterInput.m_delayOffsetKnob = m_encoders.GetValue<4>(Param::ReverbModDepth, 0);
-        
-        m_reverb.ComputeCoefficients(m_reverbInputSetter.Process(reverbInputSetterInput));
-        m_mixerState.m_returnSendGain[1][0].Update(m_encoders.GetValue(Param::ReverbDelaySend));
-        m_mixerState.m_returnSendGain[1][2].Update(m_encoders.GetValue(Param::ReverbPartialMachineSend));
-        m_mixerState.m_returnGain[1].Update(m_encoders.GetValue(Param::ReverbReturn));
-
-        m_partialMachineInputSetterInput.m_attack = m_encoders.GetValue<4>(Param::PartialMachineAttack, 0);
-        m_partialMachineInputSetterInput.m_decay = m_encoders.GetValue<4>(Param::PartialMachineDecay, 0);
-        m_partialMachineInputSetterInput.m_portamento = m_encoders.GetValue<4>(Param::PartialMachinePortamento, 0);
-        m_partialMachineInputSetterInput.m_density = m_encoders.GetValue<4>(Param::PartialMachineDensity, 0);
-        m_partialMachineInputSetterInput.m_bwBaseFrequency = m_encoders.GetValue<4>(Param::PartialMachineBWBase, 0);
-        m_partialMachineInputSetterInput.m_bwWidth = m_encoders.GetValue<4>(Param::PartialMachineBWWidth, 0);
-        m_partialMachineInputSetterInput.m_reductionFeedback = m_encoders.GetValue<4>(Param::PartialMachineReductionFeedback, 0);
-        m_partialMachineInputSetterInput.m_bassCutoff = m_encoders.GetValue<4>(Param::PartialMachineBassCutoff, 0);
-        m_partialMachineInputSetterInput.m_azimuthFactor = m_encoders.GetValue<4>(Param::PartialMachineAzimuthFactor, 0);
-        m_partialMachineInputSetterInput.m_unison = m_encoders.GetValue<4>(Param::PartialMachineUnison, 0);
-        m_partialMachineInputSetterInput.m_parameterLinearFrequency = m_encoders.GetValue<4>(Param::PartialMachineLinearFrequency, 0);
-        m_partialMachineInputSetterInput.m_pitchShiftDepth = m_encoders.GetValue<4>(Param::PartialMachinePitchShiftDepth, 0);
-        m_partialMachineInputSetterInput.m_pitchShift = m_encoders.GetValue<4>(Param::PartialMachinePitchShift, 0);
-
-        if (m_partialMachine.NextProcessDoesAnalysis())
-        {
-            m_partialMachineInputSetter.SetInput(m_partialMachineInputSetterInput, m_partialMachineState);
-        }
-        
-        m_mixerState.m_returnSendGain[2][0].Update(m_encoders.GetValue(Param::PartialMachineDelaySend));
-        m_mixerState.m_returnSendGain[2][1].Update(m_encoders.GetValue(Param::PartialMachineReverbSend));
-        m_mixerState.m_returnGain[2].Update(m_encoders.GetValue(Param::PartialMachineVolume));
-
-        input.m_tempo.Update(m_encoders.GetValue(Param::Tempo));
-
-        m_mixerState.m_masterChainInput.SetGain(0, m_encoders.GetValue(Param::LowEq));
-        m_mixerState.m_masterChainInput.SetGain(1, m_encoders.GetValue(Param::LowMidEq));
-        m_mixerState.m_masterChainInput.SetGain(2, m_encoders.GetValue(Param::HighMidEq));
-        m_mixerState.m_masterChainInput.SetGain(3, m_encoders.GetValue(Param::HighEq));
-        m_mixerState.m_masterChainInput.SetBassFreq(m_encoders.GetValue(Param::LowBandCutoff));
-        m_mixerState.m_masterChainInput.SetCrossoverFreq(0, m_encoders.GetValue(Param::MidBandCutoff));
-        m_mixerState.m_masterChainInput.SetCrossoverFreq(1, m_encoders.GetValue(Param::HighBandCutoff));
-        m_mixerState.m_masterChainInput.SetMasterGain(m_encoders.GetValue(Param::MasterGain));
-        m_masterVolume.Update(m_encoders.GetValue(Param::MasterVolume));
-
-        m_sourceMixerState.m_sources[0].m_hpCutoff.Update(m_encoders.GetValue(Param::Source1HP));
-        m_sourceMixerState.m_sources[0].m_lpFactor.Update(m_encoders.GetValue(Param::Source1LP));
-        m_sourceMixerState.m_sources[0].m_gain.Update(m_encoders.GetValue(Param::Source1Gain));
-        m_sourceMixerState.m_sources[1].m_hpCutoff.Update(m_encoders.GetValue(Param::Source2HP));
-        m_sourceMixerState.m_sources[1].m_lpFactor.Update(m_encoders.GetValue(Param::Source2LP));
-        m_sourceMixerState.m_sources[1].m_gain.Update(m_encoders.GetValue(Param::Source2Gain));
-        m_sourceMixerState.m_sources[2].m_hpCutoff.Update(m_encoders.GetValue(Param::Source3HP));
-        m_sourceMixerState.m_sources[2].m_lpFactor.Update(m_encoders.GetValue(Param::Source3LP));
-        m_sourceMixerState.m_sources[2].m_gain.Update(m_encoders.GetValue(Param::Source3Gain));
-        m_sourceMixerState.m_sources[3].m_hpCutoff.Update(m_encoders.GetValue(Param::Source4HP));
-        m_sourceMixerState.m_sources[3].m_lpFactor.Update(m_encoders.GetValue(Param::Source4LP));
-        m_sourceMixerState.m_sources[3].m_gain.Update(m_encoders.GetValue(Param::Source4Gain));
-
-        m_deepVocoderState.SetSlew(m_encoders.GetValue(Param::DeepVocoderSlewUp), m_encoders.GetValue(Param::DeepVocoderSlewDown));
-        
-        static const Param x_dvGainThresh[3] = {Param::DVGainThresh1, Param::DVGainThresh2, Param::DVGainThresh3};
-        static const Param x_dvRatio[3] = {Param::DVRatio1, Param::DVRatio2, Param::DVRatio3};
-        static const Param x_dvSlopeDown[3] = {Param::DVSlopeDown1, Param::DVSlopeDown2, Param::DVSlopeDown3};
-        static const Param x_dvSlopeUp[3] = {Param::DVSlopeUp1, Param::DVSlopeUp2, Param::DVSlopeUp3};
-
-        for (size_t trio = 0; trio < TheNonagonInternal::x_numTrios; ++trio)
-        {
-            for (size_t voiceInTrio = 0; voiceInTrio < TheNonagonInternal::x_voicesPerTrio; ++voiceInTrio)
-            {
-                size_t i = trio * 3 + voiceInTrio;
-
-                m_deepVocoderState.m_voiceInput[i].m_gainThreshold.Update(m_encoders.GetValue(x_dvGainThresh[trio]));
-                m_deepVocoderState.m_voiceInput[i].m_pitchRatioPre.Update(m_encoders.GetValue(x_dvRatio[trio]));
-                m_deepVocoderState.m_voiceInput[i].m_slopeDown.Update(m_encoders.GetValue(x_dvSlopeDown[trio]));
-                m_deepVocoderState.m_voiceInput[i].m_slopeUp.Update(1.0 - m_encoders.GetValue(x_dvSlopeUp[trio]));
-            }
-        }
-    }   
+        m_mixerState.m_returnSendGain[0][1].Update(m_encoders.GetValue<Param::DelayReverbSend>()[0]);
+        m_mixerState.m_returnSendGain[0][2].Update(m_encoders.GetValue<Param::DelayPartialMachineSend>()[0]);
+        m_mixerState.m_returnGain[0].Update(m_encoders.GetValue<Param::DelayReturn>()[0]);
+        m_mixerState.m_returnSendGain[1][0].Update(m_encoders.GetValue<Param::ReverbDelaySend>()[0]);
+        m_mixerState.m_returnSendGain[1][2].Update(m_encoders.GetValue<Param::ReverbPartialMachineSend>()[0]);
+        m_mixerState.m_returnGain[1].Update(m_encoders.GetValue<Param::ReverbReturn>()[0]);
+        m_mixerState.m_returnSendGain[2][0].Update(m_encoders.GetValue<Param::PartialMachineDelaySend>()[0]);
+        m_mixerState.m_returnSendGain[2][1].Update(m_encoders.GetValue<Param::PartialMachineReverbSend>()[0]);
+        m_mixerState.m_returnGain[2].Update(m_encoders.GetValue<Param::PartialMachineVolume>()[0]);
+        m_masterVolume.Update(m_encoders.GetValue<Param::MasterVolume>()[0]);
+    }
 
     JSON ToJSON(JsonArena& a)
     {
@@ -1304,7 +1102,7 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
             const double origin = m_theoryOfTime->GetPhaseClock(PhaseDomain::Modulated).m_transportOrigin;
             for (size_t channel = 0; channel < 4; ++channel)
             {
-                double period = m_delayInputSetter.m_readTapeHead.m_output.m_loopPeriod[channel];
+                double period = m_delay.HeadOutput().m_loopPeriod[channel];
                 uiState->m_delayUIState.m_scopeWriter.SetPeriodic(0, channel, {origin, period});
             }
         }
@@ -1324,17 +1122,13 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
                 size_t voice = track * x_voicesPerTrack + i;
                 uiState->SetPos(voice, pan.m_x[i], pan.m_y[i]);
                 uiState->m_voiceFilterUIState[track].m_filterMachine.store(m_voiceConfig[track * x_voicesPerTrack].m_filterMachine);
-                uiState->PopulateVoiceSourceUIState(
-                    voice,
-                    &m_voiceConfig[voice],
-                    &squiggleBoyTrack.m_source,
-                    i);
+                uiState->m_voiceSourceUIState[voice].m_sourceMachine.store(m_voiceConfig[voice].m_sourceMachine);
             }
         }
 
-        m_mixerState.m_masterChainInput.PopulateUIState(&uiState->m_stereoMasteringChainUIState);
-        m_delay.PopulateUIState(&uiState->m_delayUIState, m_delayState);
-        m_partialMachine.PopulateUIState(uiState->m_partialMachineUIState, m_partialMachineState);
+        uiState->m_stereoMasteringChainUIState.Process();
+        m_delay.PopulateUIState(&uiState->m_delayUIState);
+        m_partialMachine.PopulateUIState(uiState->m_partialMachineUIState, PanPhase());
 
         m_deepVocoder.PopulateUIState(&uiState->m_deepVocoderUIState);
 
@@ -1411,22 +1205,39 @@ struct SquiggleBoyWithEncoderBank : SquiggleBoy
         }
     }
 
-    void ProcessSample(Input& input, float deltaT, const AudioInputBuffer& audioInputBuffer)
+    void PrepareEncoders(Input& input, size_t framePosition)
     {
-        SetVoiceModulators(input);
-        SetGlobalModulators();
-        SetQuadModulators();
-
-        if (SampleTimer::IsHostFrame())
+        const bool beginHostFrame = framePosition == 0;
+        SetVoiceModulators(input, beginHostFrame);
+        SetGlobalModulators(beginHostFrame);
+        SetQuadModulators(beginHostFrame);
+        if (beginHostFrame)
         {
             m_encoders.GetModulatorManager().SetGestureWeights(input.m_faders);
         }
 
-        m_encoders.Process();
+        m_encoders.Process(framePosition);
+        input.m_masterTune.Update(m_encoders.GetValue<Param::MasterTune>()[0]);
+    }
 
-        SetEncoderParameters(input);
+    void ProcessSample(Input& input, float deltaT, const AudioInputBuffer& audioInputBuffer)
+    {
+        PrepareEncoders(input, SampleTimer::GetHostFramePosition());
+        ProcessPreparedSample(input, audioInputBuffer);
+    }
 
-        this->SquiggleBoy::ProcessSample(audioInputBuffer, input.m_transportRunning);
+    void ProcessPreparedSample(Input& input, const AudioInputBuffer& audioInputBuffer)
+    {
+        ProcessPreparedSample(input, audioInputBuffer,
+            PolyXFaderInternal::MakeClockInput(*m_theoryOfTime, PhaseDomain::Modulated));
+    }
+
+    template<class Clock>
+    void ProcessPreparedSample(Input& input, const AudioInputBuffer& audioInputBuffer, const Clock& lfoClock)
+    {
+        PrepareMixAndTracks(input);
+
+        this->SquiggleBoy::ProcessSample(audioInputBuffer, input.m_transportRunning, m_encoders, lfoClock);
         PopulateUIStateSample();
     }
 };

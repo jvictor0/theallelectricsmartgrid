@@ -26,8 +26,8 @@ structure Quad where
   leftBack : Float32
 
 structure PartialMachine (R : Type) (size : Nat) where
-  model : Model Float
-  transform : FourierStorage.View R 4096 size
+  model : Model Float partialStorage
+  transform : FourierStorage.Inverse R 4096 size
   residualSeed : UInt64
 
 structure SynthesisInput where
@@ -104,22 +104,20 @@ private def distribute {R : Type} [GatherScalars 4 R Float32] [Mul R]
   let imag : R := GatherScalars.gather fun (_ : Fin 4) => value.imag
   ⟨real * gains, imag * gains⟩
 
-private def withSpectrum {R : Type} {size : Nat} (action : StateM (FourierStorage.Spectrum R 4096) PUnit) :
-    StateM (PartialMachine R size) PUnit :=
-  DSP.focus PartialMachine.transform (fun state transform => { state with transform }) <|
-    DSP.focus FourierStorage.View.synthesis (fun state synthesis => { state with synthesis }) action
+private def addOwnedBin {R : Type} [Add R] (bin : Bin) (value : ComplexValue R) :
+    StateM (FourierStorage.OwnedSpectrum R 4096) PUnit := do
+  let real ← DSP.readState fun state => state.realAt bin + value.real
+  FourierStorage.OwnedSpectrum.putReal bin real
+  let imag ← DSP.readState fun state => state.imagAt bin + value.imag
+  FourierStorage.OwnedSpectrum.putImag bin imag
 
-private def addBin {R : Type} [Add R] (bin : Bin) (value : ComplexValue R) :
-    StateM (FourierStorage.Spectrum R 4096) PUnit := do
-  modify fun state => { state with real := state.real.set bin (state.real.get bin + value.real) }
-  modify fun state => { state with imag := state.imag.set bin (state.imag.get bin + value.imag) }
-
-private def clear {R : Type} [OfNat R 0] : StateM (FourierStorage.Spectrum R 4096) PUnit :=
+private def clearOwned {R : Type} [OfNat R 0] : StateM (FourierStorage.OwnedSpectrum R 4096) PUnit :=
   Fin.foldlM 2048 (fun _ bin => do
-    modify fun state => { state with real := state.real.set bin 0 }
-    modify fun state => { state with imag := state.imag.set bin 0 }) PUnit.unit
+    FourierStorage.OwnedSpectrum.putReal bin 0
+    FourierStorage.OwnedSpectrum.putImag bin 0) PUnit.unit
 
-private def writePartial {R : Type} {size : Nat} [GatherScalars 4 R Float32] [Add R] [Mul R]
+private def writePartial {R : Type} {size : Nat}
+    [GatherScalars 4 R Float32] [Mul R] [Add R] (hann : HannTable)
     (frequency phase amplitude : Float32) (gains : R) : StateM (PartialMachine R size) PUnit := do
   let exactBin := frequency * 4096
   let center := centerBin exactBin
@@ -127,13 +125,14 @@ private def writePartial {R : Type} {size : Nat} [GatherScalars 4 R Float32] [Ad
   Fin.foldlM 17 (fun _ tap => do
     match tapBin center tap with
     | some bin =>
-      let tap := hannKernel (← get).model.extraction.hann (exactBin - Float32.ofNat bin.val)
+      let tap := hannKernel hann (exactBin - Float32.ofNat bin.val)
       let value := distribute (ComplexValue.mul carrier tap) gains
-      withSpectrum (addBin bin value)
+      DSP.focus PartialMachine.transform (fun state transform => {state with transform}) <|
+        DSP.focus FourierStorage.Inverse.synthesis (fun s synthesis => {s with synthesis}) (addOwnedBin bin value)
     | none => pure ()) PUnit.unit
 
-private def writeResidual {R : Type} [Add R] [Mul R] [Neg R] [OfScientific R]
-    (bin : Bin) (value : ComplexValue R) : StateM (FourierStorage.Spectrum R 4096) PUnit := do
+private def writeResidual {R S : Type} [Mul R] [Neg R] [OfScientific R]
+    (addBin : Bin → ComplexValue R → StateM S PUnit) (bin : Bin) (value : ComplexValue R) : StateM S PUnit := do
   addBin bin (ComplexValue.scale 0.5 value)
   let side := ComplexValue.scale (-0.25) value
   if previous : 1 < bin.val then
@@ -141,9 +140,10 @@ private def writeResidual {R : Type} [Add R] [Mul R] [Neg R] [OfScientific R]
   if next : bin.val < 2047 then
     addBin (addFin bin.val 1 2048 (by omega)) side
 
-private def renderAtom {R : Type} {size : Nat} [GatherScalars 4 R Float32] [Add R] [Mul R]
+private def renderAtom {R : Type} {size : Nat}
+    [GatherScalars 4 R Float32] [Mul R] [Add R] (hann : HannTable)
     (input : SynthesisInput) (index : TrackIndex) : StateM (PartialMachine R size) PUnit := do
-  let atom := (← get).model.atoms.entries.get ⟨index.val, by omega⟩
+  let atom ← DSP.readState fun state => state.model.atoms.entries.get ⟨index.val, by omega⟩
   let controls := input.controls
   let lane := atom.lane
   let shift := pitchRatio controls lane
@@ -167,7 +167,7 @@ private def renderAtom {R : Type} {size : Nat} [GatherScalars 4 R Float32] [Add 
       let phase := (atom.payload * detune.toFloat * shift.toFloat).toFloat32
       let voiceAngle := wrap (angle + offset)
       let gains : R := packedPan voiceAngle distance
-      writePartial (shifted * detune) phase (amplitude * (gain / rms)) gains) PUnit.unit
+      writePartial hann (shifted * detune) phase (amplitude * (gain / rms)) gains) PUnit.unit
   let feedback := linearParameter controls.feedback lane
   let next := { atom with
     magnitude := feedbackMagnitude atom.magnitude (max deathMagnitude amplitude) feedback
@@ -176,19 +176,21 @@ private def renderAtom {R : Type} {size : Nat} [GatherScalars 4 R Float32] [Add 
     let atoms := ⟨state.model.atoms.entries.set index.val next (by omega)⟩
     { state with model := { state.model with atoms } }
 
-private def drawResidualPhase {R : Type} {size : Nat} : StateM (PartialMachine R size) Float32 :=
+private def drawResidualPhase {R : Type} {size : Nat} :
+    StateM (PartialMachine R size) Float32 :=
   modifyGet fun state =>
     let (phase, next) := Random.unit32 state.residualSeed
     (phase, { state with residualSeed := next })
 
-private def renderResidual {R : Type} {size : Nat} [GatherScalars 4 R Float32] [Add R] [Mul R] [Neg R] [OfScientific R]
+private def renderResidual {R : Type} {size : Nat}
+    [GatherScalars 4 R Float32] [Mul R] [Neg R] [OfScientific R] [Add R] (binLogs : ResidualBinLogTable)
     (input : SynthesisInput) : StateM (PartialMachine R size) PUnit :=
   Fin.foldlM 2047 (fun _ index => do
     let bin := addFin index.val 1 2048 (by omega)
-    let envelope := (← get).model.residual.get bin
+    let envelope ← DSP.readState fun state => state.model.residual.get bin
     if 0 < envelope then
       let frequency := binFrequency bin
-      let logFrequency := (← get).model.binLogFrequencies.get bin
+      let logFrequency := binLogs.values.get bin
       let lane := laneAt input.linearFrequency logFrequency
       let amplitude := envelope * reduction input.controls frequency lane
       let angle := azimuthAtLog input.controls logFrequency lane
@@ -197,7 +199,9 @@ private def renderResidual {R : Type} {size : Nat} [GatherScalars 4 R Float32] [
       let phase ← drawResidualPhase
       let value := polar amplitude phase
       let panned := distribute value gains
-      withSpectrum (writeResidual bin panned)
+      DSP.focus PartialMachine.transform (fun state transform => {state with transform})
+        <|
+          DSP.focus FourierStorage.Inverse.synthesis (fun s synthesis => {s with synthesis}) (writeResidual addOwnedBin bin panned)
       let floor := min deathMagnitude envelope
       let feedback := linearParameter input.controls.feedback lane
       let next := feedbackMagnitude envelope (max floor amplitude) feedback
@@ -205,25 +209,18 @@ private def renderResidual {R : Type} {size : Nat} [GatherScalars 4 R Float32] [
         let residual := state.model.residual.set bin next
         { state with model := { state.model with residual } }) PUnit.unit
 
-def render {R : Type} {size : Nat} [GatherScalars 4 R Float32] [OfNat R 0] [Add R] [Mul R] [Neg R] [OfScientific R]
+def renderOwned {R : Type} {size : Nat} [GatherScalars 4 R Float32] [OfNat R 0] [Add R] [Mul R]
+    [Neg R] [OfScientific R] (hann : HannTable) (binLogs : ResidualBinLogTable)
     (input : SynthesisInput) : StateM (PartialMachine R size) PUnit := do
-  withSpectrum clear
-  let count := (← get).model.count
-  Fin.foldlM count.val (fun _ i => renderAtom input ⟨i.val, by have := i.isLt; omega⟩) PUnit.unit
-  renderResidual input
+  DSP.focus PartialMachine.transform (fun state transform => {state with transform}) <|
+    DSP.focus FourierStorage.Inverse.synthesis (fun s synthesis => {s with synthesis}) clearOwned
+  let count ← DSP.readState fun state => state.model.count
+  Fin.foldlM count.val (fun _ i => renderAtom hann input ⟨i.val, by have := i.isLt; omega⟩) PUnit.unit
+  renderResidual binLogs input
 
 structure HopInput where
   model : ModelInput
   synthesis : SynthesisInput
-
-def hop {R : Type} {size : Nat} [GatherScalars 4 R Float32] [OfNat R 0] [Add R] [Mul R] [Neg R] [OfScientific R]
-    (input : HopInput) : StateM (PartialMachine R size) PUnit := do
-  DSP.focus PartialMachine.model (fun state model => { state with model }) (analyze input.model)
-  render input.synthesis
-
-def render32 {R : Type} [GatherScalars 4 R Float32] [OfNat R 0] [Add R] [Mul R]
-    [Neg R] [OfScientific R] (input : SynthesisInput) : StateM (PartialMachine R 16384) PUnit :=
-  render input
 
 structure GeometryInput where
   controls : SynthesisControls

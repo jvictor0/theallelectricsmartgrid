@@ -14,6 +14,12 @@ theorem At.writerParity {s : AtomicState capacity} {trace : Trace capacity} {sta
   cases stage <;> simpa [UInt64.toNat_and, Nat.and_one_is_mod,
     Nat.mod_mod_of_dvd trace.revision (show 2 ∣ 2 ^ 64 by decide)] using atState.parity
 
+/-- A completed writer section supplies the revision required by a borrowed audio-thread reader. -/
+theorem At.closedRevision {s : AtomicState capacity} {trace : Trace capacity} (closed : At s trace false) :
+    s.payload.revision.value &&& 1 = 0 := by
+  rw [closed.readerClock, ← closed.writerClock]
+  exact closed.writerParity
+
 private theorem advanceRevision (stage : Bool) :
     Sim numbers positive stage (!stage) (AtomicState.payloadAction AtomicState.advanceRevision) (pure ()) := by
   constructor

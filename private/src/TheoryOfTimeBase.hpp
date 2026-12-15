@@ -114,7 +114,7 @@ struct TheoryOfTimeBase
         return m_sample;
     }
 
-    void SetRequestedSettings(const RequestedSettings& input)
+    static TheoryOfTimeSetSettings::Input PackRequestedSettings(const RequestedSettings& input)
     {
         TheoryOfTimeSetSettings::Input requested;
         for (size_t i = 0; i < x_globalLoop; ++i)
@@ -134,10 +134,15 @@ struct TheoryOfTimeBase
             auto& [reset, size, gates] = requested.m_rhythms[i];
             reset = rhythm.m_resetLoopIndex;
             size = rhythm.m_size;
-            std::copy_n(rhythm.m_gate, gates.size(), gates.begin());
+            gates = rhythm.m_gate;
         }
 
-        TheoryOfTimeSetSettings::Process(m_base, requested);
+        return requested;
+    }
+
+    void SetRequestedSettings(const RequestedSettings& input)
+    {
+        TheoryOfTimeSetSettings::Process(m_base, PackRequestedSettings(input));
     }
 
     static int64_t ComputeGlobalTickPosition(double phase, int64_t globalPeriodTicks)
@@ -162,7 +167,7 @@ struct TheoryOfTimeBase
         const auto& [reset, size, gates] = rhythm;
         loop.m_rhythm.m_resetLoopIndex = static_cast<int>(reset);
         loop.m_rhythm.m_size = static_cast<int>(size);
-        std::copy(gates.begin(), gates.end(), loop.m_rhythm.m_gate);
+        loop.m_rhythm.m_gate = gates;
         loop.m_cycleRatio = static_cast<int64_t>(ratio);
         loop.m_periodTicks = static_cast<int64_t>(period);
         loop.m_gate = gate;

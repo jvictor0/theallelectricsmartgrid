@@ -256,7 +256,7 @@ struct FrontendRig
         auto& engine = m_frontend->m_nonagon;
         auto& request = m_frontend->m_state;
         const auto previous = engine.m_theoryOfTime.m_sample;
-        const auto old = engine.m_sequencer.m_heldNote;
+        const auto old = engine.Sequence().m_core.m_heldNote;
 
         SampleTimer::s_instance->m_sample = m_step;
         m_frontend->ProcessSample();
@@ -264,9 +264,9 @@ struct FrontendRig
         CheckClock(previous);
 
         const auto& clock = engine.m_theoryOfTime.m_sample;
-        const auto& change = engine.m_nativeInput.m_change;
+        const auto& change = engine.Sequence().m_change;
         std::array<bool, x_bits> ticks{};
-        if (engine.m_nativeInput.m_anyChange)
+        if (engine.Sequence().m_changed)
         {
             for (size_t bit = 0; bit < x_bits; ++bit)
             {
@@ -310,8 +310,8 @@ struct FrontendRig
             }
         }
 
-        const auto& matrix = engine.m_sequencer.m_logic.m_fst;
-        const auto& sheaf = engine.m_sequencer.m_logic.m_snd;
+        const auto& matrix = engine.Sequence().m_core.m_logic.m_fst;
+        const auto& sheaf = engine.Sequence().m_core.m_logic.m_snd;
         for (size_t row = 0; row < x_bits; ++row)
         {
             DOCTEST_CAPTURE(row);
@@ -340,7 +340,7 @@ struct FrontendRig
             }
         }
 
-        const auto& packet = engine.m_packet.m_change;
+        const auto& packet = engine.Sequence().m_packet.m_change;
         for (size_t trio = 0; trio < x_lanes; ++trio)
         {
             const auto lens = matrix.m_laneChooser[trio].m_lens;
@@ -352,7 +352,7 @@ struct FrontendRig
             for (size_t lane = 0; lane < 3; ++lane)
             {
                 const size_t voice = trio * 3 + lane;
-                const auto& held = engine.m_sequencer.m_heldNote[voice];
+                const auto& held = engine.Sequence().m_core.m_heldNote[voice];
                 const auto actual = TheNonagonInternal::DisplaySection(held.m_pitch.m_selectedSection);
                 const bool started = packet.m_present && TheNonagonInternal::Bit(packet.m_value.m_noteStarted, voice);
                 if (!started)

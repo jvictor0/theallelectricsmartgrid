@@ -149,6 +149,7 @@ DOCTEST_TEST_CASE("encoder motion: SmartGridOne samples only on host frames and 
     SmartGridOneContext context;
     SmartGridOneEncoders encoders(&context);
     encoders.SelectBank(SmartGridOneEncoders::Bank::Delay);
+    SampleTimer::IncrementSample();
     context.m_sceneManager.Process();
     encoders.Process();
     auto& slots = encoders.m_visibleMotion.m_slots;

@@ -1110,10 +1110,6 @@ struct SquiggleBoyQuadReverbEverySample64
 
                                         } m_fst;
 
-                                        struct
-                                        {
-                                        } m_snd;
-
                                     } m_snd;
 
                                 } m_snd;

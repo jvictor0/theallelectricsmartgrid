@@ -68,10 +68,15 @@ struct SquiggleBoyQuadReverb
 
     static void CheckSpec([[maybe_unused]] const LogicalSpec& spec)
     {
+        CheckDelaySamples(spec.m_delaySamples);
+    }
+
+    static void CheckDelaySamples([[maybe_unused]] const Vector& delaySamples)
+    {
 #ifndef NDEBUG
         for (size_t lane = 0; lane < Vector::x_numChannels; ++lane)
         {
-            assert(spec.m_delaySamples[lane] > 0);
+            assert(delaySamples[lane] > 0);
         }
 #endif
     }

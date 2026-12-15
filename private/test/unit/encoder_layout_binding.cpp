@@ -22,11 +22,11 @@ DOCTEST_TEST_CASE("encoder layout binding: changed pages close modulation while 
     source.MakeSelection(0, 0, carrier);
     encoders.UpdateEncodersForMachine(Source::DualWaveShapingVCO, Filter::SVF2Pole);
     DOCTEST_CHECK(source.m_selected == carrier);
-    encoders.UpdateEncodersForMachine(Source::Sample, Filter::SVF2Pole);
+    encoders.UpdateEncodersForMachine(Source::PhysicalModeling, Filter::SVF2Pole);
     DOCTEST_CHECK(source.m_selected == nullptr);
     DOCTEST_CHECK(source.GetVisible(0, 0) == source.GetBase(0, 0));
     DOCTEST_CHECK(source.GetBase(0, 0) == encoders.m_encoderBankBank.GetEncoder(
-        encoders.EncoderIndex(Encoders::Param::SampleLoopIndex, 0)));
+        encoders.EncoderIndex(Encoders::Param::PMMainSVFCutoff, 0)));
 }
 
 DOCTEST_TEST_CASE("encoder layout binding: routes preserve owned hidden cells nested state and shared selection")
@@ -60,7 +60,7 @@ DOCTEST_TEST_CASE("encoder layout binding: routes preserve owned hidden cells ne
     for (size_t trio = 0; trio < 3; ++trio)
     {
         encoders.SetTrack(trio);
-        for (auto machine : {Source::Thru, Source::PhysicalModeling, Source::Sample, Source::DualWaveShapingVCO})
+        for (auto machine : {Source::Thru, Source::PhysicalModeling, Source::DualWaveShapingVCO})
         {
             encoders.UpdateEncodersForMachine(machine, Filter::NaiveReuppingLadder);
             auto* cell = carriers[trio];
@@ -85,7 +85,7 @@ DOCTEST_TEST_CASE("encoder layout binding: initially hidden cells keep processin
     Encoders encoders(&context);
     for (size_t trio = 0; trio < 3; ++trio)
     {
-        auto* hidden = encoders.m_encoderBankBank.GetEncoder(encoders.EncoderIndex(Encoders::Param::SampleStart, trio));
+        auto* hidden = encoders.m_encoderBankBank.GetEncoder(encoders.EncoderIndex(Encoders::Param::PMMainSVFCutoff, trio));
         DOCTEST_REQUIRE(hidden->GetSharedEncoderState()->m_modeIx == trio);
         for (int x = 0; x < 4; ++x)
         {
@@ -109,8 +109,8 @@ DOCTEST_TEST_CASE("encoder layout binding: initially hidden cells keep processin
 
     for (size_t trio = 0; trio < 3; ++trio)
     {
-        auto* hidden = encoders.m_encoderBankBank.GetEncoder(encoders.EncoderIndex(Encoders::Param::SampleStart, trio));
-        DOCTEST_CHECK(encoders.GetValue(Encoders::Param::SampleStart, static_cast<int>(trio * 3)) == doctest::Approx(0.37f));
+        auto* hidden = encoders.m_encoderBankBank.GetEncoder(encoders.EncoderIndex(Encoders::Param::PMMainSVFCutoff, trio));
+        DOCTEST_CHECK(encoders.GetValue<Encoders::Param::PMMainSVFCutoff>(trio)[0] == doctest::Approx(0.37f));
         hidden->FillModulators(&context);
         auto* child = hidden->m_modulators.m_modulators[0].get();
         DOCTEST_REQUIRE(child->GetSharedEncoderState() == hidden->GetSharedEncoderState());
@@ -118,8 +118,8 @@ DOCTEST_TEST_CASE("encoder layout binding: initially hidden cells keep processin
         encoders.SetTrack(trio);
         encoders.ResetBank(Encoders::Bank::Source);
         DOCTEST_CHECK(hidden->m_targets[0] == doctest::Approx(0.37f));
-        encoders.UpdateEncodersForMachine(Source::Sample, Filter::NaiveReuppingLadder);
-        DOCTEST_CHECK(encoders.m_encoderBankBank.m_banks[trio].GetBase(1, 0) == hidden);
+        encoders.UpdateEncodersForMachine(Source::PhysicalModeling, Filter::NaiveReuppingLadder);
+        DOCTEST_CHECK(encoders.m_encoderBankBank.m_banks[trio].GetBase(0, 0) == hidden);
         encoders.ResetBank(Encoders::Bank::Source);
         DOCTEST_CHECK(hidden->m_targets[0] == hidden->m_defaultValue);
     }
@@ -181,7 +181,7 @@ DOCTEST_TEST_CASE("encoder layout binding: moved controls survive machine change
             encoders.SelectBank(control.m_bank);
             auto& bank = encoders.m_encoderBankBank.m_banks[static_cast<size_t>(encoders.m_selectedBank)];
             bank.MakeSelection(control.m_x, control.m_y, cell);
-            for (auto source : {Source::Thru, Source::PhysicalModeling, Source::Sample, Source::DualWaveShapingVCO})
+            for (auto source : {Source::Thru, Source::PhysicalModeling, Source::DualWaveShapingVCO})
             {
                 for (auto filter : {Filter::SVF2Pole, Filter::NaiveReuppingLadder})
                 {

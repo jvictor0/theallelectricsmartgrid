@@ -20,7 +20,7 @@ theorem packedTrack_projects [FourierStorage.Transform (Lanes ℝ) 4096 16384]
     (empty : state.queue.size.val = 0)
     (otherGraphs : ∀ other, other ≠ lane → GraphMatches state.graph other (graphs other)) :
     letI := exactFrameAccess
-    letI := traversal draw.run (R := ℝ) (P := ℝ) (W := ℝ)
+    letI := exactTraversal draw.run
     let before := packedScene draw graphs inverse false state
     let action := FrameStorage.trackLane id id (1024 : ℝ) schmitt floor lane
     let packed := (action.run state).2
@@ -28,7 +28,7 @@ theorem packedTrack_projects [FourierStorage.Transform (Lanes ℝ) 4096 16384]
     { packedScene draw model.spectrum.graph inverse false packed with traversal := model.traversal } = model ∧
     (∀ other, GraphMatches packed.graph other (model.spectrum.graph other)) ∧ packed.queue.size.val = 0 := by
   letI := exactFrameAccess
-  letI := traversal draw.run (R := ℝ) (P := ℝ) (W := ℝ)
+  letI := exactTraversal draw.run
   let before := packedScene draw graphs inverse false state
   let packed := ((FrameStorage.trackLane id id (1024 : ℝ) schmitt floor lane : StateM ExactFrame PUnit).run state).2
   let modelBefore := FrameStorage.startTraversal before lane

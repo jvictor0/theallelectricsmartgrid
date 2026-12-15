@@ -500,7 +500,7 @@ struct EncoderMatrix
 
         const float blend = scene.m_blendFactor;
         const float leftWeight = 1.0f - blend;
-        const size_t host = SampleTimer::GetHostSample();
+        const size_t host = SampleTimer::GetHostFrameIndex();
         const QuadFloat one = QuadFloat::Splat(1.0f);
         bool depthsUpdated = false;
 

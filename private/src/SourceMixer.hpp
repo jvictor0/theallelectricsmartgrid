@@ -3,6 +3,11 @@
 #include "Filter.hpp"
 #include "TPTSVFFilter.hpp"
 #include "SourceMixerSnapshot.hpp"
+#include "SourceMixerStrip.hpp"
+#include "SourceMixerInit.hpp"
+#include "SourceMixerModule.hpp"
+#include "SourceMixerVocoderFeed.hpp"
+#include "SmartGridOneEncoders.hpp"
 #include "PhaseUtils.hpp"
 #include "AudioInputBuffer.hpp"
 #include "SourceMixerColors.hpp"
@@ -60,21 +65,19 @@ struct SourceMixer
 
     struct Source
     {
-        struct Input
-        {
-            float m_input;
-            PhaseUtils::ZeroedExpParam m_gain;
-            PhaseUtils::ExpParam m_hpCutoff;
-            PhaseUtils::ExpParam m_lpFactor;
-            MonitorPosition m_monitorPosition = MonitorPosition::Muted;
+        static constexpr float x_minCutoff = SampleTimer::HzToCycPerSamp(20.0);
 
-            Input()
-                : m_input{}
-                , m_gain(8.0f)
-                , m_hpCutoff(SampleTimer::HzToCycPerSamp(20.0), SampleTimer::HzToCycPerSamp(20000.0))
-                , m_lpFactor(1.0, 1000.0)
-            {
-            }
+        struct LiveInput
+        {
+            float m_input = 0.0f;
+            MonitorPosition m_monitorPosition = MonitorPosition::Muted;
+        };
+
+        struct Input : LiveInput
+        {
+            float m_gain = 0.0f;
+            float m_hpCutoff = x_minCutoff;
+            float m_lpFactor = 1.0f;
         };
 
         struct UIState
@@ -89,48 +92,24 @@ struct SourceMixer
 
         using Vector = MultiChannelNumber<float, 1>;
 
-        Source()
-            : m_output()
+        void Publish(Vector preFilter, Vector postFilter)
         {
-        }
-
-        void Process(const Input& input)
-        {
-            float gain = input.m_gain.m_expParam;
-            float hpCutoff = input.m_hpCutoff.m_expParam;
-            float lpFactor = input.m_lpFactor.m_expParam;
-            Vector sample = Vector::Splat(input.m_input * gain);
-
-            m_hpFilter.SetCutoffAndResonance(Vector::Splat(hpCutoff), Vector());
-            m_lpFilter.SetCutoffAndResonance(Vector::Splat(hpCutoff * lpFactor), Vector());
-            m_lpFilter.Process(sample);
-            m_hpFilter.Process(m_lpFilter.GetLowPass());
-            m_output = m_hpFilter.GetHighPass();
-
-            m_preFilterScopeSample = sample[0];
-            m_postFilterScopeSample = m_output[0];
+            m_output = postFilter;
+            m_preFilterScopeSample = preFilter[0];
+            m_postFilterScopeSample = postFilter[0];
         }
 
         Vector m_output;
 
-        TPTSVFLowPassFilterGeneric<float, 1> m_lpFilter;
-        TPTSVFHighPassFilterGeneric<float, 1> m_hpFilter;
         float m_preFilterScopeSample = 0.0f;
         float m_postFilterScopeSample = 0.0f;
     };
 
-    struct Input
+    template<typename StripInput>
+    struct MixerInput
     {
-        Source::Input m_sources[x_numSources];
-        bool m_deepVocoderSend[x_numSources];
-
-        Input()
-        {
-            for (size_t i = 0; i < x_numSources; ++i)
-            {
-                m_deepVocoderSend[i] = false;
-            }
-        }
+        StripInput m_sources[x_numSources];
+        bool m_deepVocoderSend[x_numSources]{};
 
         void SetInputs(const AudioInputBuffer& audioInputBuffer)
         {
@@ -140,6 +119,9 @@ struct SourceMixer
             }
         }
     };
+
+    using Input = MixerInput<Source::Input>;
+    using LiveInput = MixerInput<Source::LiveInput>;
 
     // Each stereo source shares one coefficient set. Pack the four independent
     // sources into response lanes instead of evaluating identical stereo lanes.
@@ -195,7 +177,7 @@ struct SourceMixer
 
     Snapshot MakeSnapshot() const
     {
-        const auto captured = SourceMixerSnapshot<float, x_numSources>::Process(*this);
+        const auto captured = SourceMixerSnapshot<float, x_numSources>::Process(m_state.m_processor);
         Snapshot snapshot;
         snapshot.m_hp = AdaptSVFCoefficients<decltype(snapshot.m_hp)::Coefficients>(captured.m_highPass);
         snapshot.m_lp = AdaptSVFCoefficients<decltype(snapshot.m_lp)::Coefficients>(captured.m_lowPass);
@@ -211,13 +193,51 @@ struct SourceMixer
         }
     }
 
-    void Process(const Input& input)
+    using Module = SourceMixerModule<float, 1>;
+    Module::State m_state{};
+
+    SourceMixer()
+    {
+        using Initialize = SourceMixerInit<float, 1>;
+        Initialize::Process(m_state, Initialize::Input{Source::x_minCutoff});
+    }
+
+    void Process(Input& input)
+    {
+        using Strip = SourceMixerStrip<float, 1>;
+        for (size_t i = 0; i < x_numSources; ++i)
+        {
+            const auto& source = input.m_sources[i];
+            const auto result = Strip::Process(m_state.m_processor.m_sources[i].m_state,
+                Strip::Input{source.m_input, source.m_gain, source.m_hpCutoff, source.m_lpFactor});
+            m_sources[i].Publish(result.m_preFilter, result.m_postFilter);
+        }
+
+        PublishScopes();
+    }
+
+    void Process(const LiveInput& input, const SmartGridOneEncoders& encoders)
+    {
+        Module::Input<SmartGridOneEncoders::ContinuousView<float>> frame{encoders.BorrowContinuousView<float>(), {}};
+        for (size_t i = 0; i < x_numSources; ++i)
+        {
+            frame.m_live.m_samples[i] = input.m_sources[i].m_input;
+        }
+
+        const auto result = Module::Process(m_state, frame);
+        m_sources[0].Publish(result.m_first.m_preFilter, result.m_first.m_postFilter);
+        m_sources[1].Publish(result.m_second.m_preFilter, result.m_second.m_postFilter);
+        m_sources[2].Publish(result.m_third.m_preFilter, result.m_third.m_postFilter);
+        m_sources[3].Publish(result.m_fourth.m_preFilter, result.m_fourth.m_postFilter);
+        PublishScopes();
+    }
+
+    void PublishScopes()
     {
         MultiChannelNumber<float, x_numSources> preFilter;
         MultiChannelNumber<float, x_numSources> postFilter;
         for (size_t i = 0; i < x_numSources; ++i)
         {
-            m_sources[i].Process(input.m_sources[i]);
             preFilter[i] = m_sources[i].m_preFilterScopeSample;
             postFilter[i] = m_sources[i].m_postFilterScopeSample;
         }
@@ -230,31 +250,21 @@ struct SourceMixer
         m_postFilterScopeWriter.Write(postFilter);
     }
 
-    float GetDeepVocoderInput(const Input& input)
+    template<typename StripInput>
+    SourceMixerVocoderFeed::Output ReadVocoderFeed(const MixerInput<StripInput>& input) const
     {
-        float dvInput = 0.0f;
-        for (size_t i = 0; i < x_numSources; ++i)
+        struct Channels
         {
-            if (input.m_deepVocoderSend[i])
-            {
-                dvInput += 0.5f * m_sources[i].m_output[0];
-            }
-        }
+            const Source (&m_sources)[x_numSources];
 
-        return dvInput;
-    }
-
-    bool IsVocoderEnabled(const Input& input)
-    {
-        for (size_t i = 0; i < x_numSources; ++i)
-        {
-            if (input.m_deepVocoderSend[i])
+            float operator[](size_t index) const
             {
-                return true;
+                return m_sources[index].m_output[0];
             }
-        }
-        
-        return false;
+        } channels{m_sources};
+
+        const SourceMixerVocoderFeed::Input<Channels, bool[x_numSources]> feed{{channels}, {input.m_deepVocoderSend}};
+        return SourceMixerVocoderFeed::Process(feed);
     }
 
     void SetupScopeWriters(ScopeWriterInput<x_numSources>* scopeWriter)

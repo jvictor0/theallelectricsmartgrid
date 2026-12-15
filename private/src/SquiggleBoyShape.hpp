@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Filter.hpp"
 #include "NaiveReuppingLadderShape.hpp"
 #include "MultiChannelNumber.hpp"
 #include "SampleTimer.hpp"
@@ -10,6 +9,9 @@
 #include "SmartGridOneScopeEnums.hpp"
 #include "SquiggleBoyShapeBase.hpp"
 #include "SVF2PoleShape.hpp"
+#include "VoiceShapeDCBlocker.hpp"
+#include "VoiceShapeMachines.hpp"
+#include "VoiceShapeMachinesInit.hpp"
 #include "VoiceMachineEnums.hpp"
 
 // Encapsulates filter machine selection and dispatch logic. Contains all
@@ -24,6 +26,21 @@ struct SquiggleBoyShapeGeneric : SquiggleBoyShapeBase
     using FilterMachine = VoiceMachine::FilterMachine;
     using NaiveReuppingLadderShape = NaiveReuppingLadderShapeGeneric<Size>;
     using SVF2PoleShape = SVF2PoleShapeGeneric<Size>;
+    using Machines = VoiceShapeMachines<float, Size>;
+    using Initialize = VoiceShapeMachinesInit<float, Size>;
+    using DCBlocker = VoiceShapeDCBlocker<float, Size>;
+
+    struct RateConstants
+    {
+        Vector operator[](size_t index) const
+        {
+            constexpr float values[] = {
+                static_cast<float>(SampleTimer::HzToCycPerSamp(80.0)), x_lpTrackingPivot, x_maxCutoff};
+            return Vector::Splat(values[index]);
+        }
+    };
+
+    static constexpr RateConstants x_rates{};
 
     struct Snapshot : PowerResponseSnapshot<Size>
     {
@@ -117,12 +134,12 @@ struct SquiggleBoyShapeGeneric : SquiggleBoyShapeBase
         snapshot.m_filterMachine = machine;
         if (machine == FilterMachine::NaiveReuppingLadder)
         {
-            snapshot.m_naiveReuppingLadder = m_naiveReuppingLadder.MakeSnapshot();
+            snapshot.m_naiveReuppingLadder = NaiveReuppingLadderShape::MakeSnapshot(m_state.m_ladder);
             snapshot.m_srrRate = snapshot.m_naiveReuppingLadder.m_srrRate;
         }
         else
         {
-            snapshot.m_svf = m_svf2Pole.MakeSnapshot();
+            snapshot.m_svf = SVF2PoleShape::MakeSnapshot(m_state.m_svf);
             snapshot.m_srrRate = snapshot.m_svf.m_srrRate;
         }
 
@@ -137,64 +154,41 @@ struct SquiggleBoyShapeGeneric : SquiggleBoyShapeBase
         });
     }
 
-    // DC blocker before the filter machines (5 Hz)
-    //
-    OPHighPassFilterGeneric<float, Size> m_dcBlocker;
-
-    // Filter machines
-    //
-    NaiveReuppingLadderShape m_naiveReuppingLadder;
-    SVF2PoleShape m_svf2Pole;
-
+    typename Machines::State m_state{};
     Vector m_output;
 
     ScopeWriterHolderGeneric<Size> m_scopeWriter;
 
-    void RegisterConfig(StateSaverTemp<1>& saver, size_t track)
+    void HandlePress(FilterMachine, int, int)
     {
-        m_naiveReuppingLadder.RegisterConfig(saver, track);
-        m_svf2Pole.RegisterConfig(saver, track);
     }
 
-    void HandlePress(FilterMachine machine, int x, int y)
+    SmartGrid::Color GetColor(FilterMachine, int, int) const
     {
-        switch (machine)
-        {
-            case FilterMachine::NaiveReuppingLadder: m_naiveReuppingLadder.HandlePress(x, y); break;
-            case FilterMachine::SVF2Pole: m_svf2Pole.HandlePress(x, y); break;
-            default: break;
-        }
+        return SmartGrid::Color::Off;
     }
 
-    SmartGrid::Color GetColor(FilterMachine machine, int x, int y) const
+    struct LiveInput
     {
-        switch (machine)
-        {
-            case FilterMachine::NaiveReuppingLadder: return m_naiveReuppingLadder.GetColor(x, y);
-            case FilterMachine::SVF2Pole: return m_svf2Pole.GetColor(x, y);
-            default: return SmartGrid::Color::Off;
-        }
-    }
+        SourceMachine m_sourceMachine = SourceMachine::DualWaveShapingVCO;
+        FilterMachine m_filterMachine = FilterMachine::NaiveReuppingLadder;
+    };
 
-    struct Input
+    struct Input : LiveInput
     {
-        SourceMachine m_sourceMachine;
-        FilterMachine m_filterMachine;
-
         typename NaiveReuppingLadderShape::Input m_naiveReuppingLadderInput;
         typename SVF2PoleShape::Input m_svf2PoleInput;
-
-        Input()
-            : m_sourceMachine(SourceMachine::DualWaveShapingVCO)
-            , m_filterMachine(FilterMachine::NaiveReuppingLadder)
-        {
-        }
     };
 
     SquiggleBoyShapeGeneric()
         : m_output(Vector::Splat(0))
     {
-        m_dcBlocker.SetAlphaFromNatFreq(SampleTimer::HzToCycPerSamp(5.0));
+        const auto cutoff = Vector::Splat(0.1f);
+        const auto q = Vector::Splat(0.5f);
+        Initialize::Process(m_state, typename Initialize::Input{
+            Vector::Splat(SampleTimer::HzToCycPerSamp(5.0)),
+            {{cutoff, Vector(), q}, {cutoff, q}, Vector::Splat(1)},
+            {{cutoff, q}, {cutoff, q}, Vector::Splat(1), Vector::Splat(0.25f)}});
     }
 
     void SetScopeWriters(ScopeWriterInput<Size>* scopeWriter, size_t track)
@@ -205,19 +199,20 @@ struct SquiggleBoyShapeGeneric : SquiggleBoyShapeBase
 
     Vector Process(Input& input, const Vector& x)
     {
-        Vector dcBlocked = m_dcBlocker.Process(x);
+        const Vector dcBlocked = DCBlocker::Process(m_state.m_dc, typename DCBlocker::Input{x});
         switch (input.m_filterMachine)
         {
             case FilterMachine::NaiveReuppingLadder:
             {
-                m_output = m_naiveReuppingLadder.Process(input.m_naiveReuppingLadderInput, dcBlocked);
+                m_output = NaiveReuppingLadderShape::ProcessPrepared(m_state.m_ladder,
+                    input.m_naiveReuppingLadderInput, dcBlocked);
                 break;
             }
 
             case FilterMachine::SVF2Pole:
             default:
             {
-                m_output = m_svf2Pole.Process(input.m_svf2PoleInput, dcBlocked);
+                m_output = SVF2PoleShape::ProcessPrepared(m_state.m_svf, input.m_svf2PoleInput, dcBlocked);
                 break;
             }
         }
@@ -233,38 +228,17 @@ struct SquiggleBoyShapeGeneric : SquiggleBoyShapeBase
         m_scopeWriter.RecordStarts(top);
     }
 
-    // Called from SetEncoderParameters to set the shape encoder params.
-    // Dispatches to the active filter machine.
-    //
-    void SetEncoderParams(
-        SmartGridOneEncoders& encoders,
-        Input& input,
-        size_t track,
-        const Vector& baseFreq)
+    Vector Process(const SmartGridOneEncoders& encoders, const LiveInput& input, size_t track,
+        const Vector& baseFreq, const Vector& sample)
     {
-        // Thru has no pitch, so the filters track a fixed 80 Hz.
-        //
-        Vector filterBaseFreq = baseFreq;
-        if (input.m_sourceMachine == SourceMachine::Thru)
-        {
-            filterBaseFreq = Vector::Splat(SampleTimer::HzToCycPerSamp(80.0));
-        }
-
-        switch (input.m_filterMachine)
-        {
-            case FilterMachine::NaiveReuppingLadder:
-            {
-                m_naiveReuppingLadder.SetEncoderParams(encoders, input.m_naiveReuppingLadderInput, track, filterBaseFreq);
-                break;
-            }
-
-            case FilterMachine::SVF2Pole:
-            default:
-            {
-                m_svf2Pole.SetEncoderParams(encoders, input.m_svf2PoleInput, track, filterBaseFreq);
-                break;
-            }
-        }
+        assert(track < SmartGridOneLayout::x_numTrios);
+        const bool thru = input.m_sourceMachine == SourceMachine::Thru;
+        assert(thru || Vector::IfLess(Vector(), baseFreq, Vector::Splat(1), Vector()) == Vector::Splat(1));
+        const typename Machines::template Input<SmartGridOneEncoders::ContinuousView<Vector>, Vector, RateConstants> frame{
+            encoders.BorrowContinuousView<Vector>(), {{sample}, baseFreq, {x_rates}, track,
+                input.m_filterMachine == FilterMachine::NaiveReuppingLadder, thru}};
+        m_output = Machines::Process(m_state, frame);
+        return m_output;
     }
 
 };

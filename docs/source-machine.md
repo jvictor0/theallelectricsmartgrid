@@ -4,12 +4,11 @@ The source machine is the first stage of each voice and is responsible for gener
 
 ## Source Types
 
-Each voice currently supports four source machine modes:
+Each voice currently supports three source machine modes:
 
 1. **Dual Wave Shaping VCO**: dual wavetable oscillator source with vector phase shaping and cross-modulation. Implemented in `DualWaveShapingVCO.hpp`.
 2. **Physical Modeling**: noise-excited source with a morphable SVF, AHD modulation, sample-rate reduction, and a tuned decay comb. Implemented in `PhysicalModelingSource.hpp`.
 3. **Thru**: external-input passthrough source.
-4. **Sample**: per-voice sample-directory source that reads a bank of WAV files, blends between adjacent files, and resynthesizes playback with the grain engine. Implemented by `SampleSource` in `DualSampleSource.hpp`.
 
 ## Dual Wave Shaping VCO Source Machine
 
@@ -96,44 +95,9 @@ The post-filter scope starts a new cycle at each fractional wrap of a per-voice 
 
 The Source bank response visualizer samples the SVF, SRR rate, excitation low-pass, and comb together. It draws the original response and successively dimmer shifted and reflected copies of the cached SVF response, weighted by the sample-hold envelope, the excitation low-pass and gain, and the comb response at each output frequency. A dotted marker shows half the reducer rate. The plot treats the AHD gain as fixed while computing the response.
 
-## Sample Source Machine
-
-The **Sample** source machine (`SampleSource`) reads from one `AudioBufferBank` per voice. The bank is assigned in the Voice Config grid and points at a directory under the Smart Grid One `samples/` root.
-
-- Each bank loads all `.wav` files in the selected directory.
-- `SampleBankPosition` scans across the loaded WAV files. Even segments select a single file; odd segments linearly blend adjacent files.
-- Playback position comes from `PhasorPlayHead`, which reads absolute modulated phase through `GetPhase(loop, sample, PhaseDomain::Modulated)` and applies read speed before wrapping.
-- `SampleStart` and `SampleLength` define a wrapped window inside the normalized sample domain.
-- `SampleReadSpeed` selects quantized reverse, stopped, and forward rates from `-4x` through `4x`.
-- Audio is rendered through `GrainManager<AudioBufferBank>`, reusing the grain/resynthesis path used by the phase-vocoder components.
-- Each engine sample, `m_top` marks the lanes whose total phase time crossed an integer since the previous sample. `SampleTopGeneric::FromPhases` supplies fractional offsets for the post-filter scope cycles.
-
-Directory navigation and loading are asynchronous:
-
-- UI commands are sent through `IoTaskThread`.
-- `DirectoryExplorer` handles folder traversal and selection.
-- Confirming a selection (`Yes`) builds a new `AudioBufferBank` and swaps it into the selected voice during acknowledgment.
-- Restoring saved state queues `LoadAudioBufferBankFromDirectory` tasks for each saved relative sample directory.
-
-The JUCE voice config page now displays:
-
-- active trio name and source/filter mode,
-- one per-voice sample directory label for the active trio,
-- a directory explorer view while browsing.
-
-The Source visualizer bank includes `SampleTrioWaveformVisualizerComponent` for Sample voices. It draws min/max waveform buckets for the active trio's three sample banks, highlights the active start/length window in each voice color, and overlays the current read-head position.
-
 ## Parameter Visibility
 
 Parameters are tagged with which source and filter machines they apply to (see [Encoder System](encoder-system.md#machine-specific-parameters)). When a source machine is selected, only matching source-specific controls are connected (e.g. VCO harmonic/phase controls for Dual VCO, comb/damping controls for Physical Modeling). This keeps the interface focused on controls relevant to the active machine.
-
-Sample-specific Source bank controls are only visible for Sample voices:
-
-- `SampleLoopIndex`: chooses which of the six Theory of Time loops drives the read head.
-- `SampleStart`: normalized start position of the playback window.
-- `SampleReadSpeed`: quantized read speed, including reverse and stopped playback.
-- `SampleLength`: normalized wrapped length of the playback window.
-- `SampleBankPosition`: position across the WAV files loaded in the selected bank.
 
 ## Related
 

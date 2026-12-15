@@ -1,5 +1,17 @@
 import DSP
 import DSP.AHD.HistoryProofs
+import DSP.SmartGridOne.Delay
+import DSP.SmartGridOne.DualVCO
+import DSP.SmartGridOne.PartialMachine
+import DSP.SmartGridOne.PhysicalModeling
+import DSP.SmartGridOne.Shape
+import DSP.SmartGridOne.Thru
+import DSP.SourceMixer
+import DSP.SmartGridOne.DeepVocoder
+import DSP.SmartGridOne.Mastering
+import DSP.SmartGridOne.ClockControlProofs
+import DSP.SmartGridOne.TuningArithmeticProofs
+import PhaseTime.InverseAtomicWriterLaws
 import Nonagon.AHDHistoryPlaybackProofs
 import Nonagon.AHDSteadyRewind
 import Nonagon.AHDRewindHistory
@@ -11,13 +23,205 @@ import Lean.Util.CollectAxioms
 /-! Check the public correctness results and all transitive dependencies of
 every DSP and Nonagon declaration. Admissions and added axioms are rejected. -/
 
+set_option allowUnsafeReducibility true in
+attribute [local reducible] DSP.Widening.Wide DSP.LaneOps.Scalar
+
+example : SmartGridOne.Envelope.FixedProfiles ℝ := inferInstance
+example (n : Nat) : SmartGridOne.Envelope.FixedProfiles (Fin n → ℝ) := inferInstance
+example : SmartGridOne.ParameterCurve.IntervalLaws ℝ := inferInstance
+example (n : Nat) : SmartGridOne.ParameterCurve.IntervalLaws (Fin n → ℝ) := inferInstance
+example : SmartGridOne.ParameterCurve.TuningArithmetic ℝ := inferInstance
+example (n : Nat) : SmartGridOne.ParameterCurve.TuningArithmetic (Fin n → ℝ) := inferInstance
+
+/-- The shipping control paths elaborate at exact precision, including their processor handoffs. -/
+noncomputable example : SmartGridOne.Envelope.Knobs (Fin 3 → ℝ) →
+    StateM (SmartGridOne.Envelope.State (Fin 3 → ℝ)) (SmartGridOne.Envelope.Spec (Fin 3 → ℝ)) :=
+  SmartGridOne.Envelope.tune
+
+noncomputable example (toSample : ℝ → Float32) (f : SmartGridOne.Envelope.Frame ℝ SmartGridOne.Envelope.Signal) :
+    StateM (SmartGridOne.Envelope.ModuleState ℝ SmartGridOne.Envelope.Core) SmartGridOne.Envelope.MonoOutput :=
+  SmartGridOne.Envelope.runMono toSample f
+
+noncomputable example : SmartGridOne.Encoders (Fin 3 → ℝ) → SmartGridOne.Trio →
+    StateM (SmartGridOne.DualVCO.Mapping (Fin 3 → ℝ)) (SmartGridOne.DualVCO.Targets (Fin 3 → ℝ)) :=
+  SmartGridOne.DualVCO.prepare
+
+noncomputable example (e : SmartGridOne.Encoders (Fin 4 → ℝ)) (input : SmartGridOne.PartialMachine.Live (Fin 4 → ℝ)) :
+    StateM (SmartGridOne.PartialMachine.ModuleState (Fin 4 → ℝ) 1 PUnit)
+      (SmartGridOne.PartialMachine.Tuning (Fin 4 → ℝ)) :=
+  SmartGridOne.Module.makeSpec e input trivial
+
+noncomputable example (f : SmartGridOne.Pan.Frame (Fin 3 → ℝ)) : StateM (SmartGridOne.Pan.State (Fin 3 → ℝ)) PUnit :=
+  SmartGridOne.Pan.process f
+
+noncomputable example : SmartGridOne.Mastering.DualFrame ℝ →
+    StateM (SmartGridOne.Mastering.DualState ℝ) (SmartGridOne.Mastering.BusOutputs ℝ) :=
+  SmartGridOne.Mastering.processDual
+
+noncomputable example : DSP.SpectralModel.DeepVocoder.ThresholdInput ℝ → ℝ :=
+  DSP.SpectralModel.DeepVocoder.threshold Real.rpow
+
+noncomputable example : ℝ → ℝ := DSP.SpectralModel.DeepVocoder.slewAlpha (R := ℝ) Real.exp
+
+noncomputable example : SmartGridOne.Encoders ℝ →
+    StateM (SmartGridOne.DeepVocoder.TrackingModule ℝ) (SmartGridOne.DeepVocoder.TrackingSpec ℝ) := SmartGridOne.DeepVocoder.prepareTracking
+
+noncomputable example : SmartGridOne.DeepVocoder.VoiceFrame ℝ →
+    StateM (SmartGridOne.DeepVocoder.VoiceModule ℝ) (SmartGridOne.DeepVocoder.VoiceSpec ℝ) := SmartGridOne.DeepVocoder.prepareVoice
+
+noncomputable example (toR : Float32 → ℝ) : SmartGridOne.DeepVocoder.NoteFrame ℝ →
+    StateM (SmartGridOne.DeepVocoder.Owner 1 PUnit ℝ) Bool :=
+  SmartGridOne.DeepVocoder.runPitch toR (DSP.SpectralModel.DeepVocoder.threshold Real.rpow)
+
+noncomputable example [DSP.FourierStorage.Transform Float32 4096 4096] (toFFT : ℝ → Float32)
+    (frame : SmartGridOne.DeepVocoder.CaptureFrame ℝ) : StateM (SmartGridOne.DeepVocoder.Owner 1 PUnit ℝ) PUnit :=
+  SmartGridOne.DeepVocoder.runCapture (fun sample => pure sample)
+    (SmartGridOne.DeepVocoder.renderHop (fun hops => toFFT (DSP.SpectralModel.DeepVocoder.slewAlpha Real.exp hops))) frame
+
+noncomputable example : SmartGridOne.DeepVocoder.VoiceSlot ℝ → DSP.SpectralModel.DeepVocoder.Controls ℝ :=
+  SmartGridOne.DeepVocoder.slotControls
+
+noncomputable example : SmartGridOne.Reverb.Knobs (Fin 4 → ℝ) →
+    StateM (SmartGridOne.Reverb.State (Fin 4 → ℝ)) (SmartGridOne.Reverb.Targets (Fin 4 → ℝ)) :=
+  SmartGridOne.Reverb.prepare
+
+noncomputable example : DSP.SourceMixer.BankFrame ℝ →
+    StateM (DSP.SourceMixer.BankState ℝ) (DSP.SourceMixer.Four (DSP.SourceMixer.StripOutput ℝ)) :=
+  DSP.SourceMixer.runBank
+
+section
+open scoped DSP.AdaptiveWaveTable.RealPlayback
+
+-- The FFT, random tables and phase-history APIs publish machine observations.
+-- Each mixed-precision instantiation states its conversions explicitly.
+example (n : Nat) (toR : Float32 → ℝ) : DSP.GatherScalars n (Fin n → ℝ) Float32 :=
+  ⟨fun read lane => toR (read lane)⟩
+example (n : Nat) (toNative : ℝ → Float32) : DSP.ReadLane n (Fin n → ℝ) Float32 :=
+  ⟨fun x lane => toNative (x lane)⟩
+
+variable [DSP.ReadLane 4 (Fin 4 → ℝ) Float32] [DSP.GatherScalars 4 (Fin 4 → ℝ) Float32]
+  [DSP.ReadLane 3 (Fin 3 → ℝ) Float32] [DSP.GatherScalars 3 (Fin 3 → ℝ) Float32]
+  [DSP.GatherScalars 3 (Fin 3 → ℝ) Float]
+  [DSP.FourierStorage.Transform Float32 4096 4096]
+  [DSP.FourierStorage.Transform (Fin 4 → ℝ) 4096 4096]
+  [DSP.FourierStorage.Transform (DSP.Resynthesis.FrameRuntime.Lanes Float32) 4096 4096]
+
+open scoped DSP.WhiteNoise
+
+noncomputable example : SmartGridOne.Thru.Input ℝ → ℝ := SmartGridOne.Thru.sampleWith
+
+noncomputable example (f : SmartGridOne.Shape.Input (Fin 3 → ℝ))
+    (h : SmartGridOne.Shape.Tracking.Valid ⟨f.live.baseFreq, f.live.trackingPivot, f.live.hostNyquist⟩) :
+    StateM (SmartGridOne.Shape.Ladder (Fin 3 → ℝ)) (Fin 3 → ℝ) := SmartGridOne.Shape.ladder f h
+
+noncomputable example (f : SmartGridOne.Shape.Input (Fin 3 → ℝ))
+    (h : SmartGridOne.Shape.Tracking.Valid ⟨f.live.baseFreq, f.live.trackingPivot, f.live.hostNyquist⟩) :
+    StateM (SmartGridOne.Shape.SVF (Fin 3 → ℝ)) (Fin 3 → ℝ) := SmartGridOne.Shape.svf f h
+
+noncomputable example (f : SmartGridOne.PhysicalModeling.Frame (Fin 3 → ℝ) SmartGridOne.Envelope.TrioSignal)
+    (h : SmartGridOne.PhysicalModeling.valid f.live) :
+    StateM (SmartGridOne.PhysicalModeling.ModuleState (Fin 3 → ℝ) SmartGridOne.Envelope.TrioVoices)
+      (SmartGridOne.PhysicalModeling.SourceOutput (Fin 3 → ℝ) (Fin 3 → ℝ)) :=
+  SmartGridOne.PhysicalModeling.source f h
+
+noncomputable example {n : Nat} (f : SmartGridOne.PolyXFader.Frame (DSP.Packed n ℝ)) (h : f.live.processor.clock.value.Caps) :
+    StateM (SmartGridOne.PolyXFader.State (DSP.Packed n ℝ)) (SmartGridOne.PolyXFader.Output (DSP.Packed n ℝ)) :=
+  SmartGridOne.PolyXFader.process f h
+
+noncomputable example (input : SmartGridOne.TrackPitch.Input ℝ) (h : SmartGridOne.TrackPitch.ValidMinimum input.live.minCutoff) :
+    StateM (SmartGridOne.TrackPitch.State ℝ) ℝ := SmartGridOne.TrackPitch.process input h
+
+noncomputable example (f : SmartGridOne.Envelope.Frame (Fin 3 → ℝ) SmartGridOne.Envelope.TrioSignal) :
+    StateM (SmartGridOne.Envelope.ModuleState (Fin 3 → ℝ) SmartGridOne.Envelope.TrioVoices)
+      (SmartGridOne.Envelope.TrioOutput (Fin 3 → ℝ)) := SmartGridOne.Envelope.processTrio f
+
+noncomputable example (f : SmartGridOne.PartialMachine.Frame (Fin 4 → ℝ)) :
+    StateM (SmartGridOne.PartialMachine.ModuleState (Fin 4 → ℝ) 1 PUnit) (SmartGridOne.PartialMachine.Output (Fin 4 → ℝ)) :=
+  SmartGridOne.PartialMachine.run1 f
+
+noncomputable example (i : SmartGridOne.Reverb.Init) :
+    StateM (SmartGridOne.Reverb.ModuleState (Fin 4 → ℝ)) PUnit := SmartGridOne.Reverb.init i
+
+noncomputable example (f : SmartGridOne.Reverb.Frame (Fin 4 → ℝ)) :
+    StateM (SmartGridOne.Reverb.ModuleState (Fin 4 → ℝ)) (Fin 4 → ℝ) := SmartGridOne.Reverb.process f
+
+noncomputable example (f : SmartGridOne.DualVCO.Frame (Fin 3 → ℝ)) :
+    StateM (SmartGridOne.DualVCO.State (Fin 3 → ℝ)) (DSP.DualWaveShapingVCO.Output (Fin 3 → ℝ)) :=
+  SmartGridOne.DualVCO.process f
+
+noncomputable example [DSP.GrainManager.TapeFloatLaws] [SmartGridOne.Delay.UnitReader (Fin 4 → ℝ)]
+    (f : SmartGridOne.Delay.Frame (Fin 4 → ℝ) 4096) (s : SmartGridOne.Delay.State (Fin 4 → ℝ) 1 4096 1024)
+    :
+    SmartGridOne.Delay.Output (Fin 4 → ℝ) × SmartGridOne.Delay.State (Fin 4 → ℝ) 1 4096 1024 :=
+  SmartGridOne.Delay.run1 f s
+
+noncomputable example (e : SmartGridOne.Encoders (Fin 4 → ℝ)) (live : SmartGridOne.Delay.Live (Fin 4 → ℝ) 4096)
+    (scales : DSP.QuadDelay.MappingScales (Fin 4 → ℝ)) (logBase : Fin 4 → ℝ)
+    (hm : SmartGridOne.ParameterCurve.Positive scales.dampingMinimum) :
+    StateM {s : DSP.QuadDelay.RotationFilter // DSP.QuadDelay.FilterCertified s} (SmartGridOne.Delay.Spec (Fin 4 → ℝ)) :=
+  SmartGridOne.Delay.prepare e live scales logBase hm
+
+noncomputable example (input : SmartGridOne.Sub.Frame (Fin 3 → ℝ)) :
+    StateM (SmartGridOne.Sub.ModuleState (Fin 3 → ℝ)) (SmartGridOne.Sub.Output (Fin 3 → ℝ)) :=
+  SmartGridOne.Sub.process input (by decide)
+
+end
+
+noncomputable example : SmartGridOne.Nonagon.EncoderCache ℝ → SmartGridOne.TheoryOfTime.Minimum ℝ →
+    StateM (SmartGridOne.TheoryOfTime.TempoParam ℝ) (SmartGridOne.Nonagon.Spec ℝ) :=
+  SmartGridOne.Nonagon.prepareSpec
+
+noncomputable example (encoders : SmartGridOne.Nonagon.EncoderCache ℝ) (input : SmartGridOne.Nonagon.Live ℝ) :
+    StateM (SmartGridOne.Nonagon.State ℝ) (SmartGridOne.Nonagon.Spec ℝ) :=
+  SmartGridOne.Module.makeSpec encoders input trivial
+
+example (toTime : ℝ → Float) : SmartGridOne.Nonagon.ToClock ℝ := ⟨toTime⟩
+
+noncomputable example [SmartGridOne.Nonagon.ToClock ℝ] (frame : SmartGridOne.Nonagon.Frame ℝ) (state : SmartGridOne.Nonagon.State ℝ)
+    (bounds : SmartGridOne.Module.runValid frame.encoders frame.live trivial state) :
+    SmartGridOne.Nonagon.Output × SmartGridOne.Nonagon.State ℝ :=
+  SmartGridOne.Nonagon.processWith frame state bounds
+
+noncomputable example : SmartGridOne.Nonagon.Spec ℝ → PhaseTime.TheoryOfTimeRuntime.Controls ℝ :=
+  SmartGridOne.Nonagon.Spec.clockTargets
+
+noncomputable example : PhaseTime.TheoryOfTimeRuntime.ModulatorSettings ℝ → ℝ →
+    PhaseTime.TheoryOfTimeRuntime.ModulatorMemory ℝ → PhaseTime.TheoryOfTimeRuntime.ModulatorMemory ℝ :=
+  PhaseTime.TheoryOfTimeRuntime.controlState
+
+noncomputable example (settings : SmartGridOne.Nonagon.RequestedSettings ℝ)
+    (knobs : Nonagon.Voice → SmartGridOne.Nonagon.ArpKnobs ℝ) : Nonagon.NonagonSettings ℝ :=
+  settings.accept knobs
+
 open Lean in
 run_cmd do
   let env ← getEnv
   let required := #[
+    ``SmartGridOne.Nonagon.controlState_bounds,
+    ``SmartGridOne.Nonagon.initialMemory_bounds,
     ``DSP.WhiteNoise.uniformValue_bounds,
     ``DSP.WhiteNoise.generate_bounds,
     ``DSP.TapeHead.project_phase_bounds,
+    ``SmartGridOne.TrackPitch.validMinimum_real,
+    ``SmartGridOne.Pan.radiusRange_real,
+    ``SmartGridOne.Sub.driveRange_real,
+    ``SmartGridOne.Sub.shapeValid_real,
+    ``SmartGridOne.Envelope.fixedRanges_real,
+    ``DSP.QuadDelay.mapKnobsWithScales_rotation,
+    ``DSP.QuadDelay.mapKnobsWithScales_speed,
+    ``DSP.TapeHead.process_addressable,
+    ``DSP.GrainManager.resolve_retained,
+    ``PhaseTime.InverseRuntime.readAtomicFloor_committed,
+    ``PhaseTime.InverseRuntime.AtomicWriter.At.closedRevision,
+    ``SmartGridOne.Delay.processSample_current,
+    ``SmartGridOne.Delay.run4_current_sample,
+    ``SmartGridOne.Delay.run1_current_sample,
+    ``DSP.Resynthesis.FrameRuntime.renderExactOwned_sample,
+    ``DSP.Resynthesis.FrameRuntime.renderExactOwned_windowed,
+    ``DSP.Resynthesis.FrameRuntime.renderExactOwned_refines,
+    ``DSP.Resynthesis.FrameRuntime.renderOwnedWith_spec,
+    ``DSP.Resynthesis.FrameRuntime.ownedAnalysis_uses_window,
+    ``DSP.Resynthesis.FrameRuntime.renderOwnedWith_runs_frame,
     ``DSP.PolyXFader.fractional_bounds,
     ``DSP.PolyXFader.preparedRamp_bounds,
     ``DSP.PolyXFader.boundedRamps_of_nonnegative,
@@ -737,6 +941,12 @@ run_cmd do
     ``DSP.TPTSVF4Pole.realizes_highPass_channels,
     ``DSP.TPTSVF4Pole.realizes_lowPass_channels,
     ``DSP.TPTSVF4Pole.realizes_bandPass_channels,
+    ``SmartGridOne.PartialMachine.makeSpec_on_capture,
+    ``SmartGridOne.PartialMachine.run1_plays_capture,
+    ``SmartGridOne.PartialMachine.run4_plays_capture,
+    ``SmartGridOne.PartialMachine.capture_ready,
+    ``SmartGridOne.PartialMachine.hop1_updates_stream,
+    ``SmartGridOne.PartialMachine.hop4_updates_stream,
     ``DSP.TPTLadder.realizes_channels,
     ``DSP.TPTLadder.realizes_equal_channels,
     ``DSP.Processor.runState_unique,
@@ -772,7 +982,7 @@ run_cmd do
   let allowed := #[``propext, ``Classical.choice, ``Quot.sound]
   let mut theorems := 0
   for (name, info) in env.constants.toList do
-    if name.toString.startsWith "DSP." || name.toString.startsWith "Nonagon." then
+    if name.toString.startsWith "DSP." || name.toString.startsWith "Nonagon." || name.toString.startsWith "SmartGridOne." then
       if info matches .thmInfo _ then theorems := theorems + 1
       if info matches .axiomInfo _ then throwError "DSP or Nonagon model introduces an axiom: {name}"
       for dependency in (← collectAxioms name) do

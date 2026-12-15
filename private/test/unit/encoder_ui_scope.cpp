@@ -25,14 +25,14 @@ DOCTEST_TEST_CASE("Encoder badges: machine changes follow each visible source ow
     }
 
     const Machine x_machines[] = {Machine::DualWaveShapingVCO, Machine::PhysicalModeling,
-        Machine::Sample, Machine::Thru, Machine::DualWaveShapingVCO};
+        Machine::Thru, Machine::DualWaveShapingVCO};
     const Glyph x_expected[][2] = {{Glyph::HarmonicWave, Glyph::HarmonicWave}, {Glyph::Noise, Glyph::ADSR},
-        {Glyph::None, Glyph::None}, {Glyph::None, Glyph::None}, {Glyph::HarmonicWave, Glyph::HarmonicWave}};
-    for (size_t step = 0; step < 5; ++step)
+        {Glyph::None, Glyph::None}, {Glyph::HarmonicWave, Glyph::HarmonicWave}};
+    for (size_t step = 0; step < std::size(x_machines); ++step)
     {
         for (size_t trio = 0; trio < 3; ++trio)
         {
-            const size_t machineIndex = (step + trio) % 5;
+            const size_t machineIndex = (step + trio) % std::size(x_machines);
             for (size_t voice = 0; voice < 3; ++voice)
             {
                 synth.m_voiceConfig[3 * trio + voice].m_sourceMachine = x_machines[machineIndex];
@@ -45,7 +45,7 @@ DOCTEST_TEST_CASE("Encoder badges: machine changes follow each visible source ow
         {
             DOCTEST_CAPTURE(step);
             DOCTEST_CAPTURE(trio);
-            const size_t machineIndex = (step + trio) % 5;
+            const size_t machineIndex = (step + trio) % std::size(x_machines);
             DOCTEST_CHECK(ui.GetModulationGlyph(trio, 3, 0) == x_expected[machineIndex][0]);
             DOCTEST_CHECK(ui.GetModulationGlyph(trio, 3, 1) == x_expected[machineIndex][1]);
             DOCTEST_CHECK(ui.GetModulationGlyphColor(trio, 3, 0) == SmartGrid::Color(255, 0, 71));

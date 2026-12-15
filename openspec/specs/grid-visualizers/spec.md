@@ -73,15 +73,7 @@ The system SHALL register every main visualizer in `ForEachSmartGridOneVisualize
 - **THEN** each X-macro entry's constructor runs and the entry's `m_sourceMachineFlags` member is set from the macro's flags argument
 
 ### Requirement: Source-Machine Filtering
-The system SHALL draw a visualizer only when its `VoiceMachine::SourceMachineFlags` match a voice in the active track: `ShouldShowVisualizer` loads `m_activeTrack` from the UIState, scans the track's voices' `m_voiceSourceUIState[voiceIx].m_sourceMachine` atomics, and requires `ShouldShowForMachine(machine)` to return true for at least one. Entries tagged `All()` always pass; `DualVCOOnly()`, `SampleOnly()`, and `PhysicalModelingOnly()` restrict views to their source machine.
-
-#### Scenario: Sample-only view hidden without a Sample voice
-- **WHEN** the Source bank is selected and no voice in the active track reports `SourceMachine::Sample` in its UIState
-- **THEN** the SampleTrioWaveform visualizer is not drawn
-
-#### Scenario: Matching voice enables the view
-- **WHEN** at least one active-track voice's `m_sourceMachine` atomic reads `Sample`
-- **THEN** `ShouldShowVisualizer` returns true for the SampleTrioWaveform entry and it is drawn into block 1
+The system SHALL draw a visualizer only when its `VoiceMachine::SourceMachineFlags` match a voice in the active track: `ShouldShowVisualizer` loads `m_activeTrack` from the UIState, scans the track's voices' `m_voiceSourceUIState[voiceIx].m_sourceMachine` atomics, and requires `ShouldShowForMachine(machine)` to return true for at least one. Entries tagged `All()` always pass; `DualVCOOnly()` and `PhysicalModelingOnly()` restrict views to their source machine.
 
 ### Requirement: 24x18 Cell Grid Layout
 The system SHALL lay out visualizers on a 24x18 cell grid: four 8x8 blocks numbered 0-3 at cell positions (0,0), (0,8), (8,8), and (16,8); a 24x8 full-width strip at (0,8) for entries registered with block -1 (e.g. MelodyRoll); twelve 2x2 modulation panels (slots 0-11) along the bottom row at y = 16; and a 16x2 metering strip at (8,5). Encoder regions occupy 8x2 areas at (8,0), (16,0), (8,3), and (16,3); the upper-right rectangle from (8,0) spanning 16x5 cells is excluded from the paint clip and from click dispatch.

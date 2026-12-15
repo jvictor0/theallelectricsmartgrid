@@ -161,14 +161,14 @@ theorem readBoundedM_decodePresent (s : State Float Float32 n) (input : ReadInpu
     (range : PhaseInGrid input.phase) (safe : DecodablePayload s.payload) :
     (readBoundedM input range decodePresent).run s =
       (readBoundedM input range Arithmetic.decode).run s := by
-  let index := (gridFloor input.phase range).val
+  let index := Index.fromFloat input.phase.floor range.floorFits
   have hfront : (Storage.frontier : Action Float n (Option (Point Float))).run s =
       (s.payload.frontier, s) := rfl
   have hbase : (base index).run s = ((s.payload.cells.get (wrap n index)).base, s) := rfl
-  unfold readBoundedM readPayloadUsingM
+  unfold readBoundedM readFloorM readPayloadUsingM
   reduce_inverse_access
   simp only [runBind, runIf, hfront, hbase, Prod.fst, Prod.snd,
-    show (gridFloor input.phase range).val = index from rfl]
+    show Index.fromFloat input.phase.floor range.floorFits = index from rfl]
   split
   · rfl
   · cases hb : (s.payload.cells.get (wrap n index)).base with

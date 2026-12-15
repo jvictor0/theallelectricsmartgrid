@@ -1,3 +1,4 @@
+#include "support/QuadReverbInputSetter.hpp"
 #include "doctest.h"
 #include "../support/GlobalEnv.hpp"
 #include "AllPassFilter.hpp"

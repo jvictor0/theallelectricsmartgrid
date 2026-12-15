@@ -43,27 +43,30 @@ private def readSpectra (stream : IO.FS.Stream) (width grain lane : Nat) :
     ⟨samples[offset + 2 * bin.val]!, samples[offset + 2 * bin.val + 1]!⟩⟩
   return (spectrum 0, spectrum 4096)
 
-private def renderSample (dft : DFT Float32 4096) (sample : Nat) : Float32 :=
-  let angle := tau * Float.ofNat sample / 16384
+private def renderSample (dft : DFT Float32 4096) (rate sample : Nat) : Float32 :=
+  let angle := tau * Float.ofNat sample / Float.ofNat (4096 * rate)
   let value := Fin.foldl 2048 (fun sum bin =>
     let coefficient := dft.coeff bin
     let phase := angle * Float.ofNat bin.val
     if bin.val = 0 then sum + coefficient.real.toFloat
     else sum + 2 * (coefficient.real.toFloat * phase.cos - coefficient.imag.toFloat * phase.sin)) 0
-  (value * (0.5 * (1 - angle.cos))).toFloat32
+  value.toFloat32
 
 private def controls (grain lane : Nat) : Controls Float32 :=
   ⟨if lane % 3 = 0 then ⟨1, 1⟩ else if lane % 3 = 1 then ⟨3, 2⟩ else ⟨1, 2⟩,
     if grain = 2 then 0 else if grain = 3 then 1 else 0.75,
     if grain = 2 then 0 else 0.5, 1.0625, if lane % 2 = 0 then 0.5 else 0.0625⟩
 
-private def run (stream : IO.FS.Stream) (width : Nat) (widthBound : width ≤ 4) : IO Unit := do
-  let mut states : Vector (ChannelState Float32 Float 4096) width := Vector.ofFn fun _ => .clear
-  let mut rngs : Vector Random.Stream width := Vector.ofFn fun lane => ⟨UInt64.ofNat lane.val⟩
-  for grain in [1:6] do
+private def run (stream : IO.FS.Stream) (rate : Nat) : IO Unit := do
+  let mut states : Vector (ChannelState Float32 Float 4096) 4 := Vector.ofFn fun _ => .clear
+  let mut rngs : Vector Random.Stream 4 := Vector.ofFn fun lane => ⟨UInt64.ofNat lane.val⟩
+  for grain in [1:9] do
     let mut rows := #[]
-    for lane in List.finRange width do
-      let (previous, current) ← readSpectra stream width grain lane.val
+    for lane in List.finRange 4 do
+      let (previous, current) ← readSpectra stream rate grain lane.val
+      if grain = 7 || (grain = 6 && lane.val % 2 = 1) then
+        states := states.set lane .clear
+      if grain = 7 then continue
       let queue := PVDR.binaryQueue (n := 4096) (fun (a b : Float32) => decide (a < b))
       let cursor := rngs[lane]
       let ((st, out), next) := (processSpectrum math queue draw states[lane] (controls grain lane.val)
@@ -84,13 +87,12 @@ private def run (stream : IO.FS.Stream) (width : Nat) (widthBound : width ≤ 4)
         let z := out.coeff ⟨bin.val, by have h := bin.isLt; omega⟩
         row := row ++ s!" {z.real.toBits} {z.imag.toBits}"
       for i in [:16] do
-        row := row ++ s!" {(renderSample out (i * 1024)).toBits}"
+        row := row ++ s!" {(renderSample out rate (i * 256 * rate)).toBits}"
       rows := rows.push (lane.val, next.seed.toNat, row)
     for (lane, seed, row) in rows do
-      IO.println s!"{width} {grain} {lane} {seed} {row}"
+      IO.println s!"{rate} {grain} {lane} {seed} {row}"
 
 def main : IO Unit := do
   let stream ← IO.getStdin
-  run stream 1 (by decide)
-  run stream 3 (by decide)
-  run stream 4 (by decide)
+  run stream 1
+  run stream 4

@@ -193,12 +193,10 @@ DOCTEST_TEST_CASE("Spectral markers: partial machine skips invalid atoms before 
 {
     auto ui = std::make_unique<TheNonagonSquiggleBoyInternal::UIState>();
     auto& state = ui->m_squiggleBoyUIState.m_partialMachineUIState;
-    PartialMachine::Input input;
-    input.m_synthesisContextInput.m_volume = PartialMachine::Parameter(1.0f);
-    input.m_synthesisContextInput.m_bwBaseFrequency = PartialMachine::Parameter(x_activeOmega);
-    input.m_synthesisContextInput.m_bwWidth = PartialMachine::Parameter(4.0f);
-    input.m_synthesisContextInput.m_bassCutoff = PartialMachine::Parameter(x_activeOmega / 8.0f);
-    state.FromInput(input);
+    state.m_volume.FromParameter(PartialMachine::Parameter(1.0f));
+    state.m_bwBaseFrequency.FromParameter(PartialMachine::Parameter(x_activeOmega));
+    state.m_bwWidth.FromParameter(PartialMachine::Parameter(4.0f));
+    state.m_bassCutoff.FromParameter(PartialMachine::Parameter(x_activeOmega / 8.0f));
     PartialMachineInputSpectrumComponent spectrum(ui.get());
     PartialMachineSpatialComponent spatial(ui.get());
     for (float invalid : x_invalidFrequencies)

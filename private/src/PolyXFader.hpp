@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Filter.hpp"
+#include "PolyXFaderClock.hpp"
 #include "PolyXFaderCore.hpp"
 #include "PolyXFaderMorph.hpp"
 #include "PolyXFaderWaveform.hpp"
@@ -10,41 +11,10 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
-#include <cstdint>
-#include <cstring>
-#include <limits>
 #include <numeric>
 #include <tuple>
 
-// A snapshot of one clock domain. The multiplier ceilings depend only on
-// nominal tempo and loop ratios.
-//
-struct PolyXFaderClockInput
-{
-    double m_masterPhase = 0.0;
-    std::array<double, TheoryOfTimeBase::x_numLoops> m_cycleRatios{};
-    float m_minWaveMultLimit = std::numeric_limits<float>::infinity();
-    std::array<float, TheoryOfTimeBase::x_numLoops> m_waveMultLimits{};
-
-    static float LimitForRatio(double nominalBudget, int64_t ratio)
-    {
-        assert(ratio > 0 && nominalBudget > 0.0);
-        const double limit = nominalBudget / static_cast<double>(ratio);
-        float rounded = static_cast<float>(limit);
-        if (static_cast<double>(rounded) > limit)
-        {
-            // The next lower positive float keeps the cap from rounding up.
-            //
-            uint32_t bits;
-            static_assert(sizeof(bits) == sizeof(rounded));
-            std::memcpy(&bits, &rounded, sizeof(bits));
-            --bits;
-            std::memcpy(&rounded, &bits, sizeof(rounded));
-        }
-
-        return rounded;
-    }
-};
+using PolyXFaderClockInput = PolyXFaderClock::Output;
 
 // Crossfades the shared Theory of Time loops for Size voices at once.
 //
@@ -72,29 +42,22 @@ struct PolyXFaderGeneric
 
     static PolyXFaderClockInput MakeClockInput(const TheoryOfTimeBase& time, PhaseDomain phaseDomain)
     {
-        PolyXFaderClockInput input;
         const auto& clock = time.GetPhaseClock(phaseDomain);
-        input.m_masterPhase = clock.GetTransportPhase();
-
-        const double budget = x_maxWaveCycles * time.GetGlobalPeriodSamples();
+        PolyXFaderClock::Input input{clock.GetTransportPhase(), time.GetGlobalPeriodSamples(), x_maxWaveCycles, {}};
         for (size_t loop = 0; loop < x_maxSize; ++loop)
         {
-            const int64_t ratio = time.GetCycleRatio(loop);
-            const float limit = PolyXFaderClockInput::LimitForRatio(budget, ratio);
-            input.m_cycleRatios[loop] = static_cast<double>(ratio);
-            input.m_waveMultLimits[loop] = limit;
-            input.m_minWaveMultLimit = std::min(input.m_minWaveMultLimit, limit);
+            input.m_ratios[loop] = time.GetCycleRatio(loop);
         }
 
-        return input;
+        PolyXFaderClock::State state{};
+        return PolyXFaderClock::Process(state, input);
     }
 
     static Vector ComputePhase(const Input& input, const TheoryOfTimeBase& time, PhaseDomain phaseDomain, size_t loop)
     {
-        const int64_t ratio = time.GetCycleRatio(loop);
-        const double phase = time.GetPhaseClock(phaseDomain).GetTransportPhase() * static_cast<double>(ratio);
-        const float limit = PolyXFaderClockInput::LimitForRatio(x_maxWaveCycles * time.GetGlobalPeriodSamples(), ratio);
-        const Vector mult = Vector::Min(input.m_mult, Vector::Splat(limit));
+        const auto clock = MakeClockInput(time, phaseDomain);
+        const double phase = clock.m_masterPhase * clock.m_cycleRatios[loop];
+        const Vector mult = Vector::Min(input.m_mult, Vector::Splat(clock.m_waveMultLimits[loop]));
         Vector result;
         for (size_t lane = 0; lane < Size; ++lane)
         {
@@ -129,15 +92,16 @@ struct PolyXFaderGeneric
 
     // Display metadata uses the weights from the most recently processed sample.
     //
-    DoubleVector ComputeLogicalPeriods(const TheoryOfTimeBase& time) const
+    template<typename State>
+    static DoubleVector ComputeLogicalPeriods(const State& state, const TheoryOfTimeBase& time)
     {
         int64_t commonCycleRatio[Size]{};
-        for (size_t i = 0; i < m_dsp.m_size; ++i)
+        for (size_t i = 0; i < state.m_size; ++i)
         {
             const int64_t cycleRatio = time.GetCycleRatio(i);
             for (size_t lane = 0; lane < Size; ++lane)
             {
-                if (m_dsp.m_weights[i][lane] != 0)
+                if (state.m_weights[i][lane] != 0)
                 {
                     commonCycleRatio[lane] = std::gcd(commonCycleRatio[lane], cycleRatio);
                 }
@@ -151,6 +115,11 @@ struct PolyXFaderGeneric
         }
 
         return periods;
+    }
+
+    DoubleVector ComputeLogicalPeriods(const TheoryOfTimeBase& time) const
+    {
+        return ComputeLogicalPeriods(m_dsp, time);
     }
 
     void Process(Input& input, const TheoryOfTimeBase& time, PhaseDomain phaseDomain)

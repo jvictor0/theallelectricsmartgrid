@@ -98,10 +98,18 @@ struct TheoryOfTimeStep
                         double m_depth;
                     } m_smooth;
 
-                    float m_multBase;
-                    float m_mappedMult;
-                    float m_depthBase;
-                    float m_mappedDepth;
+                    struct
+                    {
+                        float m_previous;
+                        float m_mapped;
+                    } m_mult;
+
+                    struct
+                    {
+                        float m_previous;
+                        float m_mapped;
+                    } m_depth;
+
                 } m_memory;
 
                 struct

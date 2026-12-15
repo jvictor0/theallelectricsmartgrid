@@ -154,12 +154,12 @@ DOCTEST_TEST_CASE("FX Matrix: gesture colors come from encoders across pages and
         DOCTEST_CHECK_FALSE(GetBank(encoders, Bank::FXMatrix, trio).GetGesturesAffecting().Get(3));
     }
 
-    auto* hidden = encoders.m_encoderBankBank.GetEncoder(encoders.EncoderIndex(Param::SampleStart, 0));
+    auto* hidden = encoders.m_encoderBankBank.GetEncoder(encoders.EncoderIndex(Param::PMMainSVFCutoff, 0));
     AddGesture(hidden, 4);
     DOCTEST_CHECK_FALSE(GetBank(encoders, Bank::Source, 0).GetGesturesAffecting().Get(4));
     DOCTEST_CHECK(encoders.IsGestureAffecting(4));
     DOCTEST_CHECK(encoders.GetGestureColor(4) == hidden->m_color);
-    encoders.UpdateEncodersForMachine(VoiceMachine::SourceMachine::Sample, VoiceMachine::FilterMachine::NaiveReuppingLadder, 0);
+    encoders.UpdateEncodersForMachine(VoiceMachine::SourceMachine::PhysicalModeling, VoiceMachine::FilterMachine::NaiveReuppingLadder, 0);
     DOCTEST_CHECK(GetBank(encoders, Bank::Source, 0).GetGesturesAffecting().Get(4));
     DOCTEST_CHECK(encoders.GetGestureColor(4) == hidden->m_color);
 }

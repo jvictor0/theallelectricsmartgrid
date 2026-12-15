@@ -73,7 +73,7 @@ DOCTEST_TEST_CASE("SequencerUI: Nonagon publication reproduces all nine raw harm
         const auto& engine = rig.m_grid->m_nonagon;
         DOCTEST_CHECK(point.m_pitch.m_value == doctest::Approx(engine.m_output.m_voltPerOct[voice]));
         DOCTEST_CHECK(point.m_pitch.m_section == TheNonagonInternal::DisplaySection(
-            engine.m_sequencer.m_heldNote[voice].m_pitch.m_selectedSection));
+            engine.Sequence().m_core.m_heldNote[voice].m_pitch.m_selectedSection));
     }
 }
 
@@ -229,13 +229,13 @@ DOCTEST_TEST_CASE("SequencerUI: live arp and pitch agree with the preview across
     input.m_offset[0] = 0.0f;
     input.m_interval[0] = 0.25f;
     input.m_pageInterval[0] = 0.125f;
-    const auto& accepted = nonagon.m_nativeInput;
+    const auto& accepted = nonagon.Sequence();
     const struct
     {
         const decltype(accepted.m_change.m_time)& m_time;
         const decltype(accepted.m_settings.m_arp)& m_arp;
-        const decltype(nonagon.m_sequencer.m_logic.m_snd)& m_harmonic;
-    } config{accepted.m_change.m_time, accepted.m_settings.m_arp, nonagon.m_sequencer.m_logic.m_snd};
+        const decltype(nonagon.Sequence().m_core.m_logic.m_snd)& m_harmonic;
+    } config{accepted.m_change.m_time, accepted.m_settings.m_arp, nonagon.Sequence().m_core.m_logic.m_snd};
     constexpr std::array<int64_t, 13> x_cycles = {13, 14, 15, 16, 17, 18, 19, 18, 17, 16, 15, 14, 13};
     for (int64_t cycle : x_cycles)
     {

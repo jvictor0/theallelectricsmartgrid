@@ -37,14 +37,6 @@ F(PMAHDHold, PostFilterScope)
 F(PMAHDDecay, PostFilterScope)
 F(PMAmplitude, PostFilterScope)
 
-// Sample playback.
-//
-F(SampleLoopIndex, SampleTrioWaveform)
-F(SampleStart, SampleTrioWaveform)
-F(SampleReadSpeed, SampleTrioWaveform)
-F(SampleLength, SampleTrioWaveform)
-F(SampleBankPosition, SampleTrioWaveform)
-
 // Shape: filtering and distortion spectrum, then the two envelopes.
 //
 F(HPCutoff, FilterAnalyzer)

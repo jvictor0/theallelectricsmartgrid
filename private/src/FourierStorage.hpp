@@ -21,6 +21,11 @@ struct FourierStorage
     using Vector = typename Spectrum::Vector;
     using Complex = typename Spectrum::ComplexVector;
 
+    // A dedicated inverse workspace keeps its packed loads lane-aligned.
+    //
+    using InverseWorkspace [[gnu::aligned(alignof(typename Vector::Vector))]] = Workspace;
+    static_assert(alignof(InverseWorkspace) >= alignof(typename Vector::Vector));
+
     template<Vector Complex::* Part>
     struct ComponentView
     {
@@ -151,3 +156,15 @@ struct FourierStorage
         InverseView{m_synthesis, m_output, m_workspace}.IFFT();
     }
 };
+
+template<typename Number, size_t Width, size_t Samples>
+using FourierOwnedSamples = typename FourierStorage<Number, Width, Samples, Samples>::Input;
+
+template<typename Number, size_t Width, size_t Samples>
+using FourierOwnedSpectrum = typename FourierStorage<Number, Width, Samples, Samples>::Spectrum;
+
+template<typename Number, size_t Width, size_t Samples>
+using FourierOwnedWorkspace = typename FourierStorage<Number, Width, Samples, Samples>::Workspace;
+
+template<typename Number, size_t Width, size_t Samples>
+using FourierInverseWorkspace = typename FourierStorage<Number, Width, Samples, Samples>::InverseWorkspace;

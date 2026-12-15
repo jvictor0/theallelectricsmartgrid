@@ -1363,10 +1363,6 @@ struct QuadReverbDampingSnapshot
 
                                         } m_fst;
 
-                                        struct
-                                        {
-                                        } m_snd;
-
                                     } m_snd;
 
                                 } m_snd;

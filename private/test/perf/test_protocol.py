@@ -65,8 +65,13 @@ def main():
         roots = mixed['squiggleBoy']
         gestures = {name for name, node in roots.items() if any(node.get('gestures', []))}
         modulators = {name for name, node in roots.items() if any(node.get('modulators', []))}
-        # Saved fixtures retain DelayWiden, which the phase-control patch retired.
-        retired_roots = {'DelayWiden'}
+        # Exercise loading the original saved fixture, including its retired controls.
+        retired_roots = {'DelayWiden'} | {
+            control + trio
+            for control in ('SampleLoopIndex', 'SampleStart', 'SampleReadSpeed', 'SampleLength', 'SampleBankPosition')
+            for trio in ('Water', 'Fire', 'Earth')
+        }
+        assert retired_roots <= roots.keys()
         assert len(roots) == 329 and len(gestures) == 165 and len(modulators) == 164
         assert gestures.isdisjoint(modulators) and gestures | modulators == roots.keys()
         assert mixed['faders'] == [0.5] * 16
@@ -106,7 +111,7 @@ def main():
                     assert row['parameter_updates'] == 3840
                 if name == 'full':
                     loaded_roots = row['roots']
-                    assert loaded_roots >= len(roots)
+                    assert loaded_roots >= len(roots.keys() - retired_roots)
                 if name.startswith('mixed_'):
                     # Parameters added since this fixture load at their defaults.
                     # Both full-rig fixtures must contain the same current catalogue.

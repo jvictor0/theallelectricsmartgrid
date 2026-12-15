@@ -65,7 +65,7 @@ struct VectorPhaseShaperStep
         const Vector v5 = state.m_controls.m_vKnob;
         const bool v7 = (input.m_knobs.m_dKnob != v3);
         const bool v8 = (v7 == true);
-        Vector v26;
+        [[maybe_unused]] Vector v26;
         if (v8)
         {
             const Vector v9 = (input.m_knobs.m_dKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));

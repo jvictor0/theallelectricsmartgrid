@@ -49,7 +49,7 @@ struct SubOscillatorVoice
 
         struct
         {
-            std::array<std::tuple<float, float>, 1792> m_segments;
+            std::array<std::tuple<Number, Number>, 1792> m_segments;
         } m_table;
 
     };
@@ -100,19 +100,15 @@ struct SubOscillatorVoice
             const size_t v22 = (static_cast<size_t>(v16[v21]) + static_cast<size_t>(1));
             const size_t v23 = (static_cast<size_t>(v15[v21]) * static_cast<size_t>(7));
             const size_t v24 = (static_cast<size_t>(v23) + static_cast<size_t>(v16[v21]));
-            const float v25 = std::get<0>(state.m_table.m_segments[v24]);
-            const float v26 = std::get<1>(state.m_table.m_segments[v24]);
+            const Number v25 = std::get<0>(state.m_table.m_segments[v24]);
+            const Number v26 = std::get<1>(state.m_table.m_segments[v24]);
             const size_t v27 = (static_cast<size_t>(v15[v21]) * static_cast<size_t>(7));
             const size_t v28 = (static_cast<size_t>(v27) + static_cast<size_t>(v22));
-            const float v29 = std::get<0>(state.m_table.m_segments[v28]);
-            const float v30 = std::get<1>(state.m_table.m_segments[v28]);
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
+            const Number v29 = std::get<0>(state.m_table.m_segments[v28]);
+            const Number v30 = std::get<1>(state.m_table.m_segments[v28]);
             v17[v21] = v25;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
             v18[v21] = v26;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
             v19[v21] = v29;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
             v20[v21] = v30;
         }
 

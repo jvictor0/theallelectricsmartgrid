@@ -86,7 +86,7 @@ Noise draws a fresh UI-generated random trace each frame, without reading or adv
 
 The selected encoder bank (`SmartGridOneEncoders::Bank`) determines which visualizers are drawn. Banks:
 
-- **Source** — Slot 0: VCO 1 on top and VCO 2 below (Dual VCO), sample trio waveform (Sample), or physical modeling transfer-function response (Physical Modeling). Slot 1: post-filter scope. Slot 2: source analyzer.
+- **Source** — Slot 0: VCO 1 on top and VCO 2 below (Dual VCO) or physical modeling transfer-function response (Physical Modeling). Slot 1: post-filter scope. Slot 2: source analyzer.
 - **AmpAndRouting** — Post-amp scope in slot 0; VU dials removed.
 - **Shape** — Filter scope in slot 0, filter analyzer in slot 1; slot 2 is blank.
 - **PanningAndSequencing** — Sound stage in slot 0, melody roll across slots 1–2.
@@ -122,7 +122,6 @@ Visualizers read from:
 | GangedRandomLFOComponent | Voice, Quad, Global modulation panels | slots 0–3 | Ganged random LFO snapshots |
 | AnalyserComponent | Source, Shape | 2, 1 | WindowedFFT, voice filter UI state |
 | PhysicalModelingFrequencyResponseComponent | Source | 0 | `PhysicalModelingSource::UIState` transfer function |
-| SampleTrioWaveformVisualizerComponent | Source | 0 | `AudioBufferBank::UIState` waveform buckets plus `SampleSource::UIState` read-head/window data |
 | SoundStageComponent | PanningAndSequencing | 0 | m_xPos, m_yPos, m_trackMeterReader |
 | SequencerMelodyVisualizerComponent | PanningAndSequencing | 1–2 | Sequencer, sheaf and global-phase UI snapshots |
 | QuadAnalyserComponent | Delay, Reverb, PartialMachine, TheoryOfTime | 0 | m_quadScopeWriter, delay/reverb/partial-machine UI state |
@@ -139,7 +138,6 @@ Visualizers read from:
 
 `GangedRandomLFOComponent` reconstructs each voice's complete current round without storing scope history. It draws elapsed wait/move motion as a solid path, the remaining predicted contour as dashed segments, and the present position as a dot on the shared longest-voice time axis.
 
-`SampleTrioWaveformVisualizerComponent` is another non-FFT Source view. It renders one horizontal strip per voice in the active trio using min/max buckets published by each selected `AudioBufferBank`; the active `SampleStart`/`SampleLength` region is colored by voice, and the current sample read head is drawn as a white vertical line.
 
 `PartialMachineInputSpectrumComponent` draws the mono input sent into the Partial Machine, then overlays the tracked atoms after frequency-dependent reduction. `PartialMachineSpatialComponent` draws those same atoms in the quad field using the Partial Machine's frequency-to-radius and frequency-to-azimuth mapping.
 

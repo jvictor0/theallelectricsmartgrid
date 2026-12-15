@@ -6,6 +6,7 @@ import DSP.Widening
 import DSP.StateFocus
 import DSP.TapeHead
 import DSP.DelayMath
+import DSP.SmartGridOne.ParameterCurve
 
 namespace DSP.QuadDelay
 
@@ -71,10 +72,14 @@ structure Rotation where
 
 private def rotationAngle (phase : TuningQuantity .turns Float32) : Float32 := phase.value * 4
 
-/-- The input setter smooths quarter-turn targets in [0, 1] from zero. The
-native entry admits that same interval, so the scaled angle lies in [0, 4]. -/
+/-- Each phase must fit the signed integer conversion after scaling from
+turns to quarter turns. The control mapper derives this from its closed
+phase interval. -/
 def RotationFits (phases : Vector Float32 4) : Prop :=
   ∀ lane, FloatFits (rotationAngle ⟨phases.get lane⟩).toFloat
+
+theorem rotationFits_iff (phases : Vector Float32 4) :
+    RotationFits phases ↔ ∀ lane, FloatFits ((phases.get lane * 4 : Float32).toFloat) := Iff.rfl
 
 private def rotation (lane : Fin 4) (phase : Float32)
     (fits : FloatFits (rotationAngle ⟨phase⟩).toFloat) : Rotation :=
@@ -92,7 +97,7 @@ private def rotation (lane : Fin 4) (phase : Float32)
   ⟨⟨a, Nat.mod_lt _ (by decide)⟩, ⟨b, Nat.mod_lt _ (by decide)⟩,
     angle - (Int64.ofInt whole).toFloat.toFloat32⟩
 
-private def rotate {R : Type} {lanes : Nat} [OfNat R 1] [Add R] [Sub R] [Mul R]
+def rotate {R : Type} {lanes : Nat} [OfNat R 1] [Add R] [Sub R] [Mul R]
     [BroadcastLane lanes R] [Gather lanes (R × R)] [GatherScalars lanes R Float32]
     (sample : R) (phases : Vector Float32 4) (fits : RotationFits phases) : R :=
   if h : lanes = 4 then
@@ -106,7 +111,7 @@ private def rotate {R : Type} {lanes : Nat} [OfNat R 1] [Add R] [Sub R] [Mul R]
     a * (1 - weight) + b * weight
   else sample
 
-private def dampingSpec {R : Type} [OfScientific R] [Mul R] [IfLess R] (base width : R) :
+def dampingSpec {R : Type} [OfScientific R] [Mul R] [IfLess R] (base width : R) :
     TPTBaseWidth.LogicalSpec R :=
   ⟨⟨minValue 0.499 base⟩, ⟨minValue 0.499 (base * width)⟩⟩
 
@@ -127,51 +132,6 @@ structure State (R : Type) (ratio frame hop : Nat) where
   playback : GrainManager.Playback R frame hop hop
   damping : OutputFilter R
 
-structure Input (R : Type) where
-  write : WriteInput R
-  phaseModulation : R
-  rotation : Vector Float32 4
-  dampingBase : R
-  dampingWidth : R
-  playbackReady : Bool
-
-def Input.DampingValid {R : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Mul R] [IfLess R] [LaneOps R]
-    (input : Input R) : Prop :=
-  TPTBaseWidth.Runtime.validSpec (dampingSpec input.dampingBase input.dampingWidth)
-
-/-- Decimate and write first, then read the finished OLA output. A launch
-returned on this sample writes the next frame after that read. -/
-private def process {R : Type} {lanes ratio frame hop : Nat}
-    [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Sub R] [Mul R] [Div R]
-    [Tanh R] [FMA R] [LaneOps R] [Trig R] [IfLess R]
-    [BroadcastLane lanes R] [Gather lanes (R × R)] [GatherScalars lanes R Float32]
-    (read : OverlapAdd.PhaseInput R → StateM (GrainManager.Playback R frame hop hop) (GrainManager.Played R))
-    (input : Input R) (fits : RotationFits input.rotation) (valid : input.DampingValid) :
-    StateM (State R ratio frame hop) (GrainManager.Played R) := do
-  focus State.writer (fun state writer => {state with writer}) (record input.write)
-  let played ← if input.playbackReady then
-    focus State.playback (fun state playback => {state with playback}) (read ⟨input.phaseModulation⟩)
-  else pure (GrainManager.Played.mk 0 false)
-  let sample ← focus State.damping (fun state damping => {state with damping})
-    (returnStep (lanes := lanes) ⟨played.sample, input.rotation, input.dampingBase, input.dampingWidth⟩ fits valid)
-  pure ⟨sample, played.launch⟩
-
-section
-variable {R : Type} {lanes : Nat}
-  [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Sub R] [Mul R] [Neg R] [Div R]
-  [Tanh R] [FMA R] [LaneOps R] [Trig R] [IfLess R]
-  [BroadcastLane lanes R] [Gather lanes (R × R)] [GatherScalars lanes R Float32]
-  [DelayMath R] [DelayBuffer.SampleIndex R] [DelayBuffer.SampleAges lanes R] [Gather lanes (R × R × R × R)]
-
-def step4 (input : Input R) (fits : RotationFits input.rotation) (valid : input.DampingValid) :
-    StateM (State R 4 16384 4096) (GrainManager.Played R) :=
-  process (lanes := lanes) (GrainManager.playPhase4 (lanes := lanes)) input fits valid
-
-def step1 (input : Input R) (fits : RotationFits input.rotation) (valid : input.DampingValid) :
-    StateM (State R 1 4096 1024) (GrainManager.Played R) :=
-  process (lanes := lanes) (GrainManager.playPhase1 (lanes := lanes)) input fits valid
-end
-
 structure RotationFilter where
   alpha : Float
   phases : Vector Float 4
@@ -186,9 +146,13 @@ def rotationSmoothing (input : SmoothingInput) : SmoothingOutput :=
   let omega := (1.0 / (48000.0 * input.ratio)) * 6.283185307179586476925286766559
   ⟨1.0 - DelayMath.exp2Float (-omega * 1.4426950408889634)⟩
 
+theorem rotationSmoothing_alpha (r : Float) :
+    (rotationSmoothing ⟨r⟩).alpha =
+      1.0 - DelayMath.exp2Float (-((1.0 / (48000.0 * r)) * 6.283185307179586476925286766559) *
+        1.4426950408889634) := rfl
+
 structure Knobs (R : Type) where
   writePhase : Float
-  ratio : Float32
   rotateSwitch : Vector (Fin 5) 4
   loopSwitch : Vector TapeHead.Loop 4
   speedSwitch : Vector (Fin 16) 4
@@ -202,8 +166,8 @@ structure Knobs (R : Type) where
   unisonLog2Base : R
 
 structure PitchShift where
-  numerator : Nat
-  denominator : Nat
+  numerator : Fin 7
+  denominator : Fin 6
 
 structure Mapped (R : Type) where
   relativeWrite : Float32
@@ -219,7 +183,7 @@ structure Mapped (R : Type) where
   slew : R
   phaseModulation : R
 
-private def tapeSpeed (setting : Fin 16) : Float :=
+def tapeSpeed (setting : Fin 16) : Float :=
   let n := setting.val
   if n == 0 then -4.0
   else if n == 1 then -3.0
@@ -238,46 +202,61 @@ private def tapeSpeed (setting : Fin 16) : Float :=
   else if n == 14 then 3.0
   else 4.0
 
-private def pitchShift (setting : Fin 10) : PitchShift :=
+private def selectedPitchShift (setting : Fin 10) : {shift : PitchShift // 0 < shift.denominator.val} :=
   let n := setting.val
-  if n == 0 then ⟨1, 2⟩
-  else if n == 1 then ⟨2, 3⟩
-  else if n == 2 then ⟨3, 4⟩
-  else if n == 3 then ⟨3, 5⟩
-  else if n == 4 then ⟨4, 5⟩
-  else if n == 5 then ⟨5, 4⟩
-  else if n == 6 then ⟨5, 3⟩
-  else if n == 7 then ⟨4, 3⟩
-  else if n == 8 then ⟨3, 2⟩
-  else ⟨2, 1⟩
+  if n == 0 then ⟨⟨1, 2⟩, by decide⟩
+  else if n == 1 then ⟨⟨2, 3⟩, by decide⟩
+  else if n == 2 then ⟨⟨3, 4⟩, by decide⟩
+  else if n == 3 then ⟨⟨3, 5⟩, by decide⟩
+  else if n == 4 then ⟨⟨4, 5⟩, by decide⟩
+  else if n == 5 then ⟨⟨5, 4⟩, by decide⟩
+  else if n == 6 then ⟨⟨5, 3⟩, by decide⟩
+  else if n == 7 then ⟨⟨4, 3⟩, by decide⟩
+  else if n == 8 then ⟨⟨3, 2⟩, by decide⟩
+  else ⟨⟨2, 1⟩, by decide⟩
+
+private def pitchShift (setting : Fin 10) : PitchShift :=
+  let chosen := selectedPitchShift setting
+  let numerator := chosen.val.numerator.val
+  let denominator := chosen.val.denominator.val
+  -- Main reduces the selected pitch ratio when it installs the knob targets.
+  let divisor := gcdNat numerator denominator
+    (Nat.lt_of_le_of_lt (Nat.gcd_le_right _ chosen.property) (by have := chosen.val.denominator.isLt; omega))
+  have positive : 0 < divisor := Nat.gcd_pos_of_pos_right _ chosen.property
+  ⟨⟨divNat numerator divisor positive, Nat.lt_of_le_of_lt (Nat.div_le_self ..) chosen.val.numerator.isLt⟩,
+    ⟨divNat denominator divisor positive, Nat.lt_of_le_of_lt (Nat.div_le_self ..) chosen.val.denominator.isLt⟩⟩
 
 private def loop (setting : TapeHead.Loop) : TapeHead.Loop :=
   ⟨subNat 5 setting.val (by have := setting.isLt; omega), by unfold subNat; omega⟩
 
-def mapKnobs {R : Type} {lanes : Nat} [GatherScalars lanes R Float32] [DelayMath R]
+structure MappingScales (R : Type) where
+  dampingMinimum : R
+  phaseModulation : R
+
+private def mapKnobsWith {R : Type} [DelayMath R] [LaneOps R]
     [OfNat R 1] [OfNat R 3] [OfNat R 8] [OfNat R 10] [OfNat R 11] [OfNat R 19]
     [OfScientific R] [Sub R] [Mul R] [Div R] [IfLess R]
-    (input : Knobs R) : StateM RotationFilter (Mapped R) := do
+    (shiftFor : Fin 10 → PitchShift) (input : Knobs R) (scales : MappingScales R) :
+    StateM RotationFilter (Mapped R) := do
   let old ← get
   let phases := Vector.ofFn fun lane =>
     OnePoleZOHLowPass.onePoleStep old.alpha
       (Float.ofNat (input.rotateSwitch.get lane).val * 0.25) (old.phases.get lane)
   set { old with phases }
-  let pack := fun x : Float32 => GatherScalars.gather (lanes := lanes) (fun _ => x)
-  let dampingBase := DelayMath.exp2 (10 * input.dampingBase) * pack (1 / (2048 * input.ratio))
+  let dampingBase := SmartGridOne.ParameterCurve.exponential scales.dampingMinimum 10 input.dampingBase
   let dampingWidth := DelayMath.exp2 (11 * input.dampingWidth)
-  let feedback := ((DelayMath.exp2 (3.169925001442312 * input.feedback) - 1) / 8) * 1.25
+  let feedback := SmartGridOne.ParameterCurve.zeroedPrepared 3.169925001442312 8 input.feedback * 1.25
   let detune := DelayMath.exp2 (input.unison * input.unisonLog2Base)
-  let unison := minValue 1 (input.unison * 3)
-  let gain := (DelayMath.exp2 (4.321928094887363 * unison) - 1) / 19
+  let unison := minValue 1 (input.unison * LaneOps.splatNat 3)
+  let gain := SmartGridOne.ParameterCurve.zeroedPrepared 4.321928094887363 19 unison
   let slew := IfLess.ifLess input.slew 0.05 0.5
-    (DelayMath.exp2 (11 * (1 - input.slew)) * 0.000244140625)
-  let phaseModulation := input.phaseModulation * pack (1024 * input.ratio - 2)
+    (SmartGridOne.ParameterCurve.exponential 0.000244140625 11 (1 - input.slew))
+  let phaseModulation := input.phaseModulation * scales.phaseModulation
   return {
     relativeWrite := (input.writePhase - input.writePhase.floor).toFloat32
     requestedLoop := Vector.ofFn fun lane => loop (input.loopSwitch.get lane)
     speed := Vector.ofFn fun lane => tapeSpeed (input.speedSwitch.get lane)
-    shift := Vector.ofFn fun lane => pitchShift (input.shiftSwitch.get lane)
+    shift := Vector.ofFn fun lane => shiftFor (input.shiftSwitch.get lane)
     rotation := Vector.ofFn fun lane => (phases.get lane).toFloat32
     base := dampingBase
     width := dampingWidth
@@ -286,5 +265,29 @@ def mapKnobs {R : Type} {lanes : Nat} [GatherScalars lanes R Float32] [DelayMath
     unisonGain := gain
     slew
     phaseModulation }
+
+def mapKnobsWithScales {R : Type} [DelayMath R] [LaneOps R]
+    [OfNat R 1] [OfNat R 3] [OfNat R 8] [OfNat R 10] [OfNat R 11] [OfNat R 19]
+    [OfScientific R] [Sub R] [Mul R] [Div R] [IfLess R]
+    (input : Knobs R) (scales : MappingScales R) : StateM RotationFilter (Mapped R) :=
+  mapKnobsWith pitchShift input scales
+
+theorem mapKnobsWithScales_rotation_run {R : Type} [DelayMath R] [LaneOps R]
+    [OfNat R 1] [OfNat R 3] [OfNat R 8] [OfNat R 10] [OfNat R 11] [OfNat R 19]
+    [OfScientific R] [Sub R] [Mul R] [Div R] [IfLess R]
+    (input : Knobs R) (scales : MappingScales R) (old : RotationFilter) :
+    let result := (mapKnobsWithScales input scales).run old
+    let phases := Vector.ofFn fun lane =>
+      OnePoleZOHLowPass.onePoleStep old.alpha
+        (Float.ofNat (input.rotateSwitch.get lane).val * 0.25) (old.phases.get lane)
+    result.2 = { old with phases } ∧ result.1.rotation = Vector.ofFn fun lane =>
+      (phases.get lane).toFloat32 := ⟨rfl, rfl⟩
+
+theorem mapKnobsWithScales_speed_run {R : Type} [DelayMath R] [LaneOps R]
+    [OfNat R 1] [OfNat R 3] [OfNat R 8] [OfNat R 10] [OfNat R 11] [OfNat R 19]
+    [OfScientific R] [Sub R] [Mul R] [Div R] [IfLess R]
+    (input : Knobs R) (scales : MappingScales R) (old : RotationFilter) :
+    ((mapKnobsWithScales input scales).run old).1.speed =
+      Vector.ofFn (fun lane => tapeSpeed (input.speedSwitch.get lane)) := rfl
 
 end DSP.QuadDelay

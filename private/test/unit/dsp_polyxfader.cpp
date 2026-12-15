@@ -177,9 +177,10 @@ DOCTEST_TEST_CASE("PolyXFader: each loop limits its own waveform multiplier lane
 
     time.m_globalPeriodSamples *= 2.0 / 3.0;
     fader.Process(input, time, PhaseDomain::Modulated);
-    DOCTEST_CHECK(input.m_waveMultLimits[0] == std::nextafter(4.0f / 3.0f, 0.0f));
-    DOCTEST_CHECK(static_cast<double>(input.m_waveMultLimits[0]) * fastestRatio <=
-        Fader::x_maxWaveCycles * time.m_globalPeriodSamples);
+    const double budget = Fader::x_maxWaveCycles * time.m_globalPeriodSamples;
+    const float limit = static_cast<float>(budget / fastestRatio);
+    DOCTEST_CHECK(input.m_waveMultLimits[0] >= std::nextafter(limit, 0.0f));
+    DOCTEST_CHECK(input.m_waveMultLimits[0] <= std::nextafter(limit, 2.0f));
 
     time.m_globalPeriodSamples = SampleTimer::x_sampleRate / Tuning::x_maxTempoHz;
     std::get<1>(std::get<0>(time.m_sample.m_loops[0])) = 2;

@@ -15,8 +15,8 @@ It interfaces with a custom MIDI controller.
 - **[Multi-Phasor Gate](../multi-phasor-gate.md)** — When the Nonagon emits a trigger per voice: trigger logic (pitch-changed / sub-trigger, mutes, interrupt) and phasor-based gate timing (50% duty per step).
 - **[Nonagon (sequencer)](../nonagon.md)** — Theory of Time, voice/arp logic ([LameJuis](../lamejuis.md)), [trigger decision](../multi-phasor-gate.md) (Multi-Phasor Gate), note writer, and related UI.
   - **[Sequencer UI State](../sequencer-ui-state.md)** — Published timebase, harmonic and arp snapshots, shared forward pitch queries, and bounded sequence caches.
-  - **[DSP Overview](../dsp-overview.md)** — Voice architecture (Dual VCO, Physical Modeling, Thru, Sample, Filters, Amp, Sub) and quadraphonic effects routing.
-  - **[Source Machine](../source-machine.md)** — Dual Wave Shaping VCO (dual VPS wavetable oscillators), Physical Modeling, Thru, and Sample source modes.
+  - **[DSP Overview](../dsp-overview.md)** — Voice architecture (Dual VCO, Physical Modeling, Thru, Filters, Amp, Sub) and quadraphonic effects routing.
+  - **[Source Machine](../source-machine.md)** — Dual Wave Shaping VCO (dual VPS wavetable oscillators), Physical Modeling, and Thru source modes.
   - **[Filter Architecture](../filter-architecture.md)** — Explanation of the filter layout, DSP classes, transfer functions, and UI state synchronization.
   - **[Naive Reupping Ladder](../filter-naive-reupping-ladder.md)** — Four-stage reupping LP and 4-pole SVF HP.
   - **[SVF Filter Machine](../filter-svf.md)** — 2-pole SVF LP/HP with saturation.

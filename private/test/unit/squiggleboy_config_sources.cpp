@@ -142,7 +142,7 @@ DOCTEST_TEST_CASE("SquiggleBoy source gain uses the full knob travel from silenc
         {
             DOCTEST_CAPTURE(source);
             DOCTEST_CAPTURE(setting.m_knob);
-            float gain = squiggleBoy.m_sourceMixerState.m_sources[source].m_gain.m_expParam;
+            float gain = squiggleBoy.m_sourceMixer.m_state.m_processor.m_sources[source].m_state.m_strip.m_gain.m_mapped;
             DOCTEST_CHECK(gain == doctest::Approx(setting.m_gain).epsilon(0.0001).scale(1.0));
         }
     }

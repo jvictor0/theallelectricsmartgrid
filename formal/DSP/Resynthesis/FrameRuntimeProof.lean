@@ -29,9 +29,12 @@ def exactSynthesisMath : SpectrumStorage.SynthesisMath ExactFrame ℝ ℝ where
   silentGain gain := decide (gain = 0)
 
 @[implicit_reducible] def exactFrameAccess [FourierStorage.Transform (Lanes ℝ) 4096 16384] :
-    FrameStorage.FrameAccess ExactFrame ℝ ℝ :=
+    FrameStorage.FrameAccess ExactFrame ℝ ℝ (samples := 16384) :=
   frameAccess Real.sqrt (fun imag real => exactMath.phase ⟨real, imag⟩)
     (fun cosine => 0.5 * (1 - cosine)) exactMath.slewCoefficient
+
+@[implicit_reducible] def exactTraversal (draw : Nat → ℝ × Nat) :
+    PVDR.Storage.Traversal ExactFrame ℝ ℝ 4096 := traversal draw
 
 def runExact [FourierStorage.Transform (Lanes ℝ) 4096 16384]
     (draw : StateM Nat ℝ) (input : RuntimeInput ℝ ℝ) : StateM ExactFrame PUnit :=
@@ -74,22 +77,23 @@ stages as the exported numeric specializations. -/
 theorem runExact_process_mono [FourierStorage.Transform (Lanes ℝ) 4096 16384]
     (draw : StateM Nat ℝ) (requested : Lanes ℝ) :
     letI := exactFrameAccess
-    letI := traversal draw.run (R := ℝ) (P := ℝ) (W := ℝ)
+    letI := exactTraversal draw.run
     letI := renderStorage exactSynthesisMath
     let input : RuntimeInput ℝ ℝ := ⟨⟨.process, 1, 16384, 0, 0⟩, requested, 0, true, 0⟩
     runExact draw input = (do
       FrameStorage.analyzeFrame id Nat.cast Nat.cast exactMath.phaseFloor 1 input.prepareLane
-      FrameStorage.trackLane id id (1024 : ℝ) true 0 0
+      FrameStorage.trackLane (S := ExactFrame) (samples := 16384) id id (1024 : ℝ) true 0 0
       SpectrumStorage.synthesize id Nat.cast Nat.cast Real.sqrt 1
         { exactSynthesisMath with silentGain := fun _ => false }
       FrameStorage.FrameAccess.ifft
       FrameStorage.applyWindow 1 16384) := by
   letI := exactFrameAccess
-  letI := traversal draw.run (R := ℝ) (P := ℝ) (W := ℝ)
+  letI := exactTraversal draw.run
   letI := renderStorage exactSynthesisMath
   have hop : exactMath.natPhase 1024 = (1024 : ℝ) := by norm_num [exactMath]
   dsimp only
   unfold runExact run FrameStorage.runRuntime FrameStorage.run
+  simp only [FrameStorage.processFrame, bind_assoc]
   change (do
       FrameStorage.analyzeFrame id Nat.cast Nat.cast exactMath.phaseFloor 1 _
       forLanes 1 (FrameStorage.trackLane id id (exactMath.natPhase 1024) true 0)

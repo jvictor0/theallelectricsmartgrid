@@ -9,7 +9,6 @@
 #include "MasteringComponents.hpp"
 #include "PartialMachineComponents.hpp"
 #include "QuadDelayEnvelopeVisualizerComponent.hpp"
-#include "SampleTrioWaveformVisualizerComponent.hpp"
 #include "SequencerMelodyVisualizerComponent.hpp"
 #include "TuningVisualizerComponent.hpp"
 #include "VoiceConfigComponent.hpp"

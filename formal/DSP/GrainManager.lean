@@ -39,14 +39,6 @@ private def play {R : Type} {frame latency hop : Nat} [OfScientific R] [Div R]
   let launch ← focus Playback.clock (fun state clock => {state with clock}) (tick hopFits)
   pure ⟨sample / 1.5, launch⟩
 
-def play4 {R : Type} [OfNat R 0] [OfScientific R] [Div R] (_ : PUnit.{1}) :
-    StateM (Playback R 16384 0 4096) (Played R) :=
-  play (by decide) OverlapAdd.read
-
-def play1 {R : Type} [OfNat R 0] [OfScientific R] [Div R] (_ : PUnit.{1}) :
-    StateM (Playback R 4096 0 1024) (Played R) :=
-  play (by decide) OverlapAdd.read
-
 def playPhase4 {R : Type} {lanes : Nat} [OfNat R 0] [OfScientific R]
     [Add R] [Sub R] [Mul R] [Neg R] [Div R] [DelayMath R] [DelayBuffer.SampleIndex R]
     [DelayBuffer.SampleAges lanes R] [Gather lanes (R × R × R × R)] (input : OverlapAdd.PhaseInput R) :
@@ -77,30 +69,8 @@ def resolve (input : AnchorInput) : Start :=
   if requested.isFinite then
     let latest := if input.latest < requested then input.latest else requested
     let start := latest - input.beforeAnchor
-    if !start.isFinite || start < input.oldest + 1024.0 + 1.0 then ⟨0, false⟩ else ⟨start, true⟩
+    if !start.isFinite || start < input.oldest + 1024 + 1 then ⟨0, false⟩ else ⟨start, true⟩
   else ⟨0, false⟩
-
-structure PlanInput where
-  count : Fin 5
-  mapped : Vector Float 4
-  offsets : Vector Float32 4
-  beforeAnchor : Float
-  oldest : Float
-  latest : Float
-
-structure Plan where
-  starts : Vector Start 4
-  present : Vector Bool 4
-  hasGrain : Bool
-
-def plan (input : PlanInput) : Plan :=
-  let starts := Vector.ofFn fun lane : Fin 4 =>
-    if lane.val < input.count.val then
-      resolve ⟨input.mapped.get lane, (input.offsets.get lane).toFloat,
-        input.beforeAnchor, input.oldest, input.latest⟩
-    else ⟨0, false⟩
-  let present := Vector.ofFn fun lane => (starts.get lane).available
-  ⟨starts, present, Fin.foldl 4 (fun any lane => any || present.get lane) false⟩
 
 /-- The absolute beginning of the selected frame becomes a wrapped integer
 address and a fractional offset shared by both analysis windows. -/
@@ -174,31 +144,52 @@ private def taps {R : Type} [OfNat R 0] (audio : Vector R RingSize)
 
 /-- Borrow tape and Hann storage. Each lane reads its own addresses and fills
 both analysis frames in one traversal. -/
-def captureLive {R : Type} {lanes : Nat} [GatherScalars lanes R Float32]
+def captureWith {R S : Type} {lanes : Nat} [GatherScalars lanes R Float32]
     [Gather lanes (R × R × R × R)] [OfNat R 0] [OfNat R 2] [OfNat R 3] [OfNat R 4] [OfNat R 5]
     [Neg R] [Add R] [Sub R] [Mul R] [Div R] [IfLess R]
-    (input : CaptureInput) (fits : input.InRange) : StateM (Capture R) PUnit := do
+    (readTape : (Vector R RingSize → R) → StateM S R)
+    (readHann : Fin 4096 → StateM S Float32)
+    (store : Fin 4096 → R → R → StateM S PUnit)
+    (input : CaptureInput) (fits : input.InRange) : StateM S PUnit := do
   if h : lanes = 4 then
     let cursors := Vector.ofFn fun lane : Fin 4 => cursor (input.starts.get lane) (fits lane)
     let fraction : R := GatherScalars.gather (lanes := lanes) fun lane =>
       (cursors.get ⟨lane.val, by omega⟩).fraction
     Fin.foldlM 4096 (fun _ sample => do
-      let state ← get
-      let weight : R := GatherScalars.gather (lanes := lanes) fun _ => state.hann.get sample
-      let window := fun earlier =>
+      let windowWeight ← readHann sample
+      let weight : R := GatherScalars.gather (lanes := lanes) fun _ => windowWeight
+      let window := fun earlier => readTape fun audio =>
         let (left, center, right, next) : R × R × R × R :=
-          Gather.gather (lanes := lanes) fun lane => taps state.audio (cursors.get ⟨lane.val, by omega⟩) sample earlier
+          Gather.gather (lanes := lanes) fun lane => taps audio (cursors.get ⟨lane.val, by omega⟩) sample earlier
         weight * IfLess.ifLess 0 fraction (interpolate left center right next fraction) center
-      let previous := window true
-      let current := window false
-      modify fun state =>
-        { state with previous := ⟨state.previous.table.set sample previous⟩,
-                     current := ⟨state.current.table.set sample current⟩ }) ()
+      let previous ← window true
+      let current ← window false
+      store sample previous current) ()
+
+def captureLive {R : Type} {lanes : Nat} [GatherScalars lanes R Float32]
+    [Gather lanes (R × R × R × R)] [OfNat R 0] [OfNat R 2] [OfNat R 3] [OfNat R 4] [OfNat R 5]
+    [Neg R] [Add R] [Sub R] [Mul R] [Div R] [IfLess R]
+    (input : CaptureInput) (fits : input.InRange) : StateM (Capture R) PUnit :=
+  captureWith (lanes := lanes)
+    (fun read => do pure (read (← get).audio))
+    (fun index => do pure ((← get).hann.get index))
+    (fun sample previous current => modify fun state =>
+      { state with previous := ⟨state.previous.table.set sample previous⟩,
+                   current := ⟨state.current.table.set sample current⟩ })
+    input fits
+
+/-- Each retained endpoint is either its empty sentinel or an exact binary64
+encoding of a host sample index. -/
+abbrev FirstTime :=
+  {time : Float // time = 1 / 0 ∨ ∃ sample : Fin (2 ^ 53), time = Float.ofNat sample.val}
+
+abbrev LatestTime :=
+  {time : Float // time = -(1 / 0) ∨ ∃ sample : Fin (2 ^ 53), time = Float.ofNat sample.val}
 
 structure AudioRing (R : Type) where
   delayLine : Vector R RingSize
-  firstSampleTime : Float
-  latestSampleTime : Float
+  firstSampleTime : FirstTime
+  latestSampleTime : LatestTime
 
 structure RetainedInput where
   first : Float
@@ -219,7 +210,9 @@ def write {R : Type} (input : WriteInput R) : StateM (AudioRing R) PUnit := do
   let time := Float.ofNat input.hostSample.val
   modify fun ring =>
     { delayLine := ring.delayLine.set index input.sample valid
-      firstSampleTime := if time < ring.firstSampleTime then time else ring.firstSampleTime
-      latestSampleTime := time }
+      firstSampleTime := if time < ring.firstSampleTime.val then
+        ⟨time, Or.inr ⟨input.hostSample, rfl⟩⟩
+        else ring.firstSampleTime
+      latestSampleTime := ⟨time, Or.inr ⟨input.hostSample, rfl⟩⟩ }
 
 end DSP.GrainManager

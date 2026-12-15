@@ -28,12 +28,12 @@ DOCTEST_TEST_CASE("SquiggleBoy effect returns reach unity and reverb covers the 
         synth->m_encoders.Process();
     }
 
-    synth->SetEncoderParameters(input);
+    synth->PrepareMixAndTracks(input);
 
     for (size_t effect = 0; effect < 3; ++effect)
     {
         DOCTEST_CAPTURE(effect);
-        DOCTEST_CHECK(synth->m_mixerState.m_returnGain[effect].m_expParam == doctest::Approx(1.0f));
+        DOCTEST_CHECK(synth->m_mixerState.m_returnGain[effect].m_expParam[0] == doctest::Approx(1.0f));
     }
 
     auto* reverbReturn = synth->m_encoders.m_encoderBankBank.GetEncoder(synth->m_encoders.EncoderIndex(SmartGridOneEncoders::Param::ReverbReturn, 0));
@@ -46,11 +46,11 @@ DOCTEST_TEST_CASE("SquiggleBoy effect returns reach unity and reverb covers the 
         {
             SampleTimer::IncrementSample();
             synth->m_encoders.Process();
-            synth->SetEncoderParameters(input);
+            synth->PrepareMixAndTracks(input);
         }
 
         float expectedGain = value == 0.0f ? 0.0f : 0.1827439976f;
-        DOCTEST_CHECK(std::abs(synth->m_mixerState.m_returnGain[1].m_expParam - expectedGain) < 1e-6f);
+        DOCTEST_CHECK(std::abs(synth->m_mixerState.m_returnGain[1].m_expParam[0] - expectedGain) < 1e-6f);
     }
 }
 
@@ -74,9 +74,10 @@ DOCTEST_TEST_CASE("SquiggleBoy partial machine azimuth offset follows pan phase"
         squiggleBoy->ProcessSample(input, static_cast<float>(SampleTimer::x_samplePeriod), audioInput);
     }
 
-    float panPhase = static_cast<float>(squiggleBoy->m_panPhase.m_phase);
+    float panPhase = static_cast<float>(squiggleBoy->PanPhase());
 
     DOCTEST_REQUIRE(panPhase > 0.001f);
     DOCTEST_CHECK(squiggleBoy->m_trackState[0].m_panInput.m_input == doctest::Approx(panPhase).epsilon(1e-6));
-    DOCTEST_CHECK(squiggleBoy->m_partialMachineState.m_synthesisContextInput.m_azimuthOffset == doctest::Approx(panPhase).epsilon(1e-6));
+    const auto& spec = squiggleBoy->m_partialMachine.m_state.m_processor.m_spec;
+    DOCTEST_CHECK(spec.m_synthesis.m_controls.m_azimuthOffset == doctest::Approx(panPhase).epsilon(1e-6));
 }

@@ -362,7 +362,7 @@ struct alignas(128) BankedEncoderCell : public StateEncoderCell
             QuadFloat denominator = QuadFloat::Max(one, modWeight);
             QuadFloat baseWeight = QuadFloat::Max(QuadFloat(), one - modWeight);
             QuadFloat baseValue = QuadFloat::Splat(m_owner->m_postGestureValue) * baseWeight;
-            m_owner->SetOutput(baseValue + (modValue + modOffset) / denominator, SampleTimer::GetHostSample());
+            m_owner->SetOutput(baseValue + (modValue + modOffset) / denominator, SampleTimer::GetHostFrameIndex());
             m_owner->m_minValue = baseValue;
             m_owner->m_maxValue = baseValue + QuadFloat::Min(one, modWeight);
 
@@ -825,8 +825,8 @@ struct alignas(128) BankedEncoderCell : public StateEncoderCell
     {
         return GetInterpolatedValue(
             channel,
-            SampleTimer::GetHostSample(),
-            GetPreviousOutputWeight(SampleTimer::GetSubSampleIndex(), SampleTimer::x_oversample));
+            SampleTimer::GetHostFrameIndex(),
+            GetPreviousOutputWeight(SampleTimer::GetHostFramePosition(), SampleTimer::x_oversample));
     }
 
     float GetInterpolatedValue(size_t channel, size_t hostSample, float previousOutputWeight) const

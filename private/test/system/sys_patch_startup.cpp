@@ -45,7 +45,7 @@ DOCTEST_TEST_CASE("Patch startup: stopped load accepts harmonic parameters witho
     synthrig::SynthRig rig;
     auto& internal = rig.Internal();
     auto& requested = internal.m_nonagon.m_state.m_lameJuisInput;
-    auto& actual = internal.m_nonagon.m_nonagon.m_sequencer.m_logic.m_fst;
+    auto& actual = internal.m_nonagon.m_nonagon.Sequence().m_core.m_logic.m_fst;
     rig.RunFrames(2);
     requested.m_accumulatorInput[0].m_interval = LogicMatrixSettings::Interval::MajorThird;
     requested.m_operationInput[0].m_elements[0] = LogicMatrixSettings::MatrixSwitch::Inverted;
@@ -80,7 +80,7 @@ DOCTEST_TEST_CASE("Patch startup: stopped load accepts harmonic parameters witho
     DOCTEST_CHECK_FALSE(rig.IsSequencerRunning());
     DOCTEST_CHECK(rig.GlobalPhase() == 0.0);
     DOCTEST_CHECK(internal.m_messageOutBuffer.m_numMessages == 0);
-    DOCTEST_CHECK(internal.m_nonagon.m_nonagon.m_packet.m_controls.m_gate == 0);
+    DOCTEST_CHECK(internal.m_nonagon.m_nonagon.Sequence().m_packet.m_controls.m_gate == 0);
 }
 
 DOCTEST_TEST_CASE("Patch startup: running load preserves tick-gated harmonic changes")
@@ -88,7 +88,7 @@ DOCTEST_TEST_CASE("Patch startup: running load preserves tick-gated harmonic cha
     synthrig::SynthRig rig;
     auto& internal = rig.Internal();
     auto& requested = internal.m_nonagon.m_state.m_lameJuisInput;
-    auto& actual = internal.m_nonagon.m_nonagon.m_sequencer.m_logic.m_fst;
+    auto& actual = internal.m_nonagon.m_nonagon.Sequence().m_core.m_logic.m_fst;
     requested.m_laneInput[0].m_coMuteInput.m_coMutes[5] = true;
     requested.m_operationInput[5].m_elements[5] = LogicMatrixSettings::MatrixSwitch::Inverted;
     std::string patch = rig.SavePatch();
@@ -110,7 +110,7 @@ DOCTEST_TEST_CASE("Patch startup: stopped edits take effect through regular proc
     synthrig::SynthRig rig;
     auto& internal = rig.Internal();
     auto& requested = internal.m_nonagon.m_state.m_lameJuisInput;
-    auto& actual = internal.m_nonagon.m_nonagon.m_sequencer.m_logic.m_fst;
+    auto& actual = internal.m_nonagon.m_nonagon.Sequence().m_core.m_logic.m_fst;
     rig.RunFrames(2);
     internal.m_messageOutBuffer.Clear();
     requested.m_operationInput[0].m_elements[0] = LogicMatrixSettings::MatrixSwitch::Inverted;
@@ -132,7 +132,7 @@ DOCTEST_TEST_CASE("Patch startup: stopped edits take effect through regular proc
     DOCTEST_CHECK_FALSE(rig.IsSequencerRunning());
     DOCTEST_CHECK(rig.GlobalPhase() == 0.0);
     DOCTEST_CHECK(internal.m_messageOutBuffer.m_numMessages == 0);
-    DOCTEST_CHECK(internal.m_nonagon.m_nonagon.m_packet.m_controls.m_gate == 0);
+    DOCTEST_CHECK(internal.m_nonagon.m_nonagon.Sequence().m_packet.m_controls.m_gate == 0);
 }
 
 DOCTEST_TEST_CASE("Patch startup: restored scene selects its Nonagon values immediately")
@@ -153,7 +153,7 @@ DOCTEST_TEST_CASE("Patch startup: restored scene selects its Nonagon values imme
     DOCTEST_CHECK(internal.m_context.m_sceneManager.m_scene1 == 3);
     DOCTEST_CHECK(interval->Get<LogicMatrixSettings::Interval>() == LogicMatrixSettings::Interval::MajorThird);
     rig.RunFrames(2);
-    DOCTEST_CHECK(internal.m_nonagon.m_nonagon.m_sequencer.m_logic.m_fst.m_intervals[0] == static_cast<unsigned>(LogicMatrixSettings::Interval::MajorThird));
+    DOCTEST_CHECK(internal.m_nonagon.m_nonagon.Sequence().m_core.m_logic.m_fst.m_intervals[0] == static_cast<unsigned>(LogicMatrixSettings::Interval::MajorThird));
     DOCTEST_CHECK(interval->Get<LogicMatrixSettings::Interval>() == LogicMatrixSettings::Interval::MajorThird);
 }
 

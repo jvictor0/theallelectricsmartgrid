@@ -20,4 +20,11 @@ def Scratch.get {α : Type} {capacity : Nat} {initialized : Nat → Prop}
     (Scratch.ofFn capacity count fits fill).get i ready = fill ⟨i.val, ready⟩ :=
   rfl
 
+/-- Install a fully initialized local vector for the action and discard it afterwards. -/
+def Scratch.withVector {S A B : Type} {capacity : Nat}
+    (getVector : S → Vector A capacity) (setVector : S → Vector A capacity → S)
+    (fill : Fin capacity → A) (action : StateM S B) : StateM S B := fun state =>
+  let (result, next) := action.run (setVector state (Vector.ofFn fill))
+  (result, setVector next (getVector state))
+
 end DSP.Codegen

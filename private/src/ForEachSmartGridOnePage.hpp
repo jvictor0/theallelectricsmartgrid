@@ -25,11 +25,6 @@ F(PhysicalModelingSource, PMAmplitude, 3, 1)
 F(PhysicalModelingSource, PMCombFeedback, 0, 2)
 F(PhysicalModelingSource, PMCombDampenCutoff, 0, 3)
 
-F(SampleSource, SampleLoopIndex, 0, 0)
-F(SampleSource, SampleStart, 1, 0)
-F(SampleSource, SampleReadSpeed, 2, 0)
-F(SampleSource, SampleLength, 0, 1)
-F(SampleSource, SampleBankPosition, 3, 0)
 
 F(Shape, HPCutoff, 0, 1)
 F(Shape, HPResonance, 1, 1)

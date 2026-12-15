@@ -11,7 +11,7 @@
 // Tempo / LFO live in the TheoryOfTime ENCODER bank. Select it by tapping the
 // global-bank selector at BottomRight (route 3) x=3, y=8. Then route-4 encoder
 // cells address (from ForEachSmartGridOneParam.hpp, Bank::TheoryOfTime):
-//     Tempo         (0,0) -> TheoryOfTime::Input::m_freq (via m_tempo.m_expParam)
+//     Tempo         (0,0) -> the Nonagon module's internal clock frequency
 //     TempoLFOSkew  (0,2)
 //     TempoLFOMult  (1,2) -> m_lfoMult
 //     TempoLFOShape (2,2)
@@ -50,6 +50,37 @@ namespace
 {
 constexpr float kOutputBound = 10.0f; // tight bound for the stress invariant
 } // namespace
+
+DOCTEST_TEST_CASE("Nonagon maps exact encoder endpoints through the native clock")
+{
+    SynthRig rig;
+    auto& engine = rig.Internal();
+    auto& encoders = engine.m_squiggleBoy.m_encoders;
+    auto& nonagon = engine.m_nonagon;
+    auto& clock = nonagon.m_nonagon.m_theoryOfTime.m_runtime->m_core;
+    const float minimum = static_cast<float>(SampleTimer::HzToCycPerSamp(Tuning::x_minTempoHz));
+    // A unit smoothing weight reaches each endpoint in one clock step.
+    //
+    clock.m_configuration.m_controlAlpha = 1.0;
+    encoders.Process(0);
+    auto& values = encoders.m_encoderBankBank.m_valueCaches[0];
+    using Param = SmartGridOneEncoders::Param;
+    for (const float key : {0.0f, 1.0f, 1.0f, 0.0f})
+    {
+        DOCTEST_CAPTURE(key);
+        for (const Param param : {Param::Tempo, Param::TempoLFOMult, Param::TempoLFOIndex})
+        {
+            values[encoders.EncoderIndex(param, 0)] = QuadFloat::Splat(key);
+        }
+
+        nonagon.m_nonagon.Process(nonagon.m_state, encoders, minimum, {false, false, 0});
+        const auto& memory = clock.m_modulator.m_memory;
+        DOCTEST_CHECK(nonagon.m_state.m_theoryOfTimeInput.m_freq == PhaseUtils::ExpParam::Evaluate(minimum, 8.0f, key)[0]);
+        DOCTEST_CHECK(memory.m_mult.m_mapped == PhaseUtils::ExpParam::Evaluate(1.0f, 4.0f, key)[0]);
+        DOCTEST_CHECK(memory.m_depth.m_mapped == PhaseUtils::ZeroedExpParam::Compute(225.0f, key));
+        SampleTimer::IncrementSample();
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Aggressive seeded random-walk of the ToT tempo/LFO encoders for ~3s.
@@ -125,7 +156,7 @@ DOCTEST_TEST_CASE("tot-stress: aggressive tempo/LFO sweep stays bounded & recove
     for (int f = 0; f < 80; ++f)
     {
         rig.RunFrames(1);
-        if (nonagon.m_packet.m_controls.m_gate != 0)
+        if (nonagon.Sequence().m_packet.m_controls.m_gate != 0)
         {
             ++gateFrames;
         }

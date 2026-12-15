@@ -38,6 +38,13 @@ inline void PrepareCPU()
 #endif
 }
 
+inline float SweptBlend(size_t hostFrame)
+{
+    const float phase =
+        static_cast<float>(hostFrame % SampleTimer::x_hostSampleRate) / SampleTimer::x_hostSampleRate;
+    return phase < 0.5f ? phase * 2.0f : 2.0f - phase * 2.0f;
+}
+
 inline double PositiveSeconds(const char* text)
 {
     size_t consumed = 0;
@@ -137,7 +144,7 @@ template <typename Work>
 }
 
 template <typename Work>
-void Measure(Work& work, const char* kind, int mode, size_t rate, double seconds, double warmup,
+double Measure(Work& work, const char* kind, int mode, size_t rate, double seconds, double warmup,
              const char* path, std::ostream& report)
 {
     const size_t block = 128 * rate / 48000;
@@ -208,13 +215,14 @@ void Measure(Work& work, const char* kind, int mode, size_t rate, double seconds
                 times[times.size() / 2], times[times.size() * 99 / 100], std::sqrt(sum / (output.size() * 4)),
                 peak);
     report << line;
+    return peak;
 }
 
 template <typename Work>
-void Measure(Work& work, const char* kind, int mode, size_t rate, double seconds, double warmup,
+double Measure(Work& work, const char* kind, int mode, size_t rate, double seconds, double warmup,
              const char* path)
 {
-    Measure(work, kind, mode, rate, seconds, warmup, path, std::cout);
+    return Measure(work, kind, mode, rate, seconds, warmup, path, std::cout);
 }
 
 inline void Require(bool condition, const char* message)

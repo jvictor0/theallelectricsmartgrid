@@ -105,9 +105,9 @@ DOCTEST_TEST_CASE("encoder catalogue baseline: construction metadata")
     GlobalEnv::ResetPerTest();
     SmartGridOneContext context;
     Encoders encoders(&context);
-    DOCTEST_REQUIRE(std::size(x_parameters) == 179);
+    DOCTEST_REQUIRE(std::size(x_parameters) == 174);
     DOCTEST_REQUIRE(Encoders::x_numParams == std::size(x_parameters));
-    DOCTEST_CHECK(encoders.m_encoderBankBank.m_numEncoders == 179 * 3);
+    DOCTEST_CHECK(encoders.m_encoderBankBank.m_numEncoders == 174 * 3);
     DOCTEST_CHECK(encoders.m_encoderBankBank.m_numBanks == x_bankColors.size());
     DOCTEST_CHECK(encoders.m_encoderBankBank.m_numModes == 5);
 
@@ -171,7 +171,7 @@ DOCTEST_TEST_CASE("encoder catalogue baseline: every machine and trio grid")
     GlobalEnv::ResetPerTest();
     SmartGridOneContext context;
     Encoders encoders(&context);
-    for (int source = 0; source < 4; ++source)
+    for (int source = 0; source < static_cast<int>(VoiceMachine::SourceMachine::NumSourceMachines); ++source)
     {
         for (int filter = 0; filter < 2; ++filter)
         {

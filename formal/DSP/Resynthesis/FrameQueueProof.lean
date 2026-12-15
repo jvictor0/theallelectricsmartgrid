@@ -55,13 +55,13 @@ theorem push_run [LT R] [DecidableLT R] (state : Frame R P W G) (entry : PVDR.En
     (result.1, { state with queue := result.2 })) = _
   rw [dif_pos room]
 
-theorem pop_run [LT R] [DecidableLT R] (state : Frame R P W G) :
+theorem pop_run {samples : Nat} {owned : Bool} [LT R] [DecidableLT R] (state : Frame R P W G samples owned) :
     pop.run state =
       let result := PriorityQueueStorage.pop.run state.queue
       (result.1.map unpackEntry, { state with queue := result.2 }) := by
   change ((match (PriorityQueueStorage.pop.run state.queue).1 with
     | none => pure none
-    | some item => pure (some (unpackEntry item)) : StateM (Frame R P W G) _).run
+    | some item => pure (some (unpackEntry item)) : StateM (Frame R P W G samples owned) _).run
         { state with queue := (PriorityQueueStorage.pop.run state.queue).2 }) = _
   dsimp only
   cases (PriorityQueueStorage.pop.run state.queue).1 <;> rfl

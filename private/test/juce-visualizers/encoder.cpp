@@ -491,7 +491,7 @@ DOCTEST_TEST_CASE("Encoder visualizers: audio taps render time histories and sou
         DOCTEST_CHECK(ui->GetModulatorValue(envelope->GetSource(0), 127) == doctest::Approx(0.2f));
         DOCTEST_CHECK(envelope->GetFirstVoice() == trio * 3);
         DOCTEST_CHECK(envelope->GetTimeAxis(0).GetExtent() > 0.0);
-        for (auto placeholder : {Machine::Sample, Machine::Thru})
+        for (auto placeholder : {Machine::Thru})
         {
             state.m_voiceSourceUIState[trio * 3].m_sourceMachine.store(placeholder);
             DOCTEST_CHECK(visualizers.Get(group, 0) == nullptr);

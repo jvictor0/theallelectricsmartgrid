@@ -750,15 +750,20 @@ struct ScopeWriterHolderGeneric
 
     void RecordStarts(const SampleTopGeneric<Size>& top)
     {
+        RecordStarts(top.m_triggered, top.m_offset);
+    }
+
+    void RecordStarts(const MultiChannelBool<Size>& triggered, const typename SampleTopGeneric<Size>::OffsetVector& offsets)
+    {
         if (!m_scopeWriter)
         {
             return;
         }
 
-        for (uint64_t active = top.m_triggered.ToBits(); active != 0; active &= active - 1)
+        for (uint64_t active = triggered.ToBits(); active != 0; active &= active - 1)
         {
             const size_t lane = static_cast<size_t>(__builtin_ctzll(active));
-            m_scopeWriter->RecordStart(m_scopeIx, lane, top.m_offset[lane]);
+            m_scopeWriter->RecordStart(m_scopeIx, lane, offsets[lane]);
         }
     }
 

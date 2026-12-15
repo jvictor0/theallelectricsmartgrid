@@ -19,7 +19,6 @@ abbrev Lanes (lanes : Nat) := Fin lanes → ℝ
 
 scoped instance : DelayBuffer.SampleIndex ℝ := ⟨Nat.cast, Nat.floor⟩
 
-scoped instance {lanes : Nat} : ReadLane lanes (Lanes lanes) := ⟨fun x i => x i⟩
 
 scoped instance {lanes : Nat} : IndexValues lanes (Lanes lanes) :=
   ⟨fun x i => (x.lane i).val⟩

@@ -44,9 +44,9 @@ struct TunedDecayCombReset
         WideVector v73;
         WideVector v74;
         WideVector v75;
-        WideVector v76;
-        WideVector v77;
-        WideVector v78;
+        [[maybe_unused]] WideVector v76;
+        [[maybe_unused]] WideVector v77;
+        [[maybe_unused]] WideVector v78;
         MultiChannelNumber<std::uint32_t, Size> v79;
         if (v0)
         {

@@ -86,7 +86,7 @@ void CheckReducerBassRemoved(const double (&reducerHz)[x_lanes][2])
                 for (size_t lane = 0; lane < x_lanes; ++lane)
                 {
                     double alias = SampleTimer::HzToCycPerSamp(std::abs(x_toneHz - reducerHz[lane][phase]));
-                    reduced.Add(lane, alias, sample, shape.m_state.m_reducer.m_output[lane]);
+                    reduced.Add(lane, alias, sample, shape.m_state.m_processor.m_core.m_reducer.m_output[lane]);
                     output.Add(lane, alias, sample, out[lane]);
                 }
 
@@ -156,7 +156,7 @@ DOCTEST_TEST_CASE("NaiveReuppingLadderShape: stage-corner knob preserves its oct
         const double oldHalfPower = Shape::x_lpTrackingPivot * legacyCutoff.Update(knob)[0];
         input.m_lpCutoffFactor.Update(Vector::Splat(knob));
         shape.Process(input, Vector());
-        const double alpha = shape.m_state.m_lowPass.m_alpha[0];
+        const double alpha = shape.m_state.m_processor.m_core.m_lowPass.m_alpha[0];
         const double sineHalfPower = std::sqrt((std::pow(2.0, 0.25) - 1) * alpha * alpha / (4 * (1 - alpha)));
         const double actualHalfPower = std::asin(sineHalfPower) / M_PI;
         DOCTEST_CHECK(actualHalfPower == doctest::Approx(oldHalfPower).epsilon(0.001));

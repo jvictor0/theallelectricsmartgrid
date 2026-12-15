@@ -3,7 +3,8 @@
 #include "NormGen.hpp"
 #include "PartialMachine.hpp"
 #include "PolyXFaderWorkload.hpp"
-#include "QuadDelay.hpp"
+#include "../support/EffectEncoderFixture.hpp"
+#include "QuadDelaySend.hpp"
 #include "QuadMasterChain.hpp"
 #include "RandomSeed.hpp"
 #include "ReverbWorkload.hpp"
@@ -44,8 +45,6 @@ std::array<float, 4> Result(const V& v, size_t channels)
 //
 struct ClockViews
 {
-    static constexpr size_t x_stride = 1;
-
     struct Snapshot
     {
         TheoryOfTimeBase::Sample m_sample;
@@ -58,7 +57,7 @@ struct ClockViews
     SmartGrid::MessageOutBuffer m_messages;
     std::vector<Snapshot> m_views;
     TheoryOfTime m_view;
-    ClockViews() : m_views(128 * x_ratio / x_stride)
+    ClockViews() : m_views(128 * x_ratio)
     {
         m_clock.SetupMessageOutBuffer(&m_messages);
         m_input.m_running = true;
@@ -74,7 +73,7 @@ struct ClockViews
     {
         for (auto& view : m_views)
         {
-            SampleTimer::s_instance->m_sample = ++firstSample;
+            SampleTimer::s_instance->m_sample = firstSample++;
             m_clock.Process(m_input);
             view.m_sample = m_clock.m_sample;
             view.m_globalPeriodSamples = m_clock.m_globalPeriodSamples;
@@ -85,7 +84,7 @@ struct ClockViews
 
     TheoryOfTime* Advance(size_t n)
     {
-        const Snapshot& snapshot = m_views[(n % (128 * x_ratio)) / x_stride];
+        const Snapshot& snapshot = m_views[n % (128 * x_ratio)];
         m_view.m_sample = snapshot.m_sample;
         m_view.m_globalPeriodSamples = snapshot.m_globalPeriodSamples;
         m_view.m_phaseClock = snapshot.m_phaseClock;
@@ -103,32 +102,41 @@ template <int Mode>
 struct Delay
 {
     Signals m_signals{x_rate};
-    QuadDelay m_core;
-    QuadDelayInputSetter m_setter;
-    QuadDelay::Input m_input;
-    QuadDelayInputSetter::Input m_knobs;
+    using Param = SmartGridOneEncoders::Param;
+    QuadDelaySend m_core;
+    EffectEncoderFixture m_controls;
+    QuadFloat m_tail{};
     ClockViews m_clock;
     Delay()
     {
-        m_core.m_delayLine.m_inverter = &m_clock.m_view.ModulatedInverse();
-        for (size_t c = 0; c < 4; ++c)
+        for (size_t lane = 0; lane < 4; ++lane)
         {
-            m_input.m_feedback[c] = 0.35f;
-            m_input.m_rotate[c] = 0.1f * c;
-            m_input.m_bffBase[c] = 60.0f / x_rate;
-            m_input.m_bffWidth[c] = 150;
-            m_knobs.m_loopSelectorSwitchVal[c] = static_cast<int>(c % 2);
-            m_knobs.m_readHeadSpeedSwitchVal[c] = 10;
-            m_knobs.m_rotateSwitchVal[c] = static_cast<int>(c + 1);
-            m_knobs.m_resynthShiftSwitchVal[c] = Mode >= 2 ? 0 : 9;
+            m_controls.SetSwitch(Param::DelayTime, lane, lane % 2);
+            m_controls.SetSwitch(Param::DelayReadSpeed, lane, 10);
+            m_controls.SetSwitch(Param::DelayRotate, lane, lane + 1);
+            m_controls.SetSwitch(Param::ResynthShiftInterval, lane, Mode >= 2 ? 0 : 9);
+            m_controls.Knob(Param::DelayTimeFactor)[lane] = 0.25f;
         }
+
+        Set(0);
     }
 
     void PrepareBlock(size_t n, size_t count)
     {
-        if constexpr (Mode != 0)
+        m_clock.PrepareBlock(n, count);
+    }
+
+    void Set(size_t n)
+    {
+        for (size_t c = 0; c < 4; ++c)
         {
-            m_clock.PrepareBlock(n, count);
+            float move = Motion(m_signals, n, c, Mode);
+            m_controls.Knob(Param::DelayFeedback)[c] = 0.4f + 0.025f * move;
+            m_controls.Knob(Param::DelayDampBase)[c] = 0.12f + 0.01f * c + 0.03f * move;
+            m_controls.Knob(Param::DelayDampWidth)[c] = 0.8f - 0.02f * c + 0.04f * move;
+            m_controls.Knob(Param::ResynthSlewUp)[c] = 0.15f;
+            m_controls.Knob(Param::ResynthShiftFade)[c] = Mode >= 2 ? 0.45f + 0.1f * move : 0;
+            m_controls.Knob(Param::ResynthUnison)[c] = Mode >= 2 ? 0.15f + 0.06f * move : 0;
         }
     }
 
@@ -137,39 +145,13 @@ struct Delay
         SampleTimer::s_instance->m_sample = n + 1;
         if constexpr (Mode != 0)
         {
-            for (size_t c = 0; c < 4; ++c)
-            {
-                float move = Motion(m_signals, n, c, Mode);
-                m_knobs.m_feedbackKnob[c] = 0.4f + 0.025f * move;
-                m_knobs.m_dampingBaseKnob[c] = 0.12f + 0.01f * c + 0.03f * move;
-                m_knobs.m_dampingWidthKnob[c] = 0.8f - 0.02f * c + 0.04f * move;
-                m_knobs.m_resynthSlewUpKnob[c] = 0.15f;
-                m_knobs.m_resynthShiftFadeKnob[c] = Mode >= 2 ? 0.45f + 0.1f * move : 0;
-                m_knobs.m_resynthUnisonKnob[c] = Mode >= 2 ? 0.15f + 0.06f * move : 0;
-            }
-
-            m_knobs.m_theoryOfTime = m_clock.Advance(n);
-            m_setter.Process(m_knobs, m_input);
-        }
-        else
-        {
-            double write = static_cast<double>(n) / x_rate;
-            m_clock.RecordWritePosition(write);
-            m_input.m_writeHeadPhase = write;
-            for (size_t c = 0; c < 4; ++c)
-            {
-                m_input.m_readHeadPhase[c] = write - static_cast<double>(12000 + 2000 * c) / 48000.0;
-            }
+            Set(n);
         }
 
-        for (size_t c = 0; c < 4; ++c)
-        {
-            m_input.m_input[c] = m_signals.m_audio[n % m_signals.m_period][c];
-        }
-
-        auto value = m_core.Process(m_input);
-        m_input.m_return = value;
-        return Result(value, 4);
+        const auto* clock = m_clock.Advance(n);
+        const QuadFloat input(m_signals.m_audio[n % m_signals.m_period].data());
+        m_tail = m_core.Process(input, m_tail, m_controls.m_encoders, *clock);
+        return Result(m_tail, 4);
     }
 };
 
@@ -178,14 +160,12 @@ struct Partial
 {
     Signals m_signals{x_rate};
     PartialMachine m_core;
-    PartialMachine::InputSetter m_setter;
-    PartialMachine::Input m_input;
-    PartialMachine::InputSetter::Input m_knobs;
+    using Param = SmartGridOneEncoders::Param;
+    EffectEncoderFixture m_controls;
     Partial()
     {
-        m_core.m_core.m_residualSeed = 12345;
+        m_core.Stream().m_machine.m_residualSeed = 12345;
         Set(0);
-        m_setter.SetInput(m_knobs, m_input);
     }
 
     void Set(size_t n)
@@ -193,19 +173,19 @@ struct Partial
         for (size_t c = 0; c < 4; ++c)
         {
             float move = Motion(m_signals, n, c, Mode);
-            m_knobs.m_parameterLinearFrequency[c] = 0.1f + 0.2f * c;
-            m_knobs.m_attack[c] = 0.2f + 0.05f * move;
-            m_knobs.m_decay[c] = 0.45f + 0.05f * move;
-            m_knobs.m_portamento[c] = 0.25f + 0.05f * move;
-            m_knobs.m_density[c] = 0.4f + 0.05f * move;
-            m_knobs.m_bwBaseFrequency[c] = 0.4f + 0.03f * move;
-            m_knobs.m_bwWidth[c] = 0.5f + 0.04f * move;
-            m_knobs.m_bassCutoff[c] = 0.1f;
-            m_knobs.m_azimuthFactor[c] = 0.4f + 0.05f * move;
-            m_knobs.m_reductionFeedback[c] = 0.1f;
-            m_knobs.m_unison[c] = 0.1f;
-            m_knobs.m_pitchShiftDepth[c] = 0.2f;
-            m_knobs.m_pitchShift[c] = 0.5f + 0.05f * move;
+            m_controls.Knob(Param::PartialMachineLinearFrequency)[c] = 0.1f + 0.2f * c;
+            m_controls.Knob(Param::PartialMachineAttack)[c] = 0.2f + 0.05f * move;
+            m_controls.Knob(Param::PartialMachineDecay)[c] = 0.45f + 0.05f * move;
+            m_controls.Knob(Param::PartialMachinePortamento)[c] = 0.25f + 0.05f * move;
+            m_controls.Knob(Param::PartialMachineDensity)[c] = 0.4f + 0.05f * move;
+            m_controls.Knob(Param::PartialMachineBWBase)[c] = 0.4f + 0.03f * move;
+            m_controls.Knob(Param::PartialMachineBWWidth)[c] = 0.5f + 0.04f * move;
+            m_controls.Knob(Param::PartialMachineBassCutoff)[c] = 0.1f;
+            m_controls.Knob(Param::PartialMachineAzimuthFactor)[c] = 0.4f + 0.05f * move;
+            m_controls.Knob(Param::PartialMachineReductionFeedback)[c] = 0.1f;
+            m_controls.Knob(Param::PartialMachineUnison)[c] = 0.1f;
+            m_controls.Knob(Param::PartialMachinePitchShiftDepth)[c] = 0.2f;
+            m_controls.Knob(Param::PartialMachinePitchShift)[c] = 0.5f + 0.05f * move;
         }
     }
 
@@ -214,7 +194,6 @@ struct Partial
         if constexpr (Mode != 0)
         {
             Set(n);
-            m_setter.SetInput(m_knobs, m_input);
         }
 
         QuadFloat in;
@@ -223,18 +202,22 @@ struct Partial
             in[c] = m_signals.m_audio[n % m_signals.m_period][c];
         }
 
-        return Result(m_core.Process(in, m_input), 4);
+        return Result(m_core.Process(in, 0.0, m_controls.m_encoders), 4);
     }
 };
 
 template <size_t Channels, int Mode>
 struct Master
 {
+    using State = std::conditional_t<Channels == 2, decltype(MasteringModule<float, 4>::State::m_processor.m_stereo),
+        decltype(MasteringModule<float, 4>::State::m_processor.m_quad)>;
     Signals m_signals{x_rate};
     MasteringChain<Channels> m_core;
+    State m_state{};
     typename MasteringChain<Channels>::Input m_input;
     Master()
     {
+        m_core.InitState(m_state);
         Set(0);
     }
 
@@ -266,7 +249,7 @@ struct Master
             in[c] = m_signals.m_audio[n % m_signals.m_period][c];
         }
 
-        return Result(m_core.Process(m_input, in), Channels);
+        return Result(m_core.Process(m_state, m_input, in), Channels);
     }
 };
 
@@ -314,12 +297,14 @@ void Run(const char* kind, int size, double seconds, const char* path)
     else if (std::strcmp(kind, "delay") == 0)
     {
         auto w = std::make_unique<Delay<Mode>>();
-        Measure(*w, kind, Mode, x_rate, seconds, 4, path);
+        const double peak = Measure(*w, kind, Mode, x_rate, seconds, 4, path);
+        Require(peak > 0.0, "Delay benchmark produced silence");
     }
     else if (std::strcmp(kind, "partial") == 0)
     {
         auto w = std::make_unique<Partial<Mode>>();
-        Measure(*w, kind, Mode, x_rate, seconds, 2, path);
+        const double peak = Measure(*w, kind, Mode, x_rate, seconds, 2, path);
+        Require(peak > 0.0, "Partial benchmark produced silence");
     }
     else if (std::strcmp(kind, "stereo_master") == 0)
     {

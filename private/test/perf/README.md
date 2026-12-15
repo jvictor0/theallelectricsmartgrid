@@ -30,7 +30,7 @@ make perf-ipad PERF_ARGS='--notes "Initial iPad inverse baseline"'
 # Original plain-double tape versus current, both written at 192 kHz.
 make perf-ipad PERF_ARGS='--notes "Compare tape and phase-grid cost" -- tape-performance 3 16 5'
 
-# Time the full phase vocoder at one, three, and four channels.
+# Time the four-lane Quad Delay frame at 1× and 4× engine rate.
 make perf-ipad PERF_ARGS='--case resynthesis -- 5 8'
 
 # Time three mono PolyXFaders, one trio, and one quad at 192 kHz.
@@ -66,7 +66,7 @@ python3 scripts/ipad_perf.py --unlock --force
 
 ### Cases and results
 
-The first registered case is `inverter`. Its arguments are
+The default case is `inverter`. Its arguments are
 `current-performance|tape-performance|write-performance SETTING PERIOD_BITS [REPEATS] [CYCLES]`,
 or `self-test`. Defaults are `current-performance 0 16 3`. Settings are the table
 in `density.cpp`; period bits range from 16 to 24. `write-performance` compares
@@ -85,6 +85,34 @@ Thermal state is Apple's enum: 0 nominal, 1 fair, 2 serious, 3 critical. Telemet
 includes start/end samples, thermal transitions, battery/power state, and loss
 of foreground status. These offline timings do not establish audio deadlines.
 
+The `synthrig` case runs a fresh full system for each render with transport running.
+It supports the init patch, the bundled modulation-stress patch, or both. Blend
+defaults to `fixed` at zero. `right` holds it at one. `sweep` uses the desktop
+benchmark's one-second triangle with a Blend update every millisecond. `both`
+runs `fixed` and `sweep` and alternates their order across repeats. Each render
+warms up for 0.5 seconds before timing, which includes the first half of the
+sweep in `sweep` mode. It reports engine rate, output peak, total thread CPU and
+wall time, and a `[CPU, wall]` pair in microseconds for each one-millisecond
+block. The final block can be shorter. The headless case excludes audio I/O and
+recording.
+
+Add `full-tape` to fill Quad Delay's tape with actual engine output before
+timing. At 48 kHz this runs 350 seconds of untimed audio, rounded up from the
+16,777,216-host-sample capacity. Each measurement verifies the tape span.
+This mode reuses the filled rig for successive measurement windows on the
+same patch and renders 12 untimed seconds each time it switches Blend modes.
+
+```sh
+make perf-ipad PERF_ARGS='--case synthrig -- both 2 2'
+make perf-ipad PERF_ARGS='--case synthrig -- stress 2 12 both'
+make perf-ipad PERF_ARGS='--case synthrig --timeout 720 -- stress 2 12 both full-tape'
+```
+
+For A/B runs, build the same benchmark against a reference checkout by setting
+`PERF_IPAD_DSP_ROOT` to its path and `PERF_IPAD_DIR` to a separate stable build
+directory. Pass each signed `.app` to `scripts/ipad_perf.py --app` in alternating
+order while holding one device reservation.
+
 The `polyxfader` case uses one shared six-loop clock with fractional
 multipliers and staggered sample-and-hold triggers. Mode 0 holds blend and
 waveform controls fixed. Mode 3 moves them every sample. Both modes report
@@ -100,8 +128,10 @@ comparing with a revision that predates the benchmark.
 make perf-ipad PERF_ARGS='--case theory-of-time -- 5 8'
 ```
 
-The `partial-machine` case measures silence, 12 tones with peak extraction
-disabled to exercise the residual alone, and 12 and 256 tones with tracking,
+The `resynthesis` case times the four-lane frame used by Quad Delay, from the first analysis FFT through the synthesis IFFT. Input generation, capture, the synthesis Hann pass and overlap-add are outside the timer. The two results select the 1× and 4× engine rates. Historical resynthesis results varied lane count and included the synthesis Hann pass, so they measure different work.
+
+The `partial-machine` case measures silence, 12 tones below the live peak threshold
+to exercise the residual alone, and 12 and 256 tones with tracking,
 full unison, and changing pitch. It reports median and tail CPU and wall
 timings for the isolated effect over 1024-host-frame windows at 48 kHz. The
 default is 128 measured callbacks per workload after a warmup.
@@ -192,7 +222,7 @@ all lanes together; they must not be multiplied by lane count. Crossover results
 include its LP and HP pair. Mastering has one shared-control response despite
 stereo audio; FIR is an available 31-tap response, currently without a production
 analyzer. The nonlinear SVF shares the linear SVF snapshot and response kernel.
-PartialMachine retains its old interface and is outside this benchmark.
+The dedicated Partial Machine benchmark exercises its module at every engine sample.
 
 Both the production magnitude override and a forced `abs(complex response)` path
 use the same snapshots, frequency grid and percentile implementation. The latter
@@ -314,11 +344,11 @@ internal coefficient calculations. Exceptions matter when reading a comparison:
 - Physical mode 0 skips `SetCombParams`/outer input updates, but `Process` still
   receives its fixed input. Other modes call `SetCombParams` every engine sample.
 - Reverb mode 0 uses fixed explicit delay times/damping rather than the mode 1
-  knob mapping. Delay mode 0 uses explicit read/write positions; modes 2/3 also
-  enable shift/unison processing. These are different DSP workloads, not pure
-  setter-overhead comparisons. Modes 2/3 use octave-down shift index 0;
-  historical measurements using index 12 are invalid because the interval
-  table has ten entries. Delay clock snapshots are prepared outside timing.
+  knob mapping. Every Delay and Partial Machine mode calls the production module
+  with an encoder cache. Mode 0 leaves that cache fixed. Modes 2/3 also enable
+  shift and unison on the delay, using octave-down shift index 0. Earlier
+  measurements using index 12 are invalid because the interval
+  table has ten entries. Each mode uses the live delay and its encoder mapping, including mode 0. The clock runs outside timing. Applying each clock snapshot and writing the modulated inverse history are included in the sample timing. Historical mode 0 bypassed head and knob preparation.
 - Master crossover/gain controls are shared across channels: mode 2 changes the
   same shared controls as mode 3, rather than one independent channel.
 - Random: 0 uses long waits, 1/2 normal random motion, 3 sustained movement.

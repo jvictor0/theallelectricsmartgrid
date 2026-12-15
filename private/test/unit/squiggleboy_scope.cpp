@@ -22,7 +22,7 @@ DOCTEST_TEST_CASE("LFO scopes: UI publication refreshes all voice, quad and warp
     DOCTEST_REQUIRE(time.m_unmodulatedPhaseClock.m_transportOrigin != 0.0);
     auto checkLFO = [&](const auto& lfo)
     {
-        auto periods = lfo.m_polyXFader.ComputeLogicalPeriods(time);
+        auto periods = lfo.ComputeLogicalPeriods(time);
         const auto& holder = lfo.m_scopeWriter;
         for (size_t lane = 0; lane < holder.m_scopeWriter->m_voices; ++lane)
         {
@@ -68,7 +68,8 @@ DOCTEST_TEST_CASE("Quad scopes: all effects follow return gain and saturation be
         external.m_input = StereoFloat();
     }
 
-    input.m_masterChainInput.SetMasterGain(0.05f);
+    DualMasteringChain::Input mastering;
+    mastering.SetMasterGain(0.05f);
     const SmartGridOne::QuadScopes x_scopes[] =
     {
         SmartGridOne::QuadScopes::Delay,
@@ -92,7 +93,7 @@ DOCTEST_TEST_CASE("Quad scopes: all effects follow return gain and saturation be
         const size_t index = writer.m_index;
         for (size_t sub = 0; sub < writer.m_decimation; ++sub)
         {
-            synth.m_output = synth.m_mixer.Process(input);
+            synth.m_output = synth.m_mixer.Process(input, mastering);
             synth.WriteQuadScopes();
             writer.AdvanceIndex();
         }
@@ -116,7 +117,7 @@ DOCTEST_TEST_CASE("Quad scopes: all effects follow return gain and saturation be
             for (size_t speaker = 0; speaker < 4; ++speaker)
             {
                 const float expected = TanhSaturator<false>::Tanh(
-                    input.m_return[effect][speaker] * input.m_returnGain[effect].m_expParam);
+                    input.m_return[effect][speaker] * input.m_returnGain[effect].m_expParam[0]);
                 DOCTEST_CHECK(writer.ReadSample(static_cast<size_t>(x_scopes[effect]), speaker, index)
                     == doctest::Approx(expected));
             }

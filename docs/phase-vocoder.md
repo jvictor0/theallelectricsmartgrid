@@ -1,6 +1,6 @@
 # Phase Vocoder
 
-The phase-vocoder path is implemented by `ResynthesizerGeneric` (`private/src/Resynthesis.hpp`) and driven by `GrainManagerGeneric` (`private/src/DelayLine.hpp`). Quad Delay uses one packed four-channel instance; sample playback uses one packed three-channel instance per track. Channels share the grain launch schedule, transforms and overlap-add storage while retaining independent spectra, read positions and phase propagation. Each channel has its own SplitMix64 state. The Lean phase tracker draws an increment only for a low-energy bin that needs one.
+Quad Delay owns a packed four-channel [phase vocoder](../formal/DSP/Resynthesis/FrameRuntime.lean) and calls it from its [send module](../formal/DSP/SmartGridOne/Delay.lean). Channels share the grain launch schedule, transforms and overlap-add storage while retaining independent spectra, read positions and phase propagation. Each channel has its own SplitMix64 state. The Lean phase tracker draws an increment only for a low-energy bin that needs one.
 
 ## Why it is needed
 
@@ -9,14 +9,14 @@ The phase vocoder decouples time-stretch from perceived pitch so delay-time warp
 
 ## Processing flow (code-level)
 
-`GrainManager::Process()` runs every engine sample and launches a new grain every `Resynthesizer::GetSynthesisHopSamples()` engine samples: the duration of the analysis hop `H = N / 4` (`x_hopDenom = 4`, `GetGrainLaunchSamples()` host samples). Analysis reads host-rate audio; the synthesized frame is `N * x_oversample` engine samples long.
+The delay advances its launch clock each engine sample. A synthesis hop spans 1,024 host samples at both supported engine rates. Analysis reads host-rate audio, and synthesis renders a frame of 4,096 times the oversampling ratio in engine samples.
 
 For each launched grain:
 
 1. **Read analysis buffers**
    - Current frame: from warped-time read position (`startTime`).
    - Previous frame: from `startTime - H`.
-   - Both are Hann-windowed in `GrainManager::StartGrain(...)`.
+   - Both are Hann-windowed by `GrainManager.captureWith`.
 2. **Prime previous analysis**
    - The generated frame calls the packed FFT for the previous buffer and
      `FrameStorage.primeCoefficients` stores its bin phases and magnitudes.
@@ -38,7 +38,7 @@ For each launched grain:
 7. **Inverse transform**
    - The packed IFFT interpolates the 4096-point spectrum into an `N * x_oversample`-sample engine-rate frame. `FrameStorage.applyWindow` multiplies it by the synthesis Hann window.
    - `GrainManager` reads one sample per engine tick from the generated OLA before adding any new grain, then divides the sample by 1.5 (four quarter-window shifts of Hann squared sum to 1.5).
-   - Quad Delay selects a 6H ring with H nominal output latency, where H is the engine-rate synthesis hop. It reads each channel at `clock - H + PM` using Catmull-Rom cubic interpolation, with PM bounded to `[-H + 2, H - 2]` engine samples. A fixed cleanup position retires old samples independently of the moving read head. Sample playback retains its 4H ring and existing timing.
+   - Quad Delay selects a 6H ring with H nominal output latency, where H is the engine-rate synthesis hop. It reads each channel at `clock - H + PM` using Catmull-Rom cubic interpolation, with PM bounded to `[-H + 2, H - 2]` engine samples. A fixed cleanup position retires old samples independently of the moving read head.
 
 This is the "phase vocoder done right" principle in practice: phase propagation is controlled by measured inter-frame phase advance, not by naive phase reuse.
 
@@ -100,7 +100,7 @@ and [spectrum synthesis](../formal/DSP/Resynthesis/SpectrumStorage.lean).
 
 ## Pitch shifting details
 
-Pitch shift is ratio-based (`Q` rational values), selected upstream in `QuadDelayInputSetter` from musical intervals.
+Pitch shift is ratio-based (`Q` rational values), selected by the Quad Delay module from musical intervals.
 
 `SpectrumStorage.accumulate` chooses the synthesis path:
 
@@ -125,9 +125,7 @@ offsets are zero and `+/-C*u` cents. The spread is deterministic and symmetric
 in cents. At half Unison, the four channels spread by `+/-20`, `+/-22.5`,
 `+/-25`, and `+/-27.5` cents respectively.
 
-`ResynthesizerGeneric::GetUnisonBase()` supplies the four channel bases as
-`2^(C/1200)` to the cached exponential mapper. Other channel counts return a
-vector filled with the original `1.03` base.
+The delay initializes its cached exponential mapper with the four channel bases `2^(C/1200)` from `Runtime.quadUnisonBase`.
 
 - Detune factors:
   - osc0: `1.0`
@@ -144,11 +142,11 @@ approximately `+/-13.33`, `+/-15`, `+/-16.67`, and `+/-18.33` cents across the f
 Further travel increases detuning while gains stay equal.
 The squared gains sum to one throughout the fade.
 
-The generic grain manager accepts per-channel host-sample offsets before analysis capture. Quad Delay passes zero and derives channel differences from its tape heads; it has no internal LFO.
+Quad Delay derives each channel’s capture position from its tape head.
 
 ## Notes on exposed controls
 
-From `QuadDelayInputSetter` into `Resynthesizer::Input`:
+The delay maps these controls for its frame renderer.
 
 - `m_shift[0]`: musical pitch ratio
 - `m_fade[0]`: blend between dry spectral map and shifted spectral map
@@ -162,9 +160,9 @@ uses the rise cutoff for increasing magnitudes and tracks falling magnitudes imm
 
 In the delay path:
 
-- `QuadDelayInputSetter` computes warped read head positions.
-- `QuadGrainManager` launches all four channels together at their individual mapped positions, bounded by the latest complete recorded analysis window.
-- `Resynthesizer` performs phase-coherent reconstruction.
+- The delay’s tape-head processor computes warped read head positions.
+- The delay launches all four channels together at their individual mapped positions, bounded by the latest complete recorded analysis window.
+- The owned frame renderer performs phase-coherent reconstruction.
 
 This enables:
 

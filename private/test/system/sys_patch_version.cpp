@@ -10,14 +10,14 @@ DOCTEST_TEST_CASE("sys_patch_version: legacy trio values survive live load save 
     rig.RunHostFrames(SmartGrid::TickDistributor::x_maxSamplesToDistribute);
     rig.RunFrames(2);
     auto& encoders = rig.Internal().m_squiggleBoy.m_encoders;
-    DOCTEST_CHECK(encoders.GetValue(SmartGridOneEncoders::Param::Harmonics1, 0) == doctest::Approx(0.11));
-    DOCTEST_CHECK(encoders.GetValue(SmartGridOneEncoders::Param::Harmonics1, 3) == doctest::Approx(0.22));
-    DOCTEST_CHECK(encoders.GetValue(SmartGridOneEncoders::Param::Harmonics1, 6) == doctest::Approx(0.33));
-    DOCTEST_CHECK(encoders.GetValue(SmartGridOneEncoders::Param::HPCutoff, 3) == doctest::Approx(0.25));
-    DOCTEST_CHECK(encoders.GetValue(SmartGridOneEncoders::Param::PanRadius, 6) == doctest::Approx(0.39));
-    DOCTEST_CHECK(encoders.GetValue(SmartGridOneEncoders::Param::LFO1Skew, 0) == doctest::Approx(0.19));
-    DOCTEST_CHECK(encoders.GetValue(SmartGridOneEncoders::Param::DelayTime, 0) == doctest::Approx(0.71));
-    DOCTEST_CHECK(encoders.GetValue(SmartGridOneEncoders::Param::DelayTimeFactor, 0) == doctest::Approx(2.0 / 3.0));
+    DOCTEST_CHECK(encoders.GetValue<SmartGridOneEncoders::Param::Harmonics1>(0)[0] == doctest::Approx(0.11));
+    DOCTEST_CHECK(encoders.GetValue<SmartGridOneEncoders::Param::Harmonics1>(1)[0] == doctest::Approx(0.22));
+    DOCTEST_CHECK(encoders.GetValue<SmartGridOneEncoders::Param::Harmonics1>(2)[0] == doctest::Approx(0.33));
+    DOCTEST_CHECK(encoders.GetValue<SmartGridOneEncoders::Param::HPCutoff>(1)[0] == doctest::Approx(0.25));
+    DOCTEST_CHECK(encoders.GetValue<SmartGridOneEncoders::Param::PanRadius>(2)[0] == doctest::Approx(0.39));
+    DOCTEST_CHECK(encoders.GetValue<SmartGridOneEncoders::Param::LFO1Skew>(0)[0] == doctest::Approx(0.19));
+    DOCTEST_CHECK(encoders.GetValue<SmartGridOneEncoders::Param::DelayTime>()[0] == doctest::Approx(0.71));
+    DOCTEST_CHECK(encoders.GetValue<SmartGridOneEncoders::Param::DelayTimeFactor>()[0] == doctest::Approx(2.0 / 3.0));
     std::string saved = rig.SavePatch();
     JsonArena arena;
     arena.Init(JsonArena::kDefaultCapacity);
@@ -38,8 +38,8 @@ DOCTEST_TEST_CASE("sys_patch_version: legacy trio values survive live load save 
     DOCTEST_REQUIRE(rig.LoadPatch(saved));
     rig.RunHostFrames(SmartGrid::TickDistributor::x_maxSamplesToDistribute);
     rig.RunFrames(2);
-    DOCTEST_CHECK(encoders.GetValue(SmartGridOneEncoders::Param::Harmonics1, 3) == doctest::Approx(0.22));
-    DOCTEST_CHECK(encoders.GetValue(SmartGridOneEncoders::Param::DelayTimeFactor, 0) == doctest::Approx(2.0 / 3.0));
+    DOCTEST_CHECK(encoders.GetValue<SmartGridOneEncoders::Param::Harmonics1>(1)[0] == doctest::Approx(0.22));
+    DOCTEST_CHECK(encoders.GetValue<SmartGridOneEncoders::Param::DelayTimeFactor>()[0] == doctest::Approx(2.0 / 3.0));
 }
 
 DOCTEST_TEST_CASE("sys_patch_version: Shape SRR keeps the legacy rate and saves the reversed position")
@@ -49,7 +49,7 @@ DOCTEST_TEST_CASE("sys_patch_version: Shape SRR keeps the legacy rate and saves 
     synthrig::SynthRig rig;
     rig.RunFrames(2);
     auto& encoders = rig.Internal().m_squiggleBoy.m_encoders;
-    DOCTEST_CHECK(encoders.GetValue(Param::SampleRateReduction, 0) == doctest::Approx(1));
+    DOCTEST_CHECK(encoders.GetValue<Param::SampleRateReduction>(0)[0] == doctest::Approx(1));
     DOCTEST_REQUIRE(rig.LoadPatch(R"({
         "version":1,
         "squiggleBoy":{
@@ -59,8 +59,8 @@ DOCTEST_TEST_CASE("sys_patch_version: Shape SRR keeps the legacy rate and saves 
     })"));
     rig.RunHostFrames(SmartGrid::TickDistributor::x_maxSamplesToDistribute);
     rig.RunFrames(2);
-    DOCTEST_CHECK(encoders.GetValue(Param::SampleRateReduction, 0) == doctest::Approx(0.25));
-    DOCTEST_CHECK(encoders.GetValue(Param::PMSampleRateReduction, 0) == doctest::Approx(0.25));
+    DOCTEST_CHECK(encoders.GetValue<Param::SampleRateReduction>(0)[0] == doctest::Approx(0.25));
+    DOCTEST_CHECK(encoders.GetValue<Param::PMSampleRateReduction>(0)[0] == doctest::Approx(0.25));
 
     TrioSquiggleBoyShape shape;
     TrioSquiggleBoyShape::Input input;
@@ -69,8 +69,7 @@ DOCTEST_TEST_CASE("sys_patch_version: Shape SRR keeps the legacy rate and saves 
     for (auto machine : {FilterMachine::NaiveReuppingLadder, FilterMachine::SVF2Pole})
     {
         input.m_filterMachine = machine;
-        shape.SetEncoderParams(encoders, input, 0, TrioFloat::Splat(x_baseFreq));
-        shape.Process(input, TrioFloat::Splat(0));
+        shape.Process(encoders, input, 0, TrioFloat::Splat(x_baseFreq), TrioFloat::Splat(0));
         auto snapshot = shape.MakeSnapshot(machine);
         DOCTEST_CHECK(snapshot.m_srrRate[0] == doctest::Approx(x_legacyRate));
     }
@@ -79,7 +78,7 @@ DOCTEST_TEST_CASE("sys_patch_version: Shape SRR keeps the legacy rate and saves 
     DOCTEST_REQUIRE(rig.LoadPatch(saved));
     rig.RunHostFrames(SmartGrid::TickDistributor::x_maxSamplesToDistribute);
     rig.RunFrames(2);
-    DOCTEST_CHECK(encoders.GetValue(Param::SampleRateReduction, 0) == doctest::Approx(0.25));
+    DOCTEST_CHECK(encoders.GetValue<Param::SampleRateReduction>(0)[0] == doctest::Approx(0.25));
 }
 
 DOCTEST_TEST_CASE("sys_patch_version: Physical Modeling RATE keeps the version two rate")
@@ -88,7 +87,7 @@ DOCTEST_TEST_CASE("sys_patch_version: Physical Modeling RATE keeps the version t
     synthrig::SynthRig rig;
     rig.RunFrames(2);
     auto& encoders = rig.Internal().m_squiggleBoy.m_encoders;
-    DOCTEST_CHECK(encoders.GetValue(Param::PMSampleRateReduction, 0) == doctest::Approx(1));
+    DOCTEST_CHECK(encoders.GetValue<Param::PMSampleRateReduction>(0)[0] == doctest::Approx(1));
     DOCTEST_REQUIRE(rig.LoadPatch(R"({
         "version":2,
         "squiggleBoy":{
@@ -98,19 +97,20 @@ DOCTEST_TEST_CASE("sys_patch_version: Physical Modeling RATE keeps the version t
     })"));
     rig.RunHostFrames(SmartGrid::TickDistributor::x_maxSamplesToDistribute);
     rig.RunFrames(2);
-    DOCTEST_CHECK(encoders.GetValue(Param::SampleRateReduction, 0) == doctest::Approx(0.375));
-    DOCTEST_CHECK(encoders.GetValue(Param::PMSampleRateReduction, 0) == doctest::Approx(0.25));
+    DOCTEST_CHECK(encoders.GetValue<Param::SampleRateReduction>(0)[0] == doctest::Approx(0.375));
+    DOCTEST_CHECK(encoders.GetValue<Param::PMSampleRateReduction>(0)[0] == doctest::Approx(0.25));
 
     TrioPhysicalModelingSource source(17);
-    TrioPhysicalModelingSource::Input input;
+    TrioPhysicalModelingSource::LiveInput input;
     const float x_legacyRate = 0.001f * std::exp2(std::log2(4.0001f / 0.001f) * 0.25f) / SampleTimer::x_oversample;
-    source.SetEncoderParams(encoders, input, 0, TrioFloat::Splat(SampleTimer::HzToCycPerSamp(100.0)));
-    source.Process(input);
+    TrioFloat modulation[2];
+    SampleTopGeneric<3> top;
+    source.Process(encoders, input, 0, TrioFloat::Splat(SampleTimer::HzToCycPerSamp(100.0)), modulation, top);
     DOCTEST_CHECK(source.MakeSnapshot().m_srrRate[0] == doctest::Approx(x_legacyRate));
 
     const std::string saved = rig.SavePatch();
     DOCTEST_REQUIRE(rig.LoadPatch(saved));
     rig.RunHostFrames(SmartGrid::TickDistributor::x_maxSamplesToDistribute);
     rig.RunFrames(2);
-    DOCTEST_CHECK(encoders.GetValue(Param::PMSampleRateReduction, 0) == doctest::Approx(0.25));
+    DOCTEST_CHECK(encoders.GetValue<Param::PMSampleRateReduction>(0)[0] == doctest::Approx(0.25));
 }

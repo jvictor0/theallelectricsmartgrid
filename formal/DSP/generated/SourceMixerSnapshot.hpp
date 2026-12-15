@@ -48,86 +48,78 @@ struct SourceMixerSnapshot
     static Output Process(State& state)
     {
         static_assert(Size == 4);
-        Vector v48{};
-        for (std::size_t v49 = 0; v49 < 4; ++v49)
+        Vector v92{};
+        for (std::size_t v93 = 0; v93 < 4; ++v93)
         {
-            const float v50 = state.m_sources[v49].m_hpFilter.m_state.m_k;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v48[v49] = v50;
+            const Number v94 = state.m_sources[v93].m_state.m_strip.m_highPass.m_k;
+            v92[v93] = v94;
         }
 
         static_assert(Size == 4);
-        Vector v62{};
-        for (std::size_t v63 = 0; v63 < 4; ++v63)
+        Vector v117{};
+        for (std::size_t v118 = 0; v118 < 4; ++v118)
         {
-            const float v65 = state.m_sources[v63].m_hpFilter.m_state.m_a1;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v62[v63] = v65;
+            const Number v120 = state.m_sources[v118].m_state.m_strip.m_highPass.m_a1;
+            v117[v118] = v120;
         }
 
         static_assert(Size == 4);
-        Vector v76{};
-        for (std::size_t v77 = 0; v77 < 4; ++v77)
+        Vector v142{};
+        for (std::size_t v143 = 0; v143 < 4; ++v143)
         {
-            const float v80 = state.m_sources[v77].m_hpFilter.m_state.m_a2;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v76[v77] = v80;
+            const Number v146 = state.m_sources[v143].m_state.m_strip.m_highPass.m_a2;
+            v142[v143] = v146;
         }
 
         static_assert(Size == 4);
-        Vector v90{};
-        for (std::size_t v91 = 0; v91 < 4; ++v91)
+        Vector v167{};
+        for (std::size_t v168 = 0; v168 < 4; ++v168)
         {
-            const float v95 = state.m_sources[v91].m_hpFilter.m_state.m_a3;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v90[v91] = v95;
+            const Number v172 = state.m_sources[v168].m_state.m_strip.m_highPass.m_a3;
+            v167[v168] = v172;
         }
 
         static_assert(Size == 4);
-        Vector v104{};
-        for (std::size_t v105 = 0; v105 < 4; ++v105)
+        Vector v192{};
+        for (std::size_t v193 = 0; v193 < 4; ++v193)
         {
-            const float v112 = state.m_sources[v105].m_lpFilter.m_state.m_k;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v104[v105] = v112;
+            const Number v200 = state.m_sources[v193].m_state.m_strip.m_lowPass.m_k;
+            v192[v193] = v200;
         }
 
         static_assert(Size == 4);
-        Vector v118{};
-        for (std::size_t v119 = 0; v119 < 4; ++v119)
+        Vector v217{};
+        for (std::size_t v218 = 0; v218 < 4; ++v218)
         {
-            const float v127 = state.m_sources[v119].m_lpFilter.m_state.m_a1;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v118[v119] = v127;
+            const Number v226 = state.m_sources[v218].m_state.m_strip.m_lowPass.m_a1;
+            v217[v218] = v226;
         }
 
         static_assert(Size == 4);
-        Vector v132{};
-        for (std::size_t v133 = 0; v133 < 4; ++v133)
+        Vector v242{};
+        for (std::size_t v243 = 0; v243 < 4; ++v243)
         {
-            const float v142 = state.m_sources[v133].m_lpFilter.m_state.m_a2;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v132[v133] = v142;
+            const Number v252 = state.m_sources[v243].m_state.m_strip.m_lowPass.m_a2;
+            v242[v243] = v252;
         }
 
         static_assert(Size == 4);
-        Vector v146{};
-        for (std::size_t v147 = 0; v147 < 4; ++v147)
+        Vector v267{};
+        for (std::size_t v268 = 0; v268 < 4; ++v268)
         {
-            const float v157 = state.m_sources[v147].m_lpFilter.m_state.m_a3;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
-            v146[v147] = v157;
+            const Number v278 = state.m_sources[v268].m_state.m_strip.m_lowPass.m_a3;
+            v267[v268] = v278;
         }
 
         Output output;
-        output.m_highPass.m_k = v48;
-        output.m_highPass.m_a1 = v62;
-        output.m_highPass.m_a2 = v76;
-        output.m_highPass.m_a3 = v90;
-        output.m_lowPass.m_k = v104;
-        output.m_lowPass.m_a1 = v118;
-        output.m_lowPass.m_a2 = v132;
-        output.m_lowPass.m_a3 = v146;
+        output.m_highPass.m_k = v92;
+        output.m_highPass.m_a1 = v117;
+        output.m_highPass.m_a2 = v142;
+        output.m_highPass.m_a3 = v167;
+        output.m_lowPass.m_k = v192;
+        output.m_lowPass.m_a1 = v217;
+        output.m_lowPass.m_a2 = v242;
+        output.m_lowPass.m_a3 = v267;
         return output;
     }
 

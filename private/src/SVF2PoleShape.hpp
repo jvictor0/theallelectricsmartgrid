@@ -1,14 +1,15 @@
 #pragma once
 
+#include "SVFShapeInit.hpp"
+#include "SVFShapeModule.hpp"
+#include "SVFShapePrepared.hpp"
 #include "MultiChannelNumber.hpp"
 #include "PhaseUtils.hpp"
 #include "SampleTimer.hpp"
 #include "SmartGridOneEncoders.hpp"
 #include "SquiggleBoyShapeBase.hpp"
 #include "TPTSVFFilter.hpp"
-#include "VoiceShapeSVF.hpp"
 #include "VoiceShapeSVFSnapshot.hpp"
-#include "VoiceShapeSVFTuning.hpp"
 
 // Saturated 2-pole SVF low-pass into the sample rate reducer, then a 2-pole
 // SVF high-pass, so the high-pass also removes bass the reducer generates. One
@@ -18,9 +19,10 @@ template <size_t Size>
 struct SVF2PoleShapeGeneric : SquiggleBoyShapeBase
 {
     using Vector = MultiChannelNumber<float, Size>;
-    using Core = VoiceShapeSVF<float, Size>;
     using Capture = VoiceShapeSVFSnapshot<float, Size>;
-    using Tuning = VoiceShapeSVFTuning<float, Size>;
+    using Module = SVFShapeModule<float, Size>;
+    using Initialize = SVFShapeInit<float, Size>;
+    using Prepared = SVFShapePrepared<float, Size>;
     using LowPass = TPTSVFLowPassGeneric<float, Size>;
     using HighPass = TPTSVFHighPassGeneric<float, Size>;
 
@@ -61,7 +63,13 @@ struct SVF2PoleShapeGeneric : SquiggleBoyShapeBase
 
     Snapshot MakeSnapshot() const
     {
-        const auto captured = Capture::Process(m_state);
+        return MakeSnapshot(m_state);
+    }
+
+    template<class State>
+    static Snapshot MakeSnapshot(const State& state)
+    {
+        const auto captured = Capture::Process(state.m_processor.m_core);
         Snapshot snapshot;
         snapshot.m_lp = AdaptSVFCoefficients<typename LowPass::Snapshot>(captured.m_lowPass);
         snapshot.m_hp = AdaptSVFCoefficients<typename HighPass::Snapshot>(captured.m_highPass);
@@ -77,9 +85,7 @@ struct SVF2PoleShapeGeneric : SquiggleBoyShapeBase
         });
     }
 
-    typename Core::State m_state{};
-    TPTSVFControlsGeneric<float, Size> m_lowPassControls;
-    TPTSVFControlsGeneric<float, Size> m_highPassControls;
+    typename Module::State m_state{};
 
     // The base frequency is in cycles per sample.
     //
@@ -109,38 +115,34 @@ struct SVF2PoleShapeGeneric : SquiggleBoyShapeBase
     {
         const auto cutoff = Vector::Splat(0.1f);
         const auto q = Vector::Splat(0.5f);
-        Tuning::Process(m_state, typename Tuning::Input{
+        Initialize::Process(m_state, typename Initialize::Input{
             {cutoff, q}, {cutoff, q}, Vector::Splat(1), Vector::Splat(0.25f)});
     }
 
     Vector Process(const Input& input, const Vector& x)
     {
-        const auto hpCutoff = input.m_hpCutoffFactor.m_expParam;
-        const auto high = m_highPassControls.ClampCutoff(HighPassFreq(input.m_baseFreq, hpCutoff));
-        const auto low = m_lowPassControls.ClampCutoff(
-            LowPassFreq(input.m_baseFreq, hpCutoff, input.m_lpCutoffFactor.m_expParam));
-        const auto highQ = m_highPassControls.m_resonance.Update(input.m_hpResonance.m_expParam);
-        const auto lowQ = m_lowPassControls.m_resonance.Update(input.m_lpResonance.m_expParam);
-        const auto rate = SampleRateReducerFreq(input.m_baseFreq, input.m_sampleRateReducerFreq.m_expParam);
-        return Core::Process(m_state, typename Core::Input{
-            {{low, lowQ}, {high, highQ}, rate, input.m_saturationGain.m_expParam}, x});
+        return ProcessPrepared(m_state, input, x);
     }
 
-    void SetEncoderParams(
-        SmartGridOneEncoders& encoders,
-        Input& input,
-        size_t track,
-        const Vector& baseFreq)
+    template<class State>
+    static Vector ProcessPrepared(State& state, const Input& input, const Vector& x)
     {
-        using Param = SmartGridOneEncoders::Param;
+        return Prepared::Process(state, typename Prepared::Input{x,
+            {{input.m_baseFreq, Vector::Splat(x_lpTrackingPivot), Vector::Splat(x_maxCutoff)},
+                {input.m_lpCutoffFactor.m_expParam, input.m_hpCutoffFactor.m_expParam,
+                    input.m_lpResonance.m_expParam, input.m_hpResonance.m_expParam,
+                    input.m_saturationGain.m_expParam, input.m_sampleRateReducerFreq.m_expParam}}});
+    }
 
-        input.m_baseFreq = baseFreq;
-        input.m_lpCutoffFactor.Update(encoders.GetValue<Size>(Param::LPCutoff, track));
-        input.m_hpCutoffFactor.Update(encoders.GetValue<Size>(Param::HPCutoff, track));
-        input.m_lpResonance.Update(encoders.GetValue<Size>(Param::LPResonance, track));
-        input.m_hpResonance.Update(encoders.GetValue<Size>(Param::HPResonance, track));
-        input.m_saturationGain.Update(encoders.GetValue<Size>(Param::FilterDrive, track));
-        input.m_sampleRateReducerFreq.Update(encoders.GetValue<Size>(Param::SampleRateReduction, track));
+    Vector Process(const SmartGridOneEncoders& encoders, size_t track,
+        const Vector& baseFreq, const Vector& sample)
+    {
+        assert(track < SmartGridOneLayout::x_numTrios);
+        assert(Vector::IfLess(Vector(), baseFreq, Vector::Splat(1), Vector()) == Vector::Splat(1));
+        const typename Module::template Input<SmartGridOneEncoders::ContinuousView<Vector>> input{
+            encoders.BorrowContinuousView<Vector>(),
+            {sample, baseFreq, Vector::Splat(x_lpTrackingPivot), Vector::Splat(x_maxCutoff), track}};
+        return Module::Process(m_state, input);
     }
 };
 

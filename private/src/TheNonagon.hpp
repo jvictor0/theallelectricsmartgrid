@@ -11,15 +11,21 @@
 #include "NonagonAHD.hpp"
 #include "NonagonInit.hpp"
 #include "NonagonIndicators.hpp"
-#include "NonagonNote.hpp"
+#include "../../formal/PhaseTime/generated/NonagonAccepted.hpp"
+#include "../../formal/PhaseTime/generated/NonagonExternalCommand.hpp"
+#include "../../formal/PhaseTime/generated/NonagonModule.hpp"
+#include "../../formal/PhaseTime/generated/NonagonModuleInit.hpp"
+#include "../../formal/PhaseTime/generated/NonagonTrigger.hpp"
 #include "PercentileSequencer.hpp"
 #include "TrioOctaveSwitches.hpp"
+#include "TrioUtils.hpp"
 #include "Trig.hpp"
 #include "ClockSelectCell.hpp"
 #include "GangedRandomLFO.hpp"
 #include "MessageOut.hpp"
 #include "PhaseUtils.hpp"
 #include "SampleTimer.hpp"
+#include "Tuning.hpp"
 #include "TheNonagonUIState.hpp"
 #include "SmartGridOneModulatorColors.hpp"
 
@@ -98,21 +104,45 @@ struct TheNonagonInternal
     
     NonagonNoteWriter m_noteWriter;
 
-    TheoryOfTime m_theoryOfTime;
-    NonagonProcess::Input m_nativeInput{};
-    NonagonInit::Output m_sequencer{};
-    NonagonProcess::Output m_packet{};
-    bool m_initialized = false;
-    bool m_transportRunning = false;
-    NonagonEnvelopeContext m_envelopes{m_packet.m_change, m_packet.m_controls};
+    std::unique_ptr<NonagonModule::State> m_dsp{new NonagonModule::State};
+    TheoryOfTime m_theoryOfTime{m_dsp->m_processor.m_core.m_clock};
 
-    struct Output
+    using SequencerState = decltype(NonagonModule::State::m_processor.m_core.m_sequencer);
+    struct ExternalClockInput
     {
-        float m_voltPerOct[x_numVoices]{};
-        float m_extraTimbre[x_numVoices][x_numExtraTimbres]{};
+        bool m_enabled;
+        bool m_clockTick;
+        size_t m_switchPosition;
     };
 
-    Output m_output;
+    void ApplyExternalClockCommand(const NonagonExternalCommand::Input& command)
+    {
+        NonagonExternalCommand::Process(*m_dsp, command);
+    }
+
+    SequencerState& Sequence()
+    {
+        return m_dsp->m_processor.m_core.m_sequencer;
+    }
+
+    const SequencerState& Sequence() const
+    {
+        return m_dsp->m_processor.m_core.m_sequencer;
+    }
+
+    NonagonEnvelopeContext m_envelopes{Sequence().m_packet.m_change, Sequence().m_packet.m_controls};
+
+    TheNonagonInternal()
+    {
+        Sequence() = {};
+        using Init = NonagonModuleInit<float, 1>;
+        const Init::Input input{static_cast<float>(SampleTimer::HzToCycPerSamp(Tuning::x_minTempoHz)),
+            SampleTimer::HzToCycPerSamp(1.0)};
+        Init::Process(*m_dsp, input);
+    }
+
+    using Output = decltype(SequencerState::m_notes);
+    Output& m_output = Sequence().m_notes;
     std::array<bool, x_numVoices> m_noteOpen{};
 
     struct GridDisplay
@@ -152,31 +182,9 @@ struct TheNonagonInternal
 
     GridDisplay m_display;
 
-    template <typename Bits, typename Flags>
-    static Bits Pack(const Flags& flags)
-    {
-        Bits result = 0;
-        for (size_t i = 0; i < std::size(flags); ++i)
-        {
-            if (flags[i])
-            {
-                result |= static_cast<Bits>(Bits{1} << i);
-            }
-        }
-
-        return result;
-    }
-
     static bool Bit(unsigned bits, size_t index)
     {
         return (bits & (1u << index)) != 0;
-    }
-
-    template <typename Option>
-    static void SetIndex(Option& target, int index, size_t count)
-    {
-        target.m_present = index >= 0 && static_cast<size_t>(index) < count;
-        target.m_value = target.m_present ? static_cast<size_t>(index) : 0;
     }
 
     template <typename Section>
@@ -192,129 +200,29 @@ struct TheNonagonInternal
         return result;
     }
 
-    void SetSettings(Input& input)
-    {
-        auto& settings = m_nativeInput.m_settings;
-        for (size_t row = 0; row < x_numTimeBits; ++row)
-        {
-            const auto& source = input.m_lameJuisInput.m_operationInput[row];
-            auto& operation = settings.m_matrix.m_operations[row];
-            for (size_t bit = 0; bit < x_numTimeBits; ++bit)
-            {
-                operation.m_inputs[bit] = static_cast<unsigned>(source.m_elements[bit]);
-            }
-
-            operation.m_rhs = Pack<unsigned char>(source.m_rhs);
-            operation.m_target = x_numExtraTimbres - 1 - static_cast<size_t>(source.m_switch);
-        }
-
-        for (size_t trio = 0; trio < x_numTrios; ++trio)
-        {
-            settings.m_matrix.m_intervals[trio] =
-                static_cast<unsigned>(input.m_lameJuisInput.m_accumulatorInput[trio].m_interval);
-            auto& chooser = settings.m_matrix.m_laneChooser[trio];
-            const auto& lane = input.m_lameJuisInput.m_laneInput[trio];
-            chooser.m_lens = static_cast<unsigned char>(
-                ~Pack<unsigned char>(lane.m_coMuteInput.m_coMutes) & ((1u << x_numTimeBits) - 1));
-            chooser.m_baseStrategy = static_cast<unsigned>(lane.m_chooserInput.m_baseStrategy);
-            chooser.m_strategy = static_cast<unsigned>(lane.m_chooserInput.m_strategy);
-            SetIndex(settings.m_arp.m_clock[trio], input.m_arpInput.m_clockSelect[trio], x_numTimeBits);
-            SetIndex(settings.m_arp.m_reset[trio], input.m_arpInput.m_resetSelect[trio], x_numTimeBits);
-            const int master = input.m_trigLogic.m_unisonMaster[trio];
-            SetIndex(settings.m_routing.m_unisonMaster[trio],
-                master - static_cast<int>(trio * x_voicesPerTrio), x_voicesPerTrio);
-            settings.m_routing.m_interrupts[trio] = Pack<unsigned char>(input.m_trigLogic.m_interrupt[trio]);
-        }
-
-        settings.m_routing.m_onPitchChange = Pack<unsigned char>(input.m_trigLogic.m_trigOnPitchChanged);
-        settings.m_routing.m_onSubTrigger = Pack<unsigned char>(input.m_trigLogic.m_trigOnSubTrigger);
-        const auto& arps = input.m_arpInput;
-        float previousMax = 0.0f;
-        for (size_t voice = 0; voice < x_numVoices; ++voice)
-        {
-            const size_t trio = voice / x_voicesPerTrio;
-            const size_t lane = voice % x_voicesPerTrio;
-            const float height = arps.m_zoneHeight[voice];
-            const float minimum = lane == 0 ? 0.0f : previousMax - height * arps.m_zoneOverlap[voice];
-            const float maximum = minimum + height;
-            previousMax = maximum;
-            auto& arp = settings.m_arp.m_settings[voice];
-            arp.m_offset = arps.m_offset[voice];
-            arp.m_interval = arps.m_interval[voice];
-            arp.m_pageInterval = arps.m_pageInterval[voice];
-            arp.m_min = minimum;
-            arp.m_max = maximum;
-            arp.m_invert = arps.m_invert[voice];
-            arp.m_retro = arps.m_retro[voice];
-            arp.m_cycle = arps.m_cycle[voice];
-            const auto& rhythm = arps.m_input[voice];
-            arp.m_rhythm.m_size = static_cast<size_t>(std::clamp(rhythm.m_rhythmLength, 1,
-                static_cast<int>(NonagonArpSettings::x_rhythmLength)));
-            arp.m_rhythm.m_gate = Pack<unsigned char>(rhythm.m_rhythm);
-            auto& octave = input.m_trioOctaveSwitchesInput;
-            settings.m_octaveOffset[voice] = octave.m_octave[trio]
-                + TrioOctaveSwitches::SpreadOffset(octave.m_spread[trio], lane);
-        }
-    }
-
-    void SetAcceptedTime()
-    {
-        const auto& clock = m_theoryOfTime.CurrentSample();
-        auto& change = m_nativeInput.m_change;
-        for (size_t loop = 0; loop < x_numTimeBits; ++loop)
-        {
-            change.m_time.m_period[loop] = static_cast<size_t>(m_theoryOfTime.GetPeriodTicks(loop));
-            auto& rhythm = change.m_time.m_rhythm[loop];
-            const auto source = m_theoryOfTime.GetLoop(loop).m_rhythm;
-            rhythm.m_gates.m_size = static_cast<size_t>(std::clamp(source.m_size, 1,
-                static_cast<int>(TheoryOfTimeRhythm::x_maxSize)));
-            rhythm.m_gates.m_gate = Pack<unsigned short>(source.m_gate);
-            SetIndex(rhythm.m_reset, source.m_resetLoopIndex, x_numTimeBits);
-        }
-
-        change.m_currentTick = clock.m_started ? 0 : clock.m_modulatedGlobalTickPosition;
-        change.m_previousTick = {
-            clock.m_running && clock.m_anyChange, clock.m_previousModulatedGlobalTickPosition};
-        assert(change.m_time.m_period[TheoryOfTimeBase::x_globalLoop] <
-            static_cast<uint64_t>(INT64_MAX) - 15);
-        const auto history = static_cast<int64_t>(change.m_time.m_period[TheoryOfTimeBase::x_globalLoop]) + 15;
-        assert(change.m_currentTick >= INT64_MIN + history);
-        assert(!change.m_previousTick.m_present || change.m_previousTick.m_value >= INT64_MIN + history);
-    }
-
     bool Gate(size_t voice) const
     {
-        return Bit(m_packet.m_controls.m_gate, voice);
+        return Bit(Sequence().m_packet.m_controls.m_gate, voice);
     }
 
     void PublishOutputs()
     {
-        const auto notes = m_packet.m_change.m_present ? m_packet.m_change.m_value.m_noteStarted : 0;
+        const auto notes = Sequence().m_packet.m_change.m_present ? Sequence().m_packet.m_change.m_value.m_noteStarted : 0;
         const double phase = m_theoryOfTime.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated);
         const float cyclePosition = static_cast<float>(phase - std::floor(phase));
         for (size_t voice = 0; voice < x_numVoices; ++voice)
         {
             const bool gate = Gate(voice);
-            if (Bit(notes, voice))
+            if (Bit(notes, voice) && m_envelopes.Triggered(voice))
             {
-                const auto note = NonagonNote::EvaluateFields(m_sequencer.m_heldNote[voice]);
-                m_output.m_voltPerOct[voice] = static_cast<float>(note.m_volts);
-                for (size_t axis = 0; axis < x_numExtraTimbres; ++axis)
-                {
-                    m_output.m_extraTimbre[voice][axis] = static_cast<float>(note.m_timbre[axis]);
-                }
-
-                if (m_envelopes.Triggered(voice))
-                {
-                    NonagonNoteWriter::EventData event{};
-                    event.m_startSample = SampleTimer::GetSample();
-                    event.m_voiceIx = voice;
-                    event.m_voltPerOct = m_output.m_voltPerOct[voice];
-                    event.m_startPosition = cyclePosition;
-                    std::copy_n(m_output.m_extraTimbre[voice], x_numExtraTimbres, event.m_timbre);
-                    m_noteWriter.RecordNote(event);
-                    m_noteOpen[voice] = true;
-                }
+                NonagonNoteWriter::EventData event{};
+                event.m_startSample = SampleTimer::GetSample();
+                event.m_voiceIx = voice;
+                event.m_voltPerOct = m_output.m_voltPerOct[voice];
+                event.m_startPosition = cyclePosition;
+                std::copy(m_output.m_extraTimbre[voice].begin(), m_output.m_extraTimbre[voice].end(), event.m_timbre);
+                m_noteWriter.RecordNote(event);
+                m_noteOpen[voice] = true;
             }
 
             if (!gate && m_noteOpen[voice])
@@ -325,29 +233,71 @@ struct TheNonagonInternal
         }
     }
 
+    void CloseOpenNotes(double phase)
+    {
+        const auto position = static_cast<float>(phase - std::floor(phase));
+        for (size_t voice = 0; voice < x_numVoices; ++voice)
+        {
+            if (m_noteOpen[voice])
+            {
+                m_noteWriter.RecordNoteEnd(voice, position);
+                m_noteOpen[voice] = false;
+            }
+        }
+    }
+
     void Process(Input& input)
     {
-        const bool started = input.m_running && (input.m_restart || !m_transportRunning);
+        const bool started = input.m_running && (input.m_restart || !Sequence().m_running);
         input.m_restart = false;
-        m_transportRunning = input.m_running;
+        Sequence().m_running = input.m_running;
         if (started)
         {
-            const auto phase = m_theoryOfTime.CurrentSample().m_unmodulatedPhase;
-            const auto position = static_cast<float>(phase - std::floor(phase));
-            for (size_t voice = 0; voice < x_numVoices; ++voice)
-            {
-                if (m_noteOpen[voice])
-                {
-                    m_noteWriter.RecordNoteEnd(voice, position);
-                    m_noteOpen[voice] = false;
-                }
-            }
+            CloseOpenNotes(m_theoryOfTime.CurrentSample().m_unmodulatedPhase);
         }
 
         input.m_theoryOfTimeInput.m_restart = started;
-        input.m_theoryOfTimeInput.m_running = input.m_running || m_packet.m_controls.m_gate != 0;
+        input.m_theoryOfTimeInput.m_running = input.m_running || Sequence().m_packet.m_controls.m_gate != 0;
         m_theoryOfTime.Process(input.m_theoryOfTimeInput);
         ProcessAcceptedTime(input);
+    }
+
+    template<class Encoders>
+    auto Process(Input& input, const Encoders& encoders, float minimumFrequency, const ExternalClockInput& external)
+    {
+        const auto& clockInput = input.m_theoryOfTimeInput;
+#ifndef NDEBUG
+        static_cast<void>(TheoryOfTimeBase::PackRequestedSettings(clockInput));
+#endif
+        const NonagonModule::Input<decltype(encoders.template BorrowContinuousView<TrioFloat>()),
+            TheoryOfTime::RequestedSettings, LogicMatrixSettings, NonagonArpSettings, NonagonTriggerSettings,
+            TrioOctaveSwitches::Input> frame{encoders.template BorrowContinuousView<TrioFloat>(),
+            {{input.m_running, input.m_restart, {false, 0},
+                  {clockInput.m_seedPhase.has_value(), clockInput.m_seedPhase.value_or(0)},
+                  static_cast<double>(SampleTimer::GetSample())},
+                {external.m_enabled, {external.m_clockTick, external.m_switchPosition}},
+                {clockInput}, {{input.m_lameJuisInput}, {input.m_arpInput}, {input.m_trigLogic},
+                    {input.m_trioOctaveSwitchesInput}}, SampleTimer::IsHostFrame(), minimumFrequency}};
+
+        const auto result = NonagonModule::Process(*m_dsp, frame);
+        input.m_running = result.m_running;
+        input.m_restart = false;
+        input.m_theoryOfTimeInput.m_seedPhase.reset();
+        input.m_theoryOfTimeInput.m_freq = result.m_frequency;
+        input.m_theoryOfTimeInput.m_running = m_theoryOfTime.CurrentSample().m_running;
+        if (result.m_restart)
+        {
+            CloseOpenNotes(result.m_previousPhase);
+        }
+
+        if (m_theoryOfTime.CrossedCycleBoundary(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated))
+        {
+            m_noteWriter.RecordStartIndex();
+        }
+
+        m_theoryOfTime.Publish(result.m_midi);
+        PublishOutputs();
+        return result.m_polyXFader;
     }
 
     void ProcessAcceptedTime(Input& input)
@@ -357,48 +307,16 @@ struct TheNonagonInternal
             m_noteWriter.RecordStartIndex();
         }
 
-        const auto& clock = m_theoryOfTime.CurrentSample();
-        m_nativeInput.m_anyChange = clock.m_anyChange || !m_initialized
-            || (!input.m_running && SampleTimer::IsHostFrame());
-        if (m_nativeInput.m_anyChange)
-        {
-            SetSettings(input);
-            SetAcceptedTime();
-        }
-
-        if (!m_initialized)
-        {
-            m_sequencer = NonagonInit::Evaluate(m_nativeInput.m_settings);
-            m_initialized = true;
-        }
-
-        m_nativeInput.m_settings.m_routing.m_muted = Pack<unsigned short>(input.m_trigLogic.m_mute);
-        m_nativeInput.m_sample = {clock.m_modulatedPhase,
-            {m_theoryOfTime.GetModulatedGlobalPhaseIncrement(), m_theoryOfTime.GetUnmodulatedGlobalPhaseIncrement()},
-            input.m_running, clock.m_running, clock.m_started, {}};
-        if (clock.m_turnaroundPhase.m_present && input.m_running && m_packet.m_controls.m_transportRunning)
-        {
-            auto& turn = m_nativeInput.m_sample.m_turnaround;
-            turn.m_present = true;
-            turn.m_value.m_phase = clock.m_turnaroundPhase.m_value;
-            for (size_t trio = 0; trio < x_numTrios; ++trio)
-            {
-                if (m_packet.m_controls.m_ahd[trio].m_events.m_voiceCellCrossed)
-                {
-                    turn.m_value.m_previousCrossing |= static_cast<unsigned char>(1u << trio);
-                }
-            }
-        }
-
-        m_packet = NonagonProcess::Process(m_sequencer, m_nativeInput);
+        const NonagonAccepted::Input<LogicMatrixSettings, NonagonArpSettings, NonagonTriggerSettings,
+            TrioOctaveSwitches::Input> frame{{{input.m_lameJuisInput}, {input.m_arpInput},
+                {input.m_trigLogic}, {input.m_trioOctaveSwitchesInput}}, input.m_running, SampleTimer::IsHostFrame()};
+        NonagonAccepted::Process(*m_dsp, frame);
         PublishOutputs();
     }
 
     void SetVoiceTrigger(size_t voice, bool triggered)
     {
-        auto& mask = m_packet.m_controls.m_ahd[voice / x_voicesPerTrio].m_events.m_trigger;
-        const auto bit = static_cast<unsigned char>(1u << (voice % x_voicesPerTrio));
-        mask = triggered ? static_cast<unsigned char>(mask | bit) : static_cast<unsigned char>(mask & ~bit);
+        NonagonTrigger::Process(*m_dsp, {voice, triggered});
     }
 };
 
@@ -1527,13 +1445,13 @@ struct TheNonagonSmartGrid
         double phase = m_nonagon.m_theoryOfTime.GetPhase(TheoryOfTimeBase::x_globalLoop, PhaseDomain::Unmodulated);
         m_nonagon.m_noteWriter.SetCurPosition(static_cast<float>(phase - std::floor(phase)));
         m_nonagon.m_theoryOfTime.PopulateUIState(&m_uiState.m_theoryOfTimeUIState);
-        if (!m_nonagon.m_initialized)
+        if (!m_nonagon.Sequence().m_initialized)
         {
             return;
         }
 
-        const auto& native = m_nonagon.m_nativeInput;
-        const auto& sequencer = m_nonagon.m_sequencer;
+        const auto& native = m_nonagon.Sequence();
+        const auto& sequencer = m_nonagon.Sequence().m_core;
         const auto indicators = NonagonIndicators::EvaluateFields(
             native.m_change.m_time, native.m_settings.m_arp, sequencer, native.m_change.m_currentTick);
         auto& display = m_nonagon.m_display;
@@ -1612,7 +1530,7 @@ struct TheNonagonSmartGrid
             const auto& arpSlot = indicators.m_arpSlots[i];
             display.m_arpSlot[i].store(arpSlot.m_present ? static_cast<int>(arpSlot.m_value) : -1);
             m_uiState.SetGate(i, m_nonagon.Gate(i));
-            m_uiState.m_preGate[i].store(TheNonagonInternal::Bit(m_nonagon.m_packet.m_controls.m_preGate, i));
+            m_uiState.m_preGate[i].store(TheNonagonInternal::Bit(m_nonagon.Sequence().m_packet.m_controls.m_preGate, i));
             m_uiState.SetMuted(i, m_state.m_trigLogic.m_mute[i]);
             float cyclesPerSample = PhaseUtils::VOctToNatural(m_nonagon.m_output.m_voltPerOct[i], SampleTimer::x_samplePeriod);
             m_uiState.SetCyclesPerSamplePitch(i, cyclesPerSample);
@@ -1629,6 +1547,13 @@ struct TheNonagonSmartGrid
     {
         m_stateSaver.Process();
         m_nonagon.Process(m_state);
+    }
+
+    template<class Encoders>
+    auto ProcessSample(const Encoders& encoders, float minimumFrequency, const TheNonagonInternal::ExternalClockInput& external)
+    {
+        m_stateSaver.Process();
+        return m_nonagon.Process(m_state, encoders, minimumFrequency, external);
     }
 
     void ProcessFrame()

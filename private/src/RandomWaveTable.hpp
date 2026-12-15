@@ -354,17 +354,19 @@ struct SquiggleBoyWaveTableGenerator
         return std::exchange(m_pending, nullptr);
     }
 
-    void SetLeft(TrioVectorPhaseShaper* vps)
+    template<class VCO>
+    void SetLeft(VCO& vco, size_t oscillator)
     {
-        if (auto* old = vps->SetLeftBank(TakeBank()))
+        if (auto* old = vco.SetLeftBank(oscillator, TakeBank()))
         {
             m_waveTableAllocator.Free(old);
         }
     }
 
-    void SetRight(TrioVectorPhaseShaper* vps)
+    template<class VCO>
+    void SetRight(VCO& vco, size_t oscillator)
     {
-        if (auto* old = vps->SetRightBank(TakeBank()))
+        if (auto* old = vco.SetRightBank(oscillator, TakeBank()))
         {
             m_waveTableAllocator.Free(old);
         }

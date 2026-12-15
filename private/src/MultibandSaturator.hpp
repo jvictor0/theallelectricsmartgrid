@@ -12,20 +12,15 @@
 #include <algorithm>
 
 template<size_t NumBands, size_t NumChannels>
-struct MultibandSaturator
+struct MultibandSaturatorMeter
 {
     static_assert(NumBands == 4, "the generated mastering core has four bands");
     static_assert(NumChannels > 0, "shared response capture reads the first audio channel");
     using Core = MultibandSaturator4BandCoreGeneric<float, NumChannels>;
     using Vector = typename Core::Vector;
-    using Cutoffs = MultibandSaturatorCutoffs<float, 4>;
-    static constexpr bool x_packedTuning = NumChannels == 4;
-    using Tuning = std::conditional_t<x_packedTuning, MultibandSaturatorPackedTuning<float, NumChannels>,
-        MultibandSaturatorTuning<float, NumChannels>>;
     using ResponseCore = MultibandSaturator4BandCoreGeneric<float, 1>;
     using Snapshot = GeneratedResponseSnapshot<ResponseCore, &ResponseCore::MagnitudeSquared>;
 
-    Core m_core{};
     Vector m_output{};
     float m_sub = 0;
     MeterGeneric<float, NumChannels> m_meter[NumBands];
@@ -60,6 +55,78 @@ struct MultibandSaturator
         }
 
         uiState->m_masterMeterReader.SetMeter(&m_masterMeter);
+    }
+
+    // App coefficients are shared between audio channels. The single UI curve
+    // describes common-channel input, including when mono bass is enabled.
+    //
+    template<typename State>
+    Snapshot MakeSnapshot(const State& state) const
+    {
+        const auto captured = MultibandSaturatorSnapshot<float, NumChannels>::Process(state);
+        const auto& tree = captured.m_splitter.m_tree;
+        Snapshot snapshot;
+        using Section = decltype(snapshot.m_splitter.m_tree.m_value);
+        snapshot.m_splitter.m_tree.m_value = AdaptSVFCoefficients<Section>(tree.m_value);
+        using LowSection = decltype(snapshot.m_splitter.m_tree.m_low.m_value);
+        snapshot.m_splitter.m_tree.m_low.m_value = AdaptSVFCoefficients<LowSection>(tree.m_low.m_value);
+        using HighSection = decltype(snapshot.m_splitter.m_tree.m_high.m_value);
+        snapshot.m_splitter.m_tree.m_high.m_value = AdaptSVFCoefficients<HighSection>(tree.m_high.m_value);
+        for (size_t band = 0; band < NumBands; ++band)
+        {
+            snapshot.m_bandGain[band] = captured.m_bandGain[band];
+        }
+
+        snapshot.m_masterGain = captured.m_masterGain;
+        return snapshot;
+    }
+
+    template<typename State>
+    void PopulateUIStateSample(const State& state)
+    {
+        m_responseSampler.PopulateUIStateSample([&]
+        {
+            return MakeSnapshot(state);
+        });
+    }
+
+    template<typename Output>
+    Vector Publish(const Output& result)
+    {
+        for (size_t band = 0; band < NumBands; ++band)
+        {
+            m_meter[band].RecordSaturated(result.m_bands[band].m_before, result.m_bands[band].m_after);
+        }
+
+        m_masterMeter.RecordSaturated(result.m_master.m_before, result.m_master.m_after);
+        m_output = result.m_master.m_after;
+        m_sub = result.m_sub[0];
+        return m_output;
+    }
+};
+
+template<size_t NumBands, size_t NumChannels>
+struct MultibandSaturator : MultibandSaturatorMeter<NumBands, NumChannels>
+{
+    using Meter = MultibandSaturatorMeter<NumBands, NumChannels>;
+    using Core = typename Meter::Core;
+    using Vector = typename Meter::Vector;
+    using UIState = typename Meter::UIState;
+    using Cutoffs = MultibandSaturatorCutoffs<float, 4>;
+    static constexpr bool x_packedTuning = NumChannels == 4;
+    using Tuning = std::conditional_t<x_packedTuning, MultibandSaturatorPackedTuning<float, NumChannels>,
+        MultibandSaturatorTuning<float, NumChannels>>;
+
+    Core m_core{};
+
+    typename Meter::Snapshot MakeSnapshot() const
+    {
+        return Meter::MakeSnapshot(m_core.m_state);
+    }
+
+    void PopulateUIStateSample()
+    {
+        Meter::PopulateUIStateSample(m_core.m_state);
     }
 
     struct Input
@@ -130,52 +197,13 @@ struct MultibandSaturator
         }
     }
 
-    // App coefficients are shared between audio channels. The single UI curve
-    // describes common-channel input, including when mono bass is enabled.
-    //
-    Snapshot MakeSnapshot() const
-    {
-        const auto captured = MultibandSaturatorSnapshot<float, NumChannels>::Process(m_core.m_state);
-        const auto& tree = captured.m_splitter.m_tree;
-        Snapshot snapshot;
-        using Section = decltype(snapshot.m_splitter.m_tree.m_value);
-        snapshot.m_splitter.m_tree.m_value = AdaptSVFCoefficients<Section>(tree.m_value);
-        using LowSection = decltype(snapshot.m_splitter.m_tree.m_low.m_value);
-        snapshot.m_splitter.m_tree.m_low.m_value = AdaptSVFCoefficients<LowSection>(tree.m_low.m_value);
-        using HighSection = decltype(snapshot.m_splitter.m_tree.m_high.m_value);
-        snapshot.m_splitter.m_tree.m_high.m_value = AdaptSVFCoefficients<HighSection>(tree.m_high.m_value);
-        for (size_t band = 0; band < NumBands; ++band)
-        {
-            snapshot.m_bandGain[band] = captured.m_bandGain[band];
-        }
-
-        snapshot.m_masterGain = captured.m_masterGain;
-        return snapshot;
-    }
-
-    void PopulateUIStateSample()
-    {
-        m_responseSampler.PopulateUIStateSample([&]
-        {
-            return MakeSnapshot();
-        });
-    }
-
     Vector Process(const Input& input, const Vector& in, bool monoTheBass)
     {
         SetCoefficients(input);
         PopulateUIStateSample();
         typename Core::Input sample{in, monoTheBass};
         m_core.Process(sample);
-        const auto& result = m_core.m_output;
-        for (size_t band = 0; band < NumBands; ++band)
-        {
-            m_meter[band].RecordSaturated(result.m_bands[band].m_before, result.m_bands[band].m_after);
-        }
-
-        m_masterMeter.RecordSaturated(result.m_master.m_before, result.m_master.m_after);
-        m_output = result.m_master.m_after;
-        m_sub = result.m_sub[0];
-        return m_output;
+        return this->Publish(m_core.m_output);
     }
+
 };

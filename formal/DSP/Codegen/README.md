@@ -319,7 +319,9 @@ associated `WideType R` becomes `MultiChannelNumber<double, Size>`, and their
 associated scalar types become `Number` and `double`. Explicit precision
 changes use `Convert`, and explicit scalar broadcasts use `Splat`. The real
 interpretation uses real numbers at both precisions with identity conversions.
-PolyXFader exports one state action for all channel counts.
+For a packed module, `laneCount R` comes from its `PackedLayout R` instance.
+The generic export uses the same compile-time `Size` for lane indices, storage
+and gathers. PolyXFader uses one state action for the trio and quad knob banks.
 
 `#generate_cpp_view_into` writes a pure record result into a compatible output
 view. The emitter snapshots the result before writing, so the input and output
@@ -768,13 +770,11 @@ reconstruction on the same or a larger power-of-two grid. A generated call
 must forward the caller's Fourier interpretation. A Lean caller that chooses
 a concrete substitute transform can run that interpretation in Lean.
 
-The phase vocoder exports the typed [Frame](../Resynthesis/FrameRuntime.lean)
-record through the common state exporter for both precisions. Its coefficient
-arrays, graph columns, per-lane RNG seeds, and transform ports are bounded
-Lean records. The [C++ views](../../../private/src/Resynthesis.hpp) borrow
-the app's existing arrays. The frame schedule, graph traversal, and spectral
-rendering use the same Lean algorithms in the exact and native
-interpretations.
+Quad Delay owns a typed [spectral frame](../Resynthesis/FrameRuntime.lean).
+Its coefficient arrays, graph columns, per-lane RNG seeds, transforms and
+workspace live in the generated module state. The module and its isolated
+frame benchmark use `renderOwned1` or `renderOwned4`, selected by engine rate.
+The staged driver used by the historical PVDR experiment lives with the experiment.
 
 The storage operations called by the kernels are shared FFT, IFFT, and
 [bounded priority queue](../PriorityQueueStorage.lean) push and pop. The Lean
@@ -788,13 +788,13 @@ coefficient magnitude and phase, pitch ratio, shifted-bin rounding, slew
 approximation, and polar conversion. Polar conversion uses the shared
 4,096-entry trig lookup.
 
-`FrameStorage.processOne_fresh_refines` checks the exact real interpretation
-of the one-lane Schmitt `.process` entry with a 4096-point analysis grid and a
-16384-point render. The [packed frame refinement](../Resynthesis/FramePackedRefinement.lean)
-connects the exported frame's exact arithmetic interpretation to that
-functional `Scene` result. It covers the retained channel and RNG state and
-every rendered sample. It uses the finite Fourier sums and assumes an empty
-queue at entry and valid graph records in the inactive lanes.
+[The owned-frame refinement](../Resynthesis/OwnedFrameRefinement.lean) applies
+`renderExactOwned_refines` to the exact-real interpretation of the delay’s
+owned frame. For an accepted capture and matching per-lane PVDR graphs it
+relates the retained spectral state and rendered waveform to the mathematical
+model. The [packed stage refinement](../Resynthesis/FramePackedRefinement.lean)
+and `FrameStorage.processOne_fresh_refines` describe intermediate models used
+by the proofs. Production calls `renderOwned1` or `renderOwned4`.
 `FrameStorage.trackLane_heap_empty` and `FrameStorage.trackLanes_heap_empty`
 establish the empty-queue handoff across lane traversals in both gate modes.
 The [packed traversal proof](../Resynthesis/FramePackedTraversalProof.lean)

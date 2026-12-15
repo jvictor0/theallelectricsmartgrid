@@ -1,8 +1,8 @@
 #pragma once
 
-#include "AudioBuffer.hpp"
+#include "ThruModule.hpp"
+
 #include "DualWaveShapingVCO.hpp"
-#include "DualSampleSource.hpp"
 #include "MultiChannelNumber.hpp"
 #include "PhysicalModelingSource.hpp"
 #include "SampleTimer.hpp"
@@ -12,8 +12,8 @@
 #include "StateSaver.hpp"
 #include "SquiggleBoyVoiceConfig.hpp"
 #include "VoiceMachineEnums.hpp"
+#include <type_traits>
 
-struct TheoryOfTime;
 
 // Encapsulates source machine selection and dispatch logic. Contains all
 // source machines and handles Process dispatch and encoder wiring. One sample
@@ -26,13 +26,11 @@ struct SquiggleBoySourceGeneric
     using SourceMachine = VoiceMachine::SourceMachine;
     using DualWaveShapingVCOType = DualWaveShapingVCOGeneric<Size>;
     using PhysicalModelingType = PhysicalModelingSourceGeneric<Size>;
-    using SampleSourceType = SampleSourceGeneric<Size>;
 
     // Source machines
     //
     DualWaveShapingVCOType m_dualWaveShapingVCO;
     PhysicalModelingType m_physicalModeling;
-    SampleSourceType m_sampleSource;
 
     struct ThruMachine
     {
@@ -84,13 +82,18 @@ struct SquiggleBoySourceGeneric
 
         float GetSample(const SourceMixer* mixer, size_t voice) const
         {
-            const int input = m_inputs[voice];
-            if (!mixer || input < 0 || input >= static_cast<int>(SourceMixer::x_numSources))
+            struct Channels
             {
-                return 0.0f;
-            }
+                const SourceMixer* m_mixer;
 
-            return mixer->m_sources[input].m_output[0];
+                float operator[](size_t channel) const
+                {
+                    return m_mixer->m_sources[channel].m_output[0];
+                }
+            } channels{mixer};
+
+            const ThruModule::Input<Channels> input{{{channels}, mixer != nullptr, m_inputs[voice]}};
+            return ThruModule::Process(input);
         }
     };
 
@@ -100,7 +103,6 @@ struct SquiggleBoySourceGeneric
     {
         m_dualWaveShapingVCO.RegisterConfig(saver, track);
         m_physicalModeling.RegisterConfig(saver, track);
-        m_sampleSource.RegisterConfig(saver, track);
         m_thru.RegisterConfig(saver, track);
     }
 
@@ -110,7 +112,6 @@ struct SquiggleBoySourceGeneric
         {
             case SourceMachine::DualWaveShapingVCO: m_dualWaveShapingVCO.HandlePress(x, y); break;
             case SourceMachine::PhysicalModeling: m_physicalModeling.HandlePress(x, y); break;
-            case SourceMachine::Sample: m_sampleSource.HandlePress(x, y); break;
             case SourceMachine::Thru: m_thru.HandlePress(x, y); break;
             default: break;
         }
@@ -122,7 +123,6 @@ struct SquiggleBoySourceGeneric
         {
             case SourceMachine::DualWaveShapingVCO: return m_dualWaveShapingVCO.GetColor(x, y);
             case SourceMachine::PhysicalModeling: return m_physicalModeling.GetColor(x, y);
-            case SourceMachine::Sample: return m_sampleSource.GetColor(x, y);
             case SourceMachine::Thru: return m_thru.GetColor(x, y);
             default: return SmartGrid::Color::Off;
         }
@@ -132,28 +132,19 @@ struct SquiggleBoySourceGeneric
     Vector m_modOut[2];
     SampleTopGeneric<Size> m_top;
 
-    struct Input
+    template<typename PhysicalInput>
+    struct SourceInput
     {
-        SourceMachine m_sourceMachine;
-        SourceMixer* m_sourceMixer;
-        TheoryOfTime* m_theoryOfTime;
+        SourceMachine m_sourceMachine = SourceMachine::DualWaveShapingVCO;
+        SourceMixer* m_sourceMixer = nullptr;
+        PhysicalInput m_physicalModelingInput;
+    };
 
+    using LiveInput = SourceInput<typename PhysicalModelingType::LiveInput>;
+
+    struct Input : SourceInput<typename PhysicalModelingType::Input>
+    {
         typename DualWaveShapingVCOType::Input m_dualWaveShapingVCOInput;
-        typename PhysicalModelingType::Input m_physicalModelingInput;
-        typename SampleSourceType::Input m_sampleSourceInput;
-
-        AudioBufferBank* m_audioBufferBank[Size];
-
-        Input()
-            : m_sourceMachine(SourceMachine::DualWaveShapingVCO)
-            , m_sourceMixer(nullptr)
-            , m_theoryOfTime(nullptr)
-        {
-            for (size_t i = 0; i < Size; ++i)
-            {
-                m_audioBufferBank[i] = nullptr;
-            }
-        }
     };
 
     SquiggleBoySourceGeneric()
@@ -170,12 +161,26 @@ struct SquiggleBoySourceGeneric
 
     Vector Process(Input& input)
     {
+        return Process(input, nullptr, 0, Vector());
+    }
+
+    template<typename Channels, typename Encoders>
+    Vector Process(Channels& input, const Encoders& encoders, size_t track, const Vector& baseFreq)
+    {
         switch (input.m_sourceMachine)
         {
             case SourceMachine::DualWaveShapingVCO:
             {
-                m_output = m_dualWaveShapingVCO.Process(input.m_dualWaveShapingVCOInput, m_modOut);
-                m_top = m_dualWaveShapingVCO.m_vco[0].m_top;
+                if constexpr (std::is_same_v<Encoders, std::nullptr_t>)
+                {
+                    m_output = m_dualWaveShapingVCO.Process(input.m_dualWaveShapingVCOInput, m_modOut);
+                }
+                else
+                {
+                    m_output = m_dualWaveShapingVCO.Process(encoders, track, baseFreq, m_modOut);
+                }
+
+                m_top = m_dualWaveShapingVCO.GetTop(0);
                 break;
             }
 
@@ -194,21 +199,16 @@ struct SquiggleBoySourceGeneric
 
             case SourceMachine::PhysicalModeling:
             {
-                m_output = m_physicalModeling.ProcessWithAHD(input.m_physicalModelingInput, m_modOut);
-                m_top = m_physicalModeling.AdvanceTop();
-                break;
-            }
-
-            case SourceMachine::Sample:
-            {
-                for (size_t i = 0; i < Size; ++i)
+                if constexpr (std::is_same_v<Encoders, std::nullptr_t>)
                 {
-                    m_sampleSource.SetAudioBufferBank(i, input.m_audioBufferBank[i]);
+                    m_output = m_physicalModeling.ProcessWithAHD(input.m_physicalModelingInput, m_modOut, m_top);
+                }
+                else
+                {
+                    m_output = m_physicalModeling.Process(encoders, input.m_physicalModelingInput,
+                        track, baseFreq, m_modOut, m_top);
                 }
 
-                input.m_sampleSourceInput.m_theoryOfTime = input.m_theoryOfTime;
-                m_output = m_sampleSource.Process(input.m_sampleSourceInput, m_modOut);
-                m_top = m_sampleSource.m_top;
                 break;
             }
 
@@ -220,48 +220,6 @@ struct SquiggleBoySourceGeneric
         return m_output;
     }
 
-    // Called from SetEncoderParameters to set source-specific encoder params.
-    // Dispatches to the active machine.
-    //
-    void SetEncoderParams(
-        SmartGridOneEncoders& encoders,
-        Input& input,
-        size_t track,
-        const Vector& baseFreq)
-    {
-        switch (input.m_sourceMachine)
-        {
-            case SourceMachine::DualWaveShapingVCO:
-            {
-                m_dualWaveShapingVCO.SetEncoderParams(
-                    encoders, input.m_dualWaveShapingVCOInput, track, baseFreq);
-                break;
-            }
-
-            case SourceMachine::Thru:
-            {
-                // Thru mode uses external audio, no encoder params to set
-                //
-                input.m_dualWaveShapingVCOInput.m_baseFreq = baseFreq;
-                break;
-            }
-
-            case SourceMachine::PhysicalModeling:
-            {
-                m_physicalModeling.SetEncoderParams(encoders, input.m_physicalModelingInput, track, baseFreq);
-                break;
-            }
-
-            case SourceMachine::Sample:
-            {
-                m_sampleSource.SetEncoderParams(encoders, input.m_sampleSourceInput, track);
-                break;
-            }
-
-            default:
-                break;
-        }
-    }
 };
 
 using SquiggleBoySource = SquiggleBoySourceGeneric<1>;

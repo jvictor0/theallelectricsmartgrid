@@ -1,7 +1,7 @@
 # Neutral feedback phase experiment
 
 This opt-in experiment compares conventional delay, the original PVDR baseline,
-and the production three-state Schmitt phase reset. It also measures a
+and the three-state Schmitt phase reset from the original experiment. It also measures a
 threshold-only ablation and an always-copy-analysis-phase reconstruction control.
 The historical executable and data key `current` refer to PVDR before Schmitt
 snapping was implemented. The harness does not modify production source files.
@@ -30,7 +30,7 @@ and preserve them outside the checkout before worktree cleanup.
 
 ## Method
 
-- The actual `Resynthesizer` FFT, phase graph, phase fixup, inverse FFT, and OLA
+- The experiment-local `ExperimentResynthesis.hpp` FFT, phase graph, phase fixup, inverse FFT, and OLA
   run at 48 kHz using the repository's existing passthrough-rate test headers.
   `N = 4096`, `H = 1024`. The driver exposes the neutral center-oscillator path
   between analysis and synthesis for initialization and instrumentation.
@@ -42,7 +42,7 @@ and preserve them outside the checkout before worktree cleanup.
   Conventional output is `tape[n - delay]`. There is no clipping, saturation,
   filtering, shifting, detune, time warp, or magnitude slew. Above-unity feedback
   is rendered for a finite duration, not stabilized.
-- All three variants use production's generated graph traversal. The historical
+- All three experimental variants use the staged graph traversal. The shipping Quad Delay renders with its owned frame processor. The historical
   −160 dB and −60 dB variants select the fixed floor in the Lean classifier.
   The fixed-floor classifier has no triggered state, so it leaves root phase
   advancement in effect.

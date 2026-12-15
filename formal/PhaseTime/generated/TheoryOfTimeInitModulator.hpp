@@ -71,10 +71,10 @@ struct TheoryOfTimeInitModulator
         state.m_memory.m_smooth.m_center = v3;
         state.m_memory.m_smooth.m_slope = v4;
         state.m_memory.m_smooth.m_depth = v5;
-        state.m_memory.m_multBase = v6;
-        state.m_memory.m_mappedMult = v7;
-        state.m_memory.m_depthBase = v8;
-        state.m_memory.m_mappedDepth = v9;
+        state.m_memory.m_mult.m_previous = v6;
+        state.m_memory.m_mult.m_mapped = v7;
+        state.m_memory.m_depth.m_previous = v8;
+        state.m_memory.m_depth.m_mapped = v9;
     }
 
 };

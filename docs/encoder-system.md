@@ -55,9 +55,9 @@ Its bank mode determines the number of independent output channels:
 There are twenty bank instances and five modes. `SetTrack(trio)` selects the
 corresponding instance of the current Voice-bank family. It remembers the trio
 while a Quad or Global bank is selected, without changing that selected bank.
-`GetValue(param, voice)` maps voice 0–8 to
-`trio = voice / 3` and local channel `voice % 3`. Quad and Global reads use their
-channel directly. UI and MIDI consume local channels starting at zero.
+For a Voice parameter, `GetValue<Id>(trio)` returns the three local channels.
+Voice 0–8 selects trio `voice / 3` and lane `voice % 3`. Quad and Global
+parameters use `GetValue<Id>()` and return four lanes. UI and MIDI consume local channels starting at zero.
 
 A base value and gesture target are shared by the voices of one cell. Modulation
 sources and computed outputs vary per local voice. Each trio owns independent
@@ -72,7 +72,7 @@ the named owner array across all trios, including hidden parameters.
 
 Every state encoder has an `m_bipolar` flag. Scene storage, gesture targets,
 computed outputs, and UI/MIDI knob coordinates stay in `[0, 1]`.
-The DSP `GetValue` getter automatically returns `2u - 1` for a
+The C++ `GetValue` getter automatically returns `2u - 1` for a
 bipolar encoder and `u` for a unipolar encoder. Switch indexing still uses the
 normalized position. The parameter declaration's trailing `bipolar` flag and
 default value configure this behavior; defaults are in the exposed knob domain
@@ -320,7 +320,7 @@ The entire state of all encoders (base values, modulation depths, and gesture ta
 
 ## UI State and Parameter Smoothing
 
-`EncoderBankBank::Process` runs every engine sample, before `SetEncoderParameters`. The modulator manager advances each declared audio-rate source's second-order Butterworth `DownsamplerGeneric` once, at ratio `SampleTimer::x_oversample`. Ganged random, sheaf, spread, and noise sources bypass filtering. On host frames it gathers source values into the fixed 15-slot groups before change detection and `ProcessHostFrame`. Source values may leave their nominal `[0,1]` range; they are not clamped. Source amplitudes are not decimated. The matrix detects changed source values, amplitudes and gestures, handles scene flags, and evaluates the named owner array, including hidden parameters, through `EncoderMatrix`.
+The engine prepares the encoder bank before Theory of Time, the sequencer, and the audio graph run. The modulator manager advances each declared audio-rate source's second-order Butterworth `DownsamplerGeneric` once, at ratio `SampleTimer::x_oversample`. Ganged random, sheaf, spread, and noise sources bypass filtering. On host frames it gathers source values into the fixed 15-slot groups before change detection and `ProcessHostFrame`. Source values may leave their nominal `[0,1]` range; they are not clamped. Source amplitudes are not decimated. The matrix detects changed source values, amplitudes and gestures, handles scene flags, and evaluates the named owner array, including hidden parameters, through `EncoderMatrix`.
 
 Every voice group shares its track's source pair in slots 0/1, sub in slot 12, and voice in slot 13. The source pair is the two individual VPS outputs in Dual mode, or pre-envelope filtered noise and the internal AHD output in Physical Modeling mode; Sample/Thru clear both. Sub is after its envelope and shaper but before all volume gains; Voice is the amp-stage output before track gain. Bipolar audio maps to `0.5 + 0.5*x` without clipping. These taps are published from the preceding engine sample and downsampled by the manager, preserving causal feedback.
 
@@ -328,7 +328,17 @@ The mixer owns seven independent quad `EnvelopeFollowerGeneric<4>` instances: th
 
 The evaluator retains the editable encoder tree and a prepared schedule. Settled simple routes keep scalar depths in compact records; nested modulation and gestures use a child-before-parent graph. Active target ramps, invalidated revisions and roots not yet eligible for preparation use recursive `Compute(true)`. Settled outputs can be reused while their relevant inputs remain unchanged. Prepared evaluation leaves derived child state deferred until an edit, UI publication or rebuild needs `SynchronizePreparedState`; that operation does not advance ramps or replace the root's output history. Each group saves its evaluated source values and amplitudes after matrix processing. Gathering the next frame preserves that snapshot until evaluation completes, so child reconstruction cannot consume startup or future-frame source data. Direct host-frame replay uses the same commit boundary.
 
-Each host pass clamps every top-level parameter's normalized output to `[0,1]` in `EncoderMatrix::Publish`, then publishes `x_oversample` output caches. Child encoder outputs are not clamped. A changed output is interpolated from the preceding clamped `m_outputPrev` to the clamped `m_output`, reaching the latest value on the last engine sample of the host frame; an unchanged output fills every slot with its latest value. Bipolar conversion follows interpolation. This preserves source excursions when the final parameter has headroom. `SmartGridOneEncoders::Process` selects the current slot, and its DSP-facing `GetValue` overloads read that cache. The cell-level `GetValue(channel)` helper computes the equivalent interpolation when read directly. At ratio 1 both return the latest output. Matrix calculations and UI publication use latest values without this output interpolation; visible child state is synchronized before UI publication.
+At the start of a host frame the encoder matrix publishes `x_oversample` value cache slots, using top-level outputs clamped to `[0,1]`. Child encoder outputs are not clamped. A changed output is interpolated from the preceding clamped `m_outputPrev` to the clamped `m_output`, reaching the latest value on the last engine sample of the host frame; an unchanged output fills every slot with its latest value. The matrix converts bipolar values to their signed range after interpolation when it writes the cache. Lean modules borrow the current value. The encoder ID identifies which values are normalized. This preserves source excursions when the final parameter has headroom. `SmartGridOneEncoders::Process` selects the current slot before any consumer runs.
+
+In Lean, a normalized cache read returns `KnobValue R`. A fixed exponential parameter accepts that value and returns a subtype carrying the mapped value and its interval proof. Both the changed-key and unchanged-key paths return the same subtype. The module passes those bounded settings to `setCoefficients` through its spec. Profile endpoints use the same arithmetic expression as the curve at full travel. For AHD, the selected voice or excitation profile determines the attack, hold and decay intervals.
+
+The scalar type belongs to the module. Mastering uses one scalar control type for the stereo and quad buses. Deep Vocoder interprets FFT atom observations in that type for note selection and converts slew coefficients at the tracker boundary. Nonagon converts tempo and arpeggiator settings when handing them to its binary64 clock and sequencer. The exact-real instantiations and the mixed-precision handoffs are exercised in [the DSP audit](../formal/DSP/Audit.lean).
+
+Each module borrows the current cache slot as `Encoders R`. Mastering, Source Mixer, Deep Vocoder and mono AHD receive scalar knobs. The scalar view reads lane zero of each cache entry. Voice modules receive a trio and quad modules receive four lanes. Pan, PolyXFader, Sub, Dual VCO and Physical Modeling derive their lane counts from the packed numeric type. Nonagon receives a trio, projects the scalar view for Theory of Time and selects the corresponding lane for each arpeggiator voice. Each projection preserves the encoder’s range proof.
+
+Stepped controls use the latest host-rate setting across all slots. The cell-level `GetValue(channel)` helper computes the equivalent interpolation when read directly. At ratio 1 both return the latest output. Matrix calculations and UI publication use latest values without this output interpolation; visible child state is synchronized before UI publication.
+
+Nonagon advances Theory of Time and writes its continuous phase histories before sequencing the current clock sample. Quad Delay uses that sample's clock ticks to select its tape loops in the send stage. The two quad PolyXFaders run after the mixer returns and use those selected loops with the same clock ticks. Encoder preparation can use their outputs on the following engine sample, subject to source decimation and the host-rate matrix update.
 
 Edits change per-scene targets through `SetTarget`. Manual scene values use a fixed 20 ms one-pole at the 48 kHz host rate, with double accumulator state and a normalized residual threshold of `1e-6`. On reaching the threshold, the value lands exactly on its target and its moving-scene bit clears. Retargeting preserves the accumulator and coefficient, including bursts and reversals. A 20 ms time constant reaches 63.2% in 20 ms and 99% in about 92 ms; a full-scale change settles in about 277 ms. Live modulation, gesture weights, scene blending and output interpolation remain outside this filter.
 
@@ -349,7 +359,7 @@ See [Partial Machine](partial-machine.md) for the DSP-side mapping.
 The encoder layout has three separate catalogues:
 
 - `ForEachSmartGridOneParam.hpp` defines each parameter once as `F(name, shortName, mode, defaultValue, description, color, switchValues, bipolar)`. This row determines its identifier, ownership mode, value metadata, and persisted name. It has no grid coordinate or machine mask.
-- `ForEachSmartGridOnePage.hpp` places parameters on named 4×4 pages as `F(page, param, x, y)`. A parameter can appear on several alternative pages, such as `FilterDrive` on the Dual VCO, Thru, Physical Modeling, and Sample source pages. Each page has at most one parameter per coordinate.
+- `ForEachSmartGridOnePage.hpp` places parameters on named 4×4 pages as `F(page, param, x, y)`. A parameter can appear on several alternative pages, such as `FilterDrive` on the Dual VCO, Thru, and Physical Modeling source pages. Each page has at most one parameter per coordinate.
 - `ForEachSmartGridOneSlot.hpp` routes a logical bank slot and typed machine value to a page and selector color as `F(slot, enumtype, enumval, page, color)`. Source uses `VoiceMachine::SourceMachine`; fixed slots use `SingletonMachine::Unit`. The PanningAndSequencing slot, for example, routes to the `PanAndMelody` page.
 
 `SmartGridOneLayout::BuildPageAndSlotTables` validates references, page coordinates, typed route coverage, and one logical owner slot per parameter at compile time. It derives page and slot instance offsets, the three Voice replicas, slot modes, direct machine-value route tables, and each parameter's owning slot. The 20 `SmartGridOneEncoders::Bank` values come from those offsets, with compile-time assertions preserving their existing numbers. Parameter cells remain in `EncoderBankBank`'s named owner array; each is assigned its derived owner bank even when its page is hidden. Page alternatives contain layout only, not additional parameter cells.

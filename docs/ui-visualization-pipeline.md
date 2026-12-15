@@ -45,8 +45,6 @@ Not every visualizer is backed by `ScopeWriter`. Some views publish derived UI d
 
 Current examples:
 
-- `SampleTrioWaveformVisualizerComponent` reads `m_voiceSourceUIState[i].m_audioBufferBankUIState` and `m_sampleSourceUIState`
-- `AudioBufferBank::PopulateUIState(...)` publishes min/max waveform buckets for the selected or blended bank position, while `SampleSource::PopulateUIState(...)` publishes the read-head position and active start/length window
 - `PartialMachineInputSpectrumComponent` and `PartialMachineSpatialComponent` read `m_partialMachineUIState`
 - `PartialMachine::PopulateUIState(...)` publishes the current tracked spectral atoms and frequency-dependent transfer functions used by the analyzer overlays
 
@@ -127,7 +125,6 @@ Cycle crossings and scope capture work as follows:
 | Dual VCO | Each oscillator's scope records the lanes marked in its top vector. VCO 1's top vector becomes the source top. |
 | Sub VCO | The track passes the sine VCO's top vector to the shaped sub scope. |
 | Physical Modeling | The source dispatcher advances the comb-pitch phase vector and stores its fractional tops for the post-filter scope. |
-| Sample source | `SampleTopGeneric::FromPhases` detects integer crossings between the previous and current total phase vectors and interpolates their offsets. |
 | Theory of Time base | Stores boolean crossings in both phase domains, computed before topology acceptance. No remaining consumer needs a fractional offset. |
 | Filter scopes | Pass the source top's offset to `RecordStart`. |
 | SquiggleLFO scopes | Publish the latest run’s phase zero in continuous history and the common participating loop period. |
@@ -166,7 +163,6 @@ Main views:
 - `QuadDelayEnvelopeVisualizerComponent`
 - `PartialMachineInputSpectrumComponent`
 - `PartialMachineSpatialComponent`
-- `SampleTrioWaveformVisualizerComponent`
 - `TheoryOfTimeScopeComponent`
 - `SoundStageComponent` (quad position + meter-weighted bubbles)
 - `MelodyRollComponent` (note events via `NonagonNoteWriter`)

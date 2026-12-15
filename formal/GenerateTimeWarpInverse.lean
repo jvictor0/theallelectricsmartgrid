@@ -2,6 +2,7 @@ import PhaseTime.InverseCodegenTests
 import PhaseTime.ClockRuntime
 import PhaseTime.TopologyRuntime
 import PhaseTime.TheoryOfTimeRuntime
+import DSP.SmartGridOne.Nonagon
 
 set_option dsp.codegen.requireDirectTabulation true
 
@@ -55,7 +56,7 @@ set_option dsp.codegen.requireDirectTabulation true
   as TheoryOfTimeMonoLFO to "build/lean/generated/TheoryOfTimeMonoLFO.hpp"
 #generate_cpp_state PhaseTime.TheoryOfTimeRuntime.stepCore owning with_contract
   as TheoryOfTimeCoreStep to "build/lean/generated/TheoryOfTimeCoreStep.hpp"
-#generate_cpp_state PhaseTime.TheoryOfTimeRuntime.step owning with_contract
+#generate_cpp_state PhaseTime.TheoryOfTimeRuntime.step owning shared_state with_contract
   as TheoryOfTimeStep to "build/lean/generated/TheoryOfTimeStep.hpp"
 
 #generate_cpp_state PhaseTime.InverseRuntime.Tests.writeOwned owning with_contract
@@ -74,3 +75,29 @@ run_cmd liftTermElabM do
       unless (← error.toMessageData.toString).contains expected do throw error
       rejected := true
     unless rejected do throwError "C++ codegen accepted an invalid focusWith in {source}"
+
+set_option maxHeartbeats 5000000 in
+#generate_cpp_state Nonagon.Runtime.process shared_output shared_input [settings, change]
+  as NonagonProcess to "build/lean/generated/NonagonProcess.hpp"
+#generate_cpp_view Nonagon.Runtime.init shared_output as NonagonInit to "build/lean/generated/NonagonInit.hpp"
+set_option maxHeartbeats 20000000 in
+#generate_cpp_state SmartGridOne.Nonagon.stepClock borrow_input with_contract as NonagonClockStep
+  to "build/lean/generated/NonagonClockStep.hpp"
+set_option maxHeartbeats 30000000 in
+#generate_cpp_state SmartGridOne.Nonagon.stepSequencerChanged borrow_input with_contract as NonagonSequencerStep
+  to "build/lean/generated/NonagonSequencerStep.hpp"
+set_option maxHeartbeats 10000000 in
+#generate_cpp_state SmartGridOne.Nonagon.stepSequencerSteady borrow_input as NonagonSequencerSteady
+  to "build/lean/generated/NonagonSequencerSteady.hpp"
+#generate_cpp_state SmartGridOne.Nonagon.externalCommand named_input as NonagonExternalCommand
+  to "build/lean/generated/NonagonExternalCommand.hpp"
+#generate_cpp_state SmartGridOne.Nonagon.replaceTrigger named_input as NonagonTrigger
+  to "build/lean/generated/NonagonTrigger.hpp"
+set_option maxHeartbeats 60000000 in
+#generate_cpp_state SmartGridOne.Nonagon.process owning shared_state module_entry with_contract as NonagonModule
+  to "build/lean/generated/NonagonModule.hpp"
+#generate_cpp_state_generic SmartGridOne.Nonagon.init as NonagonModuleInit
+  to "build/lean/generated/NonagonModuleInit.hpp"
+set_option maxHeartbeats 60000000 in
+#generate_cpp_state SmartGridOne.Nonagon.processAccepted owning module_entry with_contract as NonagonAccepted
+  to "build/lean/generated/NonagonAccepted.hpp"

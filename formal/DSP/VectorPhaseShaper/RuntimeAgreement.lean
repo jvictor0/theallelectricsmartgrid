@@ -160,7 +160,7 @@ private theorem step_run (state : State (Lanes lanes) lanes) (input : Input (Lan
         ⟨warped, input.frequency, input.harmonicLimit, input.blend⟩⟩).run state.banks
       (⟨-sampled.1⟩, ⟨clock, mapped, advanced.1, scale, sampled.2⟩) := by
   have hr := updateControls_agrees state.controls input.knobs h
-  simp only [step, SetsCoefficients.setCoefficients, setControls,
+  simp only [step, stepWith, SetsCoefficients.setCoefficients, setControls,
     bind_run, focus_run, hr, get_run, modify_run, pure_run]
 
 /-- The exported oscillator reads the actual band and morph mixture on the
@@ -230,7 +230,8 @@ theorem sampleAtPhase_eq (state : State (Lanes lanes) lanes) (input : Input (Lan
     (h : ControlsAgree state.controls) (lane : Fin lanes) (hf : 0 ≤ input.frequency lane)
     (phase : ℝ) :
     sampleAtPhase state input lane phase = phaseWaveform state.banks input lane phase := by
-  let positioned := {state with clock := ⟨fun i => Int.fract (phase - input.frequency i)⟩}
+  let positioned : State (Lanes lanes) lanes :=
+    {state with clock := ⟨fun i => Int.fract (phase - input.frequency i)⟩}
   change ((step input).run positioned).1.sample lane = _
   have hc : 0 ≤ positioned.clock.phase lane + input.frequency lane :=
     add_nonneg (Int.fract_nonneg _) hf

@@ -11,7 +11,6 @@
 #include "MessageOut.hpp"
 #include "StateSaver.hpp"
 #include "SquiggleBoyConfig.hpp"
-#include "ExternalClockSync.hpp"
 #include "SmartGridOneModulatorHistory.hpp"
 #include <cassert>
 
@@ -85,7 +84,6 @@ struct TheNonagonSquiggleBoyInternal
 
     SmartGrid::MessageOutBuffer m_messageOutBuffer;
     ClockMode m_clockMode;
-    ExternalClockSync m_clockSynchronizer;
     bool m_clockTick;
 
     ~TheNonagonSquiggleBoyInternal()
@@ -331,12 +329,9 @@ struct TheNonagonSquiggleBoyInternal
                 if (restart)
                 {
                     m_clockTick = false;
-                    m_clockSynchronizer.Restart();
                 }
-                else
-                {
-                    m_clockSynchronizer.Start();
-                }
+
+                m_nonagon.m_nonagon.ApplyExternalClockCommand({true, restart});
             }
             else
             {
@@ -348,7 +343,7 @@ struct TheNonagonSquiggleBoyInternal
         {
             if (m_clockMode == ClockMode::External)
             {
-                m_clockSynchronizer.Stop();
+                m_nonagon.m_nonagon.ApplyExternalClockCommand({false, false});
             }
             else
             {
@@ -368,47 +363,32 @@ struct TheNonagonSquiggleBoyInternal
     void SetSquiggleBoyInputs()
     {
         m_squiggleBoyState.m_transportRunning = m_running;
-        float masterTune = m_squiggleBoyState.m_masterTune.m_expParam;
-        auto& vocoderInput = m_squiggleBoy.m_deepVocoderState;
+        const float masterTune = m_squiggleBoyState.m_masterTune.m_expParam[0];
+        auto& vocoder = m_squiggleBoy.m_deepVocoder;
         for (size_t i = 0; i < SquiggleBoy::x_numVoices; ++i)
         {
             const size_t track = i / SquiggleBoy::x_voicesPerTrack;
             const size_t channel = i % SquiggleBoy::x_voicesPerTrack;
             const bool triggered = m_nonagon.m_nonagon.m_envelopes.Triggered(i);
-            auto& voiceInput = vocoderInput.m_voiceInput[i];
+            float pitchPost = 1.0f;
             if (triggered)
             {
                 m_squiggleBoy.m_trackState[track].m_ampInput.m_subTrig[channel] =
                     m_nonagon.m_state.m_trigLogic.IsUnisonMaster(i);
-                voiceInput.m_pitchRatioPost = m_nonagon.m_state.m_trioOctaveSwitchesInput.OctavizedRatio(i);
+                pitchPost = m_nonagon.m_state.m_trioOctaveSwitchesInput.OctavizedRatio(i);
             }
 
-            float noteRatio = m_notePitchRatio[i].Update(m_nonagon.m_nonagon.m_output.m_voltPerOct[i]);
-            voiceInput.m_pitchCenter = noteRatio * masterTune / voiceInput.m_pitchRatioPost;
-            if (triggered)
+            const float ratio = m_notePitchRatio[i].Update(m_nonagon.m_nonagon.m_output.m_voltPerOct[i]);
+            if (!vocoder.ProcessPitch(m_squiggleBoy.m_encoders, i, triggered, ratio, masterTune, pitchPost))
             {
-                if (const auto baseFreq = m_squiggleBoy.m_deepVocoder.TransformNote(i, vocoderInput))
-                {
-                    m_squiggleBoyState.m_baseFreq[i] = *baseFreq;
-                }
-                else
-                {
-                    m_nonagon.m_nonagon.SetVoiceTrigger(i, false);
-                }
-            }
-            else if (!vocoderInput.m_enabled)
-            {
-                // Bypassed held notes follow tuning continuously. A DV-selected
-                // pitch stays at its external frequency until the next note.
-                //
-                m_squiggleBoyState.m_baseFreq[i] = voiceInput.m_pitchCenter * voiceInput.m_pitchRatioPost;
+                m_nonagon.m_nonagon.SetVoiceTrigger(i, false);
             }
 
             m_squiggleBoy.m_trackState[track].m_mutingControl[channel].m_gate =
                 m_nonagon.m_nonagon.m_theoryOfTime.CurrentSample().m_running && !m_nonagon.m_state.m_trigLogic.m_mute[i];
 
             auto sheafyModulators = m_sheafyModulatorSlew[i].Process(
-                MultiChannelNumber<float, 3>(m_nonagon.m_nonagon.m_output.m_extraTimbre[i]));
+                TrioFloat(m_nonagon.m_nonagon.m_output.m_extraTimbre[i].data()));
             for (size_t modulator = 0; modulator < 3; ++modulator)
             {
                 m_squiggleBoyState.m_sheafyModulators[i][modulator] = sheafyModulators[modulator];
@@ -417,63 +397,30 @@ struct TheNonagonSquiggleBoyInternal
 
         for (size_t track = 0; track < SquiggleBoy::x_numTracks; ++track)
         {
-            SquiggleBoyTrack::Input& trackInput = m_squiggleBoy.m_trackState[track];
+            SquiggleBoyTrack::LiveInput& trackInput = m_squiggleBoy.m_trackState[track];
             trackInput.m_nonagon = &m_nonagon.m_nonagon.m_envelopes;
             trackInput.m_firstNonagonVoice = track * SquiggleBoy::x_voicesPerTrack;
             const auto& deltas = trackInput.m_nonagon->ControlForVoice(trackInput.m_firstNonagonVoice).m_deltas;
             trackInput.m_ampInput.m_mutingPhaseDelta = m_nonagon.m_nonagon.m_theoryOfTime.CurrentSample().m_running
                 ? deltas.m_deltaPhase : deltas.m_releaseDelta;
-            trackInput.m_sourceInput.m_theoryOfTime = &m_nonagon.m_nonagon.m_theoryOfTime;
         }
 
     }
 
-    void SetNonagonInputs()
+    static constexpr float x_minTempoFrequency = SampleTimer::HzToCycPerSamp(Tuning::x_minTempoHz);
+
+    auto ProcessNonagon()
     {
         m_nonagon.m_state.m_shift = m_context.m_sceneManager.m_shift;
-
-        TheoryOfTime::Input& theoryOfTimeInput = m_nonagon.m_state.m_theoryOfTimeInput;
-        
-        double internalFreq = m_squiggleBoyState.m_tempo.m_expParam;
-        theoryOfTimeInput.m_freq = internalFreq;
-
-        if (m_clockMode == ClockMode::External)
-        {
-            ExternalClockSync::Input clockSyncInput;
-            clockSyncInput.m_theoryOfTime = &m_nonagon.m_nonagon.m_theoryOfTime;
-            clockSyncInput.m_clockTick = m_clockTick;
-            clockSyncInput.m_loopIndex = ExternalClockLoopIndex();
-            bool wasRunning = m_clockSynchronizer.IsRunning();
-            m_clockSynchronizer.Process(clockSyncInput);
-            m_running = m_clockSynchronizer.IsRunning();
-            theoryOfTimeInput.m_freq = m_clockSynchronizer.EffectiveFreq();
-            if (m_running && !wasRunning)
-            {
-                m_nonagon.m_state.m_restart = true;
-            }
-        }
-
+        using Param = SmartGridOneEncoders::Param;
+        const bool external = m_clockMode == ClockMode::External;
+        const TheNonagonInternal::ExternalClockInput sync{external, m_clockTick, external
+            ? static_cast<size_t>(m_squiggleBoy.m_encoders.GetSwitchVal(Param::ExternalClockLoop)) : 0};
         m_nonagon.m_state.m_running = m_running;
         m_clockTick = false;
-
-        using Param = SmartGridOneEncoders::Param;
-
-        theoryOfTimeInput.m_targets = TheoryOfTime::Targets{
-            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOSkew),
-            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOMult),
-            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOShape),
-            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOCenter),
-            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOSlope),
-            m_squiggleBoy.m_encoders.GetValue(Param::TempoLFOIndex)};
-
-        for (size_t i = 0; i < TheNonagonInternal::x_numVoices; ++i)
-        {
-            m_nonagon.m_state.m_arpInput.m_zoneHeight[i] = m_squiggleBoy.m_encoders.GetValue(Param::SeqZoneHeight, i);
-            m_nonagon.m_state.m_arpInput.m_zoneOverlap[i] = m_squiggleBoy.m_encoders.GetValue(Param::SeqZoneOverlap, i);
-            m_nonagon.m_state.m_arpInput.m_offset[i] = m_squiggleBoy.m_encoders.GetValue(Param::SeqOffset, i);
-            m_nonagon.m_state.m_arpInput.m_interval[i] = m_squiggleBoy.m_encoders.GetValue(Param::SeqInterval, i);
-            m_nonagon.m_state.m_arpInput.m_pageInterval[i] = m_squiggleBoy.m_encoders.GetValue(Param::SeqPageInterval, i);
-        }
+        const auto lfoClock = m_nonagon.ProcessSample(m_squiggleBoy.m_encoders, x_minTempoFrequency, sync);
+        m_running = m_nonagon.m_state.m_running;
+        return lfoClock;
     }
 
     void HandleStateInterchange()
@@ -577,12 +524,9 @@ struct TheNonagonSquiggleBoyInternal
 
     QuadFloatWithStereoAndSub ProcessSample(const AudioInputBuffer& audioInputBuffer)
     {
+        const size_t framePosition = SampleTimer::GetHostFramePosition();
         ProcessInputSlews();
-
-        // Process scene manager first to set changed flags. The flags feed the
-        // encoder matrix, which computes on host frames.
-        //
-        if (SampleTimer::IsHostFrame())
+        if (framePosition == 0)
         {
             m_context.m_sceneManager.Process();
         }
@@ -593,11 +537,11 @@ struct TheNonagonSquiggleBoyInternal
 
         m_timer += SampleTimer::x_samplePeriod;
 
-        SetNonagonInputs();
-        m_nonagon.ProcessSample();
+        m_squiggleBoy.PrepareEncoders(m_squiggleBoyState, framePosition);
+        const auto lfoClock = ProcessNonagon();
         
         SetSquiggleBoyInputs();
-        m_squiggleBoy.ProcessSample(m_squiggleBoyState, SampleTimer::x_samplePeriod, audioInputBuffer);
+        m_squiggleBoy.ProcessPreparedSample(m_squiggleBoyState, audioInputBuffer, lfoClock);
 
         m_output = m_squiggleBoy.m_output;
 
@@ -684,7 +628,7 @@ struct TheNonagonSquiggleBoyInternal
         }
 
         m_nonagon.m_activeTrio = &m_activeTrio;
-        m_configGrid.Init(&m_squiggleBoy, &m_activeTrio, &m_uiState.m_squiggleBoyUIState);
+        m_configGrid.Init(&m_squiggleBoy, &m_activeTrio);
         m_sceneStateLeft = m_stateSaver.Insert("sceneStateLeft", &m_context.m_sceneManager.m_scene1);
         m_sceneStateRight = m_stateSaver.Insert("sceneStateRight", &m_context.m_sceneManager.m_scene2);
         m_activeTrioState = m_stateSaver.Insert("activeTrio", &m_activeTrio);

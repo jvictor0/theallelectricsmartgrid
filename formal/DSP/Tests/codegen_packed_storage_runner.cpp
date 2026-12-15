@@ -1,5 +1,7 @@
 #include "FourierExpandedGrid.hpp"
 #include "FourierSameGrid.hpp"
+#include "SharedFourierEngine.hpp"
+#include "SharedFourierHost.hpp"
 #include "FourierStorage.hpp"
 #include "GatherRetainingSource.hpp"
 #include "ObjectGather.hpp"
@@ -307,6 +309,48 @@ void CheckTransform()
     }
 }
 
+template<typename Kernel, size_t OutputSamples>
+static void CheckSharedFourier()
+{
+    using Ports = FourierStorage<float, 4, 1024, OutputSamples>;
+    using State = typename Kernel::State;
+    static_assert(sizeof(State::m_workspace) == sizeof(typename Ports::Workspace));
+    auto state = std::make_unique<State>();
+    typename Ports::Spectrum analysis;
+    typename Ports::Output output;
+    typename Ports::Workspace workspace;
+
+    for (size_t i = 0; i < Ports::Input::x_tableSize; ++i)
+    {
+        for (size_t lane = 0; lane < 4; ++lane)
+        {
+            state->m_previous.m_table[i][lane] = std::sin(static_cast<float>(i + lane) * 0.027f);
+            state->m_current.m_table[i][lane] = std::cos(static_cast<float>(i + lane) * 0.041f);
+        }
+    }
+
+    for (bool previous : {true, false})
+    {
+        const auto& selected = previous ? state->m_previous : state->m_current;
+        analysis.Transform(selected, workspace);
+        const auto observed = Kernel::Process(*state, {previous, false});
+        assert(observed == analysis.m_components[1].m_real[2]);
+        for (size_t bin = 0; bin < Ports::Spectrum::x_maxComponents; ++bin)
+        {
+            assert(state->m_analysis.m_components[bin].m_real == analysis.m_components[bin].m_real);
+            assert(state->m_analysis.m_components[bin].m_imag == analysis.m_components[bin].m_imag);
+            state->m_synthesis.m_components[bin] = analysis.m_components[bin];
+        }
+    }
+
+    analysis.InverseTransform(output, Ports::Spectrum::x_maxComponents - 1, workspace);
+    Kernel::Process(*state, {false, true});
+    for (size_t sample = 0; sample < OutputSamples; ++sample)
+    {
+        assert(state->m_output.m_table[sample] == output.m_table[sample]);
+    }
+}
+
 int main()
 {
     CheckGather<ObjectGather<float, 1>, 1>();
@@ -331,4 +375,6 @@ int main()
     CheckTransform<FourierExpandedGrid<double, 4>, double, 4, 2048>();
     CheckTransform<FourierExpandedGrid<float, 5>, float, 5, 2048>();
     CheckTransform<FourierExpandedGrid<float, 8>, float, 8, 2048>();
+    CheckSharedFourier<SharedFourierHost, 1024>();
+    CheckSharedFourier<SharedFourierEngine, 4096>();
 }

@@ -157,7 +157,7 @@ private theorem monoChain_run {S : Type} (analysis traversal synthesis output : 
 private def packedMono [FourierStorage.Transform (Lanes ℝ) 4096 16384]
     (draw : StateM Nat ℝ) (requested : Lanes ℝ) (size : Fin 16385) : StateM ExactFrame PUnit :=
   letI := exactFrameAccess
-  letI := traversal draw.run (R := ℝ) (P := ℝ) (W := ℝ)
+  letI := exactTraversal draw.run
   letI : RenderStorage ExactFrame ℝ ℝ := renderStorage exactSynthesisMath
   let input := monoInput requested size
   monoChain (FrameStorage.analyzeFrame id Nat.cast Nat.cast exactMath.phaseFloor input.frame.count input.prepareLane)
@@ -216,13 +216,13 @@ private theorem packedTrackTail_observes [transform : FourierStorage.Transform (
     (empty : packed.queue.size.val = 0)
     (otherGraphs : ∀ lane, lane ≠ 0 → GraphMatches packed.graph lane (graphs lane)) :
     letI := exactFrameAccess
-    letI := traversal draw.run (R := ℝ) (P := ℝ) (W := ℝ)
+    letI := exactTraversal draw.run
     let nativeTrack : StateM ExactFrame PUnit := FrameStorage.trackLane id id 1024 true 0 0
     let refTrack : StateM (FrameStorage.Scene ℝ ℝ) PUnit := FrameStorage.trackLane id id 1024 true 0 0
     observeFrame (packedScene draw graphs exactInverse false (packedTail size (nativeTrack.run packed).2)) =
       observeFrame (modeledTail size (refTrack.run model).2) := by
   letI := exactFrameAccess
-  letI := traversal draw.run (R := ℝ) (P := ℝ) (W := ℝ)
+  letI := exactTraversal draw.run
   have tracked := packedTrack_projects draw graphs exactInverse packed 0 true 0 empty otherGraphs
   rw [projection] at tracked
   exact packedTail_observes inverseSamples draw size _ _ graphs tracked.1 tracked.2.1
@@ -237,7 +237,7 @@ private theorem packedMono_observes [transform : FourierStorage.Transform (Lanes
     observeFrame (packedScene draw graphs exactInverse false ((packedMono draw requested size).run state).2) =
       observeFrame ((modeledMono requested size).run before).2 := by
   letI := exactFrameAccess
-  letI := traversal draw.run (R := ℝ) (P := ℝ) (W := ℝ)
+  letI := exactTraversal draw.run
   let input := monoInput requested size
   let before := packedScene draw graphs exactInverse false state
   let analyzed := ((FrameStorage.analyzeFrame id Nat.cast Nat.cast exactMath.phaseFloor

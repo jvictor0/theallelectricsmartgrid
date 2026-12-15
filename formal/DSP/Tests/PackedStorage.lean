@@ -104,7 +104,7 @@ structure WavetableInput (lanes : Nat) where
 structure WavetableState (R : Type) (lanes : Nat) [OfNat R 0] where
   banks : Fin lanes → AdaptiveWaveTable.Bank R
 
-def gatherWavetable {R : Type} {lanes : Nat} [LaneOps R] [ReadLane lanes R]
+def gatherWavetable {R : Type} {lanes : Nat} [LaneOps R] [ReadLane lanes R (ScalarType R)]
     [OfNat R 0] [GatherScalars lanes R (ScalarType R)] (input : WavetableInput lanes) :
     StateM (WavetableState R lanes) R := do
   return AdaptiveWaveTable.gatherSamples (← get).banks input.levels input.samples

@@ -1,7 +1,7 @@
 # Sampler-Looper Recording Specification
 
 ## Purpose
-The sampler-looper recording system (`private/src/RecordingBuffer.hpp`, `RecordingManager.hpp`, `RecordingConfig.hpp`, `AudioBuffer.hpp`) lets each voice capture audio from a selected trio lane into an in-memory `RecordingBuffer`, validate the captured span against the Theory of Time loop structure (see phasor-timebase), and persist it as a loop-aligned mono WAV that immediately becomes playable through the voice's `AudioBufferBank` and sample source (see source-machine-oscillators). Audio capture happens on the audio thread; all disk work — directory creation, WAV writing, bank reloads — is delegated to the I/O task thread (see io-task-thread).
+The sampler-looper recording system (`private/src/RecordingBuffer.hpp`, `RecordingManager.hpp`, `RecordingConfig.hpp`, `AudioBuffer.hpp`) lets each voice capture audio from a selected trio lane into an in-memory `RecordingBuffer`, validate the captured span against the Theory of Time loop structure (see phasor-timebase), and persist it as a loop-aligned mono WAV that is reloaded into the voice's recording bank. Audio capture happens on the audio thread; all disk work — directory creation, WAV writing, bank reloads — is delegated to the I/O task thread (see io-task-thread).
 
 ## Requirements
 
@@ -111,4 +111,4 @@ The system SHALL, after any stop operation completes, push a `ReloadDirectory` t
 
 #### Scenario: Reload preserves unchanged buffers
 - **WHEN** a reload runs on a directory whose existing WAV files are unchanged plus one new `_recording_00003.wav`
-- **THEN** the new bank reuses the existing `AudioBuffer` objects by file name, loads only the new file, and keeps the previous bank position
+- **THEN** the new bank reuses the existing `AudioBuffer` objects by file name, loads only the new file

@@ -135,7 +135,7 @@ variable (draw : StateM Nat ℝ) (graph : Lane → PVDRGraph ℝ 4096)
 variable (inverse : (Lane → DFT ℝ 4096) → Lane → FrameStorage.FrameIndex → ℝ)
 
 local notation "project " prev => packedScene draw graph inverse prev
-local notation "access" => (exactFrameAccess : FrameAccess ExactFrame ℝ ℝ)
+local notation "access" => (exactFrameAccess : FrameAccess ExactFrame ℝ ℝ (samples := 16384))
 
 private theorem prepare_projects (lane : Lane) (cutoff : ℝ) :
     Projects (project false) (project false)

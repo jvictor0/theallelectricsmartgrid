@@ -65,7 +65,7 @@ struct PartialMachineInputSpectrumComponent : public SmartGridOneMainVisualizerC
         pathDrawer.DrawWindowedDFT(g, juce::Colours::darkgrey, &m_windowedFFT);
 
         PartialMachine::UIState& partialMachineUIState = m_uiState->m_squiggleBoyUIState.m_partialMachineUIState;
-        PartialMachine::Input dspInput = partialMachineUIState.ToInput();
+        const auto controls = partialMachineUIState.ReadControls();
         const PartialMachine::Snapshot& snapshot = partialMachineUIState.GetCurrentSnapshot();
 
         for (size_t i = 0; i < snapshot.m_numAtoms; ++i)
@@ -76,7 +76,7 @@ struct PartialMachineInputSpectrumComponent : public SmartGridOneMainVisualizerC
                 continue;
             }
 
-            float reduction = PartialMachine::SynthesisContext::GetReduction(atom, dspInput.m_synthesisContextInput);
+            float reduction = PartialMachine::SynthesisContext::GetReduction(atom, controls.m_synthesis);
             float magnitude = PartialMachineComponentUtils::ScaledMagnitude(atom.m_synthesisMagnitude * reduction);
             float x = bounds.getX() + PartialMachineComponentUtils::ScreenXForOmega(atom.m_synthesisOmega, width);
             float y = bounds.getY() + height * (1.0f - magnitude);
@@ -111,7 +111,7 @@ struct PartialMachineSpatialComponent : public SmartGridOneMainVisualizerCompone
         g.setColour(juce::Colours::darkgrey);
 
         PartialMachine::UIState& partialMachineUIState = m_uiState->m_squiggleBoyUIState.m_partialMachineUIState;
-        PartialMachine::Input dspInput = partialMachineUIState.ToInput();
+        const auto controls = partialMachineUIState.ReadControls();
         const PartialMachine::Snapshot& snapshot = partialMachineUIState.GetCurrentSnapshot();
 
         for (size_t i = 0; i < snapshot.m_numAtoms; ++i)
@@ -123,7 +123,7 @@ struct PartialMachineSpatialComponent : public SmartGridOneMainVisualizerCompone
             }
 
             const auto geometry = PartialMachine::SynthesisContext::Geometry(
-                atom.m_synthesisOmega, atom.m_index, dspInput.m_synthesisContextInput);
+                atom.m_synthesisOmega, atom.m_index, controls.m_synthesis);
             float scaledMagnitude = PartialMachineComponentUtils::ScaledMagnitude(atom.m_synthesisMagnitude * geometry.m_reduction);
             float displayRadius = 1.0f + scaledMagnitude * std::min(width, height) * 0.04f;
             std::pair<float, float> panXY = PartialMachine::SynthesisContext::GetPanCoordinates(geometry.m_azimuth, geometry.m_radius);

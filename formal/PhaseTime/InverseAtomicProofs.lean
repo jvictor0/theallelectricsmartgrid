@@ -353,7 +353,7 @@ theorem atomic_payload_read_refines (input : ReadInput) (range : PhaseInGrid inp
     ((readAtomicPayloadM input range positive fits).run s) =
       (((·.getD input.missing) <$> readBoundedM input range
         (fun base delta => some (decodeTimestamp base delta))).run logical |>.1, s) := by
-  let index := (gridFloor input.phase range).val
+  let index := DSP.Codegen.Index.fromFloat input.phase.floor range.floorFits
   have stableFront : (Access.frontier (R := Float)).run logical =
       ((logical).payload.frontier, logical) := rfl
   have hFront : ((AtomicState.access positive fits input.missing).frontier.run s) =
@@ -368,11 +368,11 @@ theorem atomic_payload_read_refines (input : ReadInput) (range : PhaseInGrid inp
   have hInterval (origin : Float) :=
     rawInterval positive fits s input.missing index origin input.phase
       (fun base delta => some (decodeTimestamp base delta)) correct
-  unfold readAtomicPayloadM readBoundedM readPayloadUsingM
+  unfold readAtomicPayloadM readAtomicFloorPayloadM readBoundedM readFloorM readPayloadUsingM
   simp only [runMap, runBind, runIf, hFront, stableFront, Prod.fst, Prod.snd]
   split
   · rfl
-  · simp only [show (gridFloor input.phase range).val = index from rfl, runBind, hBase, stableBase,
+  · simp only [show DSP.Codegen.Index.fromFloat input.phase.floor range.floorFits = index from rfl, runBind, hBase, stableBase,
       Prod.fst, Prod.snd]
     cases h : ((logical).payload.cells.get (wrap (capacity - 1) index)).base <;>
       simp [h, runPure, runBind, runMap, idPure, idMap, hInterval]

@@ -118,11 +118,11 @@ DOCTEST_TEST_CASE("encoder_trios: global voice reads and UI use the selected tri
         EncoderBankUIState ui;
         rig.m_encoders.PopulateUIState(&ui);
         DOCTEST_CHECK(ui.GetNumVoices(0, 0) == 3);
+        const auto knobs = rig.m_encoders.GetValue<Encoders::Param::Harmonics1>(trio);
+        static_assert(decltype(knobs)::x_numChannels == Encoders::x_voicesPerTrio);
         for (size_t local = 0; local < Encoders::x_voicesPerTrio; ++local)
         {
-            const int voice = static_cast<int>(trio * Encoders::x_voicesPerTrio + local);
-            DOCTEST_CHECK(rig.m_encoders.GetValue(Encoders::Param::Harmonics1, voice) == doctest::Approx(x_bases[trio]));
-            DOCTEST_CHECK(rig.m_encoders.GetValue(Encoders::Param::Harmonics1, voice) == doctest::Approx(x_bases[trio]));
+            DOCTEST_CHECK(knobs[local] == doctest::Approx(x_bases[trio]));
             DOCTEST_CHECK(ui.GetValue(0, 0, local) == doctest::Approx(x_bases[trio]));
         }
     }
@@ -172,9 +172,22 @@ DOCTEST_TEST_CASE("encoder_trios: modulation is independent across modes and loc
     }
 
     rig.Settle();
+    const auto mono = rig.m_encoders.BorrowContinuousView<float>();
+    using PackedMono = MultiChannelNumber<float, 1>;
+    const auto packedMono = rig.m_encoders.BorrowContinuousView<PackedMono>();
+    for (size_t trio = 0; trio < Encoders::x_numTrios; ++trio)
+    {
+        const auto id = Encoders::EncoderIndex(Encoders::Param::Harmonics1, trio);
+        static_assert(std::is_same_v<decltype(mono.m_getValue[id]), float>);
+        static_assert(std::is_same_v<decltype(packedMono.m_getValue[id]), PackedMono>);
+        DOCTEST_CHECK(packedMono.m_getValue[id][0] == mono.m_getValue[id]);
+        DOCTEST_CHECK(mono.m_getValue[id] == doctest::Approx(static_cast<float>(3 * trio + 1) / 10.0f));
+    }
+
     for (int voice = 0; voice < 9; ++voice)
     {
-        DOCTEST_CHECK(rig.m_encoders.GetValue(Encoders::Param::Harmonics1, voice) == doctest::Approx(static_cast<float>(voice + 1) / 10.0f));
+        const auto knobs = rig.m_encoders.GetValue<Encoders::Param::Harmonics1>(voice / Encoders::x_voicesPerTrio);
+        DOCTEST_CHECK(knobs[voice % Encoders::x_voicesPerTrio] == doctest::Approx(static_cast<float>(voice + 1) / 10.0f));
     }
 }
 

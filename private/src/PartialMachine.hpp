@@ -1,13 +1,15 @@
 #pragma once
 
+#include "PartialMachineModule4.hpp"
+#include "PartialMachineModule1.hpp"
+#include "PartialMachineInit4.hpp"
+#include "PartialMachineInit1.hpp"
+#include "SmartGridOneEncoders.hpp"
+
 #include "Filter.hpp"
-#include "PartialMachineCore.hpp"
-#include "PartialMachineClock32.hpp"
-#include "PartialMachineClockHost32.hpp"
-#include "PartialMachineCapture32.hpp"
-#include "PartialMachineCaptureHost32.hpp"
-#include "PartialMachineFrame32.hpp"
-#include "PartialMachineFrameHost32.hpp"
+#include "SpectralHannTables.hpp"
+#include "SpectralBinLogs32.hpp"
+#include "RandomSeed.hpp"
 #include "PartialMachineGeometry32.hpp"
 #include "PartialMachinePan32.hpp"
 #include "OLA.hpp"
@@ -35,29 +37,21 @@ struct PartialMachine
     static constexpr size_t x_bits = 12;
     static constexpr size_t x_oversample = SampleTimer::x_oversample;
     static constexpr size_t x_synthesisBits = x_bits + SampleTimer::x_oversampleBits;
-    using AnalysisDFT = PartialMachineCore::MonoDFT;
-    using AnalysisWindow = PartialMachineCore::Window;
-    static constexpr size_t x_tableSize = PartialMachineCore::x_tableSize;
-    static constexpr size_t x_H = PartialMachineCore::x_H;
-    using SynthesisDFT = PartialMachineCore::QuadDFT;
-    using SynthesisOLA = OLAGeneric<float, 4, x_synthesisBits>;
+    using Module = std::conditional_t<x_oversample == 4, PartialMachineModule4<float, 4>,
+        PartialMachineModule1<float, 4>>;
+    using ProcessorState = decltype(Module::State::m_processor);
+    using Model = decltype(ProcessorState::m_core.m_stream.m_machine.m_model);
+    using Atom = typename decltype(Model::m_atoms.m_entries)::value_type;
+    using SynthesisControls = decltype(ProcessorState::m_spec.m_synthesis.m_controls);
+    static constexpr size_t x_tableSize = std::tuple_size_v<decltype(ProcessorState::m_core.m_stream.m_capture.m_history)>;
+    static constexpr size_t x_H = x_tableSize / 4;
+    static constexpr size_t x_numAtoms = std::tuple_size_v<decltype(Model::m_matcher.m_atoms)>;
+    static constexpr float x_alphaScale = (static_cast<float>(x_H) / SampleTimer::x_hostSampleRate)
+        / (2.0f * static_cast<float>(M_PI));
     static_assert(x_oversample == 1 || x_oversample == 4);
-    static_assert(SynthesisOLA::x_frameSize == PartialMachineCore::x_engineFrameSize);
-    using InputDecimator = DownsamplerGeneric<float, 1, 8, x_oversample>;
     using Parameter = FrequencyDependentParameter::Parameter;
     using AtomicParameter = FrequencyDependentParameter::AtomicParameter;
     using Index = FrequencyDependentParameter::Index;
-
-    struct TrackingSettings
-    {
-        float m_gainThreshold = 0.001f;
-        size_t m_numAtoms = 64;
-        Parameter m_slewUpAlpha{1.0f};
-        Parameter m_slewDownAlpha{1.0f};
-        Parameter m_omegaPortamentoAlpha{1.0f};
-        Parameter m_omegaDensity{1.0f / 1200.0f};
-        FrequencyDependentParameter::Input m_parameterInput;
-    };
 
     struct AtomSnapshot
     {
@@ -96,7 +90,7 @@ struct PartialMachine
 
         struct GeometryInput
         {
-            PartialMachineCore::Controls m_controls;
+            SynthesisControls m_controls;
             float m_frequency;
             struct
             {
@@ -111,7 +105,7 @@ struct PartialMachine
             float m_radius;
         };
 
-        static PartialMachineCore::Controls Controls(const Input& input)
+        static SynthesisControls Controls(const Input& input)
         {
             return {LaneValues(input.m_bwBaseFrequency), LaneValues(input.m_bwWidth), LaneValues(input.m_volume),
                 LaneValues(input.m_bassCutoff), LaneValues(input.m_azimuthFactor), LaneValues(input.m_reductionFeedback),
@@ -153,14 +147,10 @@ struct PartialMachine
         }
     };
 
-    struct Input
+    struct DisplayControls
     {
-        TrackingSettings m_spectralModelInput;
-        SynthesisContext::Input m_synthesisContextInput;
-
-        Input()
-        {
-        }
+        FrequencyDependentParameter::Input m_parameterInput;
+        SynthesisContext::Input m_synthesis;
     };
 
     static std::array<float, 4> LaneValues(const Parameter& parameter)
@@ -169,20 +159,7 @@ struct PartialMachine
             parameter.m_parameters[3]};
     }
 
-    static PartialMachineCore::TrackingInput TrackingInput(const TrackingSettings& input)
-    {
-        return {{input.m_gainThreshold}, {std::min(PartialMachineCore::x_maxAtoms, input.m_numAtoms),
-            LaneValues(input.m_parameterInput.m_linearFreqs), LaneValues(input.m_slewUpAlpha),
-            LaneValues(input.m_slewDownAlpha), LaneValues(input.m_omegaPortamentoAlpha), LaneValues(input.m_omegaDensity)}};
-    }
-
-    static PartialMachineCore::SynthesisInput SynthesisInput(const Input& input)
-    {
-        return {SynthesisContext::Controls(input.m_synthesisContextInput),
-            LaneValues(input.m_spectralModelInput.m_parameterInput.m_linearFreqs)};
-    }
-
-    static AtomSnapshot ReadAtom(const PartialMachineCore::Atom& state)
+    static AtomSnapshot ReadAtom(const Atom& state)
     {
         const auto& [target, logFrequency, analysisMagnitude, analysisPhase, lane, frequency, magnitude, phase] = state;
         AtomSnapshot atom;
@@ -197,133 +174,51 @@ struct PartialMachine
         return atom;
     }
 
-    struct InputSetter
+    using Init = std::conditional_t<x_oversample == 4, PartialMachineInit4<float, 4>, PartialMachineInit1<float, 4>>;
+    using Reader = SmartGridOneEncoders::ContinuousView<QuadFloat>;
+    using HannWindow = SpectralHannTables::HannWindow;
+    using HannKernel = SpectralHannTables::HannView;
+    using BinLogs = SpectralBinLogs32::State;
+    using Frame = Module::Input<Reader, HannWindow, HannKernel, BinLogs>;
+
+    inline static const BinLogs x_binLogs = []
     {
-        static constexpr float x_hopSeconds = static_cast<float>(PartialMachine::x_H) / static_cast<float>(SampleTimer::x_hostSampleRate);
-        static constexpr size_t x_numAtoms = PartialMachineCore::x_maxAtoms;
+        BinLogs logs;
+        SpectralBinLogs32::Process(logs);
+        return logs;
+    }();
 
-        struct Input
-        {
-            QuadFloat m_parameterLinearFrequency;
-            QuadFloat m_attack;
-            QuadFloat m_decay;
-            QuadFloat m_portamento;
-            QuadFloat m_density;
-            QuadFloat m_bwBaseFrequency;
-            QuadFloat m_bwWidth;
-            QuadFloat m_bassCutoff;
-            QuadFloat m_azimuthFactor;
-            QuadFloat m_reductionFeedback;
-            QuadFloat m_unison;
-            QuadFloat m_pitchShiftDepth;
-            QuadFloat m_pitchShift;
+    inline static constexpr HannWindow x_window{};
+    inline static constexpr HannKernel x_kernel{};
 
-            Input()
-            {
-            }
-        };
-
-        static float TimeToAlpha(float seconds)
-        {
-            return 1.0f - std::exp(-x_hopSeconds / seconds);
-        }
-
-        using AnchorExpParam = PhaseUtils::ExpParamGeneric<float, FrequencyDependentParameter::x_numParameters>;
-
-        AnchorExpParam m_attack;
-        AnchorExpParam m_decay;
-        AnchorExpParam m_portamento;
-        AnchorExpParam m_parameterLinearFrequency;
-        AnchorExpParam m_density;
-        AnchorExpParam m_bwBaseFrequency;
-        AnchorExpParam m_bwWidth;
-        AnchorExpParam m_bassCutoff;
-        AnchorExpParam m_azimuthFactor;
-        AnchorExpParam m_pitchShiftDepth;
-
-        InputSetter()
-            : m_attack(0.01, 2.0)
-            , m_decay(0.01, 10.0)
-            , m_portamento(0.01, 2.0)
-            , m_parameterLinearFrequency(1.0f / 10.0f, 100.0f)
-            , m_density(1.0f / 1200.0f, 1.0f)
-            , m_bwBaseFrequency(1.0f / 2048.0f, 0.5f)
-            , m_bwWidth(1.0f, 2048.0f)
-            , m_bassCutoff(1.0f / 2048.0f, 0.5f)
-            , m_azimuthFactor(1.0f / 32.0f, 1.0f)
-            , m_pitchShiftDepth(1.0f, 2.0f)
-        {
-        }
-
-        static void Store(const QuadFloat& value, FrequencyDependentParameter::Parameter& parameter)
-        {
-            for (int i = 0; i < FrequencyDependentParameter::x_numParameters; ++i)
-            {
-                parameter.m_parameters[i] = value[i];
-            }
-        }
-
-        static void StoreAlpha(const QuadFloat& seconds, FrequencyDependentParameter::Parameter& parameter)
-        {
-            QuadFloat cyclesPerHop = QuadFloat::Splat(x_hopSeconds / (2.0f * static_cast<float>(M_PI))) / seconds;
-            Store(QuadOPLowPassFilter::AlphaFromNatFreqApprox(cyclesPerHop), parameter);
-        }
-
-        void SetInput(const Input& knobInput, PartialMachine::Input& input)
-        {
-            input.m_spectralModelInput.m_numAtoms = x_numAtoms;
-
-            Store(m_parameterLinearFrequency.Update(knobInput.m_parameterLinearFrequency), input.m_spectralModelInput.m_parameterInput.m_linearFreqs);
-            StoreAlpha(m_attack.Update(knobInput.m_attack), input.m_spectralModelInput.m_slewUpAlpha);
-            StoreAlpha(m_decay.Update(knobInput.m_decay), input.m_spectralModelInput.m_slewDownAlpha);
-            StoreAlpha(m_portamento.Update(knobInput.m_portamento), input.m_spectralModelInput.m_omegaPortamentoAlpha);
-            Store(m_density.Update(QuadFloat::Splat(1.0f) - knobInput.m_density), input.m_spectralModelInput.m_omegaDensity);
-            Store(m_bwBaseFrequency.Update(knobInput.m_bwBaseFrequency), input.m_synthesisContextInput.m_bwBaseFrequency);
-            Store(m_bwWidth.Update(knobInput.m_bwWidth), input.m_synthesisContextInput.m_bwWidth);
-            Store(QuadFloat::Splat(1.0f), input.m_synthesisContextInput.m_volume);
-            Store(m_bassCutoff.Update(knobInput.m_bassCutoff), input.m_synthesisContextInput.m_bassCutoff);
-            Store(m_azimuthFactor.Update(knobInput.m_azimuthFactor), input.m_synthesisContextInput.m_azimuthFactor);
-            Store(knobInput.m_reductionFeedback, input.m_synthesisContextInput.m_reductionFeedback);
-            Store(knobInput.m_unison, input.m_synthesisContextInput.m_unison);
-            Store(m_pitchShiftDepth.Update(knobInput.m_pitchShiftDepth), input.m_synthesisContextInput.m_pitchShiftDepth);
-            Store(knobInput.m_pitchShift * 2.0f - 1.0f, input.m_synthesisContextInput.m_pitchShift);
-        }
-    };
-
-    using Capture = SpectralCaptureStorage::Capture;
-    using HannWindow = SpectralCaptureStorage::HannWindow;
-
-    struct FrameView
+    PartialMachine()
     {
-        const Capture& m_capture;
-        HannWindow m_hann;
-        PartialMachineCore::StateView m_machine;
-        SynthesisOLA& m_ola;
-    };
-
-    using ClockQuery = std::conditional_t<x_oversample == 4, PartialMachineClock32, PartialMachineClockHost32>;
-    using CaptureHost = std::conditional_t<x_oversample == 4, PartialMachineCapture32, PartialMachineCaptureHost32>;
-    using FrameHop = std::conditional_t<x_oversample == 4,
-        PartialMachineFrame32<float, 4>, PartialMachineFrameHost32<float, 4>>;
-
-    QuadFloat Process(QuadFloat inputSample, Input& input)
-    {
-        const float summedInput = inputSample.Sum();
-        m_scopeWriter.Write(MultiChannelNumber<float, 1>(summedInput));
-        const float filtered = m_inputDecimator.Process(InputDecimator::Vector::Splat(summedInput))[0];
-        if (CaptureHost::Process(m_capture, CaptureHost::Input{filtered}))
-        {
-            FrameView state{m_capture, {}, m_core.Borrow(m_core.m_synthesis), m_ola};
-            FrameHop::Process(state, PartialMachineCore::HopInput{
-                TrackingInput(input.m_spectralModelInput), SynthesisInput(input)});
-        }
-
-        return m_ola.Process();
+        Init::Process(m_state, Init::Input{NextRandomSeed()});
     }
 
-    bool NextProcessDoesAnalysis() const
+    QuadFloat Process(QuadFloat inputSample, double azimuth, const SmartGridOneEncoders& encoders)
     {
-        return ClockQuery::Evaluate(m_capture.m_clock);
+        const Frame input{encoders.BorrowContinuousView<QuadFloat>(),
+            {{inputSample, {x_window}, {x_kernel}, {x_binLogs}},
+                {QuadFloat::Splat(x_alphaScale), 0.001f, azimuth}}};
+        return Publish(Module::Process(m_state, input));
+    }
+
+    template<typename Output>
+    QuadFloat Publish(const Output& output)
+    {
+        m_scopeWriter.Write(MultiChannelNumber<float, 1>(output.m_mono));
+        return output.m_sample;
+    }
+
+    const auto& Stream() const
+    {
+        return m_state.m_processor.m_core.m_stream;
+    }
+
+    auto& Stream()
+    {
+        return m_state.m_processor.m_core.m_stream;
     }
 
     void SetupAudioScopeWriter(ScopeWriterInput<1>* scopeWriter)
@@ -334,7 +229,7 @@ struct PartialMachine
     struct Snapshot
     {
         size_t m_numAtoms;
-        AtomSnapshot m_atoms[InputSetter::x_numAtoms];
+        AtomSnapshot m_atoms[x_numAtoms];
 
         Snapshot()
             : m_numAtoms(0)
@@ -395,46 +290,33 @@ struct PartialMachine
             }
         }
 
-        Input ToInput() const
+        DisplayControls ReadControls() const
         {
-            Input result;
-            result.m_spectralModelInput.m_parameterInput = m_parameterUIState.ToInput();
-            result.m_synthesisContextInput.m_bwBaseFrequency = m_bwBaseFrequency.ToParameter();
-            result.m_synthesisContextInput.m_bwWidth = m_bwWidth.ToParameter();
-            result.m_synthesisContextInput.m_volume = m_volume.ToParameter();
-            result.m_synthesisContextInput.m_bassCutoff = m_bassCutoff.ToParameter();
-            result.m_synthesisContextInput.m_azimuthFactor = m_azimuthFactor.ToParameter();
-            result.m_synthesisContextInput.m_pitchShiftDepth = m_pitchShiftDepth.ToParameter();
-            result.m_synthesisContextInput.m_pitchShift = m_pitchShift.ToParameter();
-            result.m_synthesisContextInput.m_azimuthOffset = m_azimuthOffset.load();
+            DisplayControls result;
+            result.m_parameterInput = m_parameterUIState.ToInput();
+            result.m_synthesis.m_bwBaseFrequency = m_bwBaseFrequency.ToParameter();
+            result.m_synthesis.m_bwWidth = m_bwWidth.ToParameter();
+            result.m_synthesis.m_volume = m_volume.ToParameter();
+            result.m_synthesis.m_bassCutoff = m_bassCutoff.ToParameter();
+            result.m_synthesis.m_azimuthFactor = m_azimuthFactor.ToParameter();
+            result.m_synthesis.m_pitchShiftDepth = m_pitchShiftDepth.ToParameter();
+            result.m_synthesis.m_pitchShift = m_pitchShift.ToParameter();
+            result.m_synthesis.m_azimuthOffset = m_azimuthOffset.load();
             return result;
         }
 
-        void FromInput(const Input& input)
-        {
-            m_parameterUIState.FromInput(input.m_spectralModelInput.m_parameterInput);
-            m_bwBaseFrequency.FromParameter(input.m_synthesisContextInput.m_bwBaseFrequency);
-            m_bwWidth.FromParameter(input.m_synthesisContextInput.m_bwWidth);
-            m_volume.FromParameter(input.m_synthesisContextInput.m_volume);
-            m_bassCutoff.FromParameter(input.m_synthesisContextInput.m_bassCutoff);
-            m_azimuthFactor.FromParameter(input.m_synthesisContextInput.m_azimuthFactor);
-            m_pitchShiftDepth.FromParameter(input.m_synthesisContextInput.m_pitchShiftDepth);
-            m_pitchShift.FromParameter(input.m_synthesisContextInput.m_pitchShift);
-            m_azimuthOffset.store(input.m_synthesisContextInput.m_azimuthOffset);
-        }
-        
         float FrequencyResponse(float frequency) const override
         {
-            Input dspInput = ToInput();
-            Index index = FrequencyDependentParameter::GetIndexForFrequency(frequency, dspInput.m_spectralModelInput.m_parameterInput);
-            return SynthesisContext::GetReduction(frequency, index, dspInput.m_synthesisContextInput);
+            auto controls = ReadControls();
+            Index index = FrequencyDependentParameter::GetIndexForFrequency(frequency, controls.m_parameterInput);
+            return SynthesisContext::GetReduction(frequency, index, controls.m_synthesis);
         }
 
         float QuadComponentFrequencyResponse(float frequency, size_t speakerIx) const
         {
-            Input dspInput = ToInput();
-            Index index = FrequencyDependentParameter::GetIndexForFrequency(frequency, dspInput.m_spectralModelInput.m_parameterInput);
-            const auto geometry = SynthesisContext::Geometry(frequency, index, dspInput.m_synthesisContextInput);
+            auto controls = ReadControls();
+            Index index = FrequencyDependentParameter::GetIndexForFrequency(frequency, controls.m_parameterInput);
+            const auto geometry = SynthesisContext::Geometry(frequency, index, controls.m_synthesis);
             QuadFloat distribution = SynthesisContext::Pan(geometry.m_azimuth, geometry.m_radius);
             return geometry.m_reduction * distribution[speakerIx];
         }
@@ -445,23 +327,37 @@ struct PartialMachine
         }
     };
 
-    void PopulateUIState(UIState& uiState, Input& input)
+    void PopulateUIState(UIState& uiState, double azimuth)
     {
-        uiState.FromInput(input);
+        const auto& spec = m_state.m_processor.m_spec;
+        const auto& controls = spec.m_synthesis.m_controls;
+        const auto parameter = [](const auto& source)
+        {
+            Parameter result;
+            std::copy(source.begin(), source.end(), result.m_parameters.begin());
+            return result;
+        };
+        uiState.m_parameterUIState.m_linearFreqs.FromParameter(parameter(spec.m_model.m_tracking.m_linearFrequency));
+        uiState.m_bwBaseFrequency.FromParameter(parameter(controls.m_base));
+        uiState.m_bwWidth.FromParameter(parameter(controls.m_width));
+        uiState.m_volume.FromParameter(parameter(controls.m_volume));
+        uiState.m_bassCutoff.FromParameter(parameter(controls.m_bassCutoff));
+        uiState.m_azimuthFactor.FromParameter(parameter(controls.m_azimuthFactor));
+        uiState.m_pitchShiftDepth.FromParameter(parameter(controls.m_pitchDepth));
+        uiState.m_pitchShift.FromParameter(parameter(controls.m_pitch));
+        uiState.m_azimuthOffset.store(azimuth);
 
+        const auto& model = Stream().m_machine.m_model;
         Snapshot& snapshot = uiState.BeginSnapshot();
-        snapshot.m_numAtoms = m_core.m_count;
+        snapshot.m_numAtoms = model.m_count;
         for (size_t i = 0; i < snapshot.m_numAtoms; ++i)
         {
-            snapshot.m_atoms[i] = ReadAtom(m_core.m_atoms.m_entries[i]);
+            snapshot.m_atoms[i] = ReadAtom(model.m_atoms.m_entries[i]);
         }
 
         uiState.CommitSnapshot();
-    }        
+    }
 
-    Capture m_capture;
-    InputDecimator m_inputDecimator;
-    PartialMachineCore m_core;
-    SynthesisOLA m_ola;
+    Module::State m_state;
     ScopeWriterHolder m_scopeWriter;
 };

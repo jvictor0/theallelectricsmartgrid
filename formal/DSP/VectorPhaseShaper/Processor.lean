@@ -4,12 +4,13 @@ import DSP.VectorPhaseShaper
 
 namespace DSP.VectorPhaseShaper
 
-structure State (R : Type) (lanes : Nat) [Widening R] [OfNat R 0] where
+structure State (R : Type) (lanes : Nat) [Widening R] [OfNat R 0]
+    (Banks : Type := AdaptiveWaveTable.MorphBanks R lanes) where
   clock : Clock R
   controls : Controls R
   top : CycleTop R
   dutyScale : R
-  banks : AdaptiveWaveTable.MorphBanks R lanes
+  banks : Banks
 
 structure Input (R : Type) where
   frequency : R
@@ -24,9 +25,9 @@ structure Output (R : Type) where
   sample : R
 
 section Processing
-variable {R : Type} {lanes : Nat} [LaneOps R] [Widening R] [ReadLane lanes R]
+variable {R : Type} {lanes : Nat} [LaneOps R] [Widening R] [ReadLane lanes R (ScalarType R)]
     [DelayBuffer.SampleAges lanes R] [IndexValues lanes R]
-    [GatherScalars lanes R (ScalarType R)] [OfNat (ScalarType R) 0]
+    [gatherSample : GatherScalars lanes R (ScalarType R)] [OfNat (ScalarType R) 0]
     [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 4]
     [OfNat R 512] [OfNat R 513] [OfNat R 1024]
     [OfScientific R] [Add R] [Sub R] [Mul R] [Div R] [Neg R] [IfLess R] [FMA R] [Trig R]
@@ -35,7 +36,8 @@ variable {R : Type} {lanes : Nat} [LaneOps R] [Widening R] [ReadLane lanes R]
 
 /-- One sample of the oscillator. Store the unwarped clock observation and
 duty scale before reading the wavetable at the updated warped phase. -/
-def step (input : Input R) : StateM (State R lanes) (Output R) := do
+def stepWith {Banks : Type} (read : AdaptiveWaveTable.ReadInput R → StateM Banks R)
+    (input : Input R) : StateM (State R lanes Banks) (Output R) := do
   let scale := (prepareDutyScale ⟨input.frequency, input.scalePerFrequency⟩).scale
   focus State.controls (fun s controls => {s with controls}) (SetsCoefficients.setCoefficients input.knobs)
   let (duty, height) ← focus State.controls (fun s controls => {s with controls}) do
@@ -46,9 +48,15 @@ def step (input : Input R) : StateM (State R lanes) (Output R) := do
   let phase ← focus State.clock (fun s clock => { s with clock }) (do pure (← get).phase)
   let warped := (readPhase ⟨phase, input.phaseMod, height, duty, scale⟩).phase
   let sample ← focus State.banks (fun s banks => { s with banks })
-    (AdaptiveWaveTable.readNormalized ⟨input.bands,
+    (read ⟨input.bands,
       ⟨warped, input.frequency, input.harmonicLimit, input.blend⟩⟩)
   pure ⟨-sample⟩
+
+def step (input : Input R) : StateM (State R lanes) (Output R) :=
+  stepWith (AdaptiveWaveTable.readNormalized (lanes := lanes)) input
+
+def stepOwned (input : Input R) : StateM (State R lanes (AdaptiveWaveTable.OwnedBanks R)) (Output R) :=
+  stepWith (AdaptiveWaveTable.readOwned (lanes := lanes)) input
 
 instance : StatefulProcessor (State R lanes) (Input R) (Output R) := ⟨step⟩
 

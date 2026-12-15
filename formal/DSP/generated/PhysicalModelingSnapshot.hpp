@@ -52,8 +52,12 @@ struct PhysicalModelingSnapshot
                 Vector m_blend;
             } m_svf;
 
-            Vector m_resonance;
-            Vector m_q;
+            struct
+            {
+                Vector m_previous;
+                Vector m_mapped;
+            } m_q;
+
             struct
             {
                 Vector m_phase;

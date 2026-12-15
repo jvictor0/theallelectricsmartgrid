@@ -35,8 +35,8 @@ DOCTEST_TEST_CASE("audio output routing duplicates stereo only when outputs 3 an
         auto& synth = app->m_internal.m_squiggleBoy;
         synth.m_sourceMixerState.m_sources[0].m_monitorPosition = SourceMixer::MonitorPosition::FrontLeft;
         synth.m_sourceMixerState.m_sources[1].m_monitorPosition = SourceMixer::MonitorPosition::FrontRight;
-        synth.m_sourceMixer.m_sources[0].m_lpFilter.m_state.m_ic2[0] = 0.25f;
-        synth.m_sourceMixer.m_sources[1].m_lpFilter.m_state.m_ic2[0] = -0.5f;
+        synth.m_sourceMixer.m_state.m_processor.m_sources[0].m_state.m_strip.m_lowPass.m_ic2[0] = 0.25f;
+        synth.m_sourceMixer.m_state.m_processor.m_sources[1].m_state.m_strip.m_lowPass.m_ic2[0] = -0.5f;
 
         const int numChannels = std::max(numInputs, numOutputs);
         juce::AudioBuffer<float> buffer(numChannels, 3);

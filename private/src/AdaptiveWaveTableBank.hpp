@@ -52,6 +52,15 @@ struct AdaptiveWaveTableBank
 };
 
 template<typename Number, size_t Size>
+inline const AdaptiveWaveTableBank<Number, Size> x_silenceAdaptiveWaveTableBank;
+
+template<typename Number, size_t Size>
+struct AdaptiveWaveTableSlot
+{
+    AdaptiveWaveTableBank<Number, Size>* m_bank = nullptr;
+};
+
+template<typename Number, size_t Size>
 struct AdaptiveWaveTableBuilder
 {
     using Bank = AdaptiveWaveTableBank<Number, Size>;

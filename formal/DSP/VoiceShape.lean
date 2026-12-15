@@ -69,7 +69,8 @@ variable [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfScientific R]
 
 private def ladderLowPass {R : Type} [OfScientific R] [IfLess R] (controls : LadderControls R) :
     NaiveReuppingLadder.LogicalSpec R :=
-  { controls.lowPass with cutoff := minValue 0.5 controls.lowPass.cutoff }
+  let cutoff := controls.lowPass.cutoff
+  { controls.lowPass with cutoff := minValue 0.5 cutoff }
 
 def LadderControls.Valid (controls : LadderControls R) : Prop :=
   NaiveReuppingLadder.Runtime.validSpec (ladderLowPass controls) ∧
@@ -77,6 +78,7 @@ def LadderControls.Valid (controls : LadderControls R) : Prop :=
 
 def tuneLadder [SquareRoot R] (controls : LadderControls R) (valid : controls.Valid) : StateM (LadderState R) PUnit := do
   let spec := ladderLowPass controls
+  let highPass := controls.highPass
   focus LadderState.lowPass (fun s lowPass => { s with lowPass }) do
     let current ← get
     if LaneOps.anyDifferent spec.cutoff current.cutoff ||
@@ -85,7 +87,7 @@ def tuneLadder [SquareRoot R] (controls : LadderControls R) (valid : controls.Va
       SetsCoefficients.setCoefficients (NaiveReuppingLadder.Runtime.CoefficientSpec.ofLogical spec valid.1)
   focus LadderState.highPass (fun s highPass => { s with highPass })
     (SetsCoefficients.setCoefficients
-      (⟨⟨controls.highPass, controls.highPass⟩, ⟨valid.2.1, valid.2.1⟩⟩ :
+      (⟨⟨highPass, highPass⟩, ⟨valid.2.1, valid.2.1⟩⟩ :
         CertifiedSpec (TPTSVF4Pole.LogicalSpec R) TPTSVF4Pole.Runtime.validSpec))
   focus LadderState.reducer (fun s reducer => { s with reducer })
     (SetsCoefficients.setCoefficients (⟨⟨controls.rate⟩, valid.2.2⟩ : SampleRateReducer.RateSpec R))

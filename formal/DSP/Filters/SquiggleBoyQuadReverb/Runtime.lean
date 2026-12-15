@@ -91,14 +91,15 @@ instance : SetsCoefficients (State R Clock) (CoefficientSpec R) :=
   ⟨fun spec => installSettings ⟨spec.delay.val.value, spec.feedback, spec.saturatorGain⟩
     (SetsCoefficients.setCoefficients spec.damping)⟩
 
-def tuneFramedCertified (spec : Spec R) (valid : validSpec spec) :
-    StateM (State R (QuadClock (FramedStream R))) PUnit :=
+def tuneCertified (spec : Spec R) (valid : validSpec spec) : StateM (State R Clock) PUnit :=
   SetsCoefficients.setCoefficients ({
     delay := ⟨⟨spec.delaySamples⟩, valid.1⟩
     feedback := spec.feedback
     saturatorGain := spec.saturatorGain
     damping := TPTBaseWidth.Runtime.CoefficientSpec.ofLogical (dampingSpec spec) valid.2
   } : CoefficientSpec R)
+def tuneFramedCertified (spec : Spec R) (valid : validSpec spec) :
+    StateM (State R (QuadClock (FramedStream R))) PUnit := tuneCertified spec valid
 end Coefficients
 
 private def init {R Clock : Type} [OfNat R 0] [OfNat R 1] [OfScientific R] [Add R] [Mul R]

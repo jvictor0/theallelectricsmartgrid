@@ -17,6 +17,9 @@ class ExpDecay (R : Type) where
 class BinaryLog (R : Type) where
   log2 : R → R
 
+/-- A logarithm of a fixed profile coefficient, evaluated at generation time. -/
+def BinaryLog.constant {R : Type} [BinaryLog R] (x : R) := BinaryLog.log2 x
+
 def Trig.sinFloat (x : Float) : Float := Float.sin (6.283185307179586476925286766559 * x)
 def Trig.cosFloat (x : Float) : Float := Float.cos (6.283185307179586476925286766559 * x)
 def Trig.tanFloat (x : Float) : Float := Float.tan (3.1415926535897932384626433832795 * x)

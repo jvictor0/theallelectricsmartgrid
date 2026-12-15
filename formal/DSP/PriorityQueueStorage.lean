@@ -12,6 +12,14 @@ structure View (R A : Type) (capacity : Nat) where
   entries : Vector (Item R A) capacity
   size : Fin (capacity + 1)
 
+/-- Borrow a fresh empty heap for one action. Its inactive entries are never read. -/
+def withEmpty {S R A B : Type} {capacity : Nat}
+    (getQueue : S → View R A capacity) (setQueue : S → View R A capacity → S)
+    (inactive : Item R A) (action : StateM S B) : StateM S B := fun state =>
+  let empty : View R A capacity := ⟨Vector.ofFn (fun _ => inactive), 0⟩
+  let (result, next) := action.run (setQueue state empty)
+  (result, setQueue next (getQueue state))
+
 private def fromHeap {R A : Type} {capacity : Nat} {lt : Item R A → Item R A → Bool}
     (old : View R A capacity) (heap : Batteries.BinaryHeap (Item R A) lt)
     (fits : heap.arr.size ≤ capacity) : View R A capacity :=

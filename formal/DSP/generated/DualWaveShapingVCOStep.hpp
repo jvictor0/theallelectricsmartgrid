@@ -972,801 +972,801 @@ struct DualWaveShapingVCOStep
             v746 = v745;
         }
 
-        const Vector v755 = state.m_core.m_first.m_sample;
-        const Vector v766 = state.m_core.m_second.m_sample;
-        const Vector v769 = (input.m_baseFreq * input.m_detune);
-        const Vector v770 = (input.m_baseFreq * input.m_offsetFreqFactor);
-        const Vector v771 = (v770 / input.m_detune);
-        const Vector v772 = (v769 * input.m_scalePerFrequency);
-        const Vector v773 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v772);
-        const Vector v774 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v773, v773, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const Vector v775 = state.m_core.m_first.m_core.m_controls.m_dKnob;
-        const Vector v777 = state.m_core.m_first.m_core.m_controls.m_vKnob;
-        const bool v779 = (input.m_first.m_knobs.m_dKnob != v775);
-        const bool v780 = (v779 == true);
-        Vector v798;
-        if (v780)
+        const Vector v747 = state.m_core.m_first.m_sample;
+        const Vector v748 = state.m_core.m_second.m_sample;
+        const Vector v749 = (input.m_baseFreq * input.m_detune);
+        const Vector v750 = (input.m_baseFreq * input.m_offsetFreqFactor);
+        const Vector v751 = (v750 / input.m_detune);
+        const Vector v752 = (v749 * input.m_scalePerFrequency);
+        const Vector v753 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v752);
+        const Vector v754 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v753, v753, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
+        const Vector v755 = state.m_core.m_first.m_core.m_controls.m_dKnob;
+        const Vector v757 = state.m_core.m_first.m_core.m_controls.m_vKnob;
+        const bool v759 = (input.m_first.m_knobs.m_dKnob != v755);
+        const bool v760 = (v759 == true);
+        [[maybe_unused]] Vector v778;
+        if (v760)
         {
-            const Vector v781 = (input.m_first.m_knobs.m_dKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-            const Vector v782 = Math4096::Cos2pi(v781);
-            const Vector v783 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v782);
-            const Vector v784 = (v783 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-            const Vector v785 = input.m_first.m_knobs.m_dKnob;
-            state.m_core.m_first.m_core.m_controls.m_dKnob = v785;
-            state.m_core.m_first.m_core.m_controls.m_d = v784;
-            const bool v786 = (input.m_first.m_knobs.m_vKnob != v777);
-            const bool v787 = (v786 == true);
-            if (v787)
+            const Vector v761 = (input.m_first.m_knobs.m_dKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v762 = Math4096::Cos2pi(v761);
+            const Vector v763 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v762);
+            const Vector v764 = (v763 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v765 = input.m_first.m_knobs.m_dKnob;
+            state.m_core.m_first.m_core.m_controls.m_dKnob = v765;
+            state.m_core.m_first.m_core.m_controls.m_d = v764;
+            const bool v766 = (input.m_first.m_knobs.m_vKnob != v757);
+            const bool v767 = (v766 == true);
+            if (v767)
             {
-                const Vector v788 = (input.m_first.m_knobs.m_vKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-21f : 0x10000000000000p-50)));
-                const Vector v789 = input.m_first.m_knobs.m_vKnob;
-                state.m_core.m_first.m_core.m_controls.m_vKnob = v789;
-                state.m_core.m_first.m_core.m_controls.m_v = v788;
+                const Vector v768 = (input.m_first.m_knobs.m_vKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-21f : 0x10000000000000p-50)));
+                const Vector v769 = input.m_first.m_knobs.m_vKnob;
+                state.m_core.m_first.m_core.m_controls.m_vKnob = v769;
+                state.m_core.m_first.m_core.m_controls.m_v = v768;
             }
             else
             {
             }
 
-            v798 = v784;
+            v778 = v764;
         }
         else
         {
-            const Vector v791 = state.m_core.m_first.m_core.m_controls.m_d;
-            const bool v794 = (input.m_first.m_knobs.m_vKnob != v777);
-            const bool v795 = (v794 == true);
-            if (v795)
+            const Vector v771 = state.m_core.m_first.m_core.m_controls.m_d;
+            const bool v774 = (input.m_first.m_knobs.m_vKnob != v757);
+            const bool v775 = (v774 == true);
+            if (v775)
             {
-                const Vector v796 = (input.m_first.m_knobs.m_vKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-21f : 0x10000000000000p-50)));
-                const Vector v797 = input.m_first.m_knobs.m_vKnob;
-                state.m_core.m_first.m_core.m_controls.m_vKnob = v797;
-                state.m_core.m_first.m_core.m_controls.m_v = v796;
+                const Vector v776 = (input.m_first.m_knobs.m_vKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-21f : 0x10000000000000p-50)));
+                const Vector v777 = input.m_first.m_knobs.m_vKnob;
+                state.m_core.m_first.m_core.m_controls.m_vKnob = v777;
+                state.m_core.m_first.m_core.m_controls.m_v = v776;
             }
             else
             {
             }
 
-            v798 = v791;
+            v778 = v771;
         }
 
-        const Vector v800 = state.m_core.m_first.m_core.m_controls.m_d;
-        const Vector v802 = state.m_core.m_first.m_core.m_controls.m_v;
-        const Vector v803 = state.m_core.m_first.m_core.m_clock.m_phase;
-        const Vector v804 = (v803 + v769);
+        const Vector v780 = state.m_core.m_first.m_core.m_controls.m_d;
+        const Vector v782 = state.m_core.m_first.m_core.m_controls.m_v;
+        const Vector v783 = state.m_core.m_first.m_core.m_clock.m_phase;
+        const Vector v784 = (v783 + v749);
+        const Vector v785 = v784.Floor();
+        const Vector v786 = (v784 - v785);
+        const Vector v787 = Vector::IfLess(v784, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v788 = Vector::IfLess(v784, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v784, v786);
+        state.m_core.m_first.m_core.m_clock.m_phase = v788;
+        const bool v789 = (v787 != Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
+        const bool v790 = (v789 == true);
+        WideVector v798;
+        if (v790)
+        {
+            const WideVector v791 = v787.template Convert<double>();
+            const WideVector v792 = v786.template Convert<double>();
+            const WideVector v793 = (-v792);
+            const WideVector v794 = v749.template Convert<double>();
+            const WideVector v795 = WideVector::IfLess(WideVector::Splat(0.0), v791, v793, WideVector::Splat(0.0));
+            const WideVector v796 = WideVector::IfLess(WideVector::Splat(0.0), v791, v794, WideVector::Splat(1.0));
+            const WideVector v797 = (v795 / v796);
+            v798 = v797;
+        }
+        else
+        {
+            v798 = WideVector::Splat(0.0);
+        }
+
+        state.m_core.m_first.m_core.m_top.m_crossed = v787;
+        state.m_core.m_first.m_core.m_top.m_offset = v798;
+        state.m_core.m_first.m_core.m_dutyScale = v754;
+        const Vector v799 = state.m_core.m_first.m_core.m_clock.m_phase;
+        const Vector v800 = (v780 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v801 = (v800 * v754);
+        const Vector v802 = (v801 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v803 = (input.m_first.m_crossModIndex * v748);
+        const Vector v804 = (v799 + v803);
         const Vector v805 = v804.Floor();
         const Vector v806 = (v804 - v805);
-        const Vector v807 = Vector::IfLess(v804, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v808 = Vector::IfLess(v804, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v804, v806);
-        state.m_core.m_first.m_core.m_clock.m_phase = v808;
-        const bool v809 = (v807 != Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const bool v810 = (v809 == true);
-        WideVector v818;
-        if (v810)
+        const Vector v807 = (v782 / v802);
+        const Vector v808 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v782);
+        const Vector v809 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v810 = (v808 / v809);
+        const Vector v811 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v812 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v813 = Vector::IfLess(v811, v802, v812, v802);
+        const Vector v814 = (v813 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v815 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v816 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v817 = Vector::IfLess(v815, v802, v816, v802);
+        const Vector v818 = (v817 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v819 = (v802 - v818);
+        const Vector v820 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v821 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v822 = Vector::IfLess(v820, v802, v821, v802);
+        const Vector v823 = (v822 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v824 = (v802 + v823);
+        const Vector v825 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v826 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v827 = Vector::IfLess(v825, v802, v826, v802);
+        const Vector v828 = (v827 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v829 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v828);
+        const Vector v830 = (v807 * v806);
+        const Vector v831 = (v806 - v802);
+        const Vector v832 = (v810 * v831);
+        const Vector v833 = (v782 + v832);
+        const Vector v834 = (v806 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v835 = Vector::IfLess(v824, v806, v834, v806);
+        const Vector v836 = (v835 - v802);
+        const Vector v837 = Vector::IfLess(v814, v835, v836, v835);
+        const Vector v838 = Vector::IfLess(v814, v835, v807, v810);
+        const Vector v839 = (v810 - v807);
+        const Vector v840 = (-v839);
+        const Vector v841 = Vector::IfLess(v814, v835, v839, v840);
+        const Vector v842 = Vector::IfLess(v814, v835, v782, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
+        const Vector v843 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v844 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v845 = Vector::IfLess(v843, v802, v844, v802);
+        const Vector v846 = (v845 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v847 = (v837 + v846);
+        const Vector v848 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v849 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v850 = Vector::IfLess(v848, v802, v849, v802);
+        const Vector v851 = (v850 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v852 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v853 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v854 = Vector::IfLess(v852, v802, v853, v802);
+        const Vector v855 = (v854 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v856 = (v851 + v855);
+        const Vector v857 = (v847 / v856);
+        const Vector v858 = (v857 * v857);
+        const Vector v859 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v860 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
+        const Vector v861 = Vector::IfLess(v859, v802, v860, v802);
+        const Vector v862 = (v861 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v863 = (v857 * v862);
+        const Vector v864 = (v858 * v863);
+        const Vector v865 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)) - v857);
+        const Vector v866 = (v864 * v865);
+        const Vector v867 = Vector::FusedMultiplyAdd(v838, v837, v842);
+        const Vector v868 = Vector::FusedMultiplyAdd(v841, v866, v867);
+        const Vector v869 = (v868 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v870 = Vector::IfLess(v824, v806, v869, v868);
+        const Vector v871 = Vector::IfLess(v806, v829, v833, v870);
+        const Vector v872 = Vector::IfLess(v824, v806, v871, v870);
+        const Vector v873 = Vector::IfLess(v806, v819, v830, v872);
+        const Vector v874 = Vector::IfLess(v814, v806, v873, v870);
+        const Vector v875 = v874.Floor();
+        const Vector v876 = (v874 - v875);
+        const Vector v877 = Vector::IfLess(v876, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v876, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
+        const Vector v878 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v749, v749, input.m_maxFreq);
+        const Vector v879 = (input.m_maxFreq / v878);
+        const Vector v880 = v879.Log2();
+        const Vector v881 = (input.m_first.m_harmonics * v880);
+        const Vector v882 = v881.Exp2();
+        const Vector v883 = (v882 * v749);
+        const Vector v884 = (v877 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-13f : 0x10000000000000p-42)));
+        const Vector v885 = v884.Floor();
+        const Vector v886 = (v884 - v885);
+        const MultiChannelNumber<std::uint32_t, Size> v887 = v885.template Convert<std::uint32_t>();
+        MultiChannelNumber<std::uint32_t, Size> v888{};
+        for (std::size_t v889 = 0; v889 < Size; ++v889)
         {
-            const WideVector v811 = v807.template Convert<double>();
-            const WideVector v812 = v806.template Convert<double>();
-            const WideVector v813 = (-v812);
-            const WideVector v814 = v769.template Convert<double>();
-            const WideVector v815 = WideVector::IfLess(WideVector::Splat(0.0), v811, v813, WideVector::Splat(0.0));
-            const WideVector v816 = WideVector::IfLess(WideVector::Splat(0.0), v811, v814, WideVector::Splat(1.0));
-            const WideVector v817 = (v815 / v816);
-            v818 = v817;
-        }
-        else
-        {
-            v818 = WideVector::Splat(0.0);
-        }
-
-        state.m_core.m_first.m_core.m_top.m_crossed = v807;
-        state.m_core.m_first.m_core.m_top.m_offset = v818;
-        state.m_core.m_first.m_core.m_dutyScale = v774;
-        const Vector v819 = state.m_core.m_first.m_core.m_clock.m_phase;
-        const Vector v820 = (v800 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-        const Vector v821 = (v820 * v774);
-        const Vector v822 = (v821 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-        const Vector v823 = (input.m_first.m_crossModIndex * v766);
-        const Vector v824 = (v819 + v823);
-        const Vector v825 = v824.Floor();
-        const Vector v826 = (v824 - v825);
-        const Vector v827 = (v802 / v822);
-        const Vector v828 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v802);
-        const Vector v829 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v830 = (v828 / v829);
-        const Vector v831 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v832 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v833 = Vector::IfLess(v831, v822, v832, v822);
-        const Vector v834 = (v833 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v835 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v836 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v837 = Vector::IfLess(v835, v822, v836, v822);
-        const Vector v838 = (v837 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v839 = (v822 - v838);
-        const Vector v840 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v841 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v842 = Vector::IfLess(v840, v822, v841, v822);
-        const Vector v843 = (v842 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v844 = (v822 + v843);
-        const Vector v845 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v846 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v847 = Vector::IfLess(v845, v822, v846, v822);
-        const Vector v848 = (v847 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v849 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v848);
-        const Vector v850 = (v827 * v826);
-        const Vector v851 = (v826 - v822);
-        const Vector v852 = (v830 * v851);
-        const Vector v853 = (v802 + v852);
-        const Vector v854 = (v826 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v855 = Vector::IfLess(v844, v826, v854, v826);
-        const Vector v856 = (v855 - v822);
-        const Vector v857 = Vector::IfLess(v834, v855, v856, v855);
-        const Vector v858 = Vector::IfLess(v834, v855, v827, v830);
-        const Vector v859 = (v830 - v827);
-        const Vector v860 = (-v859);
-        const Vector v861 = Vector::IfLess(v834, v855, v859, v860);
-        const Vector v862 = Vector::IfLess(v834, v855, v802, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const Vector v863 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v864 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v865 = Vector::IfLess(v863, v822, v864, v822);
-        const Vector v866 = (v865 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v867 = (v857 + v866);
-        const Vector v868 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v869 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v870 = Vector::IfLess(v868, v822, v869, v822);
-        const Vector v871 = (v870 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v872 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v873 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v874 = Vector::IfLess(v872, v822, v873, v822);
-        const Vector v875 = (v874 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v876 = (v871 + v875);
-        const Vector v877 = (v867 / v876);
-        const Vector v878 = (v877 * v877);
-        const Vector v879 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v880 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v822);
-        const Vector v881 = Vector::IfLess(v879, v822, v880, v822);
-        const Vector v882 = (v881 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v883 = (v877 * v882);
-        const Vector v884 = (v878 * v883);
-        const Vector v885 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)) - v877);
-        const Vector v886 = (v884 * v885);
-        const Vector v887 = Vector::FusedMultiplyAdd(v858, v857, v862);
-        const Vector v888 = Vector::FusedMultiplyAdd(v861, v886, v887);
-        const Vector v889 = (v888 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v890 = Vector::IfLess(v844, v826, v889, v888);
-        const Vector v891 = Vector::IfLess(v826, v849, v853, v890);
-        const Vector v892 = Vector::IfLess(v844, v826, v891, v890);
-        const Vector v893 = Vector::IfLess(v826, v839, v850, v892);
-        const Vector v894 = Vector::IfLess(v834, v826, v893, v890);
-        const Vector v895 = v894.Floor();
-        const Vector v896 = (v894 - v895);
-        const Vector v897 = Vector::IfLess(v896, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v896, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const Vector v898 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v769, v769, input.m_maxFreq);
-        const Vector v899 = (input.m_maxFreq / v898);
-        const Vector v900 = v899.Log2();
-        const Vector v901 = (input.m_first.m_harmonics * v900);
-        const Vector v902 = v901.Exp2();
-        const Vector v903 = (v902 * v769);
-        const Vector v904 = (v897 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-13f : 0x10000000000000p-42)));
-        const Vector v905 = v904.Floor();
-        const Vector v906 = (v904 - v905);
-        const MultiChannelNumber<std::uint32_t, Size> v907 = v905.template Convert<std::uint32_t>();
-        MultiChannelNumber<std::uint32_t, Size> v908{};
-        for (std::size_t v909 = 0; v909 < Size; ++v909)
-        {
-            const size_t v910 = (static_cast<size_t>(v907[v909]) % static_cast<size_t>(1024));
-            v908[v909] = static_cast<std::uint32_t>(v910);
+            const size_t v890 = (static_cast<size_t>(v887[v889]) % static_cast<size_t>(1024));
+            v888[v889] = static_cast<std::uint32_t>(v890);
         }
 
-        const Vector v911 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v769, v769, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v912 = (v903 / v911);
-        const Vector v913 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)), v912, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)), v912);
-        const Vector v914 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v769, v913, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)));
-        const Vector v915 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v914, v914, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const Vector v916 = Vector::IfLess(v903, v769, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x804000p-14f : 0x10080000000000p-43)), v915);
-        const MultiChannelNumber<std::uint32_t, Size> v917 = v916.template Convert<std::uint32_t>();
-        MultiChannelNumber<std::uint32_t, Size> v918{};
-        MultiChannelNumber<std::uint32_t, Size> v919{};
-        MultiChannelNumber<std::uint32_t, Size> v920{};
-        MultiChannelNumber<std::uint32_t, Size> v921{};
-        MultiChannelNumber<std::uint32_t, Size> v922{};
-        for (std::size_t v923 = 0; v923 < Size; ++v923)
+        const Vector v891 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v749, v749, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v892 = (v883 / v891);
+        const Vector v893 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)), v892, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)), v892);
+        const Vector v894 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v749, v893, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)));
+        const Vector v895 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v894, v894, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
+        const Vector v896 = Vector::IfLess(v883, v749, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x804000p-14f : 0x10080000000000p-43)), v895);
+        const MultiChannelNumber<std::uint32_t, Size> v897 = v896.template Convert<std::uint32_t>();
+        MultiChannelNumber<std::uint32_t, Size> v898{};
+        MultiChannelNumber<std::uint32_t, Size> v899{};
+        MultiChannelNumber<std::uint32_t, Size> v900{};
+        MultiChannelNumber<std::uint32_t, Size> v901{};
+        MultiChannelNumber<std::uint32_t, Size> v902{};
+        for (std::size_t v903 = 0; v903 < Size; ++v903)
         {
-            const bool v924 = (v917[v923] < 513);
-            size_t v946;
-            size_t v947;
-            size_t v948;
-            size_t v949;
-            size_t v950;
-            if (v924)
+            const bool v904 = (v897[v903] < 513);
+            size_t v926;
+            size_t v927;
+            size_t v928;
+            size_t v929;
+            size_t v930;
+            if (v904)
             {
-                const bool v925 = (input.m_bands.m_lookup[v917[v923]] < 24);
-                size_t v929;
-                if (v925)
+                const bool v905 = (input.m_bands.m_lookup[v897[v903]] < 24);
+                size_t v909;
+                if (v905)
                 {
-                    const size_t v926 = (static_cast<size_t>(input.m_bands.m_lookup[v917[v923]]) + static_cast<size_t>(1));
-                    const bool v927 = (input.m_bands.m_components[v926] <= v917[v923]);
-                    size_t v928;
-                    if (v927)
+                    const size_t v906 = (static_cast<size_t>(input.m_bands.m_lookup[v897[v903]]) + static_cast<size_t>(1));
+                    const bool v907 = (input.m_bands.m_components[v906] <= v897[v903]);
+                    size_t v908;
+                    if (v907)
                     {
-                        v928 = v926;
+                        v908 = v906;
                     }
                     else
                     {
-                        v928 = input.m_bands.m_lookup[v917[v923]];
+                        v908 = input.m_bands.m_lookup[v897[v903]];
                     }
 
-                    v929 = v928;
+                    v909 = v908;
                 }
                 else
                 {
-                    v929 = input.m_bands.m_lookup[v917[v923]];
+                    v909 = input.m_bands.m_lookup[v897[v903]];
                 }
 
-                const bool v930 = (v929 < 24);
-                size_t v942;
-                size_t v943;
-                size_t v944;
-                size_t v945;
-                if (v930)
+                const bool v910 = (v909 < 24);
+                size_t v922;
+                size_t v923;
+                size_t v924;
+                size_t v925;
+                if (v910)
                 {
-                    const size_t v931 = (static_cast<size_t>(v929) + static_cast<size_t>(1));
-                    const bool v932 = (input.m_bands.m_components[v929] <= v917[v923]);
-                    size_t v938;
-                    size_t v939;
-                    size_t v940;
-                    size_t v941;
-                    if (v932)
+                    const size_t v911 = (static_cast<size_t>(v909) + static_cast<size_t>(1));
+                    const bool v912 = (input.m_bands.m_components[v909] <= v897[v903]);
+                    size_t v918;
+                    size_t v919;
+                    size_t v920;
+                    size_t v921;
+                    if (v912)
                     {
-                        const bool v933 = (v917[v923] < input.m_bands.m_components[v931]);
-                        size_t v934;
-                        size_t v935;
-                        size_t v936;
-                        size_t v937;
-                        if (v933)
+                        const bool v913 = (v897[v903] < input.m_bands.m_components[v911]);
+                        size_t v914;
+                        size_t v915;
+                        size_t v916;
+                        size_t v917;
+                        if (v913)
                         {
-                            v934 = v931;
-                            v935 = input.m_bands.m_components[v929];
-                            v936 = input.m_bands.m_components[v931];
-                            v937 = 1;
+                            v914 = v911;
+                            v915 = input.m_bands.m_components[v909];
+                            v916 = input.m_bands.m_components[v911];
+                            v917 = 1;
                         }
                         else
                         {
-                            v934 = 25;
-                            v935 = 0;
-                            v936 = 1;
-                            v937 = 0;
+                            v914 = 25;
+                            v915 = 0;
+                            v916 = 1;
+                            v917 = 0;
                         }
 
-                        v938 = v934;
-                        v939 = v935;
-                        v940 = v936;
-                        v941 = v937;
+                        v918 = v914;
+                        v919 = v915;
+                        v920 = v916;
+                        v921 = v917;
                     }
                     else
                     {
-                        v938 = 25;
-                        v939 = 0;
-                        v940 = 1;
-                        v941 = 0;
+                        v918 = 25;
+                        v919 = 0;
+                        v920 = 1;
+                        v921 = 0;
                     }
 
-                    v942 = v938;
-                    v943 = v939;
-                    v944 = v940;
-                    v945 = v941;
+                    v922 = v918;
+                    v923 = v919;
+                    v924 = v920;
+                    v925 = v921;
                 }
                 else
                 {
-                    v942 = 25;
-                    v943 = 0;
-                    v944 = 1;
-                    v945 = 0;
+                    v922 = 25;
+                    v923 = 0;
+                    v924 = 1;
+                    v925 = 0;
                 }
 
-                v946 = v929;
-                v947 = v942;
-                v948 = v943;
-                v949 = v944;
-                v950 = v945;
+                v926 = v909;
+                v927 = v922;
+                v928 = v923;
+                v929 = v924;
+                v930 = v925;
             }
             else
             {
-                v946 = 25;
-                v947 = 25;
-                v948 = 0;
-                v949 = 1;
-                v950 = 0;
+                v926 = 25;
+                v927 = 25;
+                v928 = 0;
+                v929 = 1;
+                v930 = 0;
             }
 
-            v918[v923] = static_cast<std::uint32_t>(v946);
-            v919[v923] = static_cast<std::uint32_t>(v947);
-            v920[v923] = static_cast<std::uint32_t>(v948);
-            v921[v923] = static_cast<std::uint32_t>(v949);
-            v922[v923] = static_cast<std::uint32_t>(v950);
+            v898[v903] = static_cast<std::uint32_t>(v926);
+            v899[v903] = static_cast<std::uint32_t>(v927);
+            v900[v903] = static_cast<std::uint32_t>(v928);
+            v901[v903] = static_cast<std::uint32_t>(v929);
+            v902[v903] = static_cast<std::uint32_t>(v930);
         }
 
-        const Vector v951 = v920.template Convert<Number>();
-        const Vector v952 = v921.template Convert<Number>();
-        const Vector v953 = (v915 - v951);
-        const Vector v954 = (v952 - v951);
-        const Vector v955 = (v953 / v954);
-        const Vector v956 = v922.template Convert<Number>();
-        const Vector v957 = (v955 * v956);
-        Vector v958{};
-        Vector v959{};
-        Vector v960{};
-        Vector v961{};
-        for (std::size_t v962 = 0; v962 < Size; ++v962)
+        const Vector v931 = v900.template Convert<Number>();
+        const Vector v932 = v901.template Convert<Number>();
+        const Vector v933 = (v895 - v931);
+        const Vector v934 = (v932 - v931);
+        const Vector v935 = (v933 / v934);
+        const Vector v936 = v902.template Convert<Number>();
+        const Vector v937 = (v935 * v936);
+        Vector v938{};
+        Vector v939{};
+        Vector v940{};
+        Vector v941{};
+        for (std::size_t v942 = 0; v942 < Size; ++v942)
         {
-            const size_t v963 = (static_cast<size_t>(v908[v962]) + static_cast<size_t>(1));
-            const size_t v964 = (static_cast<size_t>(v963) % static_cast<size_t>(1024));
-            const Number v993 = state.m_core.m_first.m_core.m_banks.m_left[v962].m_levels[v918[v962]].m_table[v908[v962]][v962];
-            const Number v995 = state.m_core.m_first.m_core.m_banks.m_left[v962].m_levels[v918[v962]].m_table[v964][v962];
-            const Number v998 = state.m_core.m_first.m_core.m_banks.m_left[v962].m_levels[v919[v962]].m_table[v908[v962]][v962];
-            const Number v1000 = state.m_core.m_first.m_core.m_banks.m_left[v962].m_levels[v919[v962]].m_table[v964][v962];
-            v958[v962] = v993;
-            v959[v962] = v995;
-            v960[v962] = v998;
-            v961[v962] = v1000;
+            const size_t v943 = (static_cast<size_t>(v888[v942]) + static_cast<size_t>(1));
+            const size_t v944 = (static_cast<size_t>(v943) % static_cast<size_t>(1024));
+            const Number v973 = state.m_core.m_first.m_core.m_banks.m_left[v942].m_levels[v898[v942]].m_table[v888[v942]][v942];
+            const Number v975 = state.m_core.m_first.m_core.m_banks.m_left[v942].m_levels[v898[v942]].m_table[v944][v942];
+            const Number v978 = state.m_core.m_first.m_core.m_banks.m_left[v942].m_levels[v899[v942]].m_table[v888[v942]][v942];
+            const Number v980 = state.m_core.m_first.m_core.m_banks.m_left[v942].m_levels[v899[v942]].m_table[v944][v942];
+            v938[v942] = v973;
+            v939[v942] = v975;
+            v940[v942] = v978;
+            v941[v942] = v980;
         }
 
-        const Vector v1001 = (v959 - v958);
-        const Vector v1002 = Vector::FusedMultiplyAdd(v906, v1001, v958);
-        const Vector v1003 = (v961 - v960);
-        const Vector v1004 = Vector::FusedMultiplyAdd(v906, v1003, v960);
-        const Vector v1005 = (v1004 - v1002);
-        const Vector v1006 = Vector::FusedMultiplyAdd(v957, v1005, v1002);
-        Vector v1007{};
-        Vector v1008{};
-        Vector v1009{};
-        Vector v1010{};
-        for (std::size_t v1011 = 0; v1011 < Size; ++v1011)
+        const Vector v981 = (v939 - v938);
+        const Vector v982 = Vector::FusedMultiplyAdd(v886, v981, v938);
+        const Vector v983 = (v941 - v940);
+        const Vector v984 = Vector::FusedMultiplyAdd(v886, v983, v940);
+        const Vector v985 = (v984 - v982);
+        const Vector v986 = Vector::FusedMultiplyAdd(v937, v985, v982);
+        Vector v987{};
+        Vector v988{};
+        Vector v989{};
+        Vector v990{};
+        for (std::size_t v991 = 0; v991 < Size; ++v991)
         {
-            const size_t v1012 = (static_cast<size_t>(v908[v1011]) + static_cast<size_t>(1));
-            const size_t v1013 = (static_cast<size_t>(v1012) % static_cast<size_t>(1024));
-            const Number v1042 = state.m_core.m_first.m_core.m_banks.m_right[v1011].m_levels[v918[v1011]].m_table[v908[v1011]][v1011];
-            const Number v1044 = state.m_core.m_first.m_core.m_banks.m_right[v1011].m_levels[v918[v1011]].m_table[v1013][v1011];
-            const Number v1047 = state.m_core.m_first.m_core.m_banks.m_right[v1011].m_levels[v919[v1011]].m_table[v908[v1011]][v1011];
-            const Number v1049 = state.m_core.m_first.m_core.m_banks.m_right[v1011].m_levels[v919[v1011]].m_table[v1013][v1011];
-            v1007[v1011] = v1042;
-            v1008[v1011] = v1044;
-            v1009[v1011] = v1047;
-            v1010[v1011] = v1049;
+            const size_t v992 = (static_cast<size_t>(v888[v991]) + static_cast<size_t>(1));
+            const size_t v993 = (static_cast<size_t>(v992) % static_cast<size_t>(1024));
+            const Number v1022 = state.m_core.m_first.m_core.m_banks.m_right[v991].m_levels[v898[v991]].m_table[v888[v991]][v991];
+            const Number v1024 = state.m_core.m_first.m_core.m_banks.m_right[v991].m_levels[v898[v991]].m_table[v993][v991];
+            const Number v1027 = state.m_core.m_first.m_core.m_banks.m_right[v991].m_levels[v899[v991]].m_table[v888[v991]][v991];
+            const Number v1029 = state.m_core.m_first.m_core.m_banks.m_right[v991].m_levels[v899[v991]].m_table[v993][v991];
+            v987[v991] = v1022;
+            v988[v991] = v1024;
+            v989[v991] = v1027;
+            v990[v991] = v1029;
         }
 
-        const Vector v1050 = (v1008 - v1007);
-        const Vector v1051 = Vector::FusedMultiplyAdd(v906, v1050, v1007);
-        const Vector v1052 = (v1010 - v1009);
-        const Vector v1053 = Vector::FusedMultiplyAdd(v906, v1052, v1009);
-        const Vector v1054 = (v1053 - v1051);
-        const Vector v1055 = Vector::FusedMultiplyAdd(v957, v1054, v1051);
-        const Vector v1056 = (v1055 - v1006);
-        const Vector v1057 = Vector::FusedMultiplyAdd(v375, v1056, v1006);
-        const Vector v1058 = (-v1057);
-        const Vector v1059 = (input.m_first.m_crossModIndex * v766);
-        state.m_core.m_first.m_sample = v1058;
-        state.m_core.m_first.m_frequency = v769;
-        state.m_core.m_first.m_phaseMod = v1059;
-        const Vector v1060 = (v771 * input.m_scalePerFrequency);
-        const Vector v1061 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1060);
-        const Vector v1062 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v1061, v1061, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const Vector v1063 = state.m_core.m_second.m_core.m_controls.m_dKnob;
-        const Vector v1065 = state.m_core.m_second.m_core.m_controls.m_vKnob;
-        const bool v1067 = (input.m_second.m_knobs.m_dKnob != v1063);
-        const bool v1068 = (v1067 == true);
-        Vector v1086;
-        if (v1068)
+        const Vector v1030 = (v988 - v987);
+        const Vector v1031 = Vector::FusedMultiplyAdd(v886, v1030, v987);
+        const Vector v1032 = (v990 - v989);
+        const Vector v1033 = Vector::FusedMultiplyAdd(v886, v1032, v989);
+        const Vector v1034 = (v1033 - v1031);
+        const Vector v1035 = Vector::FusedMultiplyAdd(v937, v1034, v1031);
+        const Vector v1036 = (v1035 - v986);
+        const Vector v1037 = Vector::FusedMultiplyAdd(v375, v1036, v986);
+        const Vector v1038 = (-v1037);
+        const Vector v1039 = (input.m_first.m_crossModIndex * v748);
+        state.m_core.m_first.m_sample = v1038;
+        state.m_core.m_first.m_frequency = v749;
+        state.m_core.m_first.m_phaseMod = v1039;
+        const Vector v1040 = (v751 * input.m_scalePerFrequency);
+        const Vector v1041 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1040);
+        const Vector v1042 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v1041, v1041, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
+        const Vector v1043 = state.m_core.m_second.m_core.m_controls.m_dKnob;
+        const Vector v1045 = state.m_core.m_second.m_core.m_controls.m_vKnob;
+        const bool v1047 = (input.m_second.m_knobs.m_dKnob != v1043);
+        const bool v1048 = (v1047 == true);
+        [[maybe_unused]] Vector v1066;
+        if (v1048)
         {
-            const Vector v1069 = (input.m_second.m_knobs.m_dKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-            const Vector v1070 = Math4096::Cos2pi(v1069);
-            const Vector v1071 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1070);
-            const Vector v1072 = (v1071 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-            const Vector v1073 = input.m_second.m_knobs.m_dKnob;
-            state.m_core.m_second.m_core.m_controls.m_dKnob = v1073;
-            state.m_core.m_second.m_core.m_controls.m_d = v1072;
-            const bool v1074 = (input.m_second.m_knobs.m_vKnob != v1065);
-            const bool v1075 = (v1074 == true);
-            if (v1075)
+            const Vector v1049 = (input.m_second.m_knobs.m_dKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v1050 = Math4096::Cos2pi(v1049);
+            const Vector v1051 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1050);
+            const Vector v1052 = (v1051 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+            const Vector v1053 = input.m_second.m_knobs.m_dKnob;
+            state.m_core.m_second.m_core.m_controls.m_dKnob = v1053;
+            state.m_core.m_second.m_core.m_controls.m_d = v1052;
+            const bool v1054 = (input.m_second.m_knobs.m_vKnob != v1045);
+            const bool v1055 = (v1054 == true);
+            if (v1055)
             {
-                const Vector v1076 = (input.m_second.m_knobs.m_vKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-21f : 0x10000000000000p-50)));
-                const Vector v1077 = input.m_second.m_knobs.m_vKnob;
-                state.m_core.m_second.m_core.m_controls.m_vKnob = v1077;
-                state.m_core.m_second.m_core.m_controls.m_v = v1076;
+                const Vector v1056 = (input.m_second.m_knobs.m_vKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-21f : 0x10000000000000p-50)));
+                const Vector v1057 = input.m_second.m_knobs.m_vKnob;
+                state.m_core.m_second.m_core.m_controls.m_vKnob = v1057;
+                state.m_core.m_second.m_core.m_controls.m_v = v1056;
             }
             else
             {
             }
 
-            v1086 = v1072;
+            v1066 = v1052;
         }
         else
         {
-            const Vector v1079 = state.m_core.m_second.m_core.m_controls.m_d;
-            const bool v1082 = (input.m_second.m_knobs.m_vKnob != v1065);
-            const bool v1083 = (v1082 == true);
-            if (v1083)
+            const Vector v1059 = state.m_core.m_second.m_core.m_controls.m_d;
+            const bool v1062 = (input.m_second.m_knobs.m_vKnob != v1045);
+            const bool v1063 = (v1062 == true);
+            if (v1063)
             {
-                const Vector v1084 = (input.m_second.m_knobs.m_vKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-21f : 0x10000000000000p-50)));
-                const Vector v1085 = input.m_second.m_knobs.m_vKnob;
-                state.m_core.m_second.m_core.m_controls.m_vKnob = v1085;
-                state.m_core.m_second.m_core.m_controls.m_v = v1084;
+                const Vector v1064 = (input.m_second.m_knobs.m_vKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-21f : 0x10000000000000p-50)));
+                const Vector v1065 = input.m_second.m_knobs.m_vKnob;
+                state.m_core.m_second.m_core.m_controls.m_vKnob = v1065;
+                state.m_core.m_second.m_core.m_controls.m_v = v1064;
             }
             else
             {
             }
 
-            v1086 = v1079;
+            v1066 = v1059;
         }
 
-        const Vector v1088 = state.m_core.m_second.m_core.m_controls.m_d;
-        const Vector v1090 = state.m_core.m_second.m_core.m_controls.m_v;
-        const Vector v1091 = state.m_core.m_second.m_core.m_clock.m_phase;
-        const Vector v1092 = (v1091 + v771);
+        const Vector v1068 = state.m_core.m_second.m_core.m_controls.m_d;
+        const Vector v1070 = state.m_core.m_second.m_core.m_controls.m_v;
+        const Vector v1071 = state.m_core.m_second.m_core.m_clock.m_phase;
+        const Vector v1072 = (v1071 + v751);
+        const Vector v1073 = v1072.Floor();
+        const Vector v1074 = (v1072 - v1073);
+        const Vector v1075 = Vector::IfLess(v1072, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v1076 = Vector::IfLess(v1072, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v1072, v1074);
+        state.m_core.m_second.m_core.m_clock.m_phase = v1076;
+        const bool v1077 = (v1075 != Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
+        const bool v1078 = (v1077 == true);
+        WideVector v1086;
+        if (v1078)
+        {
+            const WideVector v1079 = v1075.template Convert<double>();
+            const WideVector v1080 = v1074.template Convert<double>();
+            const WideVector v1081 = (-v1080);
+            const WideVector v1082 = v751.template Convert<double>();
+            const WideVector v1083 = WideVector::IfLess(WideVector::Splat(0.0), v1079, v1081, WideVector::Splat(0.0));
+            const WideVector v1084 = WideVector::IfLess(WideVector::Splat(0.0), v1079, v1082, WideVector::Splat(1.0));
+            const WideVector v1085 = (v1083 / v1084);
+            v1086 = v1085;
+        }
+        else
+        {
+            v1086 = WideVector::Splat(0.0);
+        }
+
+        state.m_core.m_second.m_core.m_top.m_crossed = v1075;
+        state.m_core.m_second.m_core.m_top.m_offset = v1086;
+        state.m_core.m_second.m_core.m_dutyScale = v1042;
+        const Vector v1087 = state.m_core.m_second.m_core.m_clock.m_phase;
+        const Vector v1088 = (v1068 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v1089 = (v1088 * v1042);
+        const Vector v1090 = (v1089 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v1091 = (v747 * input.m_second.m_crossModIndex);
+        const Vector v1092 = (v1087 + v1091);
         const Vector v1093 = v1092.Floor();
         const Vector v1094 = (v1092 - v1093);
-        const Vector v1095 = Vector::IfLess(v1092, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v1096 = Vector::IfLess(v1092, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v1092, v1094);
-        state.m_core.m_second.m_core.m_clock.m_phase = v1096;
-        const bool v1097 = (v1095 != Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const bool v1098 = (v1097 == true);
-        WideVector v1106;
-        if (v1098)
+        const Vector v1095 = (v1070 / v1090);
+        const Vector v1096 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1070);
+        const Vector v1097 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1098 = (v1096 / v1097);
+        const Vector v1099 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1100 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1101 = Vector::IfLess(v1099, v1090, v1100, v1090);
+        const Vector v1102 = (v1101 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v1103 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1104 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1105 = Vector::IfLess(v1103, v1090, v1104, v1090);
+        const Vector v1106 = (v1105 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v1107 = (v1090 - v1106);
+        const Vector v1108 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1109 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1110 = Vector::IfLess(v1108, v1090, v1109, v1090);
+        const Vector v1111 = (v1110 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v1112 = (v1090 + v1111);
+        const Vector v1113 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1114 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1115 = Vector::IfLess(v1113, v1090, v1114, v1090);
+        const Vector v1116 = (v1115 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v1117 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1116);
+        const Vector v1118 = (v1095 * v1094);
+        const Vector v1119 = (v1094 - v1090);
+        const Vector v1120 = (v1098 * v1119);
+        const Vector v1121 = (v1070 + v1120);
+        const Vector v1122 = (v1094 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v1123 = Vector::IfLess(v1112, v1094, v1122, v1094);
+        const Vector v1124 = (v1123 - v1090);
+        const Vector v1125 = Vector::IfLess(v1102, v1123, v1124, v1123);
+        const Vector v1126 = Vector::IfLess(v1102, v1123, v1095, v1098);
+        const Vector v1127 = (v1098 - v1095);
+        const Vector v1128 = (-v1127);
+        const Vector v1129 = Vector::IfLess(v1102, v1123, v1127, v1128);
+        const Vector v1130 = Vector::IfLess(v1102, v1123, v1070, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
+        const Vector v1131 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1132 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1133 = Vector::IfLess(v1131, v1090, v1132, v1090);
+        const Vector v1134 = (v1133 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v1135 = (v1125 + v1134);
+        const Vector v1136 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1137 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1138 = Vector::IfLess(v1136, v1090, v1137, v1090);
+        const Vector v1139 = (v1138 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v1140 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1141 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1142 = Vector::IfLess(v1140, v1090, v1141, v1090);
+        const Vector v1143 = (v1142 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v1144 = (v1139 + v1143);
+        const Vector v1145 = (v1135 / v1144);
+        const Vector v1146 = (v1145 * v1145);
+        const Vector v1147 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1148 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
+        const Vector v1149 = Vector::IfLess(v1147, v1090, v1148, v1090);
+        const Vector v1150 = (v1149 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v1151 = (v1145 * v1150);
+        const Vector v1152 = (v1146 * v1151);
+        const Vector v1153 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)) - v1145);
+        const Vector v1154 = (v1152 * v1153);
+        const Vector v1155 = Vector::FusedMultiplyAdd(v1126, v1125, v1130);
+        const Vector v1156 = Vector::FusedMultiplyAdd(v1129, v1154, v1155);
+        const Vector v1157 = (v1156 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v1158 = Vector::IfLess(v1112, v1094, v1157, v1156);
+        const Vector v1159 = Vector::IfLess(v1094, v1117, v1121, v1158);
+        const Vector v1160 = Vector::IfLess(v1112, v1094, v1159, v1158);
+        const Vector v1161 = Vector::IfLess(v1094, v1107, v1118, v1160);
+        const Vector v1162 = Vector::IfLess(v1102, v1094, v1161, v1158);
+        const Vector v1163 = v1162.Floor();
+        const Vector v1164 = (v1162 - v1163);
+        const Vector v1165 = Vector::IfLess(v1164, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v1164, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
+        const Vector v1166 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v751, v751, input.m_maxFreq);
+        const Vector v1167 = (input.m_maxFreq / v1166);
+        const Vector v1168 = v1167.Log2();
+        const Vector v1169 = (input.m_second.m_harmonics * v1168);
+        const Vector v1170 = v1169.Exp2();
+        const Vector v1171 = (v1170 * v751);
+        const Vector v1172 = (v1165 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-13f : 0x10000000000000p-42)));
+        const Vector v1173 = v1172.Floor();
+        const Vector v1174 = (v1172 - v1173);
+        const MultiChannelNumber<std::uint32_t, Size> v1175 = v1173.template Convert<std::uint32_t>();
+        MultiChannelNumber<std::uint32_t, Size> v1176{};
+        for (std::size_t v1177 = 0; v1177 < Size; ++v1177)
         {
-            const WideVector v1099 = v1095.template Convert<double>();
-            const WideVector v1100 = v1094.template Convert<double>();
-            const WideVector v1101 = (-v1100);
-            const WideVector v1102 = v771.template Convert<double>();
-            const WideVector v1103 = WideVector::IfLess(WideVector::Splat(0.0), v1099, v1101, WideVector::Splat(0.0));
-            const WideVector v1104 = WideVector::IfLess(WideVector::Splat(0.0), v1099, v1102, WideVector::Splat(1.0));
-            const WideVector v1105 = (v1103 / v1104);
-            v1106 = v1105;
-        }
-        else
-        {
-            v1106 = WideVector::Splat(0.0);
-        }
-
-        state.m_core.m_second.m_core.m_top.m_crossed = v1095;
-        state.m_core.m_second.m_core.m_top.m_offset = v1106;
-        state.m_core.m_second.m_core.m_dutyScale = v1062;
-        const Vector v1107 = state.m_core.m_second.m_core.m_clock.m_phase;
-        const Vector v1108 = (v1088 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-        const Vector v1109 = (v1108 * v1062);
-        const Vector v1110 = (v1109 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-        const Vector v1111 = (v755 * input.m_second.m_crossModIndex);
-        const Vector v1112 = (v1107 + v1111);
-        const Vector v1113 = v1112.Floor();
-        const Vector v1114 = (v1112 - v1113);
-        const Vector v1115 = (v1090 / v1110);
-        const Vector v1116 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1090);
-        const Vector v1117 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1118 = (v1116 / v1117);
-        const Vector v1119 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1120 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1121 = Vector::IfLess(v1119, v1110, v1120, v1110);
-        const Vector v1122 = (v1121 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v1123 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1124 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1125 = Vector::IfLess(v1123, v1110, v1124, v1110);
-        const Vector v1126 = (v1125 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v1127 = (v1110 - v1126);
-        const Vector v1128 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1129 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1130 = Vector::IfLess(v1128, v1110, v1129, v1110);
-        const Vector v1131 = (v1130 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v1132 = (v1110 + v1131);
-        const Vector v1133 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1134 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1135 = Vector::IfLess(v1133, v1110, v1134, v1110);
-        const Vector v1136 = (v1135 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v1137 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1136);
-        const Vector v1138 = (v1115 * v1114);
-        const Vector v1139 = (v1114 - v1110);
-        const Vector v1140 = (v1118 * v1139);
-        const Vector v1141 = (v1090 + v1140);
-        const Vector v1142 = (v1114 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v1143 = Vector::IfLess(v1132, v1114, v1142, v1114);
-        const Vector v1144 = (v1143 - v1110);
-        const Vector v1145 = Vector::IfLess(v1122, v1143, v1144, v1143);
-        const Vector v1146 = Vector::IfLess(v1122, v1143, v1115, v1118);
-        const Vector v1147 = (v1118 - v1115);
-        const Vector v1148 = (-v1147);
-        const Vector v1149 = Vector::IfLess(v1122, v1143, v1147, v1148);
-        const Vector v1150 = Vector::IfLess(v1122, v1143, v1090, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const Vector v1151 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1152 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1153 = Vector::IfLess(v1151, v1110, v1152, v1110);
-        const Vector v1154 = (v1153 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v1155 = (v1145 + v1154);
-        const Vector v1156 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1157 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1158 = Vector::IfLess(v1156, v1110, v1157, v1110);
-        const Vector v1159 = (v1158 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v1160 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1161 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1162 = Vector::IfLess(v1160, v1110, v1161, v1110);
-        const Vector v1163 = (v1162 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v1164 = (v1159 + v1163);
-        const Vector v1165 = (v1155 / v1164);
-        const Vector v1166 = (v1165 * v1165);
-        const Vector v1167 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1168 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - v1110);
-        const Vector v1169 = Vector::IfLess(v1167, v1110, v1168, v1110);
-        const Vector v1170 = (v1169 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v1171 = (v1165 * v1170);
-        const Vector v1172 = (v1166 * v1171);
-        const Vector v1173 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-22f : 0x10000000000000p-51)) - v1165);
-        const Vector v1174 = (v1172 * v1173);
-        const Vector v1175 = Vector::FusedMultiplyAdd(v1146, v1145, v1150);
-        const Vector v1176 = Vector::FusedMultiplyAdd(v1149, v1174, v1175);
-        const Vector v1177 = (v1176 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v1178 = Vector::IfLess(v1132, v1114, v1177, v1176);
-        const Vector v1179 = Vector::IfLess(v1114, v1137, v1141, v1178);
-        const Vector v1180 = Vector::IfLess(v1132, v1114, v1179, v1178);
-        const Vector v1181 = Vector::IfLess(v1114, v1127, v1138, v1180);
-        const Vector v1182 = Vector::IfLess(v1122, v1114, v1181, v1178);
-        const Vector v1183 = v1182.Floor();
-        const Vector v1184 = (v1182 - v1183);
-        const Vector v1185 = Vector::IfLess(v1184, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)), v1184, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const Vector v1186 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v771, v771, input.m_maxFreq);
-        const Vector v1187 = (input.m_maxFreq / v1186);
-        const Vector v1188 = v1187.Log2();
-        const Vector v1189 = (input.m_second.m_harmonics * v1188);
-        const Vector v1190 = v1189.Exp2();
-        const Vector v1191 = (v1190 * v771);
-        const Vector v1192 = (v1185 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-13f : 0x10000000000000p-42)));
-        const Vector v1193 = v1192.Floor();
-        const Vector v1194 = (v1192 - v1193);
-        const MultiChannelNumber<std::uint32_t, Size> v1195 = v1193.template Convert<std::uint32_t>();
-        MultiChannelNumber<std::uint32_t, Size> v1196{};
-        for (std::size_t v1197 = 0; v1197 < Size; ++v1197)
-        {
-            const size_t v1198 = (static_cast<size_t>(v1195[v1197]) % static_cast<size_t>(1024));
-            v1196[v1197] = static_cast<std::uint32_t>(v1198);
+            const size_t v1178 = (static_cast<size_t>(v1175[v1177]) % static_cast<size_t>(1024));
+            v1176[v1177] = static_cast<std::uint32_t>(v1178);
         }
 
-        const Vector v1199 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v771, v771, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v1200 = (v1191 / v1199);
-        const Vector v1201 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)), v1200, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)), v1200);
-        const Vector v1202 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v771, v1201, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)));
-        const Vector v1203 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v1202, v1202, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
-        const Vector v1204 = Vector::IfLess(v1191, v771, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x804000p-14f : 0x10080000000000p-43)), v1203);
-        const MultiChannelNumber<std::uint32_t, Size> v1205 = v1204.template Convert<std::uint32_t>();
-        MultiChannelNumber<std::uint32_t, Size> v1206{};
-        MultiChannelNumber<std::uint32_t, Size> v1207{};
-        MultiChannelNumber<std::uint32_t, Size> v1208{};
-        MultiChannelNumber<std::uint32_t, Size> v1209{};
-        MultiChannelNumber<std::uint32_t, Size> v1210{};
-        for (std::size_t v1211 = 0; v1211 < Size; ++v1211)
+        const Vector v1179 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v751, v751, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v1180 = (v1171 / v1179);
+        const Vector v1181 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)), v1180, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)), v1180);
+        const Vector v1182 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v751, v1181, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-14f : 0x10000000000000p-43)));
+        const Vector v1183 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v1182, v1182, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)));
+        const Vector v1184 = Vector::IfLess(v1171, v751, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x804000p-14f : 0x10080000000000p-43)), v1183);
+        const MultiChannelNumber<std::uint32_t, Size> v1185 = v1184.template Convert<std::uint32_t>();
+        MultiChannelNumber<std::uint32_t, Size> v1186{};
+        MultiChannelNumber<std::uint32_t, Size> v1187{};
+        MultiChannelNumber<std::uint32_t, Size> v1188{};
+        MultiChannelNumber<std::uint32_t, Size> v1189{};
+        MultiChannelNumber<std::uint32_t, Size> v1190{};
+        for (std::size_t v1191 = 0; v1191 < Size; ++v1191)
         {
-            const bool v1212 = (v1205[v1211] < 513);
-            size_t v1234;
-            size_t v1235;
-            size_t v1236;
-            size_t v1237;
-            size_t v1238;
-            if (v1212)
+            const bool v1192 = (v1185[v1191] < 513);
+            size_t v1214;
+            size_t v1215;
+            size_t v1216;
+            size_t v1217;
+            size_t v1218;
+            if (v1192)
             {
-                const bool v1213 = (input.m_bands.m_lookup[v1205[v1211]] < 24);
-                size_t v1217;
-                if (v1213)
+                const bool v1193 = (input.m_bands.m_lookup[v1185[v1191]] < 24);
+                size_t v1197;
+                if (v1193)
                 {
-                    const size_t v1214 = (static_cast<size_t>(input.m_bands.m_lookup[v1205[v1211]]) + static_cast<size_t>(1));
-                    const bool v1215 = (input.m_bands.m_components[v1214] <= v1205[v1211]);
-                    size_t v1216;
-                    if (v1215)
+                    const size_t v1194 = (static_cast<size_t>(input.m_bands.m_lookup[v1185[v1191]]) + static_cast<size_t>(1));
+                    const bool v1195 = (input.m_bands.m_components[v1194] <= v1185[v1191]);
+                    size_t v1196;
+                    if (v1195)
                     {
-                        v1216 = v1214;
+                        v1196 = v1194;
                     }
                     else
                     {
-                        v1216 = input.m_bands.m_lookup[v1205[v1211]];
+                        v1196 = input.m_bands.m_lookup[v1185[v1191]];
                     }
 
-                    v1217 = v1216;
+                    v1197 = v1196;
                 }
                 else
                 {
-                    v1217 = input.m_bands.m_lookup[v1205[v1211]];
+                    v1197 = input.m_bands.m_lookup[v1185[v1191]];
                 }
 
-                const bool v1218 = (v1217 < 24);
-                size_t v1230;
-                size_t v1231;
-                size_t v1232;
-                size_t v1233;
-                if (v1218)
+                const bool v1198 = (v1197 < 24);
+                size_t v1210;
+                size_t v1211;
+                size_t v1212;
+                size_t v1213;
+                if (v1198)
                 {
-                    const size_t v1219 = (static_cast<size_t>(v1217) + static_cast<size_t>(1));
-                    const bool v1220 = (input.m_bands.m_components[v1217] <= v1205[v1211]);
-                    size_t v1226;
-                    size_t v1227;
-                    size_t v1228;
-                    size_t v1229;
-                    if (v1220)
+                    const size_t v1199 = (static_cast<size_t>(v1197) + static_cast<size_t>(1));
+                    const bool v1200 = (input.m_bands.m_components[v1197] <= v1185[v1191]);
+                    size_t v1206;
+                    size_t v1207;
+                    size_t v1208;
+                    size_t v1209;
+                    if (v1200)
                     {
-                        const bool v1221 = (v1205[v1211] < input.m_bands.m_components[v1219]);
-                        size_t v1222;
-                        size_t v1223;
-                        size_t v1224;
-                        size_t v1225;
-                        if (v1221)
+                        const bool v1201 = (v1185[v1191] < input.m_bands.m_components[v1199]);
+                        size_t v1202;
+                        size_t v1203;
+                        size_t v1204;
+                        size_t v1205;
+                        if (v1201)
                         {
-                            v1222 = v1219;
-                            v1223 = input.m_bands.m_components[v1217];
-                            v1224 = input.m_bands.m_components[v1219];
-                            v1225 = 1;
+                            v1202 = v1199;
+                            v1203 = input.m_bands.m_components[v1197];
+                            v1204 = input.m_bands.m_components[v1199];
+                            v1205 = 1;
                         }
                         else
                         {
-                            v1222 = 25;
-                            v1223 = 0;
-                            v1224 = 1;
-                            v1225 = 0;
+                            v1202 = 25;
+                            v1203 = 0;
+                            v1204 = 1;
+                            v1205 = 0;
                         }
 
-                        v1226 = v1222;
-                        v1227 = v1223;
-                        v1228 = v1224;
-                        v1229 = v1225;
+                        v1206 = v1202;
+                        v1207 = v1203;
+                        v1208 = v1204;
+                        v1209 = v1205;
                     }
                     else
                     {
-                        v1226 = 25;
-                        v1227 = 0;
-                        v1228 = 1;
-                        v1229 = 0;
+                        v1206 = 25;
+                        v1207 = 0;
+                        v1208 = 1;
+                        v1209 = 0;
                     }
 
-                    v1230 = v1226;
-                    v1231 = v1227;
-                    v1232 = v1228;
-                    v1233 = v1229;
+                    v1210 = v1206;
+                    v1211 = v1207;
+                    v1212 = v1208;
+                    v1213 = v1209;
                 }
                 else
                 {
-                    v1230 = 25;
-                    v1231 = 0;
-                    v1232 = 1;
-                    v1233 = 0;
+                    v1210 = 25;
+                    v1211 = 0;
+                    v1212 = 1;
+                    v1213 = 0;
                 }
 
-                v1234 = v1217;
-                v1235 = v1230;
-                v1236 = v1231;
-                v1237 = v1232;
-                v1238 = v1233;
+                v1214 = v1197;
+                v1215 = v1210;
+                v1216 = v1211;
+                v1217 = v1212;
+                v1218 = v1213;
             }
             else
             {
-                v1234 = 25;
-                v1235 = 25;
-                v1236 = 0;
-                v1237 = 1;
-                v1238 = 0;
+                v1214 = 25;
+                v1215 = 25;
+                v1216 = 0;
+                v1217 = 1;
+                v1218 = 0;
             }
 
-            v1206[v1211] = static_cast<std::uint32_t>(v1234);
-            v1207[v1211] = static_cast<std::uint32_t>(v1235);
-            v1208[v1211] = static_cast<std::uint32_t>(v1236);
-            v1209[v1211] = static_cast<std::uint32_t>(v1237);
-            v1210[v1211] = static_cast<std::uint32_t>(v1238);
+            v1186[v1191] = static_cast<std::uint32_t>(v1214);
+            v1187[v1191] = static_cast<std::uint32_t>(v1215);
+            v1188[v1191] = static_cast<std::uint32_t>(v1216);
+            v1189[v1191] = static_cast<std::uint32_t>(v1217);
+            v1190[v1191] = static_cast<std::uint32_t>(v1218);
         }
 
-        const Vector v1239 = v1208.template Convert<Number>();
-        const Vector v1240 = v1209.template Convert<Number>();
-        const Vector v1241 = (v1203 - v1239);
-        const Vector v1242 = (v1240 - v1239);
-        const Vector v1243 = (v1241 / v1242);
-        const Vector v1244 = v1210.template Convert<Number>();
-        const Vector v1245 = (v1243 * v1244);
-        Vector v1246{};
-        Vector v1247{};
-        Vector v1248{};
-        Vector v1249{};
-        for (std::size_t v1250 = 0; v1250 < Size; ++v1250)
+        const Vector v1219 = v1188.template Convert<Number>();
+        const Vector v1220 = v1189.template Convert<Number>();
+        const Vector v1221 = (v1183 - v1219);
+        const Vector v1222 = (v1220 - v1219);
+        const Vector v1223 = (v1221 / v1222);
+        const Vector v1224 = v1190.template Convert<Number>();
+        const Vector v1225 = (v1223 * v1224);
+        Vector v1226{};
+        Vector v1227{};
+        Vector v1228{};
+        Vector v1229{};
+        for (std::size_t v1230 = 0; v1230 < Size; ++v1230)
         {
-            const size_t v1251 = (static_cast<size_t>(v1196[v1250]) + static_cast<size_t>(1));
-            const size_t v1252 = (static_cast<size_t>(v1251) % static_cast<size_t>(1024));
-            const Number v1281 = state.m_core.m_second.m_core.m_banks.m_left[v1250].m_levels[v1206[v1250]].m_table[v1196[v1250]][v1250];
-            const Number v1283 = state.m_core.m_second.m_core.m_banks.m_left[v1250].m_levels[v1206[v1250]].m_table[v1252][v1250];
-            const Number v1286 = state.m_core.m_second.m_core.m_banks.m_left[v1250].m_levels[v1207[v1250]].m_table[v1196[v1250]][v1250];
-            const Number v1288 = state.m_core.m_second.m_core.m_banks.m_left[v1250].m_levels[v1207[v1250]].m_table[v1252][v1250];
-            v1246[v1250] = v1281;
-            v1247[v1250] = v1283;
-            v1248[v1250] = v1286;
-            v1249[v1250] = v1288;
+            const size_t v1231 = (static_cast<size_t>(v1176[v1230]) + static_cast<size_t>(1));
+            const size_t v1232 = (static_cast<size_t>(v1231) % static_cast<size_t>(1024));
+            const Number v1261 = state.m_core.m_second.m_core.m_banks.m_left[v1230].m_levels[v1186[v1230]].m_table[v1176[v1230]][v1230];
+            const Number v1263 = state.m_core.m_second.m_core.m_banks.m_left[v1230].m_levels[v1186[v1230]].m_table[v1232][v1230];
+            const Number v1266 = state.m_core.m_second.m_core.m_banks.m_left[v1230].m_levels[v1187[v1230]].m_table[v1176[v1230]][v1230];
+            const Number v1268 = state.m_core.m_second.m_core.m_banks.m_left[v1230].m_levels[v1187[v1230]].m_table[v1232][v1230];
+            v1226[v1230] = v1261;
+            v1227[v1230] = v1263;
+            v1228[v1230] = v1266;
+            v1229[v1230] = v1268;
         }
 
-        const Vector v1289 = (v1247 - v1246);
-        const Vector v1290 = Vector::FusedMultiplyAdd(v1194, v1289, v1246);
-        const Vector v1291 = (v1249 - v1248);
-        const Vector v1292 = Vector::FusedMultiplyAdd(v1194, v1291, v1248);
-        const Vector v1293 = (v1292 - v1290);
-        const Vector v1294 = Vector::FusedMultiplyAdd(v1245, v1293, v1290);
-        Vector v1295{};
-        Vector v1296{};
-        Vector v1297{};
-        Vector v1298{};
-        for (std::size_t v1299 = 0; v1299 < Size; ++v1299)
+        const Vector v1269 = (v1227 - v1226);
+        const Vector v1270 = Vector::FusedMultiplyAdd(v1174, v1269, v1226);
+        const Vector v1271 = (v1229 - v1228);
+        const Vector v1272 = Vector::FusedMultiplyAdd(v1174, v1271, v1228);
+        const Vector v1273 = (v1272 - v1270);
+        const Vector v1274 = Vector::FusedMultiplyAdd(v1225, v1273, v1270);
+        Vector v1275{};
+        Vector v1276{};
+        Vector v1277{};
+        Vector v1278{};
+        for (std::size_t v1279 = 0; v1279 < Size; ++v1279)
         {
-            const size_t v1300 = (static_cast<size_t>(v1196[v1299]) + static_cast<size_t>(1));
-            const size_t v1301 = (static_cast<size_t>(v1300) % static_cast<size_t>(1024));
-            const Number v1330 = state.m_core.m_second.m_core.m_banks.m_right[v1299].m_levels[v1206[v1299]].m_table[v1196[v1299]][v1299];
-            const Number v1332 = state.m_core.m_second.m_core.m_banks.m_right[v1299].m_levels[v1206[v1299]].m_table[v1301][v1299];
-            const Number v1335 = state.m_core.m_second.m_core.m_banks.m_right[v1299].m_levels[v1207[v1299]].m_table[v1196[v1299]][v1299];
-            const Number v1337 = state.m_core.m_second.m_core.m_banks.m_right[v1299].m_levels[v1207[v1299]].m_table[v1301][v1299];
-            v1295[v1299] = v1330;
-            v1296[v1299] = v1332;
-            v1297[v1299] = v1335;
-            v1298[v1299] = v1337;
+            const size_t v1280 = (static_cast<size_t>(v1176[v1279]) + static_cast<size_t>(1));
+            const size_t v1281 = (static_cast<size_t>(v1280) % static_cast<size_t>(1024));
+            const Number v1310 = state.m_core.m_second.m_core.m_banks.m_right[v1279].m_levels[v1186[v1279]].m_table[v1176[v1279]][v1279];
+            const Number v1312 = state.m_core.m_second.m_core.m_banks.m_right[v1279].m_levels[v1186[v1279]].m_table[v1281][v1279];
+            const Number v1315 = state.m_core.m_second.m_core.m_banks.m_right[v1279].m_levels[v1187[v1279]].m_table[v1176[v1279]][v1279];
+            const Number v1317 = state.m_core.m_second.m_core.m_banks.m_right[v1279].m_levels[v1187[v1279]].m_table[v1281][v1279];
+            v1275[v1279] = v1310;
+            v1276[v1279] = v1312;
+            v1277[v1279] = v1315;
+            v1278[v1279] = v1317;
         }
 
-        const Vector v1338 = (v1296 - v1295);
-        const Vector v1339 = Vector::FusedMultiplyAdd(v1194, v1338, v1295);
-        const Vector v1340 = (v1298 - v1297);
-        const Vector v1341 = Vector::FusedMultiplyAdd(v1194, v1340, v1297);
-        const Vector v1342 = (v1341 - v1339);
-        const Vector v1343 = Vector::FusedMultiplyAdd(v1245, v1342, v1339);
-        const Vector v1344 = (v1343 - v1294);
-        const Vector v1345 = Vector::FusedMultiplyAdd(v746, v1344, v1294);
-        const Vector v1346 = (-v1345);
-        const Vector v1347 = (v755 * input.m_second.m_crossModIndex);
-        state.m_core.m_second.m_sample = v1346;
-        state.m_core.m_second.m_frequency = v771;
-        state.m_core.m_second.m_phaseMod = v1347;
-        const Vector v1348 = (input.m_fade * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
-        const Vector v1349 = Math4096::Cos2pi(v1348);
-        const Vector v1350 = (v1058 * v1349);
-        const Vector v1351 = (v1348 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xc00000p-24f : 0x18000000000000p-53)));
-        const Vector v1352 = Math4096::Cos2pi(v1351);
-        const Vector v1353 = (v1346 * v1352);
-        const Vector v1354 = (v1350 + v1353);
-        const Vector v1355 = state.m_core.m_reducer.m_amount;
-        const bool v1357 = (input.m_bitCrushAmount != v1355);
-        const bool v1358 = (v1357 == true);
-        if (v1358)
+        const Vector v1318 = (v1276 - v1275);
+        const Vector v1319 = Vector::FusedMultiplyAdd(v1174, v1318, v1275);
+        const Vector v1320 = (v1278 - v1277);
+        const Vector v1321 = Vector::FusedMultiplyAdd(v1174, v1320, v1277);
+        const Vector v1322 = (v1321 - v1319);
+        const Vector v1323 = Vector::FusedMultiplyAdd(v1225, v1322, v1319);
+        const Vector v1324 = (v1323 - v1274);
+        const Vector v1325 = Vector::FusedMultiplyAdd(v746, v1324, v1274);
+        const Vector v1326 = (-v1325);
+        const Vector v1327 = (v747 * input.m_second.m_crossModIndex);
+        state.m_core.m_second.m_sample = v1326;
+        state.m_core.m_second.m_frequency = v751;
+        state.m_core.m_second.m_phaseMod = v1327;
+        const Vector v1328 = (input.m_fade * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-25f : 0x10000000000000p-54)));
+        const Vector v1329 = Math4096::Cos2pi(v1328);
+        const Vector v1330 = (v1038 * v1329);
+        const Vector v1331 = (v1328 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0xc00000p-24f : 0x18000000000000p-53)));
+        const Vector v1332 = Math4096::Cos2pi(v1331);
+        const Vector v1333 = (v1326 * v1332);
+        const Vector v1334 = (v1330 + v1333);
+        const Vector v1335 = state.m_core.m_reducer.m_amount;
+        const bool v1337 = (input.m_bitCrushAmount != v1335);
+        const bool v1338 = (v1337 == true);
+        if (v1338)
         {
-            const Vector v1359 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - input.m_bitCrushAmount);
-            const Vector v1360 = (v1359 * v1359);
-            const Vector v1361 = (v1360 * v1359);
-            const Vector v1362 = v1359.Sqrt();
-            const Vector v1363 = (v1361 * v1362);
-            const Vector v1364 = (v1363 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x880000p-19f : 0x11000000000000p-48)));
-            const Vector v1365 = (v1364 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-            const Vector v1366 = (-v1365);
-            const Vector v1367 = v1366.Exp2();
-            const Vector v1368 = input.m_bitCrushAmount;
-            state.m_core.m_reducer.m_amount = v1368;
-            state.m_core.m_reducer.m_steps = v1367;
+            const Vector v1339 = (Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)) - input.m_bitCrushAmount);
+            const Vector v1340 = (v1339 * v1339);
+            const Vector v1341 = (v1340 * v1339);
+            const Vector v1342 = v1339.Sqrt();
+            const Vector v1343 = (v1341 * v1342);
+            const Vector v1344 = (v1343 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x880000p-19f : 0x11000000000000p-48)));
+            const Vector v1345 = (v1344 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+            const Vector v1346 = (-v1345);
+            const Vector v1347 = v1346.Exp2();
+            const Vector v1348 = input.m_bitCrushAmount;
+            state.m_core.m_reducer.m_amount = v1348;
+            state.m_core.m_reducer.m_steps = v1347;
         }
         else
         {
         }
 
-        const Vector v1369 = state.m_core.m_reducer.m_amount;
-        const Vector v1370 = state.m_core.m_reducer.m_steps;
-        const Vector v1371 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v1369, v1370, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v1372 = (v1354 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v1373 = (v1372 / v1371);
-        const Vector v1374 = v1373.Abs();
-        const Vector v1375 = v1374.Floor();
-        const Vector v1376 = (v1374 - v1375);
-        const Vector v1377 = (v1375 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v1378 = Vector::IfLess(v1376, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v1375, v1377);
-        const Vector v1379 = (v1354 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v1380 = (v1379 / v1371);
-        const Vector v1381 = (-v1378);
-        const Vector v1382 = Vector::IfLess(v1380, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v1381, v1378);
-        const Vector v1383 = (v1382 * v1371);
-        const Vector v1384 = (v1383 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
-        const Vector v1385 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v1369, v1384, v1354);
-        const Vector v1386 = (v1058 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-        const Vector v1387 = (v1386 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-        const Vector v1388 = (v1346 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
-        const Vector v1389 = (v1388 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v1349 = state.m_core.m_reducer.m_amount;
+        const Vector v1350 = state.m_core.m_reducer.m_steps;
+        const Vector v1351 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v1349, v1350, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v1352 = (v1334 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v1353 = (v1352 / v1351);
+        const Vector v1354 = v1353.Abs();
+        const Vector v1355 = v1354.Floor();
+        const Vector v1356 = (v1354 - v1355);
+        const Vector v1357 = (v1355 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v1358 = Vector::IfLess(v1356, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)), v1355, v1357);
+        const Vector v1359 = (v1334 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v1360 = (v1359 / v1351);
+        const Vector v1361 = (-v1358);
+        const Vector v1362 = Vector::IfLess(v1360, Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v1361, v1358);
+        const Vector v1363 = (v1362 * v1351);
+        const Vector v1364 = (v1363 - Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 1.0f : 1.0)));
+        const Vector v1365 = Vector::IfLess(Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0.0f : 0.0)), v1349, v1364, v1334);
+        const Vector v1366 = (v1038 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v1367 = (v1366 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v1368 = (v1326 * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
+        const Vector v1369 = (v1368 + Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));
         Output output;
-        output.m_sample = v1385;
-        output.m_firstModulation = v1387;
-        output.m_secondModulation = v1389;
+        output.m_sample = v1365;
+        output.m_firstModulation = v1367;
+        output.m_secondModulation = v1369;
         return output;
     }
 

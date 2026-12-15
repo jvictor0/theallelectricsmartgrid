@@ -1,4 +1,4 @@
-#include "Resynthesis.hpp"
+#include "QuadDelayFrameFixture.hpp"
 
 #include <array>
 #include <cassert>
@@ -74,77 +74,89 @@ void PrintSpectrum(const DFT& dft, size_t lane, size_t count)
     }
 }
 
-template<size_t Size>
+template<size_t Rate>
 void Run()
 {
-    using Synth = ResynthesizerGeneric<float, Size>;
-    using DFT = typename Synth::DFT;
-    auto synth = std::make_unique<Synth>(0);
-    auto previous = std::make_unique<typename Synth::Buffer>();
-    auto current = std::make_unique<typename Synth::Buffer>();
-    auto output = std::make_unique<typename Synth::SynthesisFrame>();
+    constexpr size_t Size = 4;
+    using Fixture = QuadDelayFrameFixture<Rate>;
+    using DFT = typename Fixture::Spectrum;
+    auto fixture = std::make_unique<Fixture>(0);
+    auto& state = fixture->m_state;
+    auto& transform = state.m_transform;
     auto previousDft = std::make_unique<DFT>();
     auto currentDft = std::make_unique<DFT>();
-    std::array<ResynthesizerInput, Size> input;
-    for (size_t lane = 0; lane < Size; ++lane)
+    for (size_t grain = 1; grain <= 8; ++grain)
     {
-        input[lane].m_shift[0] = lane % 3 == 0 ? Q(1, 1) : lane % 3 == 1 ? Q(3, 2) : Q(1, 2);
-        input[lane].m_unisonDetune = 1.0625f;
-        input[lane].m_slewUp = lane % 2 == 0 ? 0.5f : 0.0625f;
-    }
-
-    for (size_t grain = 1; grain < 6; ++grain)
-    {
-        // Exercise both fade endpoints and resume unison after a silent grain.
-        //
-        for (auto& controls : input)
+        for (size_t lane = 0; lane < Size; ++lane)
         {
-            controls.m_fade[0] = grain == 2 ? 0.0f : grain == 3 ? 1.0f : 0.75f;
-            controls.m_unisonGain = grain == 2 ? 0.0f : 0.5f;
+            fixture->m_input.m_present[lane] = grain != 7 && (grain != 6 || lane % 2 == 0);
+            const auto ratio = lane % 3 == 0 ? std::tuple{1, 1} : lane % 3 == 1 ? std::tuple{3, 2} : std::tuple{1, 2};
+            fixture->m_input.m_controls[lane] = {ratio, grain == 2 ? 0.0f : grain == 3 ? 1.0f : 0.75f,
+                grain == 2 ? 0.0f : 0.5f, 1.0625f, lane % 2 == 0 ? 0.5f : 0.0625f};
         }
 
         FillSpectrum<DFT, Size>(*previousDft, grain == 4 ? 1 : grain - 1);
         FillSpectrum<DFT, Size>(*currentDft, grain);
-        previousDft->InverseTransform(*previous, Synth::x_maxComponents, synth->m_workspace);
-        currentDft->InverseTransform(*current, Synth::x_maxComponents, synth->m_workspace);
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            if (!fixture->m_input.m_present[lane])
+            {
+                for (size_t bin = 0; bin < DFT::x_maxComponents; ++bin)
+                {
+                    previousDft->m_components[bin].m_real[lane] = 0;
+                    previousDft->m_components[bin].m_imag[lane] = 0;
+                    currentDft->m_components[bin].m_real[lane] = 0;
+                    currentDft->m_components[bin].m_imag[lane] = 0;
+                }
+            }
+        }
+
+        previousDft->InverseTransform(transform.m_previous, DFT::x_maxComponents, transform.m_workspace);
+        currentDft->InverseTransform(transform.m_current, DFT::x_maxComponents, transform.m_workspace);
 
         // Record the forward FFT inputs to the independent Lean spectral model.
         //
-        previousDft->Transform(*previous, synth->m_workspace);
-        currentDft->Transform(*current, synth->m_workspace);
+        previousDft->Transform(transform.m_previous, transform.m_workspace);
+        currentDft->Transform(transform.m_current, transform.m_workspace);
         for (size_t lane = 0; lane < Size; ++lane)
         {
-            std::cout << "input " << Size << ' ' << grain << ' ' << lane;
-            PrintSpectrum(*previousDft, lane, Synth::x_maxComponents);
-            PrintSpectrum(*currentDft, lane, Synth::x_maxComponents);
+            std::cout << "input " << Rate << ' ' << grain << ' ' << lane;
+            PrintSpectrum(*previousDft, lane, DFT::x_maxComponents);
+            PrintSpectrum(*currentDft, lane, DFT::x_maxComponents);
             std::cout << '\n';
         }
 
-        synth->Process(*previous, *current, *output, input.data());
+        const bool rendered = fixture->Process();
+        assert(rendered == (grain != 7));
         for (size_t lane = 0; lane < Size; ++lane)
         {
             const size_t center = 32 + 8 * lane;
-            const auto& tracker = synth->m_pvdr[lane];
-            assert(tracker.m_size == Synth::x_maxComponents - 1);
-            for (size_t slot = 0; slot < tracker.m_size; ++slot)
+            const auto& [gates, visits, indices, count] = state.m_graph[lane];
+            if (!rendered)
             {
-                const auto& link = tracker.m_results[slot];
-                assert(tracker.m_resultIndices[link.m_bin] == slot);
-                assert(tracker.m_resultIndices[link.m_parent] <= slot);
+                assert(count == 0 && gates[center] == 0 && state.m_synthesisMagnitude[center][lane] == 0);
+                continue;
             }
 
-            std::cout << "result " << Size << ' ' << grain << ' ' << lane << ' ' << synth->m_phaseRandom[lane].m_seed << ' '
-                      << static_cast<unsigned>(tracker.m_gate[center]) << ' '
-                      << AsBits<uint32_t>(synth->SynthesisMagnitudes()[center][lane]);
-            for (const auto& oscillator : synth->m_oscillators)
+            assert(count == DFT::x_maxComponents - 1);
+            for (size_t slot = 0; slot < count; ++slot)
             {
-                std::cout << ' ' << AsBits<uint64_t>(oscillator.m_synthesisPhase[center][lane]);
+                const auto& [bin, parent, phase, changed] = visits[slot];
+                assert(indices[bin] == slot && indices[parent] <= slot);
             }
 
-            PrintSpectrum(synth->m_synthDft, lane, 128);
-            for (size_t sample = 0; sample < Synth::x_synthesisFrameSize; sample += 1024)
+            std::cout << "result " << Rate << ' ' << grain << ' ' << lane << ' ' << state.m_rng[lane] << ' '
+                      << static_cast<unsigned>(gates[center]) << ' '
+                      << AsBits<uint32_t>(state.m_synthesisMagnitude[center][lane]);
+            for (const auto& phases : state.m_oscillatorPhase)
             {
-                std::cout << ' ' << AsBits<uint32_t>(output->m_table[sample][lane]);
+                std::cout << ' ' << AsBits<uint64_t>(phases[center][lane]);
+            }
+
+            PrintSpectrum(transform.m_synthesis, lane, 128);
+            for (size_t sample = 0; sample < 4096 * Rate; sample += 256 * Rate)
+            {
+                std::cout << ' ' << AsBits<uint32_t>(transform.m_output.m_table[sample][lane]);
             }
 
             std::cout << '\n';
@@ -155,6 +167,5 @@ void Run()
 int main()
 {
     Run<1>();
-    Run<3>();
     Run<4>();
 }

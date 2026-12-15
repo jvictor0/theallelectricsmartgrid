@@ -255,7 +255,16 @@ struct Live
 
     unsigned Gates() const
     {
-        return m_sequencer.m_packet.m_controls.m_gate;
+        unsigned gates = 0;
+        for (size_t voice = 0; voice < TheNonagonInternal::x_numVoices; ++voice)
+        {
+            if (m_sequencer.Gate(voice))
+            {
+                gates |= 1u << voice;
+            }
+        }
+
+        return gates;
     }
 };
 

@@ -23,7 +23,7 @@ def main():
     compiler = shlex.split(os.environ.get("CXX", "c++"))
     subprocess.run(compiler + [
         "-std=c++17", "-O2", "-fno-fast-math", "-ffp-contract=off",
-        "-I", str(BUILD / "generated"), "-I", str(ROOT / "private/src"),
+        "-I", str(ROOT / "private/test/support"), "-I", str(BUILD / "generated"), "-I", str(ROOT / "private/src"),
         str(ROOT / "formal/DSP/Tests/codegen_resynthesis_runner.cpp"), "-o", str(runner),
     ], check=True)
     output = subprocess.run([str(runner)], check=True, capture_output=True, text=True, timeout=60).stdout.splitlines()
@@ -33,7 +33,7 @@ def main():
         str(ROOT / "scripts/lean.sh"), "env", "lean", "-DautoImplicit=false",
         "-DwarningAsError=true", "--run", str(ROOT / "formal/DSP/Tests/ResynthesisReference.lean"),
     ], input=inputs, check=True, capture_output=True, text=True, timeout=60).stdout.splitlines()
-    assert len(actual) == len(expected) == 40
+    assert len(actual) == len(expected) == 56
     for found, wanted in zip(actual, expected):
         found, wanted = found.split(), wanted.split()
         assert len(found) == len(wanted) == 9 + 2 * 128 + 16
@@ -45,7 +45,7 @@ def main():
             assert math.isclose(observed, reference, rel_tol=tolerance, abs_tol=tolerance), (
                 wanted[:5], i, observed, reference,
             )
-    print("Resynthesis: 40 production channel-grains match Lean phase, gate, RNG state, slew, spectrum and waveform checks.")
+    print("Resynthesis: 56 rendered channel-grains from QuadDelayFrame1 and QuadDelayFrame4 match Lean phase, gate, RNG state, slew, spectrum and waveform checks.")
 
 
 if __name__ == "__main__":

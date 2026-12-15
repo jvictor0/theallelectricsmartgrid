@@ -134,7 +134,7 @@ struct HiddenDetuneFixture
 
         for (size_t voice = 3; voice < 6; ++voice)
         {
-            m_rig.Internal().m_squiggleBoy.m_voiceConfig[voice].m_sourceMachine = SourceMachine::Sample;
+            m_rig.Internal().m_squiggleBoy.m_voiceConfig[voice].m_sourceMachine = SourceMachine::PhysicalModeling;
         }
 
         SelectWaterSource();
@@ -156,7 +156,7 @@ struct HiddenDetuneFixture
 
     float WaterDetuneVoice(size_t voice)
     {
-        return m_rig.Internal().m_squiggleBoy.m_encoders.GetValue(Param::OscillatorDetune, static_cast<int>(voice));
+        return m_rig.Internal().m_squiggleBoy.m_encoders.GetValue<Param::OscillatorDetune>(voice / 3)[voice % 3];
     }
 
     void SelectDetuneModulators()
@@ -597,7 +597,7 @@ DOCTEST_TEST_CASE("sys_gestures: hidden machine-dependent detune catches gesture
 
     float waterDetuneAtOne = fixture.WaterDetuneVoice(2);
     DOCTEST_CHECK_MESSAGE(waterDetuneAtOne > 0.5f,
-        "Water Detune missed gesture 2's weight change while hidden by Earth's Sample topology, got "
+        "Water Detune missed gesture 2's weight change while hidden by Earth's Physical Modeling topology, got "
         << waterDetuneAtOne);
     DOCTEST_CHECK_FALSE(fixture.m_rig.SawNaN());
 }

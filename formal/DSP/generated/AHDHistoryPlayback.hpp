@@ -12,6 +12,7 @@
 
 #include "CodegenInteger.hpp"
 #include <tuple>
+#include "AHDProcess.hpp"
 #include "AHDHistoryEvents.hpp"
 struct AHDHistoryPlayback
 {
@@ -22,17 +23,7 @@ struct AHDHistoryPlayback
     {
         struct
         {
-            struct
-            {
-                size_t m_stage;
-                double m_position;
-                double m_startOutput;
-                double m_rawOutput;
-                double m_holdFactor;
-                double m_idlePhase;
-                bool m_armed;
-            } m_core;
-
+            AHDProcess::State m_core;
             struct
             {
                 bool m_present;
@@ -100,7 +91,7 @@ struct AHDHistoryPlayback
     };
 
     template<typename State, typename InputView>
-    static Output Process(State& state, [[maybe_unused]] const InputView& input)
+    [[gnu::always_inline]] static Output Process(State& state, [[maybe_unused]] const InputView& input)
     {
         const size_t v0 = state.m_voice.m_core.m_stage;
         const bool v7 = state.m_voice.m_recovery.m_present;

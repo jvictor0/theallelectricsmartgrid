@@ -348,9 +348,9 @@ DOCTEST_TEST_CASE("Modulator history: UI reconstructs every random lane and inte
             auto& source = synth.m_tracks[voice / 3];
             const size_t lane = voice % 3;
             scopes.push_back({ModulatorRef(VoiceModulator::LFO1, voice),
-                static_cast<double>(sample), source.m_squiggleLFO[0].m_polyXFader.m_output[lane]});
+                static_cast<double>(sample), source.m_squiggleLFO[0].Scaled()[lane]});
             scopes.push_back({ModulatorRef(VoiceModulator::LFO2, voice),
-                static_cast<double>(sample), source.m_squiggleLFO[1].m_polyXFader.m_output[lane]});
+                static_cast<double>(sample), source.m_squiggleLFO[1].Scaled()[lane]});
             scopes.push_back({ModulatorRef(VoiceModulator::ModulationEnvelope, voice),
                 static_cast<double>(sample), source.m_amp.m_modulationAHD.m_output[lane]});
             scopes.push_back({ModulatorRef(VoiceModulator::AmpEnvelope, voice),
@@ -360,9 +360,9 @@ DOCTEST_TEST_CASE("Modulator history: UI reconstructs every random lane and inte
         for (size_t channel = 0; channel < 4; ++channel)
         {
             scopes.push_back({ModulatorRef(QuadModulator::LFO1, channel),
-                static_cast<double>(sample), synth.m_quadSquiggleLFO[0].m_polyXFader.m_output[channel]});
+                static_cast<double>(sample), synth.m_quadSquiggleLFO[0].Scaled()[channel]});
             scopes.push_back({ModulatorRef(QuadModulator::LFO2, channel),
-                static_cast<double>(sample), synth.m_quadSquiggleLFO[1].m_polyXFader.m_output[channel]});
+                static_cast<double>(sample), synth.m_quadSquiggleLFO[1].Scaled()[channel]});
         }
     }
 
@@ -454,8 +454,8 @@ DOCTEST_TEST_CASE("Modulator history: UI reconstructs every random lane and inte
 
     auto& nonagon = rig.Internal().m_nonagon;
     nonagon.m_nonagon.SetVoiceTrigger(4, true);
-    nonagon.m_nonagon.m_packet.m_change.m_present = true;
-    nonagon.m_nonagon.m_packet.m_change.m_value.m_noteStarted = 1u << 4;
+    nonagon.m_nonagon.Sequence().m_packet.m_change.m_present = true;
+    nonagon.m_nonagon.Sequence().m_packet.m_change.m_value.m_noteStarted = 1u << 4;
     nonagon.m_nonagon.PublishOutputs();
     DOCTEST_CHECK(writer.Get(writer.GetIndex() - 1).m_startSample == SampleTimer::GetSample());
     DOCTEST_CHECK(ui.GetModulatorValue(ModulatorRef(VoiceModulator::Sheaf1, 4), static_cast<double>(SampleTimer::GetSample()))

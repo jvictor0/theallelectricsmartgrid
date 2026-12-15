@@ -17,7 +17,11 @@ void RunHostFrames(Encoders& encoders, size_t hostFrames)
     for (size_t sample = 0; sample < samples; ++sample)
     {
         SampleTimer::IncrementSample();
-        encoders.m_encoderBankBank.m_context->m_sceneManager.Process();
+        if (SampleTimer::GetHostFramePosition() == 0)
+        {
+            encoders.m_encoderBankBank.m_context->m_sceneManager.Process();
+        }
+
         encoders.Process();
     }
 }
@@ -143,16 +147,16 @@ DOCTEST_TEST_CASE("modulation matrix: reverse lookup includes hidden parameters 
     SmartGridOneContext context;
     Encoders encoders(&context);
     Matrix matrix;
-    AddDepth(GetCell(encoders, Param::SampleStart, 1), VoiceModulator::LFO1, 0.75f);
-    AddDepth(GetCell(encoders, Param::SampleStart, 2), VoiceModulator::LFO1, 0.25f);
+    AddDepth(GetCell(encoders, Param::PMMainSVFCutoff, 1), VoiceModulator::LFO1, 0.75f);
+    AddDepth(GetCell(encoders, Param::PMMainSVFCutoff, 2), VoiceModulator::LFO1, 0.25f);
     AddDepth(GetCell(encoders, Param::LPCutoff, 0), VoiceModulator::LFO1, 0.75f);
     AddDepth(GetCell(encoders, Param::DelayReturn, 0), QuadModulator::LFO1, 0.75f);
     AddDepth(GetCell(encoders, Param::Tempo, 0), GlobalModulator::Random1, 0.75f);
     encoders.SelectBank(Encoders::Bank::DeepVocoder);
     encoders.PopulateModulationMatrixUIState(&matrix);
 
-    const std::vector<std::pair<Param, size_t>> fireTargets{{Param::SampleStart, 1}};
-    const std::vector<std::pair<Param, size_t>> earthTargets{{Param::SampleStart, 2}};
+    const std::vector<std::pair<Param, size_t>> fireTargets{{Param::PMMainSVFCutoff, 1}};
+    const std::vector<std::pair<Param, size_t>> earthTargets{{Param::PMMainSVFCutoff, 2}};
     const std::vector<std::pair<Param, size_t>> waterTargets{{Param::LPCutoff, 0}};
     const std::vector<std::pair<Param, size_t>> quadTargets{{Param::DelayReturn, 0}};
     const std::vector<std::pair<Param, size_t>> globalTargets{{Param::Tempo, 0}};
@@ -163,7 +167,7 @@ DOCTEST_TEST_CASE("modulation matrix: reverse lookup includes hidden parameters 
     DOCTEST_CHECK(GetTargets(matrix, Matrix::GetModulatorId(GlobalModulator::Random1)) == globalTargets);
 
     encoders.SetTrack(1);
-    encoders.UpdateEncodersForMachine(VoiceMachine::SourceMachine::Sample, VoiceMachine::FilterMachine::SVF2Pole);
+    encoders.UpdateEncodersForMachine(VoiceMachine::SourceMachine::PhysicalModeling, VoiceMachine::FilterMachine::SVF2Pole);
     encoders.SelectBank(Encoders::Bank::Source);
     encoders.PopulateModulationMatrixUIState(&matrix);
     DOCTEST_CHECK(GetTargets(matrix, Matrix::GetModulatorId(VoiceModulator::LFO1, 1)) == fireTargets);

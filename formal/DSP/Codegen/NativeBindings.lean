@@ -1,4 +1,5 @@
 import Lean
+import DSP.AdaptiveWaveTable
 import DSP.Atomic
 import DSP.ChannelMean
 import DSP.DelayBuffer.Quad
@@ -16,8 +17,36 @@ namespace DSP.Codegen
 
 open Lean
 
+inductive FourierStep where
+  | previous
+  | current
+  | forward
+  | inverse
+
+inductive FourierRow where
+  | sample
+  | real
+  | imag
+
+def FourierRow.place (field : FourierRow) (receiver index : String) : String :=
+  match field with
+  | .sample => s!"{receiver}.m_table[{index}]"
+  | .real => s!"{receiver}.m_components[{index}].m_real"
+  | .imag => s!"{receiver}.m_components[{index}].m_imag"
+
+inductive FourierField where
+  | sample
+  | sampleRow
+  | packedRow
+  | real
+  | imag
+  | clearBin
+  | putRow (field : FourierRow)
+
 inductive StateInterpretation where
   | fourier
+  | ownedFourier (step : FourierStep)
+  | fourierField (field : FourierField)
   | priority
 
 /-- A native implementation of a `StateM` storage or numeric primitive.
@@ -34,6 +63,7 @@ structure StateBinding where
 inductive StorageParameter where
   | number (argument : Nat)
   | scalar (argument : Nat)
+  | packed (argument : Nat)
   | channels
   | natural (argument : Nat)
 
@@ -88,12 +118,15 @@ inductive PackedStorageLowering where
   | indexValues
 
 inductive ValueLowering where
+  | constantLog2
   | numeric (operation : NumericLowering)
   | integer (method type : String) (operands : Nat)
   | integerCast (source target : String)
   | wordCall (method result : String) (operands : Array String)
   | bitVec (operation : BitVecLowering)
   | packedStorage (operation : PackedStorageLowering)
+  | fourierRead (row : FourierRow)
+  | waveTableBank
 
 inductive NativeBinding where
   | action (binding : StateBinding)
@@ -105,6 +138,9 @@ inductive NativeBinding where
 
 private def native (source : Name) (method : String) (arguments : Nat) : NativeBinding :=
   .action { source, method, arguments }
+
+private def fourierField (source : Name) (field : FourierField) (arguments : Nat) : NativeBinding :=
+  .action {source, method := "", arguments, interpretation := some (.fourierField field)}
 
 private def numeric (source : Name) (operation : NumericLowering) : NativeBinding :=
   .value source (.numeric operation)
@@ -127,6 +163,7 @@ def nativeBindings : Array NativeBinding := #[
     .word32 (.bitwise "^"), .word32 (.shift false), .word32 (.shift true), .ifLess, .convert],
   .arithmetic ``ExpDecay #[.expDecay],
   .arithmetic ``BinaryLog #[.log2],
+  .value ``BinaryLog.constant .constantLog2,
   .arithmetic ``DelayMath #[.exp2, .floor, .phaseTurns false, .decay],
   .arithmetic ``Tanh #[.tanh],
   .arithmetic ``SquareRoot #[.sqrt],
@@ -167,6 +204,7 @@ def nativeBindings : Array NativeBinding := #[
   numeric ``Float.floor (.libm "floor" "double"),
   numeric ``Float32.floor (.libm "floor" "float"),
   numeric ``Float.ceil (.libm "ceil" "double"),
+  numeric ``Float.round (.libm "round" "double"),
   numeric ``Float.isFinite (.libm "isfinite" "bool"),
   numeric ``Float.exp (.libm "exp" "double"),
   numeric ``Float.log (.libm "log" "double"),
@@ -211,6 +249,12 @@ def nativeBindings : Array NativeBinding := #[
     #[.natural 0, .natural 1]⟩,
   .storage ⟨``Atomic.Cell, "AtomicCell", "AtomicStorage.hpp", #[.scalar 0]⟩,
   .storage ⟨``Atomic.Buffer, "AtomicBuffer", "AtomicStorage.hpp", #[.scalar 0, .natural 1]⟩,
+  .storage ⟨``FourierStorage.OwnedSamples, "FourierOwnedSamples", "FourierStorage.hpp", #[.packed 0, .natural 1]⟩,
+  .storage ⟨``FourierStorage.OwnedSpectrum, "FourierOwnedSpectrum", "FourierStorage.hpp", #[.packed 0, .natural 1]⟩,
+  .storage ⟨``FourierStorage.OwnedWorkspace, "FourierOwnedWorkspace", "FourierStorage.hpp", #[.packed 0, .natural 1]⟩,
+  .storage ⟨``FourierStorage.InverseWorkspace, "FourierInverseWorkspace", "FourierStorage.hpp", #[.packed 0, .natural 1]⟩,
+  .storage ⟨``AdaptiveWaveTable.BankSlot, "AdaptiveWaveTableSlot", "AdaptiveWaveTableBank.hpp", #[.number 0, .channels]⟩,
+  .value ``AdaptiveWaveTable.BankSlot.selected .waveTableBank,
   native ``Atomic.load "load" 0,
   native ``Atomic.store "store" 1,
   .action { source := ``Atomic.loadAt, method := "load", arguments := 1, indexed := true },
@@ -221,6 +265,46 @@ def nativeBindings : Array NativeBinding := #[
   native `DSP.DelayBuffer.clear "Clear" 0,
   .action { source := ``FourierStorage.fft, method := "FFT", arguments := 0, interpretation := some .fourier },
   .action { source := ``FourierStorage.ifft, method := "IFFT", arguments := 0, interpretation := some .fourier },
+  .action {
+    source := ``FourierStorage.forwardPrevious
+    method := "Transform"
+    arguments := 0
+    interpretation := some (.ownedFourier .previous) },
+  .action {
+    source := ``FourierStorage.forwardCurrent
+    method := "Transform"
+    arguments := 0
+    interpretation := some (.ownedFourier .current) },
+  .action {
+    source := ``FourierStorage.forward
+    method := "Transform"
+    arguments := 0
+    interpretation := some (.ownedFourier .forward) },
+  .action {
+    source := ``FourierStorage.inverseShared
+    method := "InverseTransform"
+    arguments := 0
+    interpretation := some (.ownedFourier .inverse) },
+  .action {
+    source := ``FourierStorage.inverse
+    method := "InverseTransform"
+    arguments := 0
+    interpretation := some (.ownedFourier .inverse) },
+  .value ``FourierStorage.OwnedSamples.at (.fourierRead .sample),
+  .value ``FourierStorage.OwnedSpectrum.realAt (.fourierRead .real),
+  .value ``FourierStorage.OwnedSpectrum.imagAt (.fourierRead .imag),
+  fourierField ``FourierStorage.OwnedSamples.put (.putRow .sample) 2,
+  fourierField ``FourierStorage.OwnedSpectrum.putReal (.putRow .real) 2,
+  fourierField ``FourierStorage.OwnedSpectrum.putImag (.putRow .imag) 2,
+  fourierField ``FourierStorage.OwnedSamples.readLane .sample 2,
+  fourierField ``FourierStorage.OwnedSamples.readPackedRow .packedRow 1,
+  fourierField ``FourierStorage.OwnedSamples.writeLane .sample 3,
+  fourierField ``FourierStorage.OwnedSamples.writeRow .sampleRow 2,
+  fourierField ``FourierStorage.OwnedSpectrum.readReal .real 2,
+  fourierField ``FourierStorage.OwnedSpectrum.readImag .imag 2,
+  fourierField ``FourierStorage.OwnedSpectrum.writeReal .real 3,
+  fourierField ``FourierStorage.OwnedSpectrum.writeImag .imag 3,
+  fourierField ``FourierStorage.OwnedSpectrum.clearBin .clearBin 1,
   .action ⟨`PhaseTime.InverseRuntime.OwnedInverter.write, "Write", 2,
     #[`PhaseTime.InverseRuntime.writeFloat], none, false⟩,
   .action { source := ``PriorityQueueStorage.push, method := "Push", arguments := 2, interpretation := some .priority },

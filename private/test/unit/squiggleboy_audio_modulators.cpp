@@ -39,7 +39,7 @@ void CheckSourceTaps()
                 DOCTEST_CHECK((dual ? 0.5f + 0.5f * recorded : recorded) == source->m_modOut[tap][lane]);
                 if (input.m_sourceMachine == Machine::DualWaveShapingVCO)
                 {
-                    const auto& top = source->m_dualWaveShapingVCO.m_vco[tap].m_top;
+                    const auto top = source->m_dualWaveShapingVCO.GetTop(tap);
                     if (top.m_triggered[lane])
                     {
                         const auto& markers = writer->GetMarkers(scope, lane);
@@ -50,7 +50,7 @@ void CheckSourceTaps()
                     }
                 }
                 else if (input.m_sourceMachine == Machine::PhysicalModeling
-                    && source->m_physicalModeling.m_ahd.m_channels[lane].m_triggered)
+                    && source->m_physicalModeling.ExcitationVoice(lane).m_observation.m_triggered)
                 {
                     const auto& markers = writer->GetMarkers(scope, lane);
                     size_t count = markers.m_startIndexIndex;
@@ -66,10 +66,10 @@ void CheckSourceTaps()
     {
         return std::cos(phase) + std::cos(2.0 * phase);
     });
-    for (auto& vco : source->m_dualWaveShapingVCO.m_vco)
+    for (size_t oscillator = 0; oscillator < 2; ++oscillator)
     {
-        vco.SetLeftBank(table.get());
-        vco.SetRightBank(table.get());
+        source->m_dualWaveShapingVCO.SetLeftBank(oscillator, table.get());
+        source->m_dualWaveShapingVCO.SetRightBank(oscillator, table.get());
     }
 
     for (size_t lane = 0; lane < Size; ++lane)
@@ -92,7 +92,11 @@ void CheckSourceTaps()
             for (size_t tap = 0; tap < 2; ++tap)
             {
                 float value = source->m_modOut[tap][lane];
-                DOCTEST_CHECK(value == doctest::Approx(0.5f + 0.5f * source->m_dualWaveShapingVCO.m_vco[tap].m_out[lane]));
+                const float oscillatorSample = source->m_dualWaveShapingVCO.VisitOscillator(tap, [lane](const auto& oscillator)
+                {
+                    return oscillator.m_sample[lane];
+                });
+                DOCTEST_CHECK(value == doctest::Approx(0.5f + 0.5f * oscillatorSample));
                 sawExcursion |= value < 0 || value > 1;
             }
 
@@ -119,7 +123,20 @@ void CheckSourceTaps()
     svf.SetCutoffResonanceAndMorph(physical.m_mainSVFCutoff, physical.m_mainSVFResonance, physical.m_mainSVFMorph);
     for (size_t sample = 0; sample < 64; ++sample)
     {
-        auto envelope = static_cast<const AHDGeneric<Size>&>(source->m_physicalModeling.m_ahd);
+        AHDGeneric<Size> envelope;
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            const auto& memory = source->m_physicalModeling.ExcitationVoice(lane).m_standalone;
+            auto& reference = envelope.m_channels[lane];
+            reference.m_state = static_cast<AHD::State>(memory.m_stage);
+            reference.m_position = memory.m_position;
+            reference.m_startOutput = memory.m_startOutput;
+            reference.m_rawOutput = memory.m_rawOutput;
+            reference.m_holdFactor = memory.m_holdFactor;
+            reference.m_idlePhase = memory.m_idlePhase;
+            reference.m_armed = memory.m_armed;
+        }
+
         auto envelopeInput = input.m_physicalModelingInput.m_ahdInput;
         Vector expectedEnvelope = envelope.Process(envelopeInput);
         process();
@@ -129,7 +146,7 @@ void CheckSourceTaps()
         {
             DOCTEST_CHECK(source->m_modOut[0][lane] == doctest::Approx(0.5f + 0.5f * filteredNoise[lane]));
             DOCTEST_CHECK(source->m_modOut[1][lane] == expectedEnvelope[lane]);
-            DOCTEST_CHECK(source->m_modOut[1][lane] == source->m_physicalModeling.m_ahd.m_output[lane]);
+            DOCTEST_CHECK(source->m_modOut[1][lane] == input.m_physicalModelingInput.m_envelope[lane]);
             input.m_physicalModelingInput.m_ahdInput.m_channels[lane].m_trig = false;
         }
 
@@ -137,7 +154,7 @@ void CheckSourceTaps()
 
     for (Machine active : {Machine::DualWaveShapingVCO, Machine::PhysicalModeling})
     {
-        for (Machine placeholder : {Machine::Sample, Machine::Thru})
+        for (Machine placeholder : {Machine::Thru})
         {
             input.m_sourceMachine = active;
             process();
@@ -215,7 +232,7 @@ DOCTEST_TEST_CASE("Audio modulators: shared scopes supply normalized tap histori
     constexpr VoiceModulator x_taps[] = {VoiceModulator::SourceMod1, VoiceModulator::SourceMod2,
         VoiceModulator::Sub, VoiceModulator::Voice};
     rig.StartSequencer();
-    for (Machine machine : {Machine::DualWaveShapingVCO, Machine::PhysicalModeling, Machine::Sample, Machine::Thru})
+    for (Machine machine : {Machine::DualWaveShapingVCO, Machine::PhysicalModeling, Machine::Thru})
     {
         for (auto& config : synth.m_voiceConfig)
         {
@@ -275,7 +292,7 @@ DOCTEST_TEST_CASE("Audio modulators: full synth routes all four taps with bounde
         cell->SetModulatorsAffecting();
     });
     rig.StartSequencer();
-    for (Machine machine : {Machine::DualWaveShapingVCO, Machine::PhysicalModeling, Machine::Sample, Machine::Thru})
+    for (Machine machine : {Machine::DualWaveShapingVCO, Machine::PhysicalModeling, Machine::Thru})
     {
         for (auto& config : synth.m_voiceConfig)
         {
@@ -293,7 +310,7 @@ DOCTEST_TEST_CASE("Audio modulators: full synth routes all four taps with bounde
                     DOCTEST_REQUIRE(root.m_cell->m_output[lane] <= 1.0f);
                     for (const auto& cache : banks.m_valueCaches)
                     {
-                        DOCTEST_REQUIRE(cache[root.m_index][lane] >= (root.m_cell->m_bipolar ? -1.0f : 0.0f));
+                        DOCTEST_REQUIRE(cache[root.m_index][lane] >= 0.0f);
                         DOCTEST_REQUIRE(cache[root.m_index][lane] <= 1.0f);
                     }
                 }

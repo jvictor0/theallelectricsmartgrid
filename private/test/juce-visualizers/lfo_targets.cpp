@@ -87,7 +87,7 @@ DOCTEST_TEST_CASE("LFO targets: voice tracks and quad sources remain independent
     Publish(matrix, Param::Harmonics1, 0, {VoiceModulator::LFO1});
     Publish(matrix, Param::Harmonics2, 1, {VoiceModulator::LFO2});
     Publish(matrix, Param::SubOscillator, 2, {VoiceModulator::LFO1});
-    Publish(matrix, Param::SampleStart, 2, {VoiceModulator::Random1});
+    Publish(matrix, Param::PMMainSVFCutoff, 2, {VoiceModulator::Random1});
     Publish(matrix, Param::DelayTime, 0, {QuadModulator::LFO1});
     Publish(matrix, Param::DelayReadSpeed, 0, {QuadModulator::LFO2});
     Publish(matrix, Param::ReverbTime, 0, {QuadModulator::LFO2});

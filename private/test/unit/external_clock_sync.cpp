@@ -3,7 +3,7 @@
 #include "../support/GlobalEnv.hpp"
 #include "../support/TimeRig.hpp"
 
-#include "ExternalClockSync.hpp"
+#include "../support/ExternalClockSyncReference.hpp"
 
 #include <type_traits>
 #include <limits>

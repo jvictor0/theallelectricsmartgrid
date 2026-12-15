@@ -30,6 +30,6 @@ Finally, the system generates parallel quadraphonic and stereo mixdowns, along w
 
 Source machine details now live in a dedicated page:
 
-- [Source Machine](source-machine.md) — Dual Wave Shaping VCO, Physical Modeling, Thru, and Sample source modes.
+- [Source Machine](source-machine.md) — Dual Wave Shaping VCO, Physical Modeling, and Thru source modes.
 - [Filter Architecture](filter-architecture.md) — Explanation of the filter layout, DSP classes, transfer functions, and UI state synchronization.
 - [Partial Machine](partial-machine.md) — Spectral mono-to-quad send effect with frequency-dependent per-partial parameters.

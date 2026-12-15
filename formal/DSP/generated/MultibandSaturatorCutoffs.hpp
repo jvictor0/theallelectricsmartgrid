@@ -71,9 +71,9 @@ struct MultibandSaturatorCutoffs
 
     struct Input
     {
-        float m_base;
-        float m_middleFactor;
-        float m_highFactor;
+        Number m_base;
+        Number m_middleFactor;
+        Number m_highFactor;
     };
 
     template<typename State, typename InputView>
@@ -82,8 +82,8 @@ struct MultibandSaturatorCutoffs
         const bool v0 = (3 <= Size);
         if (v0)
         {
-            const float v1 = (input.m_base * input.m_middleFactor);
-            const float v2 = (v1 * input.m_highFactor);
+            const Number v1 = (input.m_base * input.m_middleFactor);
+            const Number v2 = (v1 * input.m_highFactor);
             Vector v3{};
             for (std::size_t v4 = 0; v4 < Size; ++v4)
             {
@@ -99,7 +99,7 @@ struct MultibandSaturatorCutoffs
                 }
 
                 const bool v7 = (v6 == true);
-                float v12;
+                Number v12;
                 if (v7)
                 {
                     v12 = input.m_base;
@@ -118,7 +118,7 @@ struct MultibandSaturatorCutoffs
                     }
 
                     const bool v10 = (v9 == true);
-                    float v11;
+                    Number v11;
                     if (v10)
                     {
                         v11 = v1;
@@ -131,7 +131,6 @@ struct MultibandSaturatorCutoffs
                     v12 = v11;
                 }
 
-                static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
                 v3[v4] = v12;
             }
 

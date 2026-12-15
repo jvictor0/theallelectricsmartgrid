@@ -1,28 +1,64 @@
 #pragma once
 
+#include "ReverbModuleControls.hpp"
+#include "ReverbModuleInit.hpp"
+#include "ReverbModuleInstalled.hpp"
+#include "SmartGridOneEncoders.hpp"
+
 #include "Filter.hpp"
 #include "PhaseUtils.hpp"
 #include "SampleTimer.hpp"
 #include "SquiggleBoyQuadReverb.hpp"
 #include "TPTBaseWidthFilter.hpp"
 
-struct QuadReverb : SquiggleBoyQuadReverb<float>
+struct QuadReverb
 {
     using Core = SquiggleBoyQuadReverb<float>;
+    using LogicalSpec = Core::LogicalSpec;
+    using DampingUIState = Core::DampingUIState;
+    using Module = ReverbModuleControls<float, 4>;
+    using Initialize = ReverbModuleInit<float, 4>;
+    static constexpr size_t x_delayCapacity = Core::x_delayCapacity;
 
     static constexpr float x_delayScale = static_cast<float>(SampleTimer::x_sampleRate) / 192000.0f;
-    static constexpr float x_minDelaySamples = 240.0f * x_delayScale;
     static constexpr float x_maxDelaySamples = 245760.0f * x_delayScale;
-    static constexpr float x_defaultDelaySamples = 256.0f * x_delayScale;
     static constexpr float x_modulationSamples = 200.0f * x_delayScale;
     static constexpr float x_defaultSaturatorGain = 0.5f;
     static_assert(x_maxDelaySamples + x_modulationSamples < x_delayCapacity);
 
     QuadReverb()
-        : Core({QuadFloat::Splat(x_defaultDelaySamples), QuadFloat::Splat(0.5f),
-            QuadFloat::Splat(static_cast<float>(QuadTPTBaseWidthFilter::x_minBaseHz / SampleTimer::x_sampleRate)),
-            QuadFloat::Splat(1.0f), QuadFloat::Splat(x_defaultSaturatorGain)})
     {
+        Initialize::Process(m_state, Initialize::Input{SampleTimer::x_oversample == 1, NextRandomSeed()});
+    }
+
+    Module::State m_state{};
+
+    QuadFloat Process(const SmartGridOneEncoders& encoders, const QuadFloat& sample)
+    {
+        const Module::Input<SmartGridOneEncoders::ContinuousView<QuadFloat>> input{encoders.BorrowContinuousView<QuadFloat>(), {sample}};
+        const auto output = Module::Process(m_state, input);
+#ifndef NDEBUG
+        Core::CheckDelaySamples(m_state.m_processor.m_core.m_settings.m_delaySamples);
+#endif
+        return output;
+    }
+
+    QuadFloat Process(const QuadFloat& sample)
+    {
+        using Installed = ReverbModuleInstalled<float, 4>;
+        return Installed::Process(m_state, Installed::Input{sample});
+    }
+
+    void ComputeCoefficients(const LogicalSpec& spec)
+    {
+        Core::CheckSpec(spec);
+        Core::Tune::Process(m_state.m_processor.m_core, spec);
+    }
+
+    Core::DampingFilter::Snapshot MakeDampingSnapshot() const
+    {
+        const auto snapshot = QuadReverbDampingSnapshot<float, 4>::Process(m_state.m_processor.m_core);
+        return {{snapshot.m_highPass.m_G}, {snapshot.m_lowPass.m_G}};
     }
 
     struct UIState
@@ -43,83 +79,5 @@ struct QuadReverb : SquiggleBoyQuadReverb<float>
         {
             return MakeDampingSnapshot();
         });
-    }
-};
-
-struct QuadReverbInputSetter
-{
-    using QuadExpParam = PhaseUtils::ExpParamGeneric<float, 4>;
-    using QuadZeroedExpParam = PhaseUtils::ZeroedExpParamGeneric<float, 4>;
-
-    QuadExpParam m_delayTime;
-    QuadExpParam m_dampingBase;
-    QuadExpParam m_dampingWidth;
-    QuadExpParam m_saturatorGain;
-
-    // Each channel widens over its own range, so the wideners stay per channel.
-    //
-    PhaseUtils::ExpParam m_wideners[4];
-
-    QuadZeroedExpParam m_feedback;
-
-    // Double state: 1 Hz one-poles at the engine rate stall short of their
-    // targets in float.
-    //
-    OPLowPassFilterGeneric<double, 4> m_delayTimeFilter;
-
-    struct Input
-    {
-        QuadFloat m_reverbTimeKnob;
-        QuadFloat m_delayOffsetKnob;
-        QuadFloat m_feedbackKnob;
-        QuadFloat m_dampingBaseKnob;
-        QuadFloat m_dampingWidthKnob;
-        QuadFloat m_saturatorGainKnob;
-
-        Input()
-            : m_reverbTimeKnob()
-            , m_delayOffsetKnob(QuadFloat::Splat(0.5f))
-            , m_feedbackKnob()
-            , m_dampingBaseKnob()
-            , m_dampingWidthKnob()
-            , m_saturatorGainKnob()
-        {
-        }
-    };
-
-    QuadReverbInputSetter()
-      : m_delayTime(QuadReverb::x_minDelaySamples, QuadReverb::x_maxDelaySamples)
-      , m_dampingBase(SampleTimer::HzToCycPerSamp(QuadTPTBaseWidthFilter::x_minBaseHz), SampleTimer::HzToCycPerSamp(QuadTPTBaseWidthFilter::x_maxBaseHz))
-      , m_dampingWidth(1.0, 2048.0)
-      , m_saturatorGain(QuadReverb::x_defaultSaturatorGain, 4.0)
-      , m_wideners
-      {
-        PhaseUtils::ExpParam(1.0, 0.978615137775),
-        PhaseUtils::ExpParam(1.0, 1.0),
-        PhaseUtils::ExpParam(1.0, 0.986803398875),
-        PhaseUtils::ExpParam(1.0, 0.989701964951)
-      }
-    {
-        m_delayTimeFilter.SetAlphaFromNatFreq(SampleTimer::HzToCycPerSamp(1.0));
-        m_feedback.SetBaseByCenter(0.25);
-    }
-
-    QuadReverb::LogicalSpec Process(const Input& input)
-    {
-        const auto delayTime = m_delayTime.Update(m_delayTimeFilter.Process(
-            input.m_reverbTimeKnob.Convert<double>()).Convert<float>());
-        const auto dampingBase = m_dampingBase.Update(input.m_dampingBaseKnob);
-        const auto dampingWidth = m_dampingWidth.Update(input.m_dampingWidthKnob);
-        const auto saturatorGain = m_saturatorGain.Update(input.m_saturatorGainKnob);
-        const auto delayOffset = (input.m_delayOffsetKnob * 2.0f - 1.0f)
-            * QuadReverb::x_modulationSamples;
-        const auto feedback = (m_feedback.Update(input.m_feedbackKnob) * 1.25f) / saturatorGain;
-        QuadFloat widen;
-        for (int i = 0; i < 4; ++i)
-        {
-            widen[i] = m_wideners[i].Update(1.0);
-        }
-
-        return {delayTime * widen + delayOffset, feedback, dampingBase, dampingWidth, saturatorGain};
     }
 };

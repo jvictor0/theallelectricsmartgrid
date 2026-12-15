@@ -17,8 +17,18 @@ DOCTEST_TEST_CASE("Tuning: adjacent Nyquist suboctaves bracket middle C and temp
     DOCTEST_CHECK(SampleTimer::CycPerSampToHz(input.m_masterTune.Update(0.5f))
         == doctest::Approx(std::sqrt(lowTune * highTune)));
 
-    double lowTempo = SampleTimer::CycPerSampToHz(input.m_tempo.Update(0.0f));
-    double highTempo = SampleTimer::CycPerSampToHz(input.m_tempo.Update(1.0f));
+    synthrig::SynthRig rig;
+    rig.StopSequencer();
+    auto& system = rig.Internal();
+    system.m_squiggleBoy.m_encoders.SelectBank(SmartGridOneEncoders::Bank::TheoryOfTime);
+    const auto tempoHz = [&](float knob)
+    {
+        rig.SetEncoder(0, 0, knob);
+        rig.RunFrames(x_settleFrames);
+        return SampleTimer::CycPerSampToHz(system.m_nonagon.m_state.m_theoryOfTimeInput.m_freq);
+    };
+    double lowTempo = tempoHz(0.0f);
+    double highTempo = tempoHz(1.0f);
     DOCTEST_CHECK(lowTempo == doctest::Approx(0.011444091796875));
     DOCTEST_CHECK(highTempo == doctest::Approx(2.9296875));
     DOCTEST_CHECK(highTempo < 4.0);
@@ -32,7 +42,6 @@ DOCTEST_TEST_CASE("SynthRig: master tuning moves held notes in every trio and pu
     synthrig::SynthRig rig;
     auto& system = rig.Internal();
     auto& synth = system.m_squiggleBoy;
-    auto& input = system.m_squiggleBoyState;
     rig.StopSequencer();
     rig.RunFrames(2);
     synth.m_encoders.SelectBank(SmartGridOneEncoders::Bank::TheoryOfTime);
@@ -59,7 +68,7 @@ DOCTEST_TEST_CASE("SynthRig: master tuning moves held notes in every trio and pu
     {
         rig.SetEncoder(0, 1, setting.m_knob);
         rig.RunFrames(x_settleFrames);
-        DOCTEST_CHECK(SampleTimer::CycPerSampToHz(input.m_masterTune.m_expParam)
+        DOCTEST_CHECK(SampleTimer::CycPerSampToHz(system.m_squiggleBoyState.m_masterTune.m_expParam)
             == doctest::Approx(setting.m_hz).epsilon(0.0001));
         DOCTEST_CHECK(system.m_uiState.m_masterTuneHz.load()
             == doctest::Approx(setting.m_hz).epsilon(0.0001));
@@ -97,7 +106,6 @@ DOCTEST_TEST_CASE("SynthRig: master tuning precedes DV selection and the visuali
         synthrig::SynthRig rig;
         auto& system = rig.Internal();
         auto& synth = system.m_squiggleBoy;
-        auto& input = system.m_squiggleBoyState;
         auto& nonagon = system.m_nonagon.m_nonagon;
         rig.StopSequencer();
         synth.m_encoders.SelectBank(SmartGridOneEncoders::Bank::TheoryOfTime);
@@ -105,17 +113,18 @@ DOCTEST_TEST_CASE("SynthRig: master tuning precedes DV selection and the visuali
         rig.RunFrames(x_settleFrames);
 
         constexpr size_t x_voice = 6;
-        auto& vocoderInput = synth.m_deepVocoderState;
-        vocoderInput.m_enabled = true;
-        auto& voiceInput = vocoderInput.m_voiceInput[x_voice];
-        voiceInput.m_gainThreshold.m_expParam = 0.1f;
-        voiceInput.m_slopeUp.m_expParam = 16.0f;
-        voiceInput.m_slopeDown.m_expParam = 16.0f;
-        voiceInput.m_pitchRatioPre.m_expParam = 1.0f;
+        auto& vocoder = synth.m_deepVocoder;
+        vocoder.Process(0.0f, true);
+        auto& [curves, pitchCenter, pitchPost] = vocoder.m_state.m_processor.m_voices[x_voice];
+        auto& [threshold, pitchPre, slopeDown, slopeUp] = curves;
+        std::get<1>(threshold) = 0.1f;
+        std::get<1>(slopeUp) = 16.0f;
+        std::get<1>(slopeDown) = 16.0f;
+        std::get<1>(pitchPre) = 1.0f;
         for (float hz : {190.0f, 370.0f})
         {
             float frequency = static_cast<float>(SampleTimer::HzToCycPerHostSamp(hz));
-            auto& tracker = synth.m_deepVocoder.m_tracker;
+            auto& tracker = vocoder.TrackerModel();
             tracker.m_atoms.m_entries[tracker.m_count++] =
                 {frequency, std::log2(frequency), 0.25f, 0.0f, {}, frequency, 0.25f, DeepVocoder::x_noAtom};
         }
@@ -125,16 +134,16 @@ DOCTEST_TEST_CASE("SynthRig: master tuning precedes DV selection and the visuali
         nonagon.SetVoiceTrigger(x_voice, true);
         system.SetSquiggleBoyInputs();
         DOCTEST_REQUIRE(nonagon.m_envelopes.Triggered(x_voice));
-        DOCTEST_CHECK(SampleTimer::CycPerSampToHz(voiceInput.m_pitchCenter)
+        DOCTEST_CHECK(SampleTimer::CycPerSampToHz(pitchCenter)
             == doctest::Approx(setting.m_tuneHz).epsilon(0.0001));
         double expected = 2.0 * setting.m_externalHz;
-        DOCTEST_CHECK(SampleTimer::CycPerSampToHz(input.m_baseFreq[x_voice])
+        DOCTEST_CHECK(SampleTimer::CycPerSampToHz(vocoder.BaseFrequency(x_voice))
             == doctest::Approx(expected).epsilon(0.0001));
 
         nonagon.SetVoiceTrigger(x_voice, false);
         for (int sample = 0; sample < 4096; ++sample)
         {
-            synth.SetEncoderParameters(input);
+            synth.PrepareMixAndTracks(system.m_squiggleBoyState);
         }
 
         system.PopulateUIState();
@@ -146,15 +155,15 @@ DOCTEST_TEST_CASE("SynthRig: master tuning precedes DV selection and the visuali
         // Changing the tuning center leaves the held external pitch intact;
         // the next trigger selects a partial around the new center.
         //
-        input.m_masterTune.Update(1.0f - setting.m_knob);
+        system.m_squiggleBoyState.m_masterTune.Update(1.0f - setting.m_knob);
         system.SetSquiggleBoyInputs();
-        DOCTEST_CHECK(SampleTimer::CycPerSampToHz(input.m_baseFreq[x_voice])
+        DOCTEST_CHECK(SampleTimer::CycPerSampToHz(vocoder.BaseFrequency(x_voice))
             == doctest::Approx(expected).epsilon(0.0001));
         nonagon.SetVoiceTrigger(x_voice, true);
         system.SetSquiggleBoyInputs();
         DOCTEST_REQUIRE(nonagon.m_envelopes.Triggered(x_voice));
         double nextExpected = 2.0 * (setting.m_knob == 0.0f ? 370.0 : 190.0);
-        DOCTEST_CHECK(SampleTimer::CycPerSampToHz(input.m_baseFreq[x_voice])
+        DOCTEST_CHECK(SampleTimer::CycPerSampToHz(vocoder.BaseFrequency(x_voice))
             == doctest::Approx(nextExpected).epsilon(0.0001));
     }
 }
@@ -173,7 +182,7 @@ DOCTEST_TEST_CASE("SynthRig: master tuning survives patch save and load and rese
     rig.RunFrames(x_settleFrames);
     DOCTEST_REQUIRE(rig.LoadPatch(patch));
     rig.RunFrames(x_settleFrames);
-    DOCTEST_CHECK(encoders.GetValue(SmartGridOneEncoders::Param::MasterTune)
+    DOCTEST_CHECK(encoders.GetValue<SmartGridOneEncoders::Param::MasterTune>()[0]
         == doctest::Approx(0.75f).epsilon(0.0001));
     rig.ResetToDefaults();
     rig.RunFrames(x_settleFrames);

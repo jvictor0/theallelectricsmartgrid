@@ -30,39 +30,18 @@ struct AHD : AHDMemory<double>
         Release,
     };
 
-    struct Input
+    struct LiveInput
     {
         double m_deltaPhase = 0.0;
         double m_releaseDelta = 0.0;
         double m_holdFactor = 1.0;
 
-        float m_attackIncrement;
-        double m_holdLoops;
-        float m_decayIncrement;
-
         // Engine samples elapsed per Process call, used only for explicit release.
         //
-        float m_releaseFactor;
-
-        float m_amplitude;
-        bool m_amplitudePolarity;
-
-        bool m_trig;
-        bool m_release;
-        bool m_voiceCellCrossed;
-
-        Input()
-            : m_attackIncrement(0.0f)
-            , m_holdLoops(0.0)
-            , m_decayIncrement(0.0f)
-            , m_releaseFactor(1.0f)
-            , m_amplitude(1.0f)
-            , m_amplitudePolarity(true)
-            , m_trig(false)
-            , m_release(false)
-            , m_voiceCellCrossed(false)
-        {
-        }
+        float m_releaseFactor = 1.0f;
+        bool m_trig = false;
+        bool m_release = false;
+        bool m_voiceCellCrossed = false;
 
         void Set(const AHDControl<1>& control)
         {
@@ -79,6 +58,15 @@ struct AHD : AHDMemory<double>
             m_trig = control.m_trig[channel];
             m_voiceCellCrossed = control.m_voiceCellCrossed;
         }
+    };
+
+    struct Input : LiveInput
+    {
+        float m_attackIncrement = 0.0f;
+        double m_holdLoops = 0.0;
+        float m_decayIncrement = 0.0f;
+        float m_amplitude = 1.0f;
+        bool m_amplitudePolarity = true;
     };
 
     struct InputSetter
@@ -184,9 +172,10 @@ struct AHDGeneric
 {
     using Vector = MultiChannelNumber<float, Size>;
 
-    struct Input
+    template<typename Channel>
+    struct Channels
     {
-        AHD::Input m_channels[Size];
+        Channel m_channels[Size];
 
         void SetReleaseFactor(float releaseFactor)
         {
@@ -204,6 +193,9 @@ struct AHDGeneric
             }
         }
     };
+
+    using Input = Channels<AHD::Input>;
+    using LiveInput = Channels<AHD::LiveInput>;
 
     struct InputSetter
     {

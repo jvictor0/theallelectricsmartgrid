@@ -39,7 +39,7 @@ struct VectorPhaseControls
         const Vector v2 = state.m_vKnob;
         const bool v4 = (input.m_dKnob != v0);
         const bool v5 = (v4 == true);
-        Vector v23;
+        [[maybe_unused]] Vector v23;
         if (v5)
         {
             const Vector v6 = (input.m_dKnob * Vector::Splat(static_cast<Number>(std::is_same_v<Number, float> ? 0x800000p-24f : 0x10000000000000p-53)));

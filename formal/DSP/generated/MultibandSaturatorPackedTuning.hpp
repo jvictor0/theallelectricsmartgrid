@@ -27,7 +27,7 @@ struct MultibandSaturatorPackedTuning
     static_assert(std::numeric_limits<float>::is_iec559 && std::numeric_limits<float>::digits == 24);
 
     template<typename State>
-    static void Process(State& state, float input_m_base, float input_m_middleFactor, float input_m_highFactor, float input_m_lowGain, float input_m_lowMidGain, float input_m_highMidGain, float input_m_highGain, float input_m_masterGain)
+    static void Process(State& state, Number input_m_base, Number input_m_middleFactor, Number input_m_highFactor, Number input_m_lowGain, Number input_m_lowMidGain, Number input_m_highMidGain, Number input_m_highGain, Number input_m_masterGain)
     {
         const bool v0 = (Size == 4);
         if (v0)
@@ -47,7 +47,7 @@ struct MultibandSaturatorPackedTuning
                 }
 
                 const bool v5 = (v4 == true);
-                float v14;
+                Number v14;
                 if (v5)
                 {
                     v14 = input_m_lowGain;
@@ -66,7 +66,7 @@ struct MultibandSaturatorPackedTuning
                     }
 
                     const bool v8 = (v7 == true);
-                    float v13;
+                    Number v13;
                     if (v8)
                     {
                         v13 = input_m_lowMidGain;
@@ -85,7 +85,7 @@ struct MultibandSaturatorPackedTuning
                         }
 
                         const bool v11 = (v10 == true);
-                        float v12;
+                        Number v12;
                         if (v11)
                         {
                             v12 = input_m_highMidGain;
@@ -101,19 +101,17 @@ struct MultibandSaturatorPackedTuning
                     v14 = v13;
                 }
 
-                static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
                 v1[v2] = v14;
             }
 
             Vector v15{};
             for (std::size_t v16 = 0; v16 < Size; ++v16)
             {
-                static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
                 v15[v16] = input_m_masterGain;
             }
 
-            const float v17 = (input_m_base * input_m_middleFactor);
-            const float v18 = (v17 * input_m_highFactor);
+            const Number v17 = (input_m_base * input_m_middleFactor);
+            const Number v18 = (v17 * input_m_highFactor);
             Vector v19{};
             for (std::size_t v20 = 0; v20 < Size; ++v20)
             {
@@ -129,7 +127,7 @@ struct MultibandSaturatorPackedTuning
                 }
 
                 const bool v23 = (v22 == true);
-                float v28;
+                Number v28;
                 if (v23)
                 {
                     v28 = input_m_base;
@@ -148,7 +146,7 @@ struct MultibandSaturatorPackedTuning
                     }
 
                     const bool v26 = (v25 == true);
-                    float v27;
+                    Number v27;
                     if (v26)
                     {
                         v27 = v17;
@@ -161,7 +159,6 @@ struct MultibandSaturatorPackedTuning
                     v28 = v27;
                 }
 
-                static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
                 v19[v20] = v28;
             }
 

@@ -4,7 +4,7 @@
 // the kind of traffic the hardware control surface could actually send -- and
 // interleaves it with short audio runs, asserting per-frame invariants the
 // whole way. Targets the user's concern (c): start/stop with time-warping
-// elements (delay / PartialMachine / sample machine) may corrupt state.
+// elements (Quad Delay and Partial Machine) may corrupt state.
 //
 // Action vocabulary (all through the frozen SynthRig front door, so every
 // message is well-formed hardware traffic):

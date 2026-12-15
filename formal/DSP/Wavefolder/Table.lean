@@ -9,12 +9,12 @@ namespace DSP.Wavefolder
 abbrev DriveSegment := Fin 256
 abbrev LandmarkIndex := Fin 7
 
-structure Segment where
-  value : Float32
-  delta : Float32
+structure Segment (S : Type := Float32) where
+  value : S
+  delta : S
 
-structure FundamentalTable where
-  segments : Vector Segment (256 * 7)
+structure FundamentalTable (S : Type := Float32) where
+  segments : Vector (Segment S) (256 * 7)
 
 private def address (drive : DriveSegment) (shape : LandmarkIndex) : Fin (256 * 7) :=
   let offset := Codegen.Index.mulNat drive.val 7 (by have := drive.isLt; omega)
@@ -83,8 +83,8 @@ def LookupBounds (drive shape : R) : Prop :=
   let columns := DelayBuffer.SampleAges.toAges (lanes := lanes) (shapeMix shape).first
   ∀ lane, (rows.lane lane).val < 256 ∧ (columns.lane lane).val < 6
 
-def lookup [GatherScalars lanes R Float32] [Add R] [FMA R]
-    (table : FundamentalTable) (drive shape : R) (bounded : LookupBounds (lanes := lanes) drive shape) :
+def lookup {S : Type} [GatherScalars lanes R S] [Add R] [FMA R]
+    (table : FundamentalTable S) (drive shape : R) (bounded : LookupBounds (lanes := lanes) drive shape) :
     SegmentPosition R × R :=
   let drivePosition := driveMix drive
   let shapePosition := shapeMix shape
@@ -104,12 +104,12 @@ def lookup [GatherScalars lanes R Float32] [Add R] [FMA R]
 
 end Lookup
 
-structure TableState (R : Type) where
+structure TableState (R : Type) [LaneOps R] where
   core : State R
-  table : FundamentalTable
+  table : FundamentalTable (ScalarType R)
 
 def processTable {R : Type} {lanes : Nat} [LaneOps R] [Trig R] [Tanh R] [IfLess R]
-    [DelayBuffer.SampleAges lanes R] [GatherScalars lanes R Float32]
+    [DelayBuffer.SampleAges lanes R] [GatherScalars lanes R (ScalarType R)]
     [OfNat R 1] [OfNat R 2] [OfNat R 3] [OfNat R 4] [OfNat R 5] [OfNat R 6]
     [OfNat R 255] [OfNat R 256] [OfScientific R] [Mul R] [Add R] [Sub R] [FMA R]
     (input : Input R) (bounded : LookupBounds (lanes := lanes) input.drive input.shape) :

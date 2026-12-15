@@ -1,13 +1,19 @@
 #pragma once
 
+#include "PhysicalModelingModule.hpp"
+#include "PhysicalModelingModuleInit.hpp"
+#include "PhysicalModelingPrepared.hpp"
+#include "PhysicalModelingMonoModule.hpp"
+#include "PhysicalModelingMonoInit.hpp"
+#include "PhysicalModelingPreparedSource.hpp"
+#include "PhysicalModelingPreparedSourceMono.hpp"
+
 #include "MachinePadConfig.hpp"
 #include "SampleTop.hpp"
 
 #include "GeneratedFilterUI.hpp"
 #include "MorphingTPTSVFGeneric.hpp"
 #include "NonagonAHD.hpp"
-#include "PhysicalModelingInitialize.hpp"
-#include "PhysicalModelingProcess.hpp"
 #include "PhysicalModelingSnapshot.hpp"
 #include "MultiChannelNumber.hpp"
 #include "PhaseUtils.hpp"
@@ -34,7 +40,8 @@ template <size_t Size>
 struct PhysicalModelingSourceGeneric : MachinePadConfig
 {
     using Vector = MultiChannelNumber<float, Size>;
-    using Core = PhysicalModelingProcess<float, Size>;
+    static_assert(Size == 1 || Size == 3);
+    using Module = std::conditional_t<Size == 1, PhysicalModelingMonoModule<float, Size>, PhysicalModelingModule<float, Size>>;
     using Comb = TunedDecayCombGeneric<Size>;
     using SVF = MorphingTPTSVFGeneric<float, Size>;
     using LowPass = TPTSVFLowPassGeneric<float, Size>;
@@ -106,7 +113,7 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
 
     Snapshot MakeSnapshot() const
     {
-        const auto captured = PhysicalModelingSnapshot<float, Size>::Process(m_state);
+        const auto captured = PhysicalModelingSnapshot<float, Size>::Process(m_state->m_processor.m_model.m_core);
         Snapshot snapshot;
         using Morph = typename SVF::Snapshot;
         const auto& exciter = captured.m_exciter;
@@ -129,26 +136,18 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
 
     using Envelope = NonagonAHDGeneric<Size>;
 
-    typename Core::State m_state{};
-    MultiChannelNumber<double, Size> m_resonancePhase;
-
-    // Amplitude envelope for ProcessWithAHD
-    //
-    Envelope m_ahd;
+    std::unique_ptr<typename Module::State> m_state = std::make_unique<typename Module::State>();
     ScopeWriterHolderGeneric<Size> m_envelopeScopeWriter;
 
-    // Encoder mappings. Cutoff and sample rate reduction are in cycles per
-    // host sample; the AHD allows 100 us minimum attack and 500 us minimum
-    // decay.
-    //
-    PhaseUtils::ExpParamGeneric<float, Size> m_mainSVFCutoffParam;
-    PhaseUtils::ZeroedExpParamGeneric<float, Size> m_mainSVFResonanceParam;
-    PhaseUtils::ExpParamGeneric<float, Size> m_sampleRateReducerFreqParam;
-    typename Envelope::InputSetter m_ahdInputSetter;
 
     // Frequencies are in cycles per sample at the processing rate. The
     // envelope is the AHD output in [0, 1].
     //
+    struct LiveInput
+    {
+        typename Envelope::LiveInput m_ahdInput;
+    };
+
     struct Input
     {
         Vector m_mainSVFCutoff;
@@ -160,6 +159,13 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
         // Inverted like the amp section; drives m_envelope in ProcessWithAHD.
         //
         typename Envelope::Input m_ahdInput;
+
+        template<typename Controls>
+        Controls FilterControls() const
+        {
+            assert(Vector::IfLess(Vector(), m_sampleRateReducerFreq, Vector::Splat(1), Vector()) == Vector::Splat(1));
+            return {m_mainSVFCutoff, m_mainSVFResonance, m_mainSVFMorph, m_sampleRateReducerFreq};
+        }
 
         Input()
             : m_mainSVFCutoff(Vector::Splat(0.001))
@@ -176,17 +182,11 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
     };
 
     explicit PhysicalModelingSourceGeneric(uint32_t seed)
-        : m_mainSVFCutoffParam(0.001f, 0.499f)
-        // Headroom lets the reducer reach the full-rate bypass.
-        //
-        , m_sampleRateReducerFreqParam(0.001f, 4.0001f)
-        , m_ahdInputSetter(0.0001f, 2.5f, 0.0005f, 2.5f)
     {
-        m_mainSVFResonanceParam.SetBaseByCenter(0.125);
-        using Initialize = PhysicalModelingInitialize<float, Size>;
+        using Initialize = std::conditional_t<Size == 1, PhysicalModelingMonoInit<float, Size>, PhysicalModelingModuleInit<float, Size>>;
         const typename Initialize::Input input{static_cast<size_t>(seed),
             Vector::Splat(0.5f / SampleTimer::x_oversample), Vector::Splat(x_excitationGain)};
-        Initialize::Process(m_state, input);
+        Initialize::Process(*m_state, input);
     }
 
     void SetScopeWriters(ScopeWriterInput<Size>* scopeWriter, size_t track)
@@ -197,7 +197,7 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
 
     void SetCombParams(const Vector& normalizedFrequency, const Vector& decayKnob, const Vector& dampKnob, double sampleRate)
     {
-        Comb::SetParams(m_state.m_comb,
+        Comb::SetParams(m_state->m_processor.m_model.m_core.m_comb,
             normalizedFrequency.template Convert<double>(),
             decayKnob.template Convert<double>(),
             dampKnob.template Convert<double>(),
@@ -212,48 +212,86 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
 
     Vector Process(const Input& input, Vector (&modOut)[2])
     {
-        assert(Vector::IfLess(Vector(), input.m_sampleRateReducerFreq, Vector::Splat(1), Vector()) == Vector::Splat(1));
-        const typename Core::Input controls{input.m_mainSVFCutoff, input.m_mainSVFResonance,
-            input.m_mainSVFMorph, input.m_envelope, input.m_sampleRateReducerFreq};
-        const auto output = Core::Process(m_state, controls);
+        using Prepared = PhysicalModelingPrepared<float, Size>;
+        using Frame = typename Prepared::Input;
+        const Frame controls{input.template FilterControls<decltype(Frame::m_controls)>(), input.m_envelope};
+        const auto output = Prepared::Process(m_state->m_processor.m_model, controls);
         modOut[0] = output.m_noiseModulation;
         modOut[1] = output.m_envelopeModulation;
         return output.m_sample;
     }
 
-    SampleTopGeneric<Size> AdvanceTop()
+    const auto& ExcitationVoice(size_t lane) const
     {
-        return SampleTopGeneric<Size>::Advance(m_resonancePhase, Comb::GetTargetResonanceFrequency(m_state.m_comb));
+        const auto& core = m_state->m_processor.m_excitation.m_core;
+        if constexpr (Size == 3)
+        {
+            return core.m_localVoices[lane];
+        }
+        else
+        {
+            return core;
+        }
     }
 
-    // Runs the AHD into the envelope, then the source.
-    //
+    template<typename Frame, typename PreparedModule>
+    auto RunPreparedSource(Input& input)
+    {
+        using Signal = decltype(Frame::m_signal);
+        return Envelope::template WithPreparedSignal<Signal>(input.m_ahdInput, nullptr, [&](const Signal& signal)
+        {
+            const Frame frame{input.template FilterControls<decltype(Frame::m_controls)>(), signal};
+            return PreparedModule::Process(*m_state, frame);
+        });
+    }
+
+    Vector ProcessWithAHD(Input& input, Vector (&modOut)[2], SampleTopGeneric<Size>& top)
+    {
+        using History = NonagonEnvelopeContext;
+        using Standalone = AHDProcess::Input;
+        const auto result = [&]
+        {
+            if constexpr (Size == 3)
+            {
+                using Prepared = PhysicalModelingPreparedSource<float, Size>;
+                using Frame = typename Prepared::template Input<History, Standalone, History, Standalone, History, Standalone>;
+                return RunPreparedSource<Frame, Prepared>(input);
+            }
+            else
+            {
+                using Prepared = PhysicalModelingPreparedSourceMono<float, Size>;
+                using Frame = typename Prepared::template Input<History, Standalone>;
+                return RunPreparedSource<Frame, Prepared>(input);
+            }
+        }();
+        input.m_envelope = result.m_audio.m_envelopeModulation;
+        return Publish(input.m_ahdInput, result, modOut, top);
+    }
+
     Vector ProcessWithAHD(Input& input)
     {
         Vector modOut[2];
-        return ProcessWithAHD(input, modOut);
+        SampleTopGeneric<Size> top;
+        return ProcessWithAHD(input, modOut, top);
     }
 
-    Vector ProcessWithAHD(Input& input, Vector (&modOut)[2])
+    void WriteEnvelopeScope(const Vector& envelopeSample)
     {
-        input.m_envelope = m_ahd.Process(input.m_ahdInput);
-        m_envelopeScopeWriter.Write(input.m_envelope);
+        m_envelopeScopeWriter.Write(envelopeSample);
         for (size_t lane = 0; lane < Size; ++lane)
         {
-            const auto& envelope = m_ahd.m_channels[lane];
+            const auto& envelope = ExcitationVoice(lane).m_observation;
             if (envelope.m_triggered)
             {
                 m_envelopeScopeWriter.RecordStartAtVoice(lane, 0.0);
             }
 
-            if (envelope.m_voiceCellCrossed && envelope.m_state == AHD::State::Idle
-                && m_envelopeScopeWriter.IsStartedAtVoice(lane))
+            if (envelope.m_endAfterCrossing && m_envelopeScopeWriter.IsStartedAtVoice(lane))
             {
                 m_envelopeScopeWriter.RecordEndAtVoice(lane);
             }
         }
 
-        return Process(input, modOut);
     }
 
     void PopulateUIState(UIState* uiState, size_t channel) const
@@ -267,41 +305,35 @@ struct PhysicalModelingSourceGeneric : MachinePadConfig
         PopulateUIState(uiState, 0);
     }
 
-    void SetEncoderParams(
-        SmartGridOneEncoders& encoders,
-        Input& input,
-        size_t track,
-        const Vector& baseFreq)
+    template<typename Channels, typename Output>
+    Vector Publish(Channels& input, const Output& result, Vector (&modOut)[2], SampleTopGeneric<Size>& top)
     {
-        using Param = SmartGridOneEncoders::Param;
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            Envelope::ConsumeEvents(lane, input);
+        }
 
-        // Row 0: Main SVF params + sample rate reduction
-        //
-        input.m_mainSVFCutoff = m_mainSVFCutoffParam.Update(encoders.GetValue<Size>(Param::PMMainSVFCutoff, track)) / SampleTimer::x_oversample;
-        input.m_mainSVFResonance = m_mainSVFResonanceParam.Update(encoders.GetValue<Size>(Param::PMMainSVFResonance, track));
-        input.m_mainSVFMorph = encoders.GetValue<Size>(Param::PMMainSVFMorph, track);
-        input.m_sampleRateReducerFreq = m_sampleRateReducerFreqParam.Update(
-            encoders.GetValue<Size>(Param::PMSampleRateReduction, track)) / SampleTimer::x_oversample;
+        WriteEnvelopeScope(result.m_audio.m_envelopeModulation);
+        modOut[0] = result.m_audio.m_noiseModulation;
+        modOut[1] = result.m_audio.m_envelopeModulation;
+        top = {MultiChannelBool<Size>::FromComparison(result.m_top.m_crossed.Load() != 0.0), result.m_top.m_offset};
+        return result.m_audio.m_sample;
+    }
 
-        // Row 1: AHD envelope params (inverted like amp section)
-        //
-        m_ahdInputSetter.Set(
-            encoders.GetValue<Size>(Param::PMAHDAttack, track),
-            encoders.GetValue<Size>(Param::PMAHDHold, track),
-            encoders.GetValue<Size>(Param::PMAHDDecay, track),
-            encoders.GetValue<Size>(Param::PMAmplitude, track),
-            false,
-            input.m_ahdInput);
-
-        // Row 2: Comb filter params. The feedback knob is mapped in the comb
-        // filter to signed damping time; the comb computes exact coefficients
-        // from these when its next crossfade starts.
-        //
-        SetCombParams(
-            baseFreq,
-            encoders.GetValue<Size>(Param::PMCombFeedback, track),
-            encoders.GetValue<Size>(Param::PMCombDampenCutoff, track),
-            static_cast<double>(SampleTimer::x_sampleRate));
+    Vector Process(const SmartGridOneEncoders& encoders, LiveInput& input, size_t track,
+        const Vector& baseFreq, Vector (&modOut)[2], SampleTopGeneric<Size>& top)
+    {
+        assert(track < SmartGridOneEncoders::x_numTrios);
+        using Events = std::conditional_t<Size == 3, decltype(input.m_ahdInput.m_channels), AHDProcess::Input>;
+        using Frame = typename Module::template Input<SmartGridOneEncoders::ContinuousView<Vector>, NonagonEnvelopeContext, Events>;
+        using Signal = decltype(Frame::m_live.m_signal);
+        const auto result = Envelope::template WithLiveSignal<Signal>(input.m_ahdInput, nullptr, [&](const Signal& signal)
+        {
+            const Frame frame{encoders.BorrowContinuousView<Vector>(), {track, Vector::Splat(SampleTimer::x_oversample),
+                baseFreq, static_cast<double>(SampleTimer::x_sampleRate), signal}};
+            return Module::Process(*m_state, frame);
+        });
+        return Publish(input.m_ahdInput, result, modOut, top);
     }
 };
 

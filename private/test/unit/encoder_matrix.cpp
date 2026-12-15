@@ -170,8 +170,11 @@ struct MatrixRig
         Root().Compute(true);
         for (size_t sample = 0; sample < SampleTimer::x_oversample; ++sample)
         {
-            m_bank.m_valueCaches[sample][0] = Root().GetInterpolatedValue(SampleTimer::GetHostSample(),
-                Cell::GetPreviousOutputWeight(sample, SampleTimer::x_oversample));
+            const float weight = Cell::GetPreviousOutputWeight(sample, SampleTimer::x_oversample);
+            const auto& root = Root();
+            m_bank.m_valueCaches[sample][0] = root.m_outputHostSample == SampleTimer::GetHostFrameIndex()
+                ? root.m_output + (root.m_outputPrev - root.m_output) * weight
+                : root.m_output;
         }
 
         m_bank.SetBlendChanged(false);
@@ -253,13 +256,14 @@ struct SnapshotRig
         for (size_t sample = 0; sample < count * SampleTimer::x_oversample; ++sample)
         {
             SampleTimer::IncrementSample();
-            if (SampleTimer::IsHostFrame())
+            const bool beginHostFrame = SampleTimer::GetHostFramePosition() == 0;
+            if (beginHostFrame)
             {
                 m_actual.m_context.m_sceneManager.Process();
             }
 
             m_actual.m_bank.Process();
-            if (SampleTimer::IsHostFrame())
+            if (beginHostFrame)
             {
                 EvaluateReference();
             }

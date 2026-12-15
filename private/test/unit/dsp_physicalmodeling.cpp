@@ -2,6 +2,7 @@
 #include "PhysicalModelingSource.hpp"
 #include "TPTSVFFilter.hpp"
 #include "../support/SVFReference.hpp"
+#include "../support/EffectEncoderFixture.hpp"
 #include <cmath>
 #include <memory>
 
@@ -20,7 +21,8 @@ struct PhysicalEnvelopeRig
         : m_baseSample(0.0)
         , m_source(std::make_unique<PhysicalModelingSource>(42))
     {
-        m_source->m_ahdInputSetter.Set(
+        PhysicalModelingSource::Envelope::InputSetter controls(0.0001f, 2.5f, 0.0005f, 2.5f);
+        controls.Set(
             std::log(attackSeconds / 0.0001f) / std::log(2.5f / 0.0001f),
             0.0f,
             std::log(decaySeconds / 0.0005f) / std::log(2.5f / 0.0005f),
@@ -30,9 +32,14 @@ struct PhysicalEnvelopeRig
         SetClock(0.0);
     }
 
-    AHD& Envelope()
+    auto& Envelope()
     {
-        return m_source->m_ahd.m_channels[0];
+        return m_source->ExcitationVoice(0).m_observation;
+    }
+
+    const auto& EnvelopeMemory()
+    {
+        return m_source->ExcitationVoice(0).m_standalone;
     }
 
     AHD::Input& EnvelopeInput()
@@ -75,17 +82,17 @@ DOCTEST_TEST_CASE("PhysicalModeling: consumes events once and accepts consecutiv
     rig.Trigger();
     rig.EnvelopeInput().m_release = true;
     rig.ProcessFrame();
-    DOCTEST_CHECK(rig.Envelope().m_rawOutput == doctest::Approx(7.0f / 480.0f).epsilon(0.00001));
-    DOCTEST_CHECK(rig.Envelope().m_startOutput == doctest::Approx(0.0f));
+    DOCTEST_CHECK(rig.EnvelopeMemory().m_rawOutput == doctest::Approx(7.0f / 480.0f).epsilon(0.00001));
+    DOCTEST_CHECK(rig.EnvelopeMemory().m_startOutput == doctest::Approx(0.0f));
     DOCTEST_CHECK_FALSE(rig.EnvelopeInput().m_trig);
     DOCTEST_CHECK_FALSE(rig.EnvelopeInput().m_release);
-    DOCTEST_CHECK(rig.Envelope().m_state == AHD::State::Running);
+    DOCTEST_CHECK(rig.Envelope().m_stage == static_cast<size_t>(AHD::State::Running));
 
     rig.SetClock(8.0);
     rig.Trigger();
     rig.ProcessFrame();
-    DOCTEST_CHECK(rig.Envelope().m_startOutput == doctest::Approx(7.0f / 480.0f).epsilon(0.00001));
-    DOCTEST_CHECK(rig.Envelope().m_rawOutput == doctest::Approx(14.0f / 480.0f).epsilon(0.00001));
+    DOCTEST_CHECK(rig.EnvelopeMemory().m_startOutput == doctest::Approx(7.0f / 480.0f).epsilon(0.00001));
+    DOCTEST_CHECK(rig.EnvelopeMemory().m_rawOutput == doctest::Approx(14.0f / 480.0f).epsilon(0.00001));
     DOCTEST_CHECK_FALSE(rig.EnvelopeInput().m_trig);
 }
 
@@ -97,15 +104,19 @@ DOCTEST_TEST_CASE("PhysicalModeling: explicit release integrates the basic clock
     rig.ProcessFrame();
     rig.SetClock(512.0);
     rig.ProcessFrame();
-    DOCTEST_REQUIRE(rig.Envelope().m_rawOutput == 1.0);
+    DOCTEST_REQUIRE(rig.EnvelopeMemory().m_rawOutput == 1.0);
     rig.EnvelopeInput().m_release = true;
 
-    AHD base = rig.Envelope();
+    AHD base;
+    const auto& memory = rig.EnvelopeMemory();
+    static_cast<AHDMemory<double>&>(base) = {memory.m_stage, memory.m_position, memory.m_startOutput,
+        memory.m_rawOutput, memory.m_holdFactor, memory.m_idlePhase, memory.m_armed};
+    base.m_state = static_cast<AHD::State>(rig.Envelope().m_stage);
     AHD::Input baseInput = rig.EnvelopeInput();
     baseInput.m_releaseFactor = 1.0f;
     const size_t expectedFrames = 480 / PhysicalEnvelopeRig::x_frameSamples;
     size_t releaseFrames = 0;
-    for (; releaseFrames < expectedFrames + 2 && rig.Envelope().m_state != AHD::State::Idle; ++releaseFrames)
+    for (; releaseFrames < expectedFrames + 2 && rig.Envelope().m_stage != static_cast<size_t>(AHD::State::Idle); ++releaseFrames)
     {
         rig.ProcessFrame();
         for (size_t sample = 0; sample < PhysicalEnvelopeRig::x_frameSamples; ++sample)
@@ -113,13 +124,13 @@ DOCTEST_TEST_CASE("PhysicalModeling: explicit release integrates the basic clock
             base.Process(baseInput);
         }
 
-        DOCTEST_CHECK(rig.Envelope().m_rawOutput == doctest::Approx(base.m_rawOutput).epsilon(0.00001).scale(1.0));
+        DOCTEST_CHECK(rig.EnvelopeMemory().m_rawOutput == doctest::Approx(base.m_rawOutput).epsilon(0.00001).scale(1.0));
         DOCTEST_CHECK_FALSE(rig.EnvelopeInput().m_release);
     }
 
     DOCTEST_CHECK(releaseFrames >= expectedFrames);
     DOCTEST_CHECK(releaseFrames <= expectedFrames + 1);
-    DOCTEST_CHECK(rig.Envelope().m_state == AHD::State::Idle);
+    DOCTEST_CHECK(rig.Envelope().m_stage == static_cast<size_t>(AHD::State::Idle));
     DOCTEST_CHECK(base.m_state == AHD::State::Idle);
 }
 
@@ -128,7 +139,7 @@ DOCTEST_TEST_CASE("PhysicalModeling: running decay uses phase sample units")
     PhysicalEnvelopeRig rig(0.0001f, 0.01f);
     rig.Trigger();
     rig.ProcessFrame();
-    DOCTEST_CHECK(rig.Envelope().m_rawOutput == doctest::Approx(1.0f - (7.0f - 4.8f) / 480.0f).epsilon(0.00001));
+    DOCTEST_CHECK(rig.EnvelopeMemory().m_rawOutput == doctest::Approx(1.0f - (7.0f - 4.8f) / 480.0f).epsilon(0.00001));
     rig.SetClock(56.0);
     rig.ProcessFrame();
 
@@ -139,7 +150,7 @@ DOCTEST_TEST_CASE("PhysicalModeling: running decay uses phase sample units")
     input.m_deltaPhase = 63.0 / (4.0 * 48000.0);
     base.Process(input);
     DOCTEST_CHECK(base.m_rawOutput == doctest::Approx(1.0f - (63.0f - 4.8f) / 480.0f).epsilon(0.00001));
-    DOCTEST_CHECK(rig.Envelope().m_rawOutput == doctest::Approx(base.m_rawOutput).epsilon(0.00001));
+    DOCTEST_CHECK(rig.EnvelopeMemory().m_rawOutput == doctest::Approx(base.m_rawOutput).epsilon(0.00001));
 }
 
 DOCTEST_TEST_CASE("PhysicalModeling: minimum attack is 100 microseconds and decay is 500 microseconds")
@@ -147,15 +158,15 @@ DOCTEST_TEST_CASE("PhysicalModeling: minimum attack is 100 microseconds and deca
     PhysicalEnvelopeRig rig(0.0001f, 0.0005f);
     rig.Trigger();
     rig.ProcessFrame();
-    DOCTEST_CHECK(rig.Envelope().m_rawOutput == doctest::Approx(1.0f - (7.0f - 4.8f) / 24.0f).epsilon(0.00001));
+    DOCTEST_CHECK(rig.EnvelopeMemory().m_rawOutput == doctest::Approx(1.0f - (7.0f - 4.8f) / 24.0f).epsilon(0.00001));
     rig.SetClock(8.0);
     rig.ProcessFrame();
-    DOCTEST_CHECK(rig.Envelope().m_state == AHD::State::Running);
-    DOCTEST_CHECK(rig.Envelope().m_rawOutput == doctest::Approx(1.0f - (15.0f - 4.8f) / 24.0f).epsilon(0.00001));
+    DOCTEST_CHECK(rig.Envelope().m_stage == static_cast<size_t>(AHD::State::Running));
+    DOCTEST_CHECK(rig.EnvelopeMemory().m_rawOutput == doctest::Approx(1.0f - (15.0f - 4.8f) / 24.0f).epsilon(0.00001));
     rig.SetClock(24.0);
     rig.ProcessFrame();
-    DOCTEST_CHECK(rig.Envelope().m_state == AHD::State::Idle);
-    DOCTEST_CHECK(rig.Envelope().m_rawOutput == 0.0f);
+    DOCTEST_CHECK(rig.Envelope().m_stage == static_cast<size_t>(AHD::State::Idle));
+    DOCTEST_CHECK(rig.EnvelopeMemory().m_rawOutput == 0.0f);
 }
 
 DOCTEST_TEST_CASE("PhysicalModeling: full-open excitation reaches the dry comb input at -6 dBFS RMS")
@@ -207,4 +218,115 @@ DOCTEST_TEST_CASE("PhysicalModeling: UI morph response follows LP BP HP quarter-
                 == doctest::Approx(std::norm(expected)).epsilon(0.00001));
         }
     }
+}
+
+DOCTEST_TEST_CASE("Physical Modeling: live resonance reaches both installed exciter Q endpoints")
+{
+    auto controls = std::make_unique<EffectEncoderFixture>();
+    auto source = std::make_unique<TrioPhysicalModelingSource>(42);
+    TrioPhysicalModelingSource::LiveInput input{};
+    TrioFloat modulation[2]{};
+    SampleTopGeneric<3> top{};
+    for (const float knob : {0.0f, 1.0f, 0.0f})
+    {
+        controls->Knob(EffectEncoderFixture::Param::PMMainSVFResonance) = QuadFloat(knob, 1.0f - knob, knob, 0.0f);
+        source->Process(controls->m_encoders, input, 0, TrioFloat::Splat(0.001f), modulation, top);
+        const auto& q = source->m_state->m_processor.m_model.m_core.m_exciter.m_q.m_mapped;
+        for (size_t lane = 0; lane < 3; ++lane)
+        {
+            const float expected = ((lane == 1) == (knob == 0.0f)) ? 5.5f : 0.5f;
+            const float ulp = std::nextafter(expected, std::numeric_limits<float>::infinity()) - expected;
+            DOCTEST_CHECK(std::abs(q[lane] - expected) <= 4.0f * ulp);
+        }
+    }
+}
+
+namespace
+{
+template<size_t Size>
+void CheckLiveExcitation()
+{
+    using Source = PhysicalModelingSourceGeneric<Size>;
+    using Vector = typename Source::Vector;
+    using Envelope = typename Source::Envelope;
+    using Role = typename Envelope::Role;
+    using Param = EffectEncoderFixture::Param;
+    auto controls = std::make_unique<EffectEncoderFixture>();
+    auto source = std::make_unique<Source>(42);
+    Envelope envelope(Envelope::Profile::Excitation);
+    auto model = std::make_unique<Source>(42);
+    typename Source::LiveInput live{};
+    typename Source::Input prepared;
+    const Vector frequency = Vector::Splat(0.01f);
+    const Vector zero = Vector::Splat(0.0f);
+    controls->Knob(Param::PMAHDAttack) = QuadFloat(0.125f, 0.25f, 0.5f, 0.0f);
+    controls->Knob(Param::PMAmplitude) = QuadFloat(1.0f, 0.75f, 0.5f, 0.0f);
+    for (Param knob : {Param::PMMainSVFCutoff, Param::PMMainSVFResonance,
+            Param::PMCombFeedback, Param::PMCombDampenCutoff})
+    {
+        controls->Knob(knob) = QuadFloat::Splat(0.0f);
+    }
+
+    model->SetCombParams(frequency, zero, zero, SampleTimer::x_sampleRate);
+    prepared.m_mainSVFCutoff = Vector::Splat(0.001f / SampleTimer::x_oversample);
+    controls->Knob(Param::PMSampleRateReduction) = QuadFloat::Splat(1.0f);
+    prepared.m_sampleRateReducerFreq = Vector::Splat(11.965820351587078f).Exp2() * Vector::Splat(0.001f)
+        / Vector::Splat(SampleTimer::x_oversample);
+    const auto resonance = TunedDecayCombResonance<float, Size>::Process(model->m_state->m_processor.m_model.m_core.m_comb);
+    std::array<double, Size> phase{};
+    bool heardOutput = false;
+    bool crossed = false;
+    for (size_t sample = 0; sample < 192; ++sample)
+    {
+        const QuadFloat morph = (sample < 96) ? QuadFloat(0.0f, 0.5f, 1.0f, 0.0f)
+                                               : QuadFloat(1.0f, 0.0f, 0.5f, 0.0f);
+        controls->Knob(Param::PMMainSVFMorph) = morph;
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            prepared.m_mainSVFMorph[lane] = morph[lane];
+            auto& event = live.m_ahdInput.m_channels[lane];
+            event.m_deltaPhase = 1.0 / (4.0 * SampleTimer::x_sampleRate);
+            event.m_releaseDelta = event.m_deltaPhase;
+            event.m_trig = sample == 3 + lane || sample == 100 + lane;
+            event.m_release = sample == 60 + lane;
+            event.m_voiceCellCrossed = event.m_trig;
+        }
+
+        auto referenceInput = live.m_ahdInput;
+        prepared.m_envelope = envelope.template Process<Role::Excitation>(controls->m_encoders, 0, referenceInput, nullptr);
+        Vector expectedModulation[2];
+        const Vector expectedAudio = model->Process(prepared, expectedModulation);
+        Vector modulation[2];
+        SampleTopGeneric<Size> top;
+        const Vector audio = source->Process(controls->m_encoders, live, 0, frequency, modulation, top);
+        for (size_t lane = 0; lane < Size; ++lane)
+        {
+            heardOutput |= audio[lane] != 0.0f;
+            phase[lane] += resonance[lane];
+            const bool wrapped = phase[lane] >= 1.0;
+            DOCTEST_CHECK(static_cast<bool>(top.m_triggered[lane]) == wrapped);
+            if (wrapped)
+            {
+                phase[lane] -= std::floor(phase[lane]);
+                crossed = true;
+                DOCTEST_CHECK(top.m_offset[lane] == doctest::Approx(-phase[lane] / resonance[lane]));
+            }
+
+            DOCTEST_CHECK(audio[lane] == expectedAudio[lane]);
+            DOCTEST_CHECK(modulation[0][lane] == expectedModulation[0][lane]);
+            DOCTEST_CHECK(modulation[1][lane] == prepared.m_envelope[lane]);
+            DOCTEST_CHECK(source->ExcitationVoice(lane).m_observation.m_triggered == envelope.Observation(lane).m_triggered);
+            DOCTEST_CHECK_FALSE(live.m_ahdInput.m_channels[lane].m_trig);
+            DOCTEST_CHECK_FALSE(live.m_ahdInput.m_channels[lane].m_release);
+        }
+    }
+    DOCTEST_CHECK(heardOutput);
+    DOCTEST_CHECK(crossed);
+}
+}
+
+DOCTEST_TEST_CASE("Physical Modeling live module renders the current excitation and morph in mono and trio")
+{
+    CheckLiveExcitation<1>();
+    CheckLiveExcitation<3>();
 }

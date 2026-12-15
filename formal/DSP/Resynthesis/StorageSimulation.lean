@@ -86,6 +86,18 @@ theorem finFold {n : Nat} {left : A → Fin n → StateM S A} {right : A → Fin
     rw [Fin.foldlM_succ, Fin.foldlM_succ]
     exact bind (step initial 0) (fun acc => ih (fun value i => step value i.succ) acc)
 
+theorem foldUntil {left : A → StateM S (ForInStep A)} {right : A → StateM T (ForInStep A)}
+    (step : ∀ acc, RelatedRun related (left acc) (right acc)) (fuel : Nat) (initial : A) :
+    RelatedRun related (foldUntilM fuel left initial) (foldUntilM fuel right initial) := by
+  induction fuel generalizing initial with
+  | zero => exact pure initial
+  | succ fuel ih =>
+    apply bind (step initial)
+    intro stop
+    cases stop with
+    | done value => exact pure value
+    | yield value => exact ih value
+
 end RelatedRun
 
 /-- The action preserves the part of its state exposed by the observation. -/

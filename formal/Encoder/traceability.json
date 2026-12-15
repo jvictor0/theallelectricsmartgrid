@@ -2,14 +2,15 @@
   "description": "Reviewed C++ snapshot for the Lean model. Hashes detect drift; they do not prove C++ refinement. Review correspondence before changing hashes.",
   "files": {
     "private/src/Encoder.hpp": "30fba498e2eec3d0909bf74e43c93d4326599b5d79807c65e6a810f423ed5d43",
-    "private/src/EncoderBank.hpp": "5934272f064a6ab44c657f77c9651a294f833bdb47344020720d304a7e9b9dc8",
-    "private/src/EncoderBankBank.hpp": "ece51e5bbfc0099069e81e2a92a0527564cc93d7b5e3e68f0ca8ab340cf297f1",
-    "private/src/EncoderMatrix.hpp": "bd12fa09cd088b6412e7114a656d30c5bf7472d575fe1260a9067af4ff1d901f",
+    "private/src/EncoderBank.hpp": "9f3a2bacb6fb6f1c4faae740caf3bfbf64d9d985a26ab86fa234b77f8c14cc23",
+    "private/src/EncoderBankBank.hpp": "252b408e5cec179bb9a0bd9e0b6ef87c14db42ca37aa38022695f1a9c62b3aa9",
+    "private/src/EncoderMatrix.hpp": "94d88915bf7a8ea771ab2ecaa13d875032701f089bc4b03665c967a614b9db32",
     "private/src/QuadUtils.hpp": "eb287a8dd5c2f88979153018a2b246aa7056979ae252773cccb92182c293a69b",
-    "private/src/SampleTimer.hpp": "d55157bec9215ac2d96da5cff2307ee19f7c2c2145a7a2775186be31f39d10b9",
+    "private/src/SampleTimer.hpp": "216b3b70a76f4b9e9a0bc3ff416415d5c0392edc06f080082b7297ba5a90cd03",
     "private/src/SceneManager.hpp": "121352a6f3ce55761903df5ca8b5e30e2dd1f4e5004de761a813eefbcc03d8e3",
-    "private/src/MultiChannelNumber.hpp": "c0673337042eec57bc44a0d498768f2f894aa482d0434f4aab57f5c0aa3cf06c",
-    "private/src/ModulatorManager.hpp": "9203a414105f7234fbfe1dc3d6a940531a747f3fd014dab4c40c46243b85633b"
+    "private/src/MultiChannelNumber.hpp": "073e04f5b1343ef0c527883f7f178cedf88cb55fd5006fccb1282ca7a334f980",
+    "private/src/ModulatorManager.hpp": "9203a414105f7234fbfe1dc3d6a940531a747f3fd014dab4c40c46243b85633b",
+    "private/src/SmartGridOneEncoders.hpp": "b87c080cda3098cb8c11855a1c7f78e2bfeab573fa3bcb2b271d6fbd1f652be4"
   },
   "anchors": {
     "dimensions": [
@@ -215,7 +216,15 @@
       },
       {
         "path": "private/src/EncoderBankBank.hpp",
-        "symbol": "if (SampleTimer::IsHostFrame())"
+        "symbol": "if (beginHostFrame)"
+      },
+      {
+        "path": "private/src/SmartGridOneEncoders.hpp",
+        "symbol": "const bool beginHostFrame = framePosition == 0;"
+      },
+      {
+        "path": "private/src/SampleTimer.hpp",
+        "symbol": "return sample == 0 ? 0 : (sample - 1) % x_oversample;"
       },
       {
         "path": "private/src/SampleTimer.hpp",

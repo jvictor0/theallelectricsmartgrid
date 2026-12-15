@@ -111,4 +111,8 @@ def prepare4Float : Float → Cascade (Coefficients Float) := prepare4 Float.tan
 
 def prepare8Float : Float → FourSections (Coefficients Float) := prepare8 Float.tan Float.cos piFloat
 
+def start8Float32 (cutoff : Float32) : FourSections (Section Float32) :=
+  (prepare8Float cutoff.toFloat).map (Cascade.map fun c =>
+    (⟨⟨c.gain.toFloat32, c.feedback1.toFloat32, c.feedback2.toFloat32⟩, 0, 0⟩ : Section Float32))
+
 end DSP.ButterworthDownsampler

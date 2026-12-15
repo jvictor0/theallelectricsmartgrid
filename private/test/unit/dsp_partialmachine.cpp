@@ -1,55 +1,29 @@
-// dsp_partialmachine.cpp  --  unit tests for PartialMachine
-//
-// PartialMachine drives generated spectral analysis and tracking +
-// synthesis (SynthesisContext + quad SynthesisDFT) + OLA read-back every x_H samples.
-//
-// Wiring (from SquiggleBoy.hpp):
-//   m_partialMachine.Process(m_mixer.m_send[2], m_partialMachineState)
-//   The Input struct is built by PartialMachine::InputSetter::SetInput().
-//   Production uses a 256-partial budget. Most tests construct an input with
-//   a smaller budget and pass-all reduction; the budget test uses SetInput().
-//
-// SpectralModel constants (Bits=12):
-//   x_tableSize = 4096, x_H = x_tableSize / 4 = 1024, x_maxAtoms = 256
-//
-// OLA latency: at least one hop (x_H = 1024 samples) before any synthesis
-// audio emerges; in practice 2-3 hops for atoms to reach usable magnitude.
-// We warm up for 4 * x_H samples before making assertions.
-//
-// NOTE: DOCTEST_CONFIG_NO_SHORT_MACRO_NAMES; use DOCTEST_ prefixes.
-
+#include "../support/SpectralModelFixture.hpp"
+#include "../support/PartialMachineFixture.hpp"
 #include "doctest.h"
-
 #include <algorithm>
 #include <complex>
 #include <cmath>
 #include <cstdint>
 #include <iterator>
 #include <vector>
-
 #include "../support/GlobalEnv.hpp"
 #include "../support/NanScan.hpp"
 #include "../support/Signal.hpp"
-
 #include "PartialMachine.hpp"
 #include "SampleTimer.hpp"
-
 #include <memory>
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
 
 namespace
 {
 
-// Build a basic PartialMachine::Input that allows synthesis:
+// Build a basic SpectralModelFixture::Input that allows synthesis:
 //   - wide-open bandwidth (accept all frequencies)
 //   - reductionFeedback = 0 (immediate gating)
 //
-PartialMachine::Input MakeBasicInput()
+SpectralModelFixture::Input MakeBasicInput()
 {
-    PartialMachine::Input inp;
+    SpectralModelFixture::Input inp;
 
     inp.m_spectralModelInput.m_numAtoms = 64;  // modest; keeps test fast
 
@@ -92,30 +66,31 @@ constexpr int    kWarmup     = kWarmupHops * static_cast<int>(kHopSize);
 
 DOCTEST_TEST_CASE("PartialMachine density knob narrows one octave to one cent")
 {
-    PartialMachine::InputSetter setter;
-    PartialMachine::InputSetter::Input knobInput;
-    PartialMachine::Input input;
+    GlobalEnv::ResetPerTest();
+    PartialMachineFixture rig;
+    const auto& spec = rig.m_machine.m_state.m_processor.m_spec;
 
-    knobInput.m_density = QuadFloat(0.0f, 0.0f, 0.0f, 0.0f);
-    setter.SetInput(knobInput, input);
-    for (float density : input.m_spectralModelInput.m_omegaDensity.m_parameters)
+    const float minimum = 1.0f / 1200.0f;
+    const float maximum = QuadFloat::Splat(10.228818690495881f).Exp2()[0] * minimum;
+    rig.Knob(PartialMachineFixture::Param::PartialMachineDensity) = QuadFloat(0.0f, 0.0f, 0.0f, 0.0f);
+    rig.AdvanceHop();
+    for (float density : spec.m_model.m_tracking.m_density)
     {
-        DOCTEST_CHECK(density == doctest::Approx(1.0f));
+        DOCTEST_CHECK(density == maximum);
     }
 
-    knobInput.m_density = QuadFloat(1.0f, 1.0f, 1.0f, 1.0f);
-    setter.SetInput(knobInput, input);
-    for (float density : input.m_spectralModelInput.m_omegaDensity.m_parameters)
+    rig.Knob(PartialMachineFixture::Param::PartialMachineDensity) = QuadFloat(1.0f, 1.0f, 1.0f, 1.0f);
+    rig.AdvanceHop();
+    for (float density : spec.m_model.m_tracking.m_density)
     {
-        DOCTEST_CHECK(density == doctest::Approx(1.0f / 1200.0f));
+        DOCTEST_CHECK(density == minimum);
     }
 }
 
 DOCTEST_TEST_CASE("PartialMachine pitch depth spans unshifted to one octave exponentially")
 {
-    PartialMachine::InputSetter setter;
-    PartialMachine::InputSetter::Input knobInput;
-    PartialMachine::Input input;
+    GlobalEnv::ResetPerTest();
+    PartialMachineFixture rig;
     struct Case
     {
         float m_depth;
@@ -141,14 +116,17 @@ DOCTEST_TEST_CASE("PartialMachine pitch depth spans unshifted to one octave expo
     {
         DOCTEST_CAPTURE(example.m_depth);
         DOCTEST_CAPTURE(example.m_pitch);
-        knobInput.m_pitchShiftDepth = QuadFloat(example.m_depth, example.m_depth, example.m_depth, example.m_depth);
-        knobInput.m_pitchShift = QuadFloat(example.m_pitch, example.m_pitch, example.m_pitch, example.m_pitch);
-        setter.SetInput(knobInput, input);
+        rig.Knob(PartialMachineFixture::Param::PartialMachinePitchShiftDepth) = QuadFloat(example.m_depth, example.m_depth, example.m_depth, example.m_depth);
+        rig.Knob(PartialMachineFixture::Param::PartialMachinePitchShift) = QuadFloat(example.m_pitch, example.m_pitch, example.m_pitch, example.m_pitch);
+        rig.AdvanceHop();
+        PartialMachine::UIState ui;
+        rig.m_machine.PopulateUIState(ui, 0.0);
+        const auto controls = ui.ReadControls();
         for (int lane = 0; lane < FrequencyDependentParameter::x_numParameters; ++lane)
         {
             DOCTEST_CAPTURE(lane);
             float ratio = PartialMachine::SynthesisContext::GetPitchShiftFactor(
-                PartialMachine::Index(0.5f, lane), input.m_synthesisContextInput);
+                PartialMachine::Index(0.5f, lane), controls.m_synthesis);
             DOCTEST_CHECK(ratio == doctest::Approx(example.m_expectedRatio).epsilon(1e-6f));
         }
     }
@@ -156,15 +134,14 @@ DOCTEST_TEST_CASE("PartialMachine pitch depth spans unshifted to one octave expo
 
 DOCTEST_TEST_CASE("PartialMachine bounds incoming peaks and retained tails to 256 partials")
 {
-    PartialMachine::InputSetter setter;
-    PartialMachine::InputSetter::Input knobInput;
-    knobInput.m_density = QuadFloat(1.0f, 1.0f, 1.0f, 1.0f);
-    PartialMachine::Input input;
-    setter.SetInput(knobInput, input);
-    input.m_spectralModelInput.m_slewDownAlpha = PartialMachine::Parameter(0.0f);
-    PartialMachineCore core;
-    auto view = core.BorrowModel();
-    const auto tracking = PartialMachine::TrackingInput(input.m_spectralModelInput);
+    GlobalEnv::ResetPerTest();
+    PartialMachineFixture rig;
+    rig.AdvanceHop();
+    SpectralModelFixture core;
+    const auto& model = rig.m_machine.m_state.m_processor.m_spec.m_model;
+    const auto& t = model.m_tracking;
+    SpectralModelFixture::TrackingInput tracking{{model.m_extraction.m_threshold},
+        {t.m_budget, t.m_linearFrequency, t.m_attack, {}, t.m_portamento, t.m_density}};
 
     for (size_t frame = 0; frame < 2; ++frame)
     {
@@ -177,13 +154,13 @@ DOCTEST_TEST_CASE("PartialMachine bounds incoming peaks and retained tails to 25
             core.m_analysis.WriteWindowedPartial(0.0f, magnitude, frequency);
         }
 
-        SpectralModel32::Process(view, tracking);
+        core.AnalyzeSpectrum(tracking);
 
-        DOCTEST_REQUIRE(core.m_peakCount == 300);
+        DOCTEST_REQUIRE(core.m_model.m_extraction.m_count == 300);
         float weakestRetainedFrequency = static_cast<float>(3 + 2 * frame + 6 * 44) / PartialMachine::x_tableSize;
-        DOCTEST_CHECK(std::get<0>(core.m_peaks.m_entries[0]) == doctest::Approx(weakestRetainedFrequency));
-        DOCTEST_CHECK(core.m_count == PartialMachineCore::x_maxAtoms);
-        for (bool claimed : core.m_claimed)
+        DOCTEST_CHECK(std::get<0>(core.m_model.m_extraction.m_peaks.m_entries[0]) == doctest::Approx(weakestRetainedFrequency));
+        DOCTEST_CHECK(core.m_model.m_count == SpectralModelFixture::x_maxAtoms);
+        for (bool claimed : core.m_model.m_claimed)
         {
             DOCTEST_CHECK_FALSE(claimed);
         }
@@ -192,11 +169,11 @@ DOCTEST_TEST_CASE("PartialMachine bounds incoming peaks and retained tails to 25
 
 DOCTEST_TEST_CASE("PartialMachine keeps both off-bin tones across hops")
 {
-    PartialMachineCore core;
-    const auto tracking = PartialMachine::TrackingInput(MakeBasicInput().m_spectralModelInput);
+    SpectralModelFixture core;
+    const auto tracking = SpectralModelFixture::GetTrackingInput(MakeBasicInput().m_spectralModelInput);
     for (size_t hop = 0; hop < 5; ++hop)
     {
-        PartialMachine::AnalysisWindow window;
+        SpectralModelFixture::Window window;
         for (size_t i = 0; i < PartialMachine::x_tableSize; ++i)
         {
             const float sample = static_cast<float>(i + hop * PartialMachine::x_H) / PartialMachine::x_tableSize;
@@ -205,9 +182,9 @@ DOCTEST_TEST_CASE("PartialMachine keeps both off-bin tones across hops")
         }
 
         core.Analyze(window, tracking);
-        DOCTEST_REQUIRE(core.m_count >= 2);
-        const auto first = PartialMachine::ReadAtom(core.m_atoms.m_entries[0]);
-        const auto second = PartialMachine::ReadAtom(core.m_atoms.m_entries[1]);
+        DOCTEST_REQUIRE(core.m_model.m_count >= 2);
+        const auto first = PartialMachine::ReadAtom(core.m_model.m_atoms.m_entries[0]);
+        const auto second = PartialMachine::ReadAtom(core.m_model.m_atoms.m_entries[1]);
         DOCTEST_CHECK(std::abs(first.m_synthesisOmega * PartialMachine::x_tableSize - 32.375f) < 0.025f);
         DOCTEST_CHECK(std::abs(second.m_synthesisOmega * PartialMachine::x_tableSize - 49.125f) < 0.025f);
         DOCTEST_CHECK(std::abs(first.m_synthesisMagnitude - 0.055f) < 2e-4f);
@@ -223,35 +200,35 @@ DOCTEST_TEST_CASE("PartialMachine reduction feedback changes pitch takeover on t
     input.m_spectralModelInput.m_omegaDensity = PartialMachine::Parameter(0.5f);
     input.m_synthesisContextInput.m_bwBaseFrequency = PartialMachine::Parameter(2 * start);
     input.m_synthesisContextInput.m_bwWidth = PartialMachine::Parameter(1.0f);
-    PartialMachineCore withoutFeedback;
-    PartialMachineCore withFeedback;
+    SpectralModelFixture withoutFeedback;
+    SpectralModelFixture withFeedback;
     for (auto* core : {&withoutFeedback, &withFeedback})
     {
-        core->m_count = 1;
-        core->m_atoms.m_entries[0] = {start, std::log2(start), 0.04f, 0.0f, {0.0f, 0}, start, 0.04f, 0.0};
+        core->m_model.m_count = 1;
+        core->m_model.m_atoms.m_entries[0] = {start, std::log2(start), 0.04f, 0.0f, {0.0f, 0}, start, 0.04f, 0.0};
         input.m_synthesisContextInput.m_reductionFeedback = PartialMachine::Parameter(core == &withFeedback ? 1.0f : 0.0f);
-        core->Render(core->m_synthesis, PartialMachine::SynthesisInput(input));
+        core->Render(SpectralModelFixture::GetSynthesisInput(input));
     }
 
-    auto amplitude = [](const PartialMachineCore& core) { return std::abs(core.m_synthesis.m_components[64][0]); };
+    auto amplitude = [](const SpectralModelFixture& core) { return std::abs(core.m_synthesis.m_components[64][0]); };
     DOCTEST_CHECK(amplitude(withoutFeedback) > 0.0f);
     DOCTEST_CHECK(amplitude(withFeedback) == amplitude(withoutFeedback));
-    DOCTEST_CHECK(std::get<6>(withoutFeedback.m_atoms.m_entries[0]) == doctest::Approx(0.04f));
-    DOCTEST_CHECK(std::get<6>(withFeedback.m_atoms.m_entries[0]) == doctest::Approx(0.0100475f));
+    DOCTEST_CHECK(std::get<6>(withoutFeedback.m_model.m_atoms.m_entries[0]) == doctest::Approx(0.04f));
+    DOCTEST_CHECK(std::get<6>(withFeedback.m_model.m_atoms.m_entries[0]) == doctest::Approx(0.0100475f));
 
-    PartialMachine::AnalysisWindow window;
+    SpectralModelFixture::Window window;
     for (size_t i = 0; i < PartialMachine::x_tableSize; ++i)
     {
         window.m_table[i] = 0.08f * Math4096::Cos2pi(incoming * static_cast<float>(i)) * Math4096::Hann(i);
     }
 
-    const auto tracking = PartialMachine::TrackingInput(input.m_spectralModelInput);
+    const auto tracking = SpectralModelFixture::GetTrackingInput(input.m_spectralModelInput);
     withoutFeedback.Analyze(window, tracking);
     withFeedback.Analyze(window, tracking);
-    DOCTEST_REQUIRE(withoutFeedback.m_count == 1);
-    DOCTEST_REQUIRE(withFeedback.m_count == 1);
-    DOCTEST_CHECK(std::get<0>(withoutFeedback.m_atoms.m_entries[0]) == start);
-    DOCTEST_CHECK(std::get<0>(withFeedback.m_atoms.m_entries[0]) == doctest::Approx(incoming));
+    DOCTEST_REQUIRE(withoutFeedback.m_model.m_count == 1);
+    DOCTEST_REQUIRE(withFeedback.m_model.m_count == 1);
+    DOCTEST_CHECK(std::get<0>(withoutFeedback.m_model.m_atoms.m_entries[0]) == start);
+    DOCTEST_CHECK(std::get<0>(withFeedback.m_model.m_atoms.m_entries[0]) == doctest::Approx(incoming));
 }
 
 // ---------------------------------------------------------------------------
@@ -262,8 +239,9 @@ DOCTEST_TEST_CASE("PartialMachine: silence in -> output finite and near-zero")
 {
     GlobalEnv::ResetPerTest();
 
-    PartialMachine pm;
-    PartialMachine::Input inp = MakeBasicInput();
+    auto machine = std::make_unique<PartialMachineFixture>();
+    auto& rig = *machine;
+    auto& pm = rig.m_machine;
 
     const int N = kWarmup + 256;
     std::vector<float> ch0(static_cast<size_t>(N));
@@ -271,7 +249,7 @@ DOCTEST_TEST_CASE("PartialMachine: silence in -> output finite and near-zero")
     for (int i = 0; i < N; ++i)
     {
         QuadFloat in(0.0f, 0.0f, 0.0f, 0.0f);
-        QuadFloat out = pm.Process(in, inp);
+        QuadFloat out = rig.Process(in);
         ch0[static_cast<size_t>(i)] = out[0];
     }
 
@@ -294,8 +272,9 @@ DOCTEST_TEST_CASE("PartialMachine: sine input -> non-silent output, finite")
 {
     GlobalEnv::ResetPerTest();
 
-    PartialMachine pm;
-    PartialMachine::Input inp = MakeBasicInput();
+    auto machine = std::make_unique<PartialMachineFixture>();
+    auto& rig = *machine;
+    auto& pm = rig.m_machine;
 
     // 440 Hz sine at 48 kHz, amplitude 0.5.
     //
@@ -309,7 +288,7 @@ DOCTEST_TEST_CASE("PartialMachine: sine input -> non-silent output, finite")
     {
         float s = sine.Next();
         QuadFloat in(s, s, s, s);
-        QuadFloat out = pm.Process(in, inp);
+        QuadFloat out = rig.Process(in);
         ch0[static_cast<size_t>(i)] = out[0];
     }
 
@@ -346,7 +325,9 @@ DOCTEST_TEST_CASE("PartialMachine: stress - random modulation, finite+bounded")
 {
     GlobalEnv::ResetPerTest();
 
-    PartialMachine pm;
+    auto machine = std::make_unique<PartialMachineFixture>();
+    auto& rig = *machine;
+    auto& pm = rig.m_machine;
     TestSignal::WhiteNoise audioNoise(0xDEADBEEF1234ULL);
     TestSignal::WhiteNoise rng(0xFEEDFACE5678ULL);
 
@@ -360,26 +341,16 @@ DOCTEST_TEST_CASE("PartialMachine: stress - random modulation, finite+bounded")
     {
         // Modulate parameters every hop.
         //
-        PartialMachine::Input inp = MakeBasicInput();
-        if (i % static_cast<int>(kHopSize) == 0)
+            if (i % (kHopSize * SampleTimer::x_oversample) == 0)
         {
-            // Randomly scale bwWidth, volume, reductionFeedback.
-            //
-            float r = rng.Next() * 0.5f + 0.5f;  // [0,1]
-            inp.m_synthesisContextInput.m_volume =
-                FrequencyDependentParameter::Parameter(r);
-            inp.m_synthesisContextInput.m_bwWidth =
-                FrequencyDependentParameter::Parameter(1.0f + r * 100.0f);
-
-            // Vary numAtoms between 16 and 64.
-            //
-            inp.m_spectralModelInput.m_numAtoms =
-                16 + static_cast<size_t>(r * 48.0f);
+            const float r = rng.Next() * 0.5f + 0.5f;
+            rig.Knob(PartialMachineFixture::Param::PartialMachineBWWidth) = QuadFloat::Splat(r);
+            rig.Knob(PartialMachineFixture::Param::PartialMachineReductionFeedback) = QuadFloat::Splat(1.0f - r);
         }
 
         float s = audioNoise.Next() * 0.3f;
         QuadFloat in(s, s, s, s);
-        QuadFloat out = pm.Process(in, inp);
+        QuadFloat out = rig.Process(in);
 
         for (size_t ch = 0; ch < 4; ++ch)
         {
@@ -396,9 +367,9 @@ DOCTEST_TEST_CASE("PartialMachine: stress - random modulation, finite+bounded")
 
         // Probe atom count in bounds.
         //
-        size_t atomCount = pm.m_core.m_count;
+        size_t atomCount = pm.Stream().m_machine.m_model.m_count;
         DOCTEST_INFO("atom count at i=" << i << " = " << atomCount);
-        DOCTEST_CHECK(atomCount <= PartialMachineCore::x_maxAtoms);
+        DOCTEST_CHECK(atomCount <= SpectralModelFixture::x_maxAtoms);
     }
 
     DOCTEST_INFO("stress maxAbs=" << maxAbs);
@@ -414,8 +385,9 @@ DOCTEST_TEST_CASE("PartialMachine: two-partial sine input -> finite output")
 {
     GlobalEnv::ResetPerTest();
 
-    PartialMachine pm;
-    PartialMachine::Input inp = MakeBasicInput();
+    auto machine = std::make_unique<PartialMachineFixture>();
+    auto& rig = *machine;
+    auto& pm = rig.m_machine;
 
     const double sampleRate = static_cast<double>(SampleTimer::x_sampleRate);
     TestSignal::Sine sine1(440.0,  sampleRate, 0.3f);
@@ -428,7 +400,7 @@ DOCTEST_TEST_CASE("PartialMachine: two-partial sine input -> finite output")
     {
         float s = sine1.Next() + sine2.Next();
         QuadFloat in(s, s, s, s);
-        QuadFloat out = pm.Process(in, inp);
+        QuadFloat out = rig.Process(in);
         ch0[static_cast<size_t>(i)] = out[0];
     }
 
@@ -442,7 +414,7 @@ DOCTEST_TEST_CASE("PartialMachine: two-partial sine input -> finite output")
 
 DOCTEST_TEST_CASE("Synthesis DFT panned bin-centered partial writes Hann taps per channel")
 {
-    using DFT = PartialMachine::SynthesisDFT;
+    using DFT = SpectralModelFixture::QuadDFT;
     DFT dft;
     constexpr size_t k = 8;
     dft.m_components[k] = DFT::ComplexVector(QuadFloat(1.0f, 0.0f, 0.0f, 0.0f), QuadFloat());
@@ -463,10 +435,10 @@ DOCTEST_TEST_CASE("ResidualMachine writes bin-centered Hann residual")
 {
     GlobalEnv::ResetPerTest();
 
-    using DFT = PartialMachine::SynthesisDFT;
+    using DFT = SpectralModelFixture::QuadDFT;
     using Context = PartialMachine::SynthesisContext;
-    PartialMachine pm;
-    PartialMachine::Input input = MakeBasicInput();
+    SpectralModelFixture core;
+    SpectralModelFixture::Input input = MakeBasicInput();
     auto& warp = input.m_spectralModelInput.m_parameterInput.m_linearFreqs;
     warp.m_parameters[0] = 1.125f;
     warp.m_parameters[1] = 0.75f;
@@ -475,7 +447,7 @@ DOCTEST_TEST_CASE("ResidualMachine writes bin-centered Hann residual")
     input.m_synthesisContextInput.m_azimuthFactor.m_parameters[3] = 0.375f;
     input.m_synthesisContextInput.m_azimuthOffset = 0.11;
 
-    pm.m_core.m_residualSeed = 0;
+    core.m_machine.m_residualSeed = 0;
     constexpr size_t x_bins[] = {1, 17, DFT::x_maxComponents - 1};
     // High 24 bits from the first three SplitMix64 words at seed zero.
     //
@@ -485,7 +457,7 @@ DOCTEST_TEST_CASE("ResidualMachine writes bin-centered Hann residual")
     {
         const size_t bin = x_bins[draw];
         const float phase = x_phaseWords[draw] / 16777216.0f;
-        pm.m_core.m_residual[bin] = 1.0f;
+        core.m_model.m_residual[bin] = 1.0f;
         const float frequency = static_cast<float>(bin) / DFT::x_tableSize;
         const auto lane = FrequencyDependentParameter::GetIndexForFrequency(
             frequency, input.m_spectralModelInput.m_parameterInput);
@@ -495,10 +467,10 @@ DOCTEST_TEST_CASE("ResidualMachine writes bin-centered Hann residual")
         expected.WriteBinCenteredWindowedPartial(bin, DFT::ComplexVector(carrier) * gains);
     }
 
-    DFT dft;
+    auto& dft = core.m_synthesis;
     dft.m_components[0] = DFT::ComplexVector(std::complex<float>(1.0f, 1.0f));
-    pm.m_core.Render(dft, PartialMachine::SynthesisInput(input));
-    DOCTEST_CHECK(pm.m_core.m_residualSeed == 0xdaa66d2c7ddf743full);
+    core.Render(SpectralModelFixture::GetSynthesisInput(input));
+    DOCTEST_CHECK(core.m_machine.m_residualSeed == 0xdaa66d2c7ddf743full);
     for (size_t bin = 0; bin < DFT::x_maxComponents; ++bin)
     {
         DOCTEST_CAPTURE(bin);
@@ -514,20 +486,21 @@ DOCTEST_TEST_CASE("PartialMachine residual feedback writes reduced magnitude bac
 {
     GlobalEnv::ResetPerTest();
 
-    PartialMachine pm;
-    PartialMachine::Input input = MakeBasicInput();
+    SpectralModelFixture core;
+    OLAGeneric<float, 4, PartialMachine::x_synthesisBits> ola;
+    SpectralModelFixture::Input input = MakeBasicInput();
     input.m_synthesisContextInput.m_bwBaseFrequency = FrequencyDependentParameter::Parameter(0.25f);
     input.m_synthesisContextInput.m_bwWidth = FrequencyDependentParameter::Parameter(1.0f);
     input.m_synthesisContextInput.m_reductionFeedback = FrequencyDependentParameter::Parameter(1.0f);
 
     constexpr size_t k = 8;
-    pm.m_core.m_residual[k] = 1.0f;
-    pm.m_core.Render(pm.m_core.m_synthesis, PartialMachine::SynthesisInput(input));
-    pm.m_core.m_synthesis.InverseTransform(pm.m_core.m_synthesisFrame, PartialMachine::SynthesisDFT::x_maxComponents);
-    pm.m_ola.Write(pm.m_core.m_synthesisFrame);
+    core.m_model.m_residual[k] = 1.0f;
+    core.Render(SpectralModelFixture::GetSynthesisInput(input));
+    core.m_synthesis.InverseTransform(core.m_machine.m_transform.m_output, SpectralModelFixture::QuadDFT::x_maxComponents);
+    ola.Write(core.m_machine.m_transform.m_output);
 
-    DOCTEST_CHECK(pm.m_core.m_residual[k] < 1.0f);
-    DOCTEST_CHECK(pm.m_core.m_residual[k] >= 1e-5f);
+    DOCTEST_CHECK(core.m_model.m_residual[k] < 1.0f);
+    DOCTEST_CHECK(core.m_model.m_residual[k] >= 1e-5f);
 }
 
 DOCTEST_TEST_CASE("PartialMachine silent input stays silent across residual feedback hops")
@@ -535,16 +508,16 @@ DOCTEST_TEST_CASE("PartialMachine silent input stays silent across residual feed
     for (float feedback : {0.0f, 0.5f, 1.0f})
     {
         GlobalEnv::ResetPerTest();
-        PartialMachine pm;
-        const auto seed = pm.m_core.m_residualSeed;
-        auto input = MakeBasicInput();
-        input.m_spectralModelInput.m_slewDownAlpha = PartialMachine::Parameter(0.25f);
-        input.m_synthesisContextInput.m_reductionFeedback = PartialMachine::Parameter(feedback);
+        auto machine = std::make_unique<PartialMachineFixture>();
+        auto& rig = *machine;
+        auto& pm = rig.m_machine;
+        const auto seed = pm.Stream().m_machine.m_residualSeed;
+        rig.Knob(PartialMachineFixture::Param::PartialMachineReductionFeedback) = QuadFloat::Splat(feedback);
         float peak = 0.0f;
         bool finite = true;
         for (size_t sample = 0; sample < 12 * kHopSize; ++sample)
         {
-            auto output = pm.Process(QuadFloat(), input);
+            auto output = rig.Process(QuadFloat());
             for (size_t channel = 0; channel < 4; ++channel)
             {
                 finite = finite && std::isfinite(output[channel]);
@@ -555,7 +528,7 @@ DOCTEST_TEST_CASE("PartialMachine silent input stays silent across residual feed
         DOCTEST_CAPTURE(feedback);
         DOCTEST_CHECK(finite);
         DOCTEST_CHECK(peak == 0.0f);
-        DOCTEST_CHECK(pm.m_core.m_residualSeed == seed);
+        DOCTEST_CHECK(pm.Stream().m_machine.m_residualSeed == seed);
     }
 }
 
@@ -564,19 +537,18 @@ DOCTEST_TEST_CASE("PartialMachine residual feedback permits decay below its magn
     for (float feedback : {0.0f, 0.5f, 1.0f})
     {
         GlobalEnv::ResetPerTest();
-        PartialMachine pm;
+        SpectralModelFixture core;
         auto input = MakeBasicInput();
         input.m_spectralModelInput.m_slewDownAlpha = PartialMachine::Parameter(0.5f);
         input.m_synthesisContextInput.m_volume = PartialMachine::Parameter(0.0f);
         input.m_synthesisContextInput.m_reductionFeedback = PartialMachine::Parameter(feedback);
-        auto& residual = pm.m_core.m_residual;
+        auto& residual = core.m_model.m_residual;
         residual[8] = 1e-6f;
-        PartialMachine::AnalysisWindow silence{};
+        SpectralModelFixture::Window silence{};
         for (float expected : {5e-7f, 2.5e-7f, 1.25e-7f})
         {
-            pm.m_core.Analyze(silence, PartialMachine::TrackingInput(input.m_spectralModelInput));
-            PartialMachine::SynthesisDFT dft;
-            pm.m_core.Render(dft, PartialMachine::SynthesisInput(input));
+            core.Analyze(silence, SpectralModelFixture::GetTrackingInput(input.m_spectralModelInput));
+            core.Render(SpectralModelFixture::GetSynthesisInput(input));
             DOCTEST_CAPTURE(feedback);
             DOCTEST_CHECK(residual[8] == doctest::Approx(expected).epsilon(1e-5).scale(0.0));
             DOCTEST_CHECK(residual[9] == 0.0f);
@@ -588,19 +560,20 @@ DOCTEST_TEST_CASE("PartialMachine residual synthesis produces finite bounded out
 {
     GlobalEnv::ResetPerTest();
 
-    PartialMachine pm;
-    PartialMachine::Input input = MakeBasicInput();
+    SpectralModelFixture core;
+    OLAGeneric<float, 4, PartialMachine::x_synthesisBits> ola;
+    SpectralModelFixture::Input input = MakeBasicInput();
 
     constexpr size_t k = 32;
-    pm.m_core.m_residual[k] = 0.25f;
-    pm.m_core.Render(pm.m_core.m_synthesis, PartialMachine::SynthesisInput(input));
-    pm.m_core.m_synthesis.InverseTransform(pm.m_core.m_synthesisFrame, PartialMachine::SynthesisDFT::x_maxComponents);
-    pm.m_ola.Write(pm.m_core.m_synthesisFrame);
+    core.m_model.m_residual[k] = 0.25f;
+    core.Render(SpectralModelFixture::GetSynthesisInput(input));
+    core.m_synthesis.InverseTransform(core.m_machine.m_transform.m_output, SpectralModelFixture::QuadDFT::x_maxComponents);
+    ola.Write(core.m_machine.m_transform.m_output);
 
     std::vector<float> output(PartialMachine::x_tableSize * 4);
     for (size_t i = 0; i < PartialMachine::x_tableSize; ++i)
     {
-        QuadFloat out = pm.m_ola.Process();
+        QuadFloat out = ola.Process();
         for (size_t ch = 0; ch < 4; ++ch)
         {
             output[i * 4 + ch] = out[ch];
@@ -624,24 +597,23 @@ DOCTEST_TEST_CASE("PartialMachine: espace etale parameter slice stays finite und
 {
     GlobalEnv::ResetPerTest();
 
-    PartialMachine pm;
-    PartialMachine::InputSetter setter;
-    PartialMachine::InputSetter::Input knobInput;
-    PartialMachine::Input input;
+    auto machine = std::make_unique<PartialMachineFixture>();
+    auto& rig = *machine;
+    auto& pm = rig.m_machine;
 
-    knobInput.m_attack = QuadFloat(0.0667798817f, 0.5f, 0.5f, 0.5f);
-    knobInput.m_decay = QuadFloat(0.0f, 0.5f, 0.5f, 0.5f);
-    knobInput.m_density = QuadFloat(0.00100000005f, 0.5f, 0.5f, 0.5f);
-    knobInput.m_portamento = QuadFloat(0.00100000005f, 0.0f, 0.0f, 0.0f);
-    knobInput.m_bwBaseFrequency = QuadFloat(0.117253542f, 0.4f, 0.4f, 0.4f);
-    knobInput.m_bwWidth = QuadFloat(0.872154236f, 0.3f, 0.3f, 0.3f);
-    knobInput.m_reductionFeedback = QuadFloat(0.00100000005f, 0.0f, 0.0f, 0.0f);
-    knobInput.m_bassCutoff = QuadFloat(0.242253527f, 0.0f, 0.0f, 0.0f);
-    knobInput.m_azimuthFactor = QuadFloat(0.219369963f, 0.5f, 0.5f, 0.5f);
-    knobInput.m_unison = QuadFloat(0.0f, 0.0f, 0.0f, 0.0f);
-    knobInput.m_parameterLinearFrequency = QuadFloat(0.192526296f, 0.5f, 0.5f, 0.5f);
-    knobInput.m_pitchShiftDepth = QuadFloat(0.00100000005f, 0.0f, 0.0f, 0.0f);
-    knobInput.m_pitchShift = QuadFloat(0.50326103f, 0.5f, 0.5f, 0.5f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachineAttack) = QuadFloat(0.0667798817f, 0.5f, 0.5f, 0.5f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachineDecay) = QuadFloat(0.0f, 0.5f, 0.5f, 0.5f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachineDensity) = QuadFloat(0.00100000005f, 0.5f, 0.5f, 0.5f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachinePortamento) = QuadFloat(0.00100000005f, 0.0f, 0.0f, 0.0f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachineBWBase) = QuadFloat(0.117253542f, 0.4f, 0.4f, 0.4f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachineBWWidth) = QuadFloat(0.872154236f, 0.3f, 0.3f, 0.3f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachineReductionFeedback) = QuadFloat(0.00100000005f, 0.0f, 0.0f, 0.0f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachineBassCutoff) = QuadFloat(0.242253527f, 0.0f, 0.0f, 0.0f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachineAzimuthFactor) = QuadFloat(0.219369963f, 0.5f, 0.5f, 0.5f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachineUnison) = QuadFloat(0.0f, 0.0f, 0.0f, 0.0f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachineLinearFrequency) = QuadFloat(0.192526296f, 0.5f, 0.5f, 0.5f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachinePitchShiftDepth) = QuadFloat(0.00100000005f, 0.0f, 0.0f, 0.0f);
+    rig.Knob(PartialMachineFixture::Param::PartialMachinePitchShift) = QuadFloat(0.50326103f, 0.5f, 0.5f, 0.5f);
 
     TestSignal::WhiteNoise noise(0xE5FACE57A1EULL);
     bool anyBad = false;
@@ -661,11 +633,10 @@ DOCTEST_TEST_CASE("PartialMachine: espace etale parameter slice stays finite und
 
     for (int i = 0; i < 240000; ++i)
     {
-        setter.SetInput(knobInput, input);
 
         float sample = noise.Next() * 4.0f;
         lastInputSample = sample;
-        QuadFloat out = pm.Process(QuadFloat(sample, sample, sample, sample), input);
+        QuadFloat out = rig.Process(QuadFloat(sample, sample, sample, sample));
         for (size_t ch = 0; ch < 4; ++ch)
         {
             if (!std::isfinite(out[ch]))
@@ -688,9 +659,9 @@ DOCTEST_TEST_CASE("PartialMachine: espace etale parameter slice stays finite und
         }
     }
 
-    for (size_t i = 0; i < pm.m_core.m_count; ++i)
+    for (size_t i = 0; i < pm.Stream().m_machine.m_model.m_count; ++i)
     {
-        const auto atom = PartialMachine::ReadAtom(pm.m_core.m_atoms.m_entries[i]);
+        const auto atom = PartialMachine::ReadAtom(pm.Stream().m_machine.m_model.m_atoms.m_entries[i]);
         if (!std::isfinite(atom.m_analysisOmega)
             || !std::isfinite(atom.m_analysisMagnitude)
             || !std::isfinite(atom.m_synthesisOmega)
@@ -711,9 +682,9 @@ DOCTEST_TEST_CASE("PartialMachine: espace etale parameter slice stays finite und
         }
     }
 
-    for (size_t i = 0; i < PartialMachineCore::x_maxComponents; ++i)
+    for (size_t i = 0; i < SpectralModelFixture::x_maxComponents; ++i)
     {
-        if (!std::isfinite(pm.m_core.m_residual[i]))
+        if (!std::isfinite(pm.Stream().m_machine.m_model.m_residual[i]))
         {
             ++badResiduals;
         }
@@ -723,7 +694,7 @@ DOCTEST_TEST_CASE("PartialMachine: espace etale parameter slice stays finite und
     {
         for (size_t i = 0; i < PartialMachine::x_tableSize; ++i)
         {
-            if (!std::isfinite(pm.m_ola.m_buffer[i][ch]))
+            if (!std::isfinite(pm.Stream().m_ola.m_buffer[i][ch]))
             {
                 ++badOlaSamples;
             }
@@ -731,7 +702,7 @@ DOCTEST_TEST_CASE("PartialMachine: espace etale parameter slice stays finite und
     }
 
     DOCTEST_INFO("maxAbs=" << maxAbs);
-    DOCTEST_INFO("atomCount=" << pm.m_core.m_count);
+    DOCTEST_INFO("atomCount=" << pm.Stream().m_machine.m_model.m_count);
     DOCTEST_INFO("firstBadSample=" << firstBadSample);
     DOCTEST_INFO("firstBadChannel=" << firstBadChannel);
     DOCTEST_INFO("lastInputSample=" << lastInputSample);

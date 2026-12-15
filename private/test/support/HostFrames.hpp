@@ -18,15 +18,16 @@ inline size_t SamplesToHostFrameEnd(size_t hostFrames)
     const size_t ratio = SampleTimer::x_oversample;
     const size_t samples = hostFrames * ratio;
     const size_t last = SampleTimer::GetSample() + samples;
-    return samples + (ratio - 1 + ratio - last % ratio) % ratio;
+    return samples + (ratio - last % ratio) % ratio;
 }
 
-// Engine samples to run so that the next sample is sub-sample 0 of a host
-// frame, where the encoder matrix computes and recording frames are captured.
+// Engine samples to run before the next recording sample, where
+// SampleTimer::IsHostFrame() is true.
 //
 inline size_t SamplesBeforeNextHostFrame()
 {
-    return SamplesToHostFrameEnd(0);
+    const size_t ratio = SampleTimer::x_oversample;
+    return ratio - 1 - SampleTimer::GetSubSampleIndex();
 }
 
 }

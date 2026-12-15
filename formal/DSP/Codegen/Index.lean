@@ -102,4 +102,20 @@ def FloatFits (value : Float) : Prop :=
 
 def fromFloat (value : Float) (_ : FloatFits value) : Int := value.toInt64.toInt
 
+/-- Import an ordinal from a host enum whose declaration order matches the model. -/
+def hostOrdinal {A : Type} (value : A) : A := value
+
+/-- A shift whose count is inside the word. The native operation needs no count check. -/
+def shiftLeftBounded {width : Nat} (value : BitVec width) (index : Fin width) : BitVec width :=
+  value.shiftLeft index.val
+
+/-- Keep finite-index semantics while giving persistent storage its native width. -/
+structure StoredFin (bound : Nat) (signed : Bool) where
+  index : Fin bound
+  fits : bound ≤ if signed then 32768 else 65536
+
+/-- The backend admits only closed enums with at most 256 constructors. -/
+structure StoredTag (Tag : Type) where
+  tag : Tag
+
 end DSP.Codegen.Index

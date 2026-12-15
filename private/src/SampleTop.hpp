@@ -23,15 +23,6 @@ struct SampleTopGeneric
         return Interpolate(crossed, -wrapped.template Convert<double>(), frequency.template Convert<double>());
     }
 
-    static SampleTopGeneric FromPhases(const OffsetVector& previous, const OffsetVector& current)
-    {
-        const auto previousCycle = previous.Floor();
-        const auto currentCycle = current.Floor();
-        const auto crossed = currentCycle.Load() != previousCycle.Load();
-        const auto boundary = currentCycle + OffsetVector::IfLess(current, previous, OffsetVector::Splat(1), OffsetVector{});
-        return Interpolate(crossed, boundary - current, current - previous);
-    }
-
     template<class ComparisonVector>
     static SampleTopGeneric Interpolate(ComparisonVector crossed, const OffsetVector& distance, const OffsetVector& increment)
     {

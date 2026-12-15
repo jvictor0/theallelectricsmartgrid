@@ -37,10 +37,10 @@ def read {R : Type} [OfNat R 0] {frame : Nat} : StateM (Ring R frame 0) R := do
 
 /-- Split the frame into its two contiguous spans at the ring boundary.
 The source can be borrowed from another field in the same state. -/
-def writeWith {S R : Type} {frame latency : Nat}
-    (cursor : S → Fin (frame + 2 * latency)) (sample : S → Fin frame → R)
+def writeWithM {S R : Type} {frame latency : Nat}
+    (cursor : StateM S (Fin (frame + 2 * latency))) (sample : Fin frame → StateM S R)
     (mix : Fin (frame + 2 * latency) → R → StateM S PUnit) : StateM S PUnit := do
-  let start := cursor (← get)
+  let start ← cursor
   let remaining := subNat (frame + 2 * latency) start.val (by have := start.isLt; omega)
   let split := if remaining < frame then remaining else frame
   have splitFrame : split ≤ frame := by unfold split; split <;> omega
@@ -50,13 +50,18 @@ def writeWith {S R : Type} {frame latency : Nat}
     let input : Fin frame := ⟨i.val, by omega⟩
     let index := addFin start.val i.val (frame + 2 * latency)
       (by unfold remaining at splitRing; unfold subNat at splitRing; have := start.isLt; omega)
-    mix index (sample (← get) input)) PUnit.unit
+    mix index (← sample input)) PUnit.unit
   let tail := subNat frame split splitFrame
   Fin.foldlM tail (fun _ i => do
     have iBound := i.isLt
     let input := addFin split i.val frame (by unfold tail subNat at iBound; omega)
     let index : Fin (frame + 2 * latency) := ⟨i.val, by unfold tail subNat at iBound; omega⟩
-    mix index (sample (← get) input)) PUnit.unit
+    mix index (← sample input)) PUnit.unit
+
+def writeWith {S R : Type} {frame latency : Nat}
+    (cursor : S → Fin (frame + 2 * latency)) (sample : S → Fin frame → R)
+    (mix : Fin (frame + 2 * latency) → R → StateM S PUnit) : StateM S PUnit :=
+  writeWithM (do pure (cursor (← get))) (fun i => do pure (sample (← get) i)) mix
 
 def addSample {R : Type} [Add R] {frame latency : Nat} (index : Fin (frame + 2 * latency))
     (sample : R) : StateM (Ring R frame latency) PUnit :=

@@ -12,7 +12,9 @@
 
 #include "doctest.h"
 
+#include <array>
 #include <cmath>
+#include <memory>
 #include <vector>
 
 #include "../support/GlobalEnv.hpp"
@@ -21,6 +23,8 @@
 #include "../support/Continuity.hpp"
 
 #include "AHD.hpp"
+#include "NonagonAHD.hpp"
+#include "SmartGridOneEncoders.hpp"
 
 namespace
 {
@@ -35,6 +39,128 @@ void StartHeld(AHD& envelope, const AHD::Input& input)
     envelope.Process(trigger);
     DOCTEST_REQUIRE(envelope.m_rawOutput == 1.0);
 }
+
+template<size_t Size>
+void CheckFixedProfile(typename NonagonAHDGeneric<Size>::Profile profile,
+    typename AHDGeneric<Size>::InputSetter reference)
+{
+    using Envelope = NonagonAHDGeneric<Size>;
+    Envelope envelope(profile);
+    const auto& mapping = envelope.m_state->m_processor.m_mapping;
+    const auto& range = mapping.m_ranges;
+    const auto lane = [](const auto& value, size_t index)
+    {
+        if constexpr (Size == 1)
+        {
+            return value;
+        }
+        else
+        {
+            return value[index];
+        }
+    };
+    for (size_t i = 0; i < Size; ++i)
+    {
+        DOCTEST_CHECK(lane(range.m_attackMin, i) == reference.m_attack.m_factor);
+        DOCTEST_CHECK(lane(range.m_attackLogRatio, i) == reference.m_attack.m_log2Base[i]);
+        DOCTEST_CHECK(lane(range.m_decayMin, i) == reference.m_decay.m_factor);
+        DOCTEST_CHECK(lane(range.m_decayLogRatio, i) == reference.m_decay.m_log2Base[i]);
+        DOCTEST_CHECK(lane(range.m_holdLogBase, i) == reference.m_hold.m_log2Base);
+        DOCTEST_CHECK(lane(range.m_holdDenominator, i) == reference.m_hold.m_base - 1);
+        DOCTEST_CHECK(lane(mapping.m_attack.m_previous, i) == 0.0f);
+        DOCTEST_CHECK(lane(mapping.m_decay.m_previous, i) == 0.0f);
+        DOCTEST_CHECK(lane(mapping.m_hold.m_previous, i) == 0.0f);
+        DOCTEST_CHECK(lane(mapping.m_attack.m_mapped, i) == reference.m_attack.m_expParam[i]);
+        DOCTEST_CHECK(lane(mapping.m_decay.m_mapped, i) == reference.m_decay.m_expParam[i]);
+        DOCTEST_CHECK(lane(mapping.m_hold.m_mapped, i) == reference.m_hold.m_expParam[i]);
+    }
+
+    using Param = SmartGridOneEncoders::Param;
+    using Vector = typename Envelope::Vector;
+    SmartGridOneContext context;
+    auto encoders = std::make_unique<SmartGridOneEncoders>(&context);
+    typename Envelope::LiveInput signal{};
+    const bool excitation = profile == Envelope::Profile::Excitation;
+    const std::array ids = excitation
+        ? std::array{Param::PMAHDAttack, Param::PMAHDHold, Param::PMAHDDecay}
+        : std::array{Param::ModAHDAttack, Param::ModAHDHold, Param::ModAHDDecay};
+    for (const float knob : {0.0f, 1.0f, 1.0f, 0.0f})
+    {
+        const QuadFloat packed(knob, 1.0f - knob, knob, 1.0f - knob);
+        const Vector expectedKnobs(packed.m_values);
+        for (const Param id : ids)
+        {
+            encoders->m_encoderBankBank.m_valueCaches[0][SmartGridOneEncoders::EncoderIndex(id, 0)] = packed;
+        }
+
+        if (excitation)
+        {
+            envelope.template Process<Envelope::Role::Excitation>(*encoders, 0, signal, nullptr);
+        }
+        else
+        {
+            envelope.template Process<Envelope::Role::Modulation>(*encoders, 0, signal, nullptr);
+        }
+
+        const auto attack = reference.m_attack.Update(Vector::Splat(1.0f) - expectedKnobs);
+        const auto decay = reference.m_decay.Update(Vector::Splat(1.0f) - expectedKnobs);
+        const auto hold = reference.m_hold.Update(expectedKnobs);
+        const auto& installed = envelope.m_state->m_processor.m_spec;
+        for (size_t i = 0; i < Size; ++i)
+        {
+            DOCTEST_CHECK(lane(installed.m_attackIncrement, i) == attack[i]);
+            DOCTEST_CHECK(lane(installed.m_decayIncrement, i) == decay[i]);
+            DOCTEST_CHECK(lane(installed.m_holdLoops, i) == hold[i]);
+        }
+    }
+}
+}
+
+DOCTEST_TEST_CASE("AHD: fixed profiles preserve the binary32 endpoints and cache seeds")
+{
+    CheckFixedProfile<1>(NonagonAHDGeneric<1>::Profile::Voice, {});
+    CheckFixedProfile<3>(NonagonAHDGeneric<3>::Profile::Voice, {});
+    CheckFixedProfile<1>(NonagonAHDGeneric<1>::Profile::Excitation, {0.0001f, 2.5f, 0.0005f, 2.5f});
+    CheckFixedProfile<3>(NonagonAHDGeneric<3>::Profile::Excitation, {0.0001f, 2.5f, 0.0005f, 2.5f});
+}
+
+namespace
+{
+template<size_t Size>
+void CheckReturnFromIdleHistory()
+{
+    using Envelope = NonagonAHDGeneric<Size>;
+    Envelope envelope(Envelope::Profile::Voice);
+    SmartGridOneContext context;
+    auto encoders = std::make_unique<SmartGridOneEncoders>(&context);
+    typename Envelope::LiveInput signal{};
+    const auto step = [&]()
+    {
+        envelope.template Process<Envelope::Role::Modulation>(*encoders, 0, signal, nullptr);
+    };
+
+    signal.m_channels[0].m_trig = true;
+    signal.m_channels[0].m_deltaPhase = 0.001;
+    step();
+    signal.m_channels[0].m_trig = false;
+    DOCTEST_REQUIRE(envelope.Observation(0).m_stage != 0);
+    signal.m_nonagon = &NonagonEnvelopeContext::Empty();
+    step();
+    DOCTEST_REQUIRE(envelope.Observation(0).m_stage == 0);
+    const auto& standalone = envelope.Voice(0).m_standalone;
+    DOCTEST_REQUIRE(standalone.m_stage != 0);
+    const auto position = standalone.m_position;
+    signal.m_nonagon = nullptr;
+    step();
+    DOCTEST_CHECK(envelope.Observation(0).m_stage == 0);
+    DOCTEST_CHECK(standalone.m_position == position);
+}
+}
+
+DOCTEST_TEST_CASE("AHD: returning from idle history keeps standalone memory parked until a trigger")
+{
+    CheckReturnFromIdleHistory<1>();
+    CheckReturnFromIdleHistory<3>();
 }
 
 DOCTEST_TEST_CASE("AHD: consumes simultaneous events once and accepts the next trigger")

@@ -1,5 +1,5 @@
 #include "doctest.h"
-#include "QuadDelay.hpp"
+#include "../support/LiveDelayRig.hpp"
 #include "QuadReverb.hpp"
 #include "../support/GlobalEnv.hpp"
 #include <complex>
@@ -9,7 +9,7 @@
 namespace
 {
 using Generated = TPTBaseWidthGeneric<float, 4>;
-static_assert(std::is_same_v<decltype(QuadDelay::UIState::m_dampingFilter), Generated::UIState>);
+static_assert(std::is_same_v<decltype(QuadDelaySend::UIState::m_dampingFilter), Generated::UIState>);
 static_assert(std::is_same_v<decltype(QuadReverb::UIState::m_dampingFilter), Generated::UIState>);
 
 double ExpectedPower(double highCutoff, double lowCutoff, double frequency)
@@ -22,12 +22,6 @@ double ExpectedPower(double highCutoff, double lowCutoff, double frequency)
     return std::norm(a / (a + highG * b) * (lowG * b) / (a + lowG * b));
 }
 
-void Configure(QuadDelay::PostFeedbackFilter& filter)
-{
-    filter.SetBFFBaseWidth(QuadFloat(0.001f, 0.01f, 0.04f, 0.125f), QuadFloat(10, 4, 8, 2048));
-}
-
-template<typename PostFilter>
 void CheckAudioAndPlot()
 {
     GlobalEnv::ResetPerTest();
@@ -35,14 +29,16 @@ void CheckAudioAndPlot()
     const double low[4] = {0.01, 0.04, 0.32, 0.499};
     for (double frequency : {0.0, 0.003, 0.02, 0.1, 0.4, 0.49, 0.5})
     {
-        PostFilter real;
-        PostFilter imaginary;
-        Configure(real);
-        Configure(imaginary);
+        QuadTPTBaseWidthFilter real;
+        QuadTPTBaseWidthFilter imaginary;
+        const QuadFloat base(0.001f, 0.01f, 0.04f, 0.125f);
+        const QuadFloat width(10, 4, 8, 2048);
+        real.SetBaseWidth(base, width);
+        imaginary.SetBaseWidth(base, width);
         Generated::UIState ui;
         SampledSnapshotWriter<Generated::UIState> writer;
         writer.Bind(&ui);
-        real.m_bff.PopulateUIStateSample(writer);
+        real.PopulateUIStateSample(writer);
         const auto samples = ui.Sample();
         DOCTEST_REQUIRE(samples.size() == 1);
         DOCTEST_CHECK(ui.NumLanes() == 4);
@@ -78,9 +74,9 @@ void CheckAudioAndPlot()
 }
 }
 
-DOCTEST_TEST_CASE("Effect damping: delay TPT audio matches its sampled power response")
+DOCTEST_TEST_CASE("TPT damping filter audio matches its sampled power response")
 {
-    CheckAudioAndPlot<QuadDelay::PostFeedbackFilter>();
+    CheckAudioAndPlot();
 }
 
 DOCTEST_TEST_CASE("Effect damping: reverb publishes the generated damping response")

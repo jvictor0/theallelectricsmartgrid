@@ -56,9 +56,9 @@ struct ControlReplay
                 random.SetSeed(seed++);
             }
 
-            for (auto& random : track.m_source.m_dualWaveShapingVCO.m_morphRandom)
+            for (size_t oscillator = 0; oscillator < 2; ++oscillator)
             {
-                random.SetSeed(seed++);
+                track.m_source.m_dualWaveShapingVCO.SetMorphSeed(oscillator, seed++);
             }
         }
 
@@ -329,11 +329,14 @@ int main(int argc, char** argv)
             const double wallSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - wall).count();
             auto& synth = replay.m_rig.Internal().m_squiggleBoy;
             size_t activeBins = 0;
-            for (const auto& pvdr : synth.m_delay.m_grainManager.m_resynthesizer.m_pvdr)
+            const auto& graph = synth.m_delay.m_state.m_processor.m_core.m_resynth.m_graph;
+            for (const auto& lane : graph)
             {
-                for (size_t i = 0; i < pvdr.m_size; ++i)
+                const auto& visits = std::get<1>(lane);
+                const auto count = std::get<3>(lane);
+                for (size_t i = 0; i < count; ++i)
                 {
-                    activeBins += !pvdr.m_results[i].m_small;
+                    activeBins += !std::get<3>(visits[i]);
                 }
             }
 

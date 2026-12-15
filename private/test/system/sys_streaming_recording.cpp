@@ -199,15 +199,17 @@ DOCTEST_TEST_CASE("recording engine: mono source placement preserves recording t
     } directory;
     synthrig::SynthRig rig;
     rig.RunSamples(16);
-    DOCTEST_REQUIRE(rig.PrepareRecording(directory.m_path.string()));
     auto& synth = rig.Internal().m_squiggleBoy;
+    synth.m_encoders.SelectBank(SmartGridOneEncoders::Bank::Inputs);
+    rig.SetEncoder(0, 3, 1.0f);
+    rig.RunHostFrames(SmartGrid::TickDistributor::x_maxSamplesToDistribute);
+    DOCTEST_REQUIRE(rig.PrepareRecording(directory.m_path.string()));
     auto& engine = static_cast<SquiggleBoy&>(synth);
     StreamingRecorder& recorder = rig.Internal().m_context.m_recorder;
     const auto tracks = recorder.m_session.m_tracks;
     TheNonagonSquiggleBoyInternal::RecordCell recordCell(&rig.Internal());
     recordCell.OnPress(127);
     DOCTEST_REQUIRE(synth.IsRecording());
-    synth.m_sourceMixerState.m_sources[0].m_gain.m_expParam = 1.0f;
     synth.m_sourceMixerState.m_sources[0].m_monitorPosition = SourceMixer::MonitorPosition::Center;
     synth.m_masterVolume.m_expParam = 0.0f;
     AudioInputBuffer input;
@@ -223,7 +225,7 @@ DOCTEST_TEST_CASE("recording engine: mono source placement preserves recording t
         for (size_t i = 0; i < samples; ++i)
         {
             SampleTimer::IncrementSample();
-            engine.ProcessSample(input, false);
+            engine.ProcessSample(input, false, synth.m_encoders);
         }
     };
 
@@ -553,8 +555,8 @@ DOCTEST_TEST_CASE("recording engine: UI and MIDI transport and unmodulated phase
     recorder.Shutdown();
     DOCTEST_REQUIRE(recorder.GetError() == StreamingRecorder::Error::None);
     DOCTEST_CHECK(recorder.m_writtenFrames == 173);
-    DOCTEST_INFO("index=" << encoders.GetValue(SmartGridOneEncoders::Param::TempoLFOIndex)
-        << " depth=" << time.m_runtime->m_core.m_modulator.m_memory.m_mappedDepth
+    DOCTEST_INFO("index=" << encoders.GetValue<SmartGridOneEncoders::Param::TempoLFOIndex>()[0]
+        << " depth=" << time.m_runtime->m_core.m_modulator.m_memory.m_depth.m_mapped
         << " raw=" << time.m_runtime->m_core.m_modulator.m_lfo.m_rawOutput
         << " center=" << time.m_runtime->m_core.m_modulator.m_lfo.m_center);
     DOCTEST_CHECK(sawModulation);

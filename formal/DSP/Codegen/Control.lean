@@ -16,4 +16,20 @@ def foldUntilM {M : Type → Type} {A : Type} [Monad M] :
     | .done result => pure result
     | .yield result => foldUntilM fuel step result
 
+/-- A Boolean table that fits in one native word is nonempty if any of its bits is set. -/
+def anyFlag {n : Nat} (flags : Fin n → Bool) (_ : n ≤ 64) : Bool :=
+  Fin.foldl n (fun any i => any || flags i) false
+
+/-- Replace one flag in a Boolean table that fits in one native word. -/
+def setFlag {n : Nat} (flags : Fin n → Bool) (index : Fin n) (value : Bool) (_ : n ≤ 64) :
+    Fin n → Bool :=
+  fun i => if i = index then value else flags i
+
+/-- A sequential read can establish that its first attempt succeeds. The
+native reader can retry the same action when a publication intervenes. -/
+def retryRead {S A : Type} (attempt : StateM S (Option A)) (state : S)
+    (accepted : ((attempt.run state).1).isSome) : A × S :=
+  let result := attempt.run state
+  (result.1.get accepted, result.2)
+
 end DSP

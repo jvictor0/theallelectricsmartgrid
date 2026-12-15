@@ -1,3 +1,4 @@
+import DSP.Tests.PartialMachineKernels
 import DSP.Codegen.Cpp
 import DSP.Filters.SquiggleBoyQuadReverb.Runtime
 import DSP.Resynthesis.Runtime
@@ -12,6 +13,22 @@ import DSP.Filters.TunedDecayComb.Runtime
 import DSP.PhysicalModeling
 import DSP.SourceMixer
 import DSP.VoiceShape
+import DSP.SmartGridOne.Shape
+import DSP.SmartGridOne.Pan
+import DSP.SmartGridOne.DualVCO
+import DSP.SmartGridOne.Delay
+import DSP.SmartGridOne.Envelope
+import DSP.SmartGridOne.Sub
+import DSP.SmartGridOne.PolyXFader
+import DSP.SmartGridOne.TheoryOfTime
+import DSP.SmartGridOne.Reverb
+import DSP.SmartGridOne.PhysicalModeling
+import DSP.SmartGridOne.Mastering
+import DSP.SmartGridOne.PartialMachine
+import DSP.SmartGridOne.DeepVocoder
+import DSP.SmartGridOne.Thru
+import DSP.SmartGridOne.TrackPitch
+import DSP.SmartGridOne.RandomLFO
 import DSP.Filters.SchroederAllPass.Storage
 import DSP.Filters.OnePoleZOHLowPass
 import DSP.Filters.OnePoleZOHLowPass.Response
@@ -72,6 +89,17 @@ set_option dsp.codegen.requireDirectTabulation true
   to "build/lean/generated/SubOscillatorClock.hpp"
 #generate_cpp_state_generic DSP.SubOscillator.process owning with_contract as SubOscillatorVoice
   to "build/lean/generated/SubOscillatorVoice.hpp"
+#generate_cpp_view SmartGridOne.Thru.sample module_entry as ThruModule
+  to "build/lean/generated/ThruModule.hpp"
+#generate_cpp_state_generic SmartGridOne.TrackPitch.process owning module_entry with_contract as TrackPitchControls
+  to "build/lean/generated/TrackPitchControls.hpp"
+#generate_cpp_state_generic SmartGridOne.TrackPitch.init with_contract as TrackPitchInit
+  to "build/lean/generated/TrackPitchInit.hpp"
+#generate_cpp_state_generic SmartGridOne.Sub.process owning module_entry always_inline with_contract as SubModuleControls
+  to "build/lean/generated/SubModuleControls.hpp"
+#generate_cpp_state_generic SmartGridOne.Sub.init with_contract as SubModuleInit to "build/lean/generated/SubModuleInit.hpp"
+#generate_cpp_state_generic SmartGridOne.Sub.prepared with_contract named_input as SubModulePrepared
+  to "build/lean/generated/SubModulePrepared.hpp"
 #generate_cpp_state DSP.Wavefolder.prepareFundamentals owning as WavefolderFundamentals
   to "build/lean/generated/WavefolderFundamentals.hpp"
 #generate_cpp_state_generic DSP.Wavefolder.processTable owning with_contract as WavefolderProcess
@@ -80,17 +108,34 @@ set_option dsp.codegen.requireDirectTabulation true
   to "build/lean/generated/WavefolderDCAlpha.hpp"
 
 #generate_cpp_record DSP.AHD.Memory as AHDMemory to "build/lean/generated/AHDMemory.hpp"
-#generate_cpp_state DSP.AHD.processFloat as AHDProcess to "build/lean/generated/AHDProcess.hpp"
+#generate_cpp_state DSP.AHD.processFloat owning shared_state as AHDProcess to "build/lean/generated/AHDProcess.hpp"
 
 #generate_cpp_state_generic DSP.SampleRateReducer.processConfigured owning
   as SampleRateReducerCoreGeneric to "build/lean/generated/SampleRateReducerCoreGeneric.hpp"
 #generate_cpp_state_generic DSP.VoiceShape.ladder owning with_contract as VoiceShapeLadder to "build/lean/generated/VoiceShapeLadder.hpp"
 #generate_cpp_state_generic DSP.VoiceShape.svf owning with_contract as VoiceShapeSVF to "build/lean/generated/VoiceShapeSVF.hpp"
+#generate_cpp_state_generic SmartGridOne.Shape.ladder owning module_entry with_contract as LadderShapeModule to "build/lean/generated/LadderShapeModule.hpp"
+#generate_cpp_state_generic SmartGridOne.Shape.svf owning module_entry with_contract as SVFShapeModule to "build/lean/generated/SVFShapeModule.hpp"
+#generate_cpp_state_generic SmartGridOne.Shape.ladderPrepared with_contract named_input as LadderShapePrepared to "build/lean/generated/LadderShapePrepared.hpp"
+#generate_cpp_state_generic SmartGridOne.Shape.svfPrepared always_inline with_contract named_input as SVFShapePrepared to "build/lean/generated/SVFShapePrepared.hpp"
+#generate_cpp_state_generic SmartGridOne.Shape.initializeLadder with_contract as LadderShapeInit to "build/lean/generated/LadderShapeInit.hpp"
+#generate_cpp_state_generic SmartGridOne.Shape.initializeSVF with_contract as SVFShapeInit to "build/lean/generated/SVFShapeInit.hpp"
+#generate_cpp_state_generic SmartGridOne.Shape.processMachines owning module_entry with_contract as VoiceShapeMachines
+  to "build/lean/generated/VoiceShapeMachines.hpp"
+#generate_cpp_state_generic SmartGridOne.Shape.initializeMachines with_contract named_input as VoiceShapeMachinesInit
+  to "build/lean/generated/VoiceShapeMachinesInit.hpp"
+#generate_cpp_state_generic SmartGridOne.Shape.blockDC named_input as VoiceShapeDCBlocker
+  to "build/lean/generated/VoiceShapeDCBlocker.hpp"
 #generate_cpp_state_generic DSP.VoiceShape.tuneLadder owning with_contract as VoiceShapeLadderTuning to "build/lean/generated/VoiceShapeLadderTuning.hpp"
 #generate_cpp_state_generic DSP.VoiceShape.tuneSVF owning with_contract as VoiceShapeSVFTuning to "build/lean/generated/VoiceShapeSVFTuning.hpp"
 #generate_cpp_state_generic DSP.VoiceShape.ladderSnapshot owning as VoiceShapeLadderSnapshot to "build/lean/generated/VoiceShapeLadderSnapshot.hpp"
 #generate_cpp_state_generic DSP.VoiceShape.svfSnapshot owning as VoiceShapeSVFSnapshot to "build/lean/generated/VoiceShapeSVFSnapshot.hpp"
 #generate_cpp_state_generic DSP.SourceMixer.capture as SourceMixerSnapshot to "build/lean/generated/SourceMixerSnapshot.hpp"
+#generate_cpp_state_generic DSP.SourceMixer.strip named_input as SourceMixerStrip to "build/lean/generated/SourceMixerStrip.hpp"
+#generate_cpp_state_generic DSP.SourceMixer.runBank owning module_entry as SourceMixerModule to "build/lean/generated/SourceMixerModule.hpp"
+#generate_cpp_state_generic DSP.SourceMixer.initBank as SourceMixerInit to "build/lean/generated/SourceMixerInit.hpp"
+#generate_cpp_view DSP.SourceMixer.vocoderFeed32 module_entry as SourceMixerVocoderFeed
+  to "build/lean/generated/SourceMixerVocoderFeed.hpp"
 
 #generate_cpp_state_generic DSP.WhiteNoise.generate owning
   as WhiteNoiseGenerate to "build/lean/generated/WhiteNoiseGenerate.hpp"
@@ -106,10 +151,22 @@ set_option dsp.codegen.requireDirectTabulation true
 #generate_cpp_function DSP.PolyXFader.shapeRamp as PolyXFaderMorph method Evaluate to "build/lean/generated/PolyXFaderMorph.hpp"
 #generate_cpp_function DSP.PolyXFader.shapeSingle with_contract as PolyXFaderWaveform method Evaluate to "build/lean/generated/PolyXFaderWaveform.hpp"
 #generate_cpp_state_generic DSP.PolyXFader.process owning with_contract as PolyXFaderCore to "build/lean/generated/PolyXFaderCore.hpp"
+#generate_cpp_state SmartGridOne.PolyXFader.sharedClock owning module_entry as PolyXFaderClock
+  to "build/lean/generated/PolyXFaderClock.hpp"
+-- Let the native compiler optimize the borrowed clock and encoder view at the audio call site.
+#generate_cpp_state_generic SmartGridOne.PolyXFader.process owning module_entry always_inline with_contract as PolyXFaderModuleControls
+  to "build/lean/generated/PolyXFaderModuleControls.hpp"
+#generate_cpp_state_generic SmartGridOne.PolyXFader.prepared with_contract named_input as PolyXFaderModulePrepared
+  to "build/lean/generated/PolyXFaderModulePrepared.hpp"
+#generate_cpp_state_generic SmartGridOne.PolyXFader.init
+  as PolyXFaderModuleInit to "build/lean/generated/PolyXFaderModuleInit.hpp"
 
 #generate_cpp_function_generic DSP.LissajousLFO.evaluate as LissajousFigureGeneric method Evaluate returning_record
   to "build/lean/generated/LissajousFigureGeneric.hpp"
 #generate_cpp_state_generic DSP.LissajousLFO.pan owning as VoicePan to "build/lean/generated/VoicePan.hpp"
+#generate_cpp_state_generic SmartGridOne.Pan.process owning module_entry always_inline as LissajousPanModule to "build/lean/generated/LissajousPanModule.hpp"
+#generate_cpp_state_generic SmartGridOne.Pan.prepared named_input as LissajousPanPrepared to "build/lean/generated/LissajousPanPrepared.hpp"
+#generate_cpp_state_generic SmartGridOne.Pan.init as LissajousPanInit to "build/lean/generated/LissajousPanInit.hpp"
 #generate_cpp_state_generic DSP.LissajousLFO.capturePan as VoicePanSnapshot to "build/lean/generated/VoicePanSnapshot.hpp"
 #generate_cpp_state DSP.LissajousLFO.advance64 as LissajousClock to "build/lean/generated/LissajousClock.hpp"
 
@@ -122,7 +179,24 @@ set_option maxHeartbeats 5000000 in
 set_option maxHeartbeats 5000000 in
 #generate_cpp_state DSP.AHD.Playback.processEventsFloat outlined as AHDHistoryEvents to "build/lean/generated/AHDHistoryEvents.hpp"
 set_option maxHeartbeats 5000000 in
-#generate_cpp_state DSP.AHD.Playback.processFloat borrow_input owning as AHDHistoryPlayback to "build/lean/generated/AHDHistoryPlayback.hpp"
+#generate_cpp_state DSP.AHD.Playback.processFloat borrow_input owning shared_state scoped_input always_inline as AHDHistoryPlayback
+  to "build/lean/generated/AHDHistoryPlayback.hpp"
+#generate_cpp_state SmartGridOne.Envelope.initVoice owning shared_state as AHDVoiceInit
+  to "build/lean/generated/AHDVoiceInit.hpp"
+#generate_cpp_state_generic SmartGridOne.Envelope.initMono as AHDModuleInit to "build/lean/generated/AHDModuleInit.hpp"
+#generate_cpp_state_generic SmartGridOne.Envelope.initTrio as AHDTrioModuleInit
+  to "build/lean/generated/AHDTrioModuleInit.hpp"
+set_option maxHeartbeats 12000000 in
+#generate_cpp_state SmartGridOne.Envelope.process owning module_entry as AHDModule to "build/lean/generated/AHDModule.hpp"
+set_option maxHeartbeats 12000000 in
+#generate_cpp_state_generic SmartGridOne.Envelope.processTrio owning module_entry always_inline as AHDTrioModule
+  to "build/lean/generated/AHDTrioModule.hpp"
+set_option maxHeartbeats 10000000 in
+#generate_cpp_state SmartGridOne.Envelope.preparedMono named_input as AHDPreparedMono
+  to "build/lean/generated/AHDPreparedMono.hpp"
+set_option maxHeartbeats 10000000 in
+#generate_cpp_state_generic SmartGridOne.Envelope.preparedTrio named_input as AHDPreparedTrio
+  to "build/lean/generated/AHDPreparedTrio.hpp"
 #generate_cpp_view_callable Nonagon.Runtime.readNote as NonagonNote to "build/lean/generated/NonagonNote.hpp"
 set_option maxHeartbeats 5000000 in
 #generate_cpp_view_callable Nonagon.Runtime.readIndicators as NonagonIndicators to "build/lean/generated/NonagonIndicators.hpp"
@@ -160,7 +234,15 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_state_generic DSP.GangedRandomLFO.tick owning as GangedRandomLFOPlayback to "build/lean/generated/GangedRandomLFOPlayback.hpp"
 #generate_cpp_state_generic DSP.GangedRandomLFO.install as GangedRandomLFOInstall to "build/lean/generated/GangedRandomLFOInstall.hpp"
 #generate_cpp_state_generic DSP.GangedRandomLFO.process as GangedRandomLFOProcess to "build/lean/generated/GangedRandomLFOProcess.hpp"
+#generate_cpp_state_generic SmartGridOne.RandomLFO.resetProcessor named_input as GangedRandomLFOResetProcessor
+  to "build/lean/generated/GangedRandomLFOResetProcessor.hpp"
 #generate_cpp_state_generic DSP.DualWaveShapingVCO.process with_contract as DualWaveShapingVCOStep to "build/lean/generated/DualWaveShapingVCOStep.hpp"
+#generate_cpp_state_generic SmartGridOne.DualVCO.process owning module_entry always_inline as DualVCOMapping
+  to "build/lean/generated/DualVCOMapping.hpp"
+#generate_cpp_state_generic SmartGridOne.DualVCO.prepared named_input as DualVCOPrepared
+  to "build/lean/generated/DualVCOPrepared.hpp"
+#generate_cpp_state_generic SmartGridOne.DualVCO.init named_input as DualVCOInit
+  to "build/lean/generated/DualVCOInit.hpp"
 #generate_cpp_view_callable DSP.GangedRandomLFO.forecastFloat as GangedRandomLFOForecast to "build/lean/generated/GangedRandomLFOForecast.hpp"
 #generate_cpp_view_callable DSP.GangedRandomLFO.evaluateHistoryFloat as GangedRandomLFOHistorySample to "build/lean/generated/GangedRandomLFOHistorySample.hpp"
 
@@ -173,27 +255,41 @@ set_option maxHeartbeats 5000000 in
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeSample32 as SquiggleBoyQuadReverbInitEverySample to "build/lean/generated/SquiggleBoyQuadReverbInitEverySample.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.initializeSample64 as SquiggleBoyQuadReverbInitEverySample64 to "build/lean/generated/SquiggleBoyQuadReverbInitEverySample64.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.tuneFramedCertified with_contract as SquiggleBoyQuadReverbTuning to "build/lean/generated/SquiggleBoyQuadReverbTuning.hpp"
+#generate_cpp_state_generic SmartGridOne.Reverb.prepare owning as ReverbTargets
+  to "build/lean/generated/ReverbTargets.hpp"
+#generate_cpp_state_generic SmartGridOne.Reverb.process owning module_entry as ReverbModuleControls
+  to "build/lean/generated/ReverbModuleControls.hpp"
+#generate_cpp_state_generic SmartGridOne.Reverb.processInstalled named_input as ReverbModuleInstalled
+  to "build/lean/generated/ReverbModuleInstalled.hpp"
+#generate_cpp_state_generic SmartGridOne.Reverb.init as ReverbModuleInit to "build/lean/generated/ReverbModuleInit.hpp"
 #generate_cpp_state_generic DSP.SquiggleBoyQuadReverb.Runtime.snapshotFramed owning
   as QuadReverbDampingSnapshot to "build/lean/generated/QuadReverbDampingSnapshot.hpp"
 set_option maxHeartbeats 12000000 in
-#generate_cpp_state DSP.Resynthesis.FrameRuntime.run32 borrow_input as ResynthesisFrame32 to "build/lean/generated/ResynthesisFrame32.hpp"
-set_option maxHeartbeats 12000000 in
-#generate_cpp_state DSP.Resynthesis.FrameRuntime.run64 borrow_input as ResynthesisFrame64 to "build/lean/generated/ResynthesisFrame64.hpp"
-#generate_cpp_state DSP.Resynthesis.FrameRuntime.renderCaptured borrow_input as ResynthesisCapturedGrain to "build/lean/generated/ResynthesisCapturedGrain.hpp"
-#generate_cpp_state_generic DSP.GrainManager.play4 as GrainPlayback4 to "build/lean/generated/GrainPlayback4.hpp"
-#generate_cpp_state_generic DSP.GrainManager.play1 as GrainPlayback1 to "build/lean/generated/GrainPlayback1.hpp"
-#generate_cpp_state_generic DSP.GrainManager.playPhase4 as GrainPhasePlayback4 to "build/lean/generated/GrainPhasePlayback4.hpp"
-#generate_cpp_state_generic DSP.GrainManager.playPhase1 as GrainPhasePlayback1 to "build/lean/generated/GrainPhasePlayback1.hpp"
-#generate_cpp_view DSP.GrainManager.plan as GrainPlan to "build/lean/generated/GrainPlan.hpp"
+#generate_cpp_state DSP.Resynthesis.FrameRuntime.run32 borrow_input as ExperimentPhaseStages to "build/lean/generated/ExperimentPhaseStages.hpp"
 #generate_cpp_state_generic DSP.GrainManager.captureLive with_contract as LiveGrainCapture to "build/lean/generated/LiveGrainCapture.hpp"
-#generate_cpp_state_generic DSP.GrainManager.write as LiveGrainWrite to "build/lean/generated/LiveGrainWrite.hpp"
-#generate_cpp_view DSP.GrainManager.oldest as LiveGrainOldest to "build/lean/generated/LiveGrainOldest.hpp"
-#generate_cpp_state_generic DSP.QuadDelay.step4 with_contract as QuadDelayStep4 to "build/lean/generated/QuadDelayStep4.hpp"
-#generate_cpp_state_generic DSP.QuadDelay.step1 with_contract as QuadDelayStep1 to "build/lean/generated/QuadDelayStep1.hpp"
 #generate_cpp_state_generic DSP.QuadDelay.dampingSnapshot owning
   as QuadDelayDampingSnapshot to "build/lean/generated/QuadDelayDampingSnapshot.hpp"
 #generate_cpp_view DSP.QuadDelay.rotationSmoothing as QuadDelayRotationSmoothing to "build/lean/generated/QuadDelayRotationSmoothing.hpp"
-#generate_cpp_state_generic DSP.QuadDelay.mapKnobs owning as QuadDelayControls to "build/lean/generated/QuadDelayControls.hpp"
+#generate_cpp_state SmartGridOne.Delay.readAttempt with_contract scalar_inputs as QuadDelayInverseRead
+  to "build/lean/generated/QuadDelayInverseRead.hpp"
+
+set_option maxHeartbeats 60000000 in
+#generate_cpp_state DSP.Resynthesis.FrameRuntime.renderOwned4 outlined as QuadDelayFrame4
+  to "build/lean/generated/QuadDelayFrame4.hpp"
+set_option maxHeartbeats 60000000 in
+#generate_cpp_state DSP.Resynthesis.FrameRuntime.renderOwned1 outlined as QuadDelayFrame1
+  to "build/lean/generated/QuadDelayFrame1.hpp"
+
+set_option maxHeartbeats 60000000 in
+#generate_cpp_state_generic SmartGridOne.Delay.run4 owning module_entry as QuadDelayModule4
+  to "build/lean/generated/QuadDelayModule4.hpp"
+set_option maxHeartbeats 60000000 in
+#generate_cpp_state_generic SmartGridOne.Delay.run1 owning module_entry as QuadDelayModule1
+  to "build/lean/generated/QuadDelayModule1.hpp"
+#generate_cpp_state_generic SmartGridOne.Delay.init4 with_contract as QuadDelayModuleInit4
+  to "build/lean/generated/QuadDelayModuleInit4.hpp"
+#generate_cpp_state_generic SmartGridOne.Delay.init1 with_contract as QuadDelayModuleInit1
+  to "build/lean/generated/QuadDelayModuleInit1.hpp"
 #generate_cpp_state_generic DSP.OverlapAdd.readPlain as OverlapAddRead to "build/lean/generated/OverlapAddRead.hpp"
 #generate_cpp_state_generic DSP.OverlapAdd.writePlain as OverlapAddWrite to "build/lean/generated/OverlapAddWrite.hpp"
 #generate_cpp_state_generic DSP.OverlapAdd.clearPlain as OverlapAddClear to "build/lean/generated/OverlapAddClear.hpp"
@@ -214,25 +310,78 @@ set_option maxHeartbeats 12000000 in
 #generate_cpp_state_generic DSP.OverlapAdd.clearDelayedHost as OverlapAddClearDelayedHost to "build/lean/generated/OverlapAddClearDelayedHost.hpp"
 #generate_cpp_state DSP.SpectralModel.assign32 owning as SpectralMatcher32 to "build/lean/generated/SpectralMatcher32.hpp"
 #generate_cpp_state DSP.SpectralModel.prepareBinLogs owning as SpectralBinLogs32 to "build/lean/generated/SpectralBinLogs32.hpp"
-#generate_cpp_state DSP.SpectralModel.analyze owning as SpectralModel32 to "build/lean/generated/SpectralModel32.hpp"
-#generate_cpp_state_generic DSP.SpectralModel.render32 as PartialMachineRender32 to "build/lean/generated/PartialMachineRender32.hpp"
-#generate_cpp_view DSP.SpectralModel.willAnalyze4 as PartialMachineClock32 to "build/lean/generated/PartialMachineClock32.hpp"
-#generate_cpp_view DSP.SpectralModel.willAnalyze1 as PartialMachineClockHost32 to "build/lean/generated/PartialMachineClockHost32.hpp"
-#generate_cpp_state DSP.SpectralModel.capture4 as PartialMachineCapture32 to "build/lean/generated/PartialMachineCapture32.hpp"
-#generate_cpp_state DSP.SpectralModel.capture1 as PartialMachineCaptureHost32 to "build/lean/generated/PartialMachineCaptureHost32.hpp"
-#generate_cpp_state_generic DSP.SpectralModel.frame4 as PartialMachineFrame32 to "build/lean/generated/PartialMachineFrame32.hpp"
-#generate_cpp_state_generic DSP.SpectralModel.frame1 as PartialMachineFrameHost32 to "build/lean/generated/PartialMachineFrameHost32.hpp"
+#generate_cpp_state DSP.Tests.PartialMachineKernels.analysis named_input as TestPartialAnalysis to "build/lean/generated/TestPartialAnalysis.hpp"
+#generate_cpp_state_generic DSP.Tests.PartialMachineKernels.synthesis1 named_input as TestPartialSynthesis1 to "build/lean/generated/TestPartialSynthesis1.hpp"
+#generate_cpp_state_generic DSP.Tests.PartialMachineKernels.synthesis4 named_input as TestPartialSynthesis4 to "build/lean/generated/TestPartialSynthesis4.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state_generic SmartGridOne.PartialMachine.hop4 outlined forward_input as PartialMachineOwnedHop4
+  to "build/lean/generated/PartialMachineOwnedHop4.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state_generic SmartGridOne.PartialMachine.hop1 outlined forward_input as PartialMachineOwnedHop1
+  to "build/lean/generated/PartialMachineOwnedHop1.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state_generic SmartGridOne.PartialMachine.run4 owning module_entry as PartialMachineModule4
+  to "build/lean/generated/PartialMachineModule4.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state_generic SmartGridOne.PartialMachine.run1 owning module_entry as PartialMachineModule1
+  to "build/lean/generated/PartialMachineModule1.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state_generic SmartGridOne.PartialMachine.init4 named_input as PartialMachineInit4
+  to "build/lean/generated/PartialMachineInit4.hpp"
+#generate_cpp_state_generic SmartGridOne.PartialMachine.init1 named_input as PartialMachineInit1
+  to "build/lean/generated/PartialMachineInit1.hpp"
 #generate_cpp_view DSP.SpectralModel.geometry as PartialMachineGeometry32 to "build/lean/generated/PartialMachineGeometry32.hpp"
 #generate_cpp_view DSP.SpectralModel.panView as PartialMachinePan32 to "build/lean/generated/PartialMachinePan32.hpp"
 #generate_cpp_state DSP.SpectralModel.DeepVocoder.note owning as DeepVocoderNote32 to "build/lean/generated/DeepVocoderNote32.hpp"
 #generate_cpp_view_callable DSP.SpectralModel.DeepVocoder.threshold32 as DeepVocoderThreshold32 to "build/lean/generated/DeepVocoderThreshold32.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state SmartGridOne.DeepVocoder.hop4 outlined forward_input as DeepVocoderOwnedHop4
+  to "build/lean/generated/DeepVocoderOwnedHop4.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state SmartGridOne.DeepVocoder.hop1 outlined forward_input as DeepVocoderOwnedHop1
+  to "build/lean/generated/DeepVocoderOwnedHop1.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state SmartGridOne.DeepVocoder.preparedHop4 outlined forward_input as DeepVocoderPreparedHop4
+  to "build/lean/generated/DeepVocoderPreparedHop4.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state SmartGridOne.DeepVocoder.preparedHop1 outlined forward_input as DeepVocoderPreparedHop1
+  to "build/lean/generated/DeepVocoderPreparedHop1.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state SmartGridOne.DeepVocoder.capture4 owning module_entry as DeepVocoderModule
+  to "build/lean/generated/DeepVocoderModule.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state SmartGridOne.DeepVocoder.capture1 owning module_entry as DeepVocoderHostModule
+  to "build/lean/generated/DeepVocoderHostModule.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state SmartGridOne.DeepVocoder.pitch4 named_input always_inline as DeepVocoderPitch4
+  to "build/lean/generated/DeepVocoderPitch4.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state SmartGridOne.DeepVocoder.pitch1 named_input always_inline as DeepVocoderPitch1
+  to "build/lean/generated/DeepVocoderPitch1.hpp"
+#generate_cpp_state SmartGridOne.DeepVocoder.owned4 named_input as DeepVocoderDirectCapture4
+  to "build/lean/generated/DeepVocoderDirectCapture4.hpp"
+#generate_cpp_state SmartGridOne.DeepVocoder.owned1 named_input as DeepVocoderDirectCapture1
+  to "build/lean/generated/DeepVocoderDirectCapture1.hpp"
+#generate_cpp_state_generic SmartGridOne.DeepVocoder.init4 named_input as DeepVocoderInit4
+  to "build/lean/generated/DeepVocoderInit4.hpp"
+#generate_cpp_state_generic SmartGridOne.DeepVocoder.init1 named_input as DeepVocoderInit1
+  to "build/lean/generated/DeepVocoderInit1.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state SmartGridOne.DeepVocoder.prepared4 named_input as DeepVocoderPrepared4
+  to "build/lean/generated/DeepVocoderPrepared4.hpp"
+set_option maxHeartbeats 16000000 in
+#generate_cpp_state SmartGridOne.DeepVocoder.prepared1 named_input as DeepVocoderPrepared1
+  to "build/lean/generated/DeepVocoderPrepared1.hpp"
+#generate_cpp_state SmartGridOne.DeepVocoder.note4 named_input as DeepVocoderPreparedNote4
+  to "build/lean/generated/DeepVocoderPreparedNote4.hpp"
+#generate_cpp_state SmartGridOne.DeepVocoder.note1 named_input as DeepVocoderPreparedNote1
+  to "build/lean/generated/DeepVocoderPreparedNote1.hpp"
+#generate_cpp_state DSP.SpectralModel.DeepVocoder.trackOwned borrow_input as DeepVocoderOwnedTracking
+  to "build/lean/generated/DeepVocoderOwnedTracking.hpp"
 #generate_cpp_state DSP.SpectralModel.DeepVocoder.track borrow_input owning as DeepVocoderTracking32 to "build/lean/generated/DeepVocoderTracking32.hpp"
 #generate_cpp_state_generic DSP.SpectralModel.DeepVocoder.analyze4 as DeepVocoderFrame32 to "build/lean/generated/DeepVocoderFrame32.hpp"
 #generate_cpp_state_generic DSP.SpectralModel.DeepVocoder.analyze1 as DeepVocoderFrameHost32 to "build/lean/generated/DeepVocoderFrameHost32.hpp"
-#generate_cpp_state DSP.SpectralModel.track as SpectralTracking32 to "build/lean/generated/SpectralTracking32.hpp"
-#generate_cpp_view DSP.Resynthesis.Runtime.oscillatorControl32 as GrainControl32 to "build/lean/generated/GrainControl32.hpp"
-#generate_cpp_view DSP.Resynthesis.Runtime.unisonBase32 as UnisonBase32 to "build/lean/generated/UnisonBase32.hpp"
-#generate_cpp_view DSP.Resynthesis.Runtime.unisonBase64 as UnisonBase64 to "build/lean/generated/UnisonBase64.hpp"
+#generate_cpp_state DSP.Tests.PartialMachineKernels.tracking as TestPartialTracking to "build/lean/generated/TestPartialTracking.hpp"
 #generate_cpp_generic DSP.DelayKernels.Runtime.AllPass.process as SchroederAllPassCoreGeneric to "build/lean/generated/SchroederAllPassCoreGeneric.hpp"
 #generate_cpp_generic DSP.DelayKernels.Runtime.Comb.process as TunedDecayCombCoreGeneric to "build/lean/generated/TunedDecayCombCoreGeneric.hpp"
 #generate_cpp_preparation_generic DSP.DelayKernels.Runtime.prepareCoefficients as TunedDecayCombTuningGeneric to "build/lean/generated/TunedDecayCombTuningGeneric.hpp"
@@ -256,10 +405,32 @@ set_option maxHeartbeats 12000000 in
   as TunedDecayCombSnapshot to "build/lean/generated/TunedDecayCombSnapshot.hpp"
 #generate_cpp_state_generic DSP.TunedDecayComb.Runtime.resonance
   as TunedDecayCombResonance to "build/lean/generated/TunedDecayCombResonance.hpp"
-#generate_cpp_state_generic DSP.PhysicalModeling.process owning with_contract
-  as PhysicalModelingProcess to "build/lean/generated/PhysicalModelingProcess.hpp"
-#generate_cpp_state_generic DSP.PhysicalModeling.init
-  as PhysicalModelingInitialize to "build/lean/generated/PhysicalModelingInitialize.hpp"
+#generate_cpp_state_generic SmartGridOne.PhysicalModeling.source owning module_entry with_contract
+  as PhysicalModelingModule to "build/lean/generated/PhysicalModelingModule.hpp"
+#generate_cpp_state_generic SmartGridOne.PhysicalModeling.init
+  as PhysicalModelingModuleInit to "build/lean/generated/PhysicalModelingModuleInit.hpp"
+#generate_cpp_state_generic SmartGridOne.PhysicalModeling.sourceMono owning module_entry with_contract
+  as PhysicalModelingMonoModule to "build/lean/generated/PhysicalModelingMonoModule.hpp"
+#generate_cpp_state_generic SmartGridOne.PhysicalModeling.initMono
+  as PhysicalModelingMonoInit to "build/lean/generated/PhysicalModelingMonoInit.hpp"
+#generate_cpp_state_generic SmartGridOne.PhysicalModeling.prepared with_contract named_input as PhysicalModelingPrepared
+  to "build/lean/generated/PhysicalModelingPrepared.hpp"
+#generate_cpp_state_generic SmartGridOne.PhysicalModeling.preparedSource with_contract named_input
+  as PhysicalModelingPreparedSource to "build/lean/generated/PhysicalModelingPreparedSource.hpp"
+#generate_cpp_state_generic SmartGridOne.PhysicalModeling.preparedSourceMono with_contract named_input
+  as PhysicalModelingPreparedSourceMono to "build/lean/generated/PhysicalModelingPreparedSourceMono.hpp"
+#generate_cpp_state_generic DSP.MultibandSaturator.Runtime.prepareSharedCutoffs owning local_packed
+  as MultibandSaturatorCutoffs to "build/lean/generated/MultibandSaturatorCutoffs.hpp"
+#generate_cpp_state_generic SmartGridOne.Mastering.initBus with_contract as MasteringModuleInit
+  to "build/lean/generated/MasteringModuleInit.hpp"
+#generate_cpp_state_generic SmartGridOne.Mastering.installBus local_packed always_inline with_contract as MasteringInstallBus
+  to "build/lean/generated/MasteringInstallBus.hpp"
+#generate_cpp_state_generic SmartGridOne.Mastering.processBus local_packed always_inline as MasteringProcessBus
+  to "build/lean/generated/MasteringProcessBus.hpp"
+#generate_cpp_state_generic SmartGridOne.Mastering.processPacked owning module_entry as MasteringModule
+  to "build/lean/generated/MasteringModule.hpp"
+#generate_cpp_state_generic SmartGridOne.Mastering.directBus with_contract as MasteringModuleDirect
+  to "build/lean/generated/MasteringModuleDirect.hpp"
 #generate_cpp_state_generic DSP.PhysicalModeling.snapshot owning
   as PhysicalModelingSnapshot to "build/lean/generated/PhysicalModelingSnapshot.hpp"
 
@@ -413,8 +584,6 @@ set_option maxHeartbeats 12000000 in
   as MultibandSaturator4BandCoreGeneric to "build/lean/generated/MultibandSaturator4BandCoreGeneric.hpp"
 #generate_cpp_state_generic DSP.MultibandSaturator.Runtime.captureShared with_contract
   as MultibandSaturatorSnapshot to "build/lean/generated/MultibandSaturatorSnapshot.hpp"
-#generate_cpp_state_generic DSP.MultibandSaturator.Runtime.prepareSharedCutoffs owning
-  as MultibandSaturatorCutoffs to "build/lean/generated/MultibandSaturatorCutoffs.hpp"
 #generate_cpp_state_generic DSP.MultibandSaturator.Runtime.tuneShared with_contract
   as MultibandSaturatorTuning to "build/lean/generated/MultibandSaturatorTuning.hpp"
 #generate_cpp_state_generic DSP.MultibandSaturator.Runtime.tunePacked with_contract scalar_inputs

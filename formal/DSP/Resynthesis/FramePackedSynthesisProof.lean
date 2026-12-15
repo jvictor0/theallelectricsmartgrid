@@ -161,7 +161,8 @@ private theorem setCoefficient_related (lane : Lane) (bin : Bin) (value : Comple
   intro state reference agreement
   let real := state.transform.synthesis.real
   let imag := state.transform.synthesis.imag
-  let next := {state with transform.synthesis := ⟨writeBin real lane bin value.real, writeBin imag lane bin value.imag⟩}
+  let next : ExactFrame :=
+    {state with transform.synthesis := ⟨writeBin real lane bin value.real, writeBin imag lane bin value.imag⟩}
   let modelNext := ((SpectrumStorage.setCoefficient lane bin value : StateM Model PUnit).run reference).2
   change _ ∧ RenderMatches graph next modelNext
   have context : packedSpectrum state reference.graph = reference := agreement.1.1
@@ -365,7 +366,7 @@ private theorem clear_related (state : ExactFrame) (reference : Model)
     {state with transform.synthesis :=
       ((Fin.foldlM 2048 (fun _ row => clear row) ⟨⟩).run state.transform.synthesis).2} modelNext
   generalize hs : ((Fin.foldlM 2048 (fun _ row => clear row) ⟨⟩).run state.transform.synthesis).2 = spectrum
-  let next := {state with transform.synthesis := spectrum}
+  let next : ExactFrame := {state with transform.synthesis := spectrum}
   change RenderMatches reference.graph next modelNext
   have rows (row : Fin 2048) : (spectrum.real.get row, spectrum.imag.get row) = (zero, zero) := by
     rw [← hs]

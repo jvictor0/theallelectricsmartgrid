@@ -9,8 +9,7 @@ namespace VoiceMachine
         DualWaveShapingVCO = 0,
         Thru = 1,
         PhysicalModeling = 2,
-        Sample = 3,
-        NumSourceMachines = 4,
+        NumSourceMachines = 3,
     };
 
     // Flags for specifying which source machines a component applies to
@@ -22,7 +21,6 @@ namespace VoiceMachine
         static constexpr uint8_t x_dualWaveShapingVCO = 1 << static_cast<int>(SourceMachine::DualWaveShapingVCO);
         static constexpr uint8_t x_thru = 1 << static_cast<int>(SourceMachine::Thru);
         static constexpr uint8_t x_physicalModeling = 1 << static_cast<int>(SourceMachine::PhysicalModeling);
-        static constexpr uint8_t x_sample = 1 << static_cast<int>(SourceMachine::Sample);
         static constexpr uint8_t x_all = 0xFF;
 
         SourceMachineFlags()
@@ -43,11 +41,6 @@ namespace VoiceMachine
         static SourceMachineFlags PhysicalModelingOnly()
         {
             return SourceMachineFlags(x_physicalModeling);
-        }
-
-        static SourceMachineFlags SampleOnly()
-        {
-            return SourceMachineFlags(x_sample);
         }
 
         static SourceMachineFlags All()
@@ -78,8 +71,6 @@ namespace VoiceMachine
                 return "Thru";
             case SourceMachine::PhysicalModeling:
                 return "PhysMod";
-            case SourceMachine::Sample:
-                return "Sample";
             default:
                 return "Unknown";
         }
@@ -94,7 +85,6 @@ namespace VoiceMachine
                 return true;
 
             case SourceMachine::Thru:
-            case SourceMachine::Sample:
             default:
                 return false;
         }

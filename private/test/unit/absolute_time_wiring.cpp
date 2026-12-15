@@ -1,8 +1,9 @@
 #include "doctest.h"
 #include "TheNonagon.hpp"
 #include "PhysicalModelingSource.hpp"
-#include "QuadDelay.hpp"
+#include "../support/LiveDelayRig.hpp"
 #include "../support/GlobalEnv.hpp"
+#include "../support/EffectEncoderFixture.hpp"
 #include <memory>
 
 namespace
@@ -59,18 +60,36 @@ DOCTEST_TEST_CASE("AbsoluteTime: Nonagon publishes global deltas and the selecte
         lane.m_decayIncrement = 1.0f;
     }
 
+    auto source = std::make_unique<TrioPhysicalModelingSource>(42);
+    auto knobs = std::make_unique<EffectEncoderFixture>();
+    TrioPhysicalModelingSource::LiveInput pluck{};
+    pluck.m_ahdInput.m_nonagon = &nonagon->m_envelopes;
+    TrioFloat modulation[2];
+    SampleTopGeneric<3> top;
+    const auto processPluck = [&]
+    {
+        source->Process(knobs->m_encoders, pluck, 0, TrioFloat::Splat(0.001f), modulation, top);
+    };
+    processPluck();
+    DOCTEST_CHECK(source->ExcitationVoice(0).m_observation.m_triggered);
+    DOCTEST_CHECK(source->ExcitationVoice(0).m_observation.m_voiceCellCrossed);
+
     DOCTEST_CHECK(envelope.Process(envelopeInput)[0] == 0.0f);
-    DOCTEST_CHECK(envelope.m_channels[0].m_triggered);
-    DOCTEST_CHECK(envelope.m_channels[0].m_voiceCellCrossed);
+    DOCTEST_CHECK(envelope.Observation(0).m_triggered);
+    DOCTEST_CHECK(envelope.Observation(0).m_voiceCellCrossed);
     clock.m_unmodulatedPhase = 0.125;
     Step(nonagon->m_theoryOfTime, clock);
     nonagon->ProcessAcceptedTime(input);
     DOCTEST_CHECK(control.m_deltas.m_deltaPhase == 0.125);
     DOCTEST_CHECK(control.m_deltas.m_releaseDelta == 1.0 / 18000.0);
     DOCTEST_CHECK(envelope.Process(envelopeInput)[0] == doctest::Approx(0.125));
-    DOCTEST_CHECK_FALSE(envelope.m_channels[0].m_triggered);
-    DOCTEST_CHECK_FALSE(envelope.m_channels[0].m_voiceCellCrossed);
-    DOCTEST_CHECK((*envelope.m_playback)[0].m_voice.m_core.m_holdFactor == 1.0 / 3.0);
+    DOCTEST_CHECK_FALSE(envelope.Observation(0).m_triggered);
+    DOCTEST_CHECK_FALSE(envelope.Observation(0).m_voiceCellCrossed);
+    DOCTEST_CHECK(envelope.Playback(0).m_voice.m_core.m_holdFactor == 1.0 / 3.0);
+    processPluck();
+    DOCTEST_CHECK_FALSE(source->ExcitationVoice(0).m_observation.m_triggered);
+    DOCTEST_CHECK(source->m_state->m_processor.m_excitation.m_core.m_historyVoices[0].m_voice.m_core.m_holdFactor
+        == 1.0 / 3.0);
 }
 
 DOCTEST_TEST_CASE("AbsoluteTime: physical-model hold uses the captured cell width")
@@ -145,25 +164,22 @@ DOCTEST_TEST_CASE("AbsoluteTime: delay setter follows continuous phase across te
     auto clock = FlatClock(100.0);
     Step(time, clock);
     time.m_globalPeriodSamples = 64.0;
-    QuadDelayInputSetter setter;
-    QuadDelayInputSetter::Input input;
-    QuadDelay::Input output;
-    input.m_theoryOfTime = &time;
-    input.m_readHeadSpeedSwitchVal[1] = 6;
+    LiveDelayRig rig(0.75 * LiveDelayRig::x_hostPeriod);
+    rig.SetSwitch(SmartGridOneEncoders::Param::DelayReadSpeed, 1, 6);
     for (size_t sample = 0; sample < 16; ++sample)
     {
         SampleTimer::s_instance->m_sample = sample;
-        setter.Process(input, output);
-        DOCTEST_CHECK(output.m_writeHeadPhase == doctest::Approx(static_cast<double>(sample) / 64.0));
-        DOCTEST_CHECK(output.m_relativeWriteHeadPosition >= 0.0f);
-        DOCTEST_CHECK(output.m_relativeWriteHeadPosition < 1.0f);
-        double top = output.m_writeHeadPhase;
+        rig.m_delay->Process({}, {}, rig.m_encoders, time);
+        DOCTEST_CHECK(rig.m_delay->m_writeHead == doctest::Approx(static_cast<double>(sample) / 64.0));
+        DOCTEST_CHECK(rig.m_delay->m_state.m_processor.m_spec.m_mapped.m_relativeWrite >= 0.0f);
+        DOCTEST_CHECK(rig.m_delay->m_state.m_processor.m_spec.m_mapped.m_relativeWrite < 1.0f);
+        double top = rig.m_delay->m_writeHead;
         for (size_t channel = 0; channel < 4; ++channel)
         {
-            DOCTEST_CHECK(output.m_readHeadPhase[channel] >= top - 1.0);
-            DOCTEST_CHECK(output.m_readHeadPhase[channel] < top);
-            DOCTEST_CHECK(output.m_relativeReadHeadPosition[channel] >= 0.0f);
-            DOCTEST_CHECK(output.m_relativeReadHeadPosition[channel] < 1.0f);
+            DOCTEST_CHECK(rig.m_delay->HeadOutput().m_readPhase[channel] >= top - 1.0);
+            DOCTEST_CHECK(rig.m_delay->HeadOutput().m_readPhase[channel] < top);
+            DOCTEST_CHECK(rig.m_delay->HeadOutput().m_relativeReadPosition[channel] >= 0.0f);
+            DOCTEST_CHECK(rig.m_delay->HeadOutput().m_relativeReadPosition[channel] < 1.0f);
         }
 
         clock.m_unmodulatedPhase += 1.0 / 64.0;
@@ -172,23 +188,23 @@ DOCTEST_TEST_CASE("AbsoluteTime: delay setter follows continuous phase across te
 
     time.m_globalPeriodSamples = 128.0;
     SampleTimer::s_instance->m_sample = 16;
-    setter.Process(input, output);
-    DOCTEST_CHECK(output.m_writeHeadPhase == doctest::Approx(16.0 / 64.0));
+    rig.m_delay->Process({}, {}, rig.m_encoders, time);
+    DOCTEST_CHECK(rig.m_delay->m_writeHead == doctest::Approx(16.0 / 64.0));
     clock.m_unmodulatedPhase += 1.0 / 128.0;
     Step(time, clock);
     SampleTimer::s_instance->m_sample = 17;
-    setter.Process(input, output);
-    DOCTEST_CHECK(output.m_writeHeadPhase == doctest::Approx(16.0 / 64.0 + 1.0 / 128.0));
+    rig.m_delay->Process({}, {}, rig.m_encoders, time);
+    DOCTEST_CHECK(rig.m_delay->m_writeHead == doctest::Approx(16.0 / 64.0 + 1.0 / 128.0));
 
     clock.m_running = false;
     Step(time, clock);
     SampleTimer::s_instance->m_sample = 18;
-    setter.Process(input, output);
-    DOCTEST_CHECK(output.m_writeHeadPhase == doctest::Approx(16.0 / 64.0 + 2.0 / 128.0));
+    rig.m_delay->Process({}, {}, rig.m_encoders, time);
+    DOCTEST_CHECK(rig.m_delay->m_writeHead == doctest::Approx(16.0 / 64.0 + 2.0 / 128.0));
     Step(time, clock);
     SampleTimer::s_instance->m_sample = 19;
-    setter.Process(input, output);
-    DOCTEST_CHECK(output.m_writeHeadPhase == doctest::Approx(16.0 / 64.0 + 3.0 / 128.0));
+    rig.m_delay->Process({}, {}, rig.m_encoders, time);
+    DOCTEST_CHECK(rig.m_delay->m_writeHead == doctest::Approx(16.0 / 64.0 + 3.0 / 128.0));
 }
 
 DOCTEST_TEST_CASE("AbsoluteTime: time warp scope keeps an unwarped period through tempo changes and reversal")
@@ -326,7 +342,7 @@ DOCTEST_TEST_CASE("WholeTick: a voice-cell crossing reaches AHD between contribu
     DOCTEST_CHECK_FALSE(nonagon->m_theoryOfTime.AnyTick(4));
     for (size_t trio = 0; trio < TheNonagonInternal::x_numTrios; ++trio)
     {
-        const auto& control = nonagon->m_packet.m_controls.m_ahd[trio];
+        const auto& control = nonagon->Sequence().m_packet.m_controls.m_ahd[trio];
         DOCTEST_CHECK_FALSE(control.m_events.m_trigger);
         DOCTEST_CHECK(control.m_events.m_voiceCellCrossed == (trio == 0));
     }

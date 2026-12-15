@@ -138,7 +138,7 @@ private theorem runRuntime_process {R P : Type}
       SpectrumStorage.synthesize widen natSample natPhase sqrt input.frame.count
       ifft
       applyWindow input.frame.count input.frame.frameSize) := by
-  simp only [runRuntime, run, stage, FrameAccess.ifft]
+  simp only [runRuntime, run, stage, processFrame, FrameAccess.ifft, bind_assoc]
 
 section
 

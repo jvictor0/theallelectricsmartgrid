@@ -140,217 +140,217 @@ struct DeepVocoderNote32
         }
 
         const bool v3 = (v2 == true);
-        bool v186;
-        float v187;
+        bool v95;
+        float v96;
         if (v3)
         {
             const float v4 = (input.m_controls.m_pitchCenter * input.m_controls.m_pitchPre);
-            const size_t v22 = state.m_tracker.m_model.m_count;
-            struct loop_v28_Type
+            const size_t v5 = state.m_tracker.m_model.m_count;
+            struct loop_v6_Type
             {
                 size_t m_fst;
                 float m_snd;
             };
 
-            [[maybe_unused]] loop_v28_Type loop_v28;
-            loop_v28.m_fst = 256;
-            loop_v28.m_snd = 0.0f;
-            for (std::size_t v29 = 0; v29 < v22; ++v29)
+            [[maybe_unused]] loop_v6_Type loop_v6;
+            loop_v6.m_fst = 256;
+            loop_v6.m_snd = 0.0f;
+            for (std::size_t v7 = 0; v7 < v5; ++v7)
             {
-                const float v59 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v29]);
-                const float v60 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v29]);
-                const float v62 = (v59 / input.m_oversample);
-                const float v63 = (v62 / v4);
-                const float v64 = (v4 / v62);
-                const bool v65 = (v63 <= v64);
-                float v66;
-                if (v65)
+                const float v14 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[v7]);
+                const float v15 = std::get<6>(state.m_tracker.m_model.m_atoms.m_entries[v7]);
+                const float v17 = (v14 / input.m_oversample);
+                const float v18 = (v17 / v4);
+                const float v19 = (v4 / v17);
+                const bool v20 = (v18 <= v19);
+                float v21;
+                if (v20)
                 {
-                    v66 = v64;
+                    v21 = v19;
                 }
                 else
                 {
-                    v66 = v63;
+                    v21 = v18;
                 }
 
-                const bool v67 = (v64 < v63);
-                float v68;
-                if (v67)
+                const bool v22 = (v19 < v18);
+                float v23;
+                if (v22)
                 {
-                    v68 = input.m_controls.m_slopeUp;
+                    v23 = input.m_controls.m_slopeUp;
                 }
                 else
                 {
-                    v68 = input.m_controls.m_slopeDown;
+                    v23 = input.m_controls.m_slopeDown;
                 }
 
-                const double v69 = static_cast<double>(v66);
-                const double v70 = std::log(v69);
-                const double v71 = static_cast<double>(v68);
-                const double v72 = (v70 * v71);
-                const double v73 = std::exp(v72);
-                const float v74 = static_cast<float>(v73);
-                const float v75 = (input.m_controls.m_gainThreshold * v74);
-                const float v76 = (v60 / v75);
-                const bool v77 = (v60 < v75);
-                bool v78;
-                if (v77)
+                const double v24 = static_cast<double>(v21);
+                const double v25 = std::log(v24);
+                const double v26 = static_cast<double>(v23);
+                const double v27 = (v25 * v26);
+                const double v28 = std::exp(v27);
+                const float v29 = static_cast<float>(v28);
+                const float v30 = (input.m_controls.m_gainThreshold * v29);
+                const float v31 = (v15 / v30);
+                const bool v32 = (v15 < v30);
+                bool v33;
+                if (v32)
                 {
-                    v78 = true;
+                    v33 = true;
                 }
                 else
                 {
-                    v78 = false;
+                    v33 = false;
                 }
 
-                const bool v79 = !v78;
-                bool v82;
-                if (v79)
+                const bool v34 = !v33;
+                bool v37;
+                if (v34)
                 {
-                    const bool v80 = (loop_v28.m_snd < v76);
-                    bool v81;
-                    if (v80)
+                    const bool v35 = (loop_v6.m_snd < v31);
+                    bool v36;
+                    if (v35)
                     {
-                        v81 = true;
+                        v36 = true;
                     }
                     else
                     {
-                        v81 = false;
+                        v36 = false;
                     }
 
-                    v82 = v81;
+                    v37 = v36;
                 }
                 else
                 {
-                    v82 = false;
+                    v37 = false;
                 }
 
-                const bool v83 = (v82 == true);
-                size_t v84;
-                float v85;
-                if (v83)
+                const bool v38 = (v37 == true);
+                size_t v39;
+                float v40;
+                if (v38)
                 {
-                    v84 = v29;
-                    v85 = v76;
+                    v39 = v7;
+                    v40 = v31;
                 }
                 else
                 {
-                    v84 = loop_v28.m_fst;
-                    v85 = loop_v28.m_snd;
+                    v39 = loop_v6.m_fst;
+                    v40 = loop_v6.m_snd;
                 }
 
-                loop_v28.m_fst = v84;
-                loop_v28.m_snd = v85;
+                loop_v6.m_fst = v39;
+                loop_v6.m_snd = v40;
             }
 
-            const size_t v86 = input.m_voice;
-            const float v87 = input.m_controls.m_gainThreshold;
-            const float v88 = input.m_controls.m_slopeUp;
-            const float v89 = input.m_controls.m_slopeDown;
-            const float v90 = input.m_controls.m_pitchPre;
-            const float v91 = input.m_controls.m_pitchCenter;
-            const float v92 = input.m_controls.m_pitchPost;
-            const size_t v93 = loop_v28.m_fst;
-            std::get<0>(std::get<0>(state.m_voices[v86])) = v87;
-            std::get<1>(std::get<0>(state.m_voices[v86])) = v88;
-            std::get<2>(std::get<0>(state.m_voices[v86])) = v89;
-            std::get<3>(std::get<0>(state.m_voices[v86])) = v90;
-            std::get<4>(std::get<0>(state.m_voices[v86])) = v91;
-            std::get<5>(std::get<0>(state.m_voices[v86])) = v92;
-            std::get<1>(state.m_voices[v86]) = v93;
-            const bool v94 = !input.m_enabled;
-            const bool v95 = (v94 == true);
-            bool v134;
-            float v135;
-            if (v95)
+            const size_t v41 = input.m_voice;
+            const float v42 = input.m_controls.m_gainThreshold;
+            const float v43 = input.m_controls.m_slopeUp;
+            const float v44 = input.m_controls.m_slopeDown;
+            const float v45 = input.m_controls.m_pitchPre;
+            const float v46 = input.m_controls.m_pitchCenter;
+            const float v47 = input.m_controls.m_pitchPost;
+            const size_t v48 = loop_v6.m_fst;
+            std::get<0>(std::get<0>(state.m_voices[v41])) = v42;
+            std::get<1>(std::get<0>(state.m_voices[v41])) = v43;
+            std::get<2>(std::get<0>(state.m_voices[v41])) = v44;
+            std::get<3>(std::get<0>(state.m_voices[v41])) = v45;
+            std::get<4>(std::get<0>(state.m_voices[v41])) = v46;
+            std::get<5>(std::get<0>(state.m_voices[v41])) = v47;
+            std::get<1>(state.m_voices[v41]) = v48;
+            const bool v49 = !input.m_enabled;
+            const bool v50 = (v49 == true);
+            bool v66;
+            float v67;
+            if (v50)
             {
-                const float v96 = (input.m_controls.m_pitchCenter * input.m_controls.m_pitchPost);
-                v134 = true;
-                v135 = v96;
+                const float v51 = (input.m_controls.m_pitchCenter * input.m_controls.m_pitchPost);
+                v66 = true;
+                v67 = v51;
             }
             else
             {
-                const bool v97 = (loop_v28.m_fst < 256);
-                bool v132;
-                float v133;
-                if (v97)
+                const bool v52 = (loop_v6.m_fst < 256);
+                bool v64;
+                float v65;
+                if (v52)
                 {
-                    const float v127 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[loop_v28.m_fst]);
-                    const float v130 = (v127 / input.m_oversample);
-                    const float v131 = (v130 * input.m_controls.m_pitchPost);
-                    v132 = true;
-                    v133 = v131;
+                    const float v59 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[loop_v6.m_fst]);
+                    const float v62 = (v59 / input.m_oversample);
+                    const float v63 = (v62 * input.m_controls.m_pitchPost);
+                    v64 = true;
+                    v65 = v63;
                 }
                 else
                 {
-                    v132 = false;
-                    v133 = float{};
+                    v64 = false;
+                    v65 = float{};
                 }
 
-                v134 = v132;
-                v135 = v133;
+                v66 = v64;
+                v67 = v65;
             }
 
-            v186 = v134;
-            v187 = v135;
+            v95 = v66;
+            v96 = v67;
         }
         else
         {
-            const size_t v136 = input.m_voice;
-            const float v137 = input.m_controls.m_gainThreshold;
-            const float v138 = input.m_controls.m_slopeUp;
-            const float v139 = input.m_controls.m_slopeDown;
-            const float v140 = input.m_controls.m_pitchPre;
-            const float v141 = input.m_controls.m_pitchCenter;
-            const float v142 = input.m_controls.m_pitchPost;
-            const size_t v143 = 256;
-            std::get<0>(std::get<0>(state.m_voices[v136])) = v137;
-            std::get<1>(std::get<0>(state.m_voices[v136])) = v138;
-            std::get<2>(std::get<0>(state.m_voices[v136])) = v139;
-            std::get<3>(std::get<0>(state.m_voices[v136])) = v140;
-            std::get<4>(std::get<0>(state.m_voices[v136])) = v141;
-            std::get<5>(std::get<0>(state.m_voices[v136])) = v142;
-            std::get<1>(state.m_voices[v136]) = v143;
-            const bool v144 = !input.m_enabled;
-            const bool v145 = (v144 == true);
-            bool v184;
-            float v185;
-            if (v145)
+            const size_t v68 = input.m_voice;
+            const float v69 = input.m_controls.m_gainThreshold;
+            const float v70 = input.m_controls.m_slopeUp;
+            const float v71 = input.m_controls.m_slopeDown;
+            const float v72 = input.m_controls.m_pitchPre;
+            const float v73 = input.m_controls.m_pitchCenter;
+            const float v74 = input.m_controls.m_pitchPost;
+            const size_t v75 = 256;
+            std::get<0>(std::get<0>(state.m_voices[v68])) = v69;
+            std::get<1>(std::get<0>(state.m_voices[v68])) = v70;
+            std::get<2>(std::get<0>(state.m_voices[v68])) = v71;
+            std::get<3>(std::get<0>(state.m_voices[v68])) = v72;
+            std::get<4>(std::get<0>(state.m_voices[v68])) = v73;
+            std::get<5>(std::get<0>(state.m_voices[v68])) = v74;
+            std::get<1>(state.m_voices[v68]) = v75;
+            const bool v76 = !input.m_enabled;
+            const bool v77 = (v76 == true);
+            bool v93;
+            float v94;
+            if (v77)
             {
-                const float v146 = (input.m_controls.m_pitchCenter * input.m_controls.m_pitchPost);
-                v184 = true;
-                v185 = v146;
+                const float v78 = (input.m_controls.m_pitchCenter * input.m_controls.m_pitchPost);
+                v93 = true;
+                v94 = v78;
             }
             else
             {
-                const bool v147 = (256 < 256);
-                bool v182;
-                float v183;
-                if (v147)
+                const bool v79 = (256 < 256);
+                bool v91;
+                float v92;
+                if (v79)
                 {
-                    const float v177 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[256]);
-                    const float v180 = (v177 / input.m_oversample);
-                    const float v181 = (v180 * input.m_controls.m_pitchPost);
-                    v182 = true;
-                    v183 = v181;
+                    const float v86 = std::get<5>(state.m_tracker.m_model.m_atoms.m_entries[256]);
+                    const float v89 = (v86 / input.m_oversample);
+                    const float v90 = (v89 * input.m_controls.m_pitchPost);
+                    v91 = true;
+                    v92 = v90;
                 }
                 else
                 {
-                    v182 = false;
-                    v183 = float{};
+                    v91 = false;
+                    v92 = float{};
                 }
 
-                v184 = v182;
-                v185 = v183;
+                v93 = v91;
+                v94 = v92;
             }
 
-            v186 = v184;
-            v187 = v185;
+            v95 = v93;
+            v96 = v94;
         }
 
         Output output;
-        output.m_present = v186;
-        output.m_value = v187;
+        output.m_present = v95;
+        output.m_value = v96;
         return output;
     }
 

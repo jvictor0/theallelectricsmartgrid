@@ -19,6 +19,11 @@ using Cell = SmartGrid::BankedEncoderCell;
 using Distributor = SmartGrid::TickDistributor;
 constexpr size_t x_ratio = SampleTimer::x_oversample;
 
+bool AtEncoderFrameStart()
+{
+    return SampleTimer::GetHostFramePosition() == 0;
+}
+
 struct HostRateRig
 {
     SmartGridOneContext m_context;
@@ -66,7 +71,7 @@ struct HostRateRig
 
     void Process()
     {
-        if (SampleTimer::IsHostFrame())
+        if (AtEncoderFrameStart())
         {
             m_context.m_sceneManager.Process();
         }
@@ -109,7 +114,7 @@ DOCTEST_TEST_CASE("encoder host rate: reads interpolate from the previous host f
 {
     HostRateRig rig;
     Cell& cell = rig.Carrier();
-    size_t hostSample = SampleTimer::GetHostSample() + 1;
+    size_t hostSample = SampleTimer::GetHostFrameIndex() + 1;
     cell.SetOutput(QuadFloat::Splat(0.2f), hostSample);
     cell.SetOutput(QuadFloat::Splat(0.6f), hostSample + 1);
 
@@ -143,7 +148,7 @@ DOCTEST_TEST_CASE("encoder host rate: connected matrix computes only on host fra
     rig.Settle();
     Cell& cell = rig.Carrier();
     cell.Increment(0.1f);
-    size_t startHost = SampleTimer::GetHostSample();
+    size_t startHost = SampleTimer::GetHostFrameIndex();
     QuadFloat previous;
     QuadFloat latest = cell.m_output;
     for (size_t i = 0; i < 32 * x_ratio; ++i)
@@ -151,9 +156,9 @@ DOCTEST_TEST_CASE("encoder host rate: connected matrix computes only on host fra
         rig.InputSource(3).m_value = QuadFloat(0.1f, 0.3f, 0.6f, 0.9f) * (i % 7 < 3 ? 1.0f : 0.5f);
         SampleTimer::IncrementSample();
         rig.Process();
-        size_t hostFrames = SampleTimer::GetHostSample() - startHost;
+        size_t hostFrames = SampleTimer::GetHostFrameIndex() - startHost;
         DOCTEST_CHECK(cell.m_samplesForceUpdate == Distributor::x_maxSamplesToDistribute - hostFrames);
-        if (SampleTimer::IsHostFrame())
+        if (AtEncoderFrameStart())
         {
             previous = latest;
             latest = rig.Sources().m_hostValue[3];
@@ -162,9 +167,10 @@ DOCTEST_TEST_CASE("encoder host rate: connected matrix computes only on host fra
         for (size_t lane = 0; lane < 4; ++lane)
         {
             DOCTEST_CHECK(cell.GetLatestValue(lane) == doctest::Approx(latest[lane]));
-            float fraction = static_cast<float>(SampleTimer::GetSubSampleIndex() + 1) / x_ratio;
+            float fraction = static_cast<float>(SampleTimer::GetHostFramePosition() + 1) / x_ratio;
             float expected = hostFrames == 0 ? latest[lane] : previous[lane] + (latest[lane] - previous[lane]) * fraction;
             DOCTEST_CHECK(cell.GetValue(lane) == doctest::Approx(expected));
+            DOCTEST_CHECK(cell.GetValue(lane) == rig.m_banks.m_valueCaches[SampleTimer::GetHostFramePosition()][0][lane]);
         }
     }
 }
@@ -206,7 +212,7 @@ DOCTEST_TEST_CASE("encoder host rate: decimated steps preserve excursions until 
             undershot = undershot || filtered[lane] < -0.001f;
             for (size_t slot = 0; slot < Cell::x_numModulators; ++slot)
             {
-                if (SampleTimer::IsHostFrame())
+                if (AtEncoderFrameStart())
                 {
                     DOCTEST_REQUIRE(rig.Sources().m_hostValue[slot][lane] == doctest::Approx(filtered[lane]));
                 }
@@ -244,7 +250,7 @@ DOCTEST_TEST_CASE("encoder host rate: target ramps and nested ancestors advance 
     rig.InputSource(1).m_value = QuadFloat::Splat(1);
     rig.Settle();
     nested.Increment(0.25f);
-    size_t startHost = SampleTimer::GetHostSample();
+    size_t startHost = SampleTimer::GetHostFrameIndex();
     for (size_t i = 0; i < Distributor::x_maxSamplesToDistribute * x_ratio; ++i)
     {
         float before = nested.m_values[0];
@@ -254,7 +260,7 @@ DOCTEST_TEST_CASE("encoder host rate: target ramps and nested ancestors advance 
         DOCTEST_REQUIRE(nested.m_values[0] == before);
         DOCTEST_REQUIRE(nested.m_tickDistributor.m_samplesToDistribute == remaining);
         rig.Step();
-        size_t elapsed = SampleTimer::GetHostSample() - startHost;
+        size_t elapsed = SampleTimer::GetHostFrameIndex() - startHost;
         double expected = 0.75 - 0.25 * std::exp(-static_cast<double>(elapsed) / 960.0);
         DOCTEST_REQUIRE(nested.m_values[0] == doctest::Approx(expected).epsilon(0.000002));
         DOCTEST_REQUIRE((root.m_samplesForceUpdate == 0) == nested.m_tickDistributor.IsDone());
@@ -322,7 +328,7 @@ DOCTEST_TEST_CASE("encoder host rate: scene selection blend and endpoints surviv
         const float outputs[] = {0.65f, 0.7f, 0.8f, 0.6f};
         for (size_t change = 0; change < 4; ++change)
         {
-            while (SampleTimer::GetSubSampleIndex() != editPhase)
+            while (SampleTimer::GetHostFramePosition() != editPhase)
             {
                 rig.Step();
             }
@@ -332,12 +338,12 @@ DOCTEST_TEST_CASE("encoder host rate: scene selection blend and endpoints surviv
             do
             {
                 rig.Step();
-                if (!SampleTimer::IsHostFrame())
+                if (!AtEncoderFrameStart())
                 {
                     DOCTEST_CHECK(cell.GetLatestValue(0) == previous);
                 }
             }
-            while (!SampleTimer::IsHostFrame());
+            while (!AtEncoderFrameStart());
 
             DOCTEST_CHECK(scene.m_changed);
             DOCTEST_CHECK(scene.m_changedScene == (change != 1));
@@ -393,7 +399,7 @@ DOCTEST_TEST_CASE("encoder host rate: amplitude-only changes are sampled on host
         rig.Step();
         for (size_t lane = 0; lane < 4; ++lane)
         {
-            float expected = SampleTimer::IsHostFrame() ? 0.5f + 0.5f * rig.InputSource(0).m_amplitude[lane] : 1.0f;
+            float expected = 0.5f + 0.5f * rig.InputSource(0).m_amplitude[lane];
             DOCTEST_CHECK(rig.Carrier().GetLatestValue(lane) == doctest::Approx(expected));
         }
     }
@@ -432,13 +438,14 @@ DOCTEST_TEST_CASE("encoder host rate: recording timestamps and saved values desc
     }
 }
 
-DOCTEST_TEST_CASE("encoder host rate: sequencer reads the previous cache slot before matrix processing")
+DOCTEST_TEST_CASE("encoder host rate: sequencer reads the current cache slot after frame publication")
 {
     GlobalEnv::ResetPerTest();
     auto system = std::make_unique<TheNonagonSquiggleBoyInternal>();
     auto& encoders = system->m_squiggleBoy.m_encoders;
     using Param = SmartGridOneEncoders::Param;
-    Cell& cell = *encoders.m_encoderBankBank.GetEncoder(SmartGridOneEncoders::EncoderIndex(Param::SeqZoneHeight, 0));
+    const size_t index = SmartGridOneEncoders::EncoderIndex(Param::SeqZoneHeight, 0);
+    Cell& cell = *encoders.m_encoderBankBank.GetEncoder(index);
     cell.SetValue(0.0f, true);
     for (size_t i = 0; i < (Distributor::x_maxSamplesToDistribute + 1) * x_ratio; ++i)
     {
@@ -455,22 +462,21 @@ DOCTEST_TEST_CASE("encoder host rate: sequencer reads the previous cache slot be
 
     system->SetBlendFactor(1.0f);
     AudioInputBuffer input;
+    float acceptedHeight = 0.0f;
     for (size_t i = 0; i < 2 * x_ratio; ++i)
     {
         SampleTimer::IncrementSample();
         system->ProcessSample(input);
-        size_t sub = SampleTimer::GetSubSampleIndex();
-        // The sequencer reads before Process selects this engine sample's cache.
-        //
-        float expectedEarly = i < x_ratio ? 0.0f : static_cast<float>(sub) / x_ratio;
-        float expectedLate = i < x_ratio - 1 ? 0.0f : static_cast<float>(sub + 1) / x_ratio;
-        if (i == 2 * x_ratio - 1)
+        const float expected = i < x_ratio ? static_cast<float>(i + 1) / x_ratio : 1.0f;
+        DOCTEST_CHECK(encoders.GetValue<Param::SeqZoneHeight>(0)[0] == doctest::Approx(expected));
+        DOCTEST_CHECK(cell.GetValue(0) == doctest::Approx(expected));
+        if (i == 0 || SampleTimer::IsHostFrame())
         {
-            expectedEarly = expectedLate = 1.0f;
+            acceptedHeight = expected;
         }
 
-        DOCTEST_CHECK(system->m_nonagon.m_state.m_arpInput.m_zoneHeight[0] == doctest::Approx(expectedEarly));
-        DOCTEST_CHECK(encoders.GetValue(Param::SeqZoneHeight, 0) == doctest::Approx(expectedLate));
+        const auto& accepted = system->m_nonagon.m_nonagon.Sequence().m_settings.m_arp.m_settings[0];
+        DOCTEST_CHECK(accepted.m_max == doctest::Approx(acceptedHeight));
     }
 }
 
@@ -494,4 +500,30 @@ DOCTEST_TEST_CASE("encoder host rate: ratio 4 modulator decimation passes DC and
 
     DOCTEST_CHECK(dcOut == doctest::Approx(0.5f));
     DOCTEST_CHECK(tonePeak < 0.1f);
+}
+
+DOCTEST_TEST_CASE("Nonagon reads global clock knobs and all nine arpeggiator voices from the packed cache")
+{
+    GlobalEnv::ResetPerTest();
+    auto system = std::make_unique<TheNonagonSquiggleBoyInternal>();
+    auto& encoders = system->m_squiggleBoy.m_encoders;
+    auto& cache = encoders.m_encoderBankBank.m_valueCaches[0];
+    using Param = SmartGridOneEncoders::Param;
+    cache[SmartGridOneEncoders::EncoderIndex(Param::TempoLFOSkew, 0)] = QuadFloat(0.125f, 0.375f, 0.625f, 0.875f);
+    for (size_t trio = 0; trio < 3; ++trio)
+    {
+        const float start = (3 * trio + 1) / 16.0f;
+        cache[SmartGridOneEncoders::EncoderIndex(Param::SeqZoneHeight, trio)] =
+            QuadFloat(start, start + 1.0f / 16, start + 2.0f / 16, 1.0f);
+    }
+
+    encoders.m_values = cache.data();
+    SampleTimer::IncrementSample();
+    system->ProcessNonagon();
+    const auto& spec = system->m_nonagon.m_nonagon.m_dsp->m_processor.m_spec;
+    DOCTEST_CHECK(spec.m_clock.m_skew == 0.125f);
+    for (size_t voice = 0; voice < 9; ++voice)
+    {
+        DOCTEST_CHECK(spec.m_arps[voice].m_height == (voice + 1) / 16.0f);
+    }
 }

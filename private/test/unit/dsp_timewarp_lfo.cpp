@@ -178,8 +178,8 @@ DOCTEST_TEST_CASE("TimeWarpLFO: encoder smoothing carries its history across tra
         DOCTEST_CHECK(actual == expected);
         const float mult = PhaseUtils::ExpParam::Evaluate(1.0f, 4.0f, static_cast<float>(expected[1]))[0];
         const float depth = PhaseUtils::ZeroedExpParam::Compute(225.0f, static_cast<float>(expected[5]));
-        DOCTEST_CHECK(memory.m_mappedMult == mult);
-        DOCTEST_CHECK(memory.m_mappedDepth == depth);
+        DOCTEST_CHECK(memory.m_mult.m_mapped == mult);
+        DOCTEST_CHECK(memory.m_depth.m_mapped == depth);
     }
 }
 

@@ -43,7 +43,7 @@ struct WavefolderProcess
 
         struct
         {
-            std::array<std::tuple<float, float>, 1792> m_segments;
+            std::array<std::tuple<Number, Number>, 1792> m_segments;
         } m_table;
 
     };
@@ -80,19 +80,15 @@ struct WavefolderProcess
             const size_t v21 = (static_cast<size_t>(v15[v20]) + static_cast<size_t>(1));
             const size_t v22 = (static_cast<size_t>(v14[v20]) * static_cast<size_t>(7));
             const size_t v23 = (static_cast<size_t>(v22) + static_cast<size_t>(v15[v20]));
-            const float v24 = std::get<0>(state.m_table.m_segments[v23]);
-            const float v25 = std::get<1>(state.m_table.m_segments[v23]);
+            const Number v24 = std::get<0>(state.m_table.m_segments[v23]);
+            const Number v25 = std::get<1>(state.m_table.m_segments[v23]);
             const size_t v26 = (static_cast<size_t>(v14[v20]) * static_cast<size_t>(7));
             const size_t v27 = (static_cast<size_t>(v26) + static_cast<size_t>(v21));
-            const float v28 = std::get<0>(state.m_table.m_segments[v27]);
-            const float v29 = std::get<1>(state.m_table.m_segments[v27]);
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
+            const Number v28 = std::get<0>(state.m_table.m_segments[v27]);
+            const Number v29 = std::get<1>(state.m_table.m_segments[v27]);
             v16[v20] = v24;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
             v17[v20] = v25;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
             v18[v20] = v28;
-            static_assert(std::is_same_v<Number, float>, "packed lanes must match the scalar precision");
             v19[v20] = v29;
         }
 

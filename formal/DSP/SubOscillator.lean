@@ -73,20 +73,29 @@ def processWith [Widening R]
   modify fun s => {s with envelope}
   pure (applyEnvelope shaped (Widening.narrow envelope) input.frequencyGain input.volume input.voiceGain)
 
-structure TableState (R : Type) [Widening R] where
+structure TableState (R : Type) [Widening R] [LaneOps R] where
   core : State R
-  table : Wavefolder.FundamentalTable
+  table : Wavefolder.FundamentalTable (ScalarType R)
 
-def process {R : Type} {lanes : Nat} [Widening R] [LaneOps R] [Trig R] [Tanh R] [IfLess R]
-    [DelayBuffer.SampleAges lanes R] [GatherScalars lanes R Float32]
+section Table
+
+variable {R : Type} {lanes : Nat} [Widening R] [LaneOps R] [Trig R] [Tanh R] [IfLess R]
+    [DelayBuffer.SampleAges lanes R] [GatherScalars lanes R (ScalarType R)]
     [OfNat R 0] [OfNat R 1] [OfNat R 2] [OfNat R 3] [OfNat R 4] [OfNat R 5] [OfNat R 6]
     [OfNat R 255] [OfNat R 256] [OfScientific R] [Mul R] [Add R] [Sub R] [Div R] [Neg R] [FMA R]
     [IfLess (WideType R)] [Add (WideType R)] [Sub (WideType R)] [Mul (WideType R)]
-    (input : Input R) (bounded : Wavefolder.LookupBounds (lanes := lanes) input.drive input.shape) :
+def processFromTable (table : Wavefolder.FundamentalTable (ScalarType R)) (input : Input R)
+    (bounded : Wavefolder.LookupBounds (lanes := lanes) input.drive input.shape) :
+    StateM (State R) (Output R) :=
+  let (mix, fundamental) := Wavefolder.lookup table input.drive input.shape bounded
+  processWith Wavefolder.tableSine mix fundamental input
+
+def process (input : Input R) (bounded : Wavefolder.LookupBounds (lanes := lanes) input.drive input.shape) :
     StateM (TableState R) (Output R) := do
   let table := (← get).table
-  let (mix, fundamental) := Wavefolder.lookup table input.drive input.shape bounded
   focus TableState.core (fun s core => {s with core})
-    (processWith Wavefolder.tableSine mix fundamental input)
+    (processFromTable table input bounded)
+
+end Table
 
 end DSP.SubOscillator

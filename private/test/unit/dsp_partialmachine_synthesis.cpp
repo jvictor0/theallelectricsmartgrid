@@ -1,3 +1,4 @@
+#include "../support/SpectralModelFixture.hpp"
 #include "doctest.h"
 
 #include "../support/GlobalEnv.hpp"
@@ -19,18 +20,18 @@ PartialMachine::SynthesisContext::Input SynthesisInput(float ratio)
     return input;
 }
 
-PartialMachine::AnalysisDFT RenderAtom(int sourceBin, float ratio, float unison = 0.0f)
+SpectralModelFixture::MonoDFT RenderAtom(int sourceBin, float ratio, float unison = 0.0f)
 {
-    PartialMachineCore core;
-    core.m_count = 1;
-    std::get<5>(core.m_atoms.m_entries[0]) = static_cast<float>(sourceBin) / 4096.0f;
-    std::get<6>(core.m_atoms.m_entries[0]) = 0.1f;
-    PartialMachine::Input input;
+    SpectralModelFixture core;
+    core.m_model.m_count = 1;
+    std::get<5>(core.m_model.m_atoms.m_entries[0]) = static_cast<float>(sourceBin) / 4096.0f;
+    std::get<6>(core.m_model.m_atoms.m_entries[0]) = 0.1f;
+    SpectralModelFixture::Input input;
     input.m_synthesisContextInput = SynthesisInput(ratio);
     input.m_synthesisContextInput.m_unison = PartialMachine::Parameter(unison);
-    PartialMachine::SynthesisOLA ola;
-    PartialMachine::SynthesisOLA::Frame frame;
-    PartialMachine::AnalysisWindow buffer;
+    OLAGeneric<float, 4, PartialMachine::x_synthesisBits> ola;
+    OLAGeneric<float, 4, PartialMachine::x_synthesisBits>::Frame frame;
+    SpectralModelFixture::Window buffer;
 
     // Synthesis runs at the engine rate; every x_oversample-th output sample is
     // the host-rate signal the analysis spectrum measures.
@@ -42,8 +43,8 @@ PartialMachine::AnalysisDFT RenderAtom(int sourceBin, float ratio, float unison 
     {
         if (sample % hop == 0)
         {
-            core.Render(core.m_synthesis, PartialMachine::SynthesisInput(input));
-            core.m_synthesis.InverseTransform(frame, PartialMachine::SynthesisDFT::x_maxComponents);
+            core.Render(SpectralModelFixture::GetSynthesisInput(input));
+            core.m_synthesis.InverseTransform(frame, SpectralModelFixture::QuadDFT::x_maxComponents);
             ola.Write(frame);
         }
 
@@ -54,7 +55,7 @@ PartialMachine::AnalysisDFT RenderAtom(int sourceBin, float ratio, float unison 
         }
     }
 
-    PartialMachine::AnalysisDFT spectrum;
+    SpectralModelFixture::MonoDFT spectrum;
     spectrum.Transform(buffer);
     return spectrum;
 }
@@ -80,7 +81,7 @@ DOCTEST_TEST_CASE("PartialMachine shifted partials preserve pitch and magnitude 
         float targetMagnitude = std::abs(spectrum.m_components[example.m_targetBin][0]);
         DOCTEST_CHECK(targetMagnitude > 0.07f);
         DOCTEST_CHECK(targetMagnitude < 0.08f);
-        for (size_t bin = 1; bin < PartialMachine::AnalysisDFT::x_maxComponents; ++bin)
+        for (size_t bin = 1; bin < SpectralModelFixture::MonoDFT::x_maxComponents; ++bin)
         {
             if (bin != static_cast<size_t>(example.m_targetBin))
             {
@@ -104,9 +105,9 @@ DOCTEST_TEST_CASE("PartialMachine shifted unison keeps its center and detuned up
 
 DOCTEST_TEST_CASE("PartialMachine pitch ratio scales emitted phase while the accumulator stays unshifted")
 {
-    PartialMachineCore core;
-    core.m_count = 1;
-    auto& atom = core.m_atoms.m_entries[0];
+    SpectralModelFixture core;
+    core.m_model.m_count = 1;
+    auto& atom = core.m_model.m_atoms.m_entries[0];
     std::get<5>(atom) = 18.0f / 4096.0f;
     std::get<6>(atom) = 0.1f;
     std::get<7>(atom) = 0.125;
@@ -116,9 +117,9 @@ DOCTEST_TEST_CASE("PartialMachine pitch ratio scales emitted phase while the acc
     const double accumulatedPhases[] = {4.625, 9.125, 13.625, 18.125};
     for (size_t frame = 0; frame < 4; ++frame)
     {
-        PartialMachine::Input input;
+        SpectralModelFixture::Input input;
         input.m_synthesisContextInput = SynthesisInput(ratios[frame]);
-        core.Render(core.m_synthesis, PartialMachine::SynthesisInput(input));
+        core.Render(SpectralModelFixture::GetSynthesisInput(input));
         DOCTEST_CHECK(std::get<7>(atom) == doctest::Approx(accumulatedPhases[frame]));
         auto component = core.m_synthesis.m_components[bins[frame]][0];
         DOCTEST_REQUIRE(std::abs(component) > 0.01f);

@@ -623,7 +623,7 @@ struct TheoryOfTimeBaseStep
                 }
 
                 const bool v160 = (v159 == true);
-                bool v208;
+                [[maybe_unused]] bool v208;
                 if (v160)
                 {
                     v208 = false;
@@ -788,7 +788,7 @@ struct TheoryOfTimeBaseStep
                         v199 = std::array<size_t, 6>{};
                     }
 
-                    bool v207;
+                    [[maybe_unused]] bool v207;
                     if (v197)
                     {
                         struct loop_v200_Type

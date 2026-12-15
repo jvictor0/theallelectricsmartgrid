@@ -35,14 +35,6 @@ F(
         ScopeComponent::ScopeType::Audio,
         uiState),
     VoiceMachine::SourceMachineFlags::DualVCOOnly())
-F(
-    SampleTrioWaveform,
-    Source,
-    0,
-    1,
-    Full,
-    std::make_unique<SampleTrioWaveformVisualizerComponent>(uiState),
-    VoiceMachine::SourceMachineFlags::SampleOnly())
 
 // Physical modeling frequency response - PhysicalModeling only
 //

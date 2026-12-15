@@ -459,6 +459,7 @@ DOCTEST_TEST_CASE("recording mixer: capture leaves live DSP unchanged and follow
     auto& external = input.m_externals[0];
     track.m_gain.m_expParam[0] = 0.8f;
     input.m_returnGain[0].m_expParam = 0.3f;
+    DualMasteringChain::Input mastering;
     for (size_t frame = 0; frame < 128; ++frame)
     {
         track.m_input[0] = std::sin(static_cast<float>(frame) * 0.3f);
@@ -469,12 +470,12 @@ DOCTEST_TEST_CASE("recording mixer: capture leaves live DSP unchanged and follow
         external.m_x[0] = 0.4f;
         external.m_monitor = frame % 3 != 0;
         input.m_return[0] = QuadFloat(0.1f, -0.1f, 0.2f, -0.2f);
-        input.m_masterChainInput.SetMasterGain(frame < 64 ? 0.4f : 0.9f);
+        mastering.SetMasterGain(frame < 64 ? 0.4f : 0.9f);
         QuadFloatWithStereoAndSub expected;
         for (size_t sub = 0; sub < QuadMixerInternal::x_oversample; ++sub)
         {
-            const auto actual = fixture.m_mixer.Process(input);
-            expected = reference.Process(input);
+            const auto actual = fixture.m_mixer.Process(input, mastering);
+            expected = reference.Process(input, mastering);
             DOCTEST_CHECK(actual.m_output == expected.m_output);
             DOCTEST_CHECK(actual.m_stereoOutput == expected.m_stereoOutput);
             DOCTEST_CHECK(actual.m_sub == expected.m_sub);

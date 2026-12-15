@@ -1,22 +1,7 @@
 # Sampler-Looper Recording
 
-The sampler-looper system gives each track a way to capture audio, turn the
-capture into a loop-aligned sample, and make that sample available through the
-normal sample-source path.
-
-Each track has three related pieces:
-
-- a recording buffer,
-- a sample source,
-- a sample directory.
-
-The recording buffer is fixed per voice and lives next to the component that will
-play it back. A track also has a configurable recording source. That source
-selects which trio/lane output should feed the track's own recording buffer while
-recording. The sample source plays back from an `AudioBufferBank`. The sample
-directory is the persistent directory backing that bank. This complexity mirrors
-the Octatrack's flex buffers, where recording buffers and playback assignments
-are related but not the same object.
+Each voice can capture a trio lane, save the loop-aligned recording as a WAV,
+and reload its recording directory into an `AudioBufferBank`.
 
 ## Recording Sources
 
@@ -79,8 +64,7 @@ The write is phase-aware:
   written repeatedly.
 
 The result is a sample that fits exactly one full loop of the selected time
-relationship, so the sample source can play it back as part of the same
-`TheoryOfTime` structure.
+relationship.
 
 ## Sample Directories
 
@@ -101,22 +85,7 @@ points at the changed directory. Reloading is inexpensive, and the simpler rule
 keeps shared-directory behavior predictable.
 
 `AudioBufferBank` stores each loaded sample with its source file name. Directory
-reloads can reuse buffers whose file names are still present, preserve the bank
-position, and add newly recorded files.
-
-## Sample Playback
-
-The sample source reads from the track's `AudioBufferBank`. `SampleBankPosition`
-selects or blends between files in the directory, while `SampleLoopIndex`,
-`SampleStart`, `SampleLength`, and `SampleReadSpeed` control how the selected
-sample is read through the grain engine.
-
-The looper side and the sample source both use `TheoryOfTime` loop information.
-Recordings use the unmodulated global loop to define their captured span, and sample playback
-uses selected Theory of Time loops for synchronized playback phase. `PhasorPlayHead`
-applies read speed to absolute modulated loop phase before wrapping to the selected
-window. At half speed, input phase 1.5 therefore reads position 0.75 in a full-length
-window; an input cycle boundary no longer restarts that slower playback.
+reloads can reuse buffers whose file names are still present and add newly recorded files.
 
 ## Related
 

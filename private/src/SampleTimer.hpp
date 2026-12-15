@@ -95,6 +95,21 @@ struct SampleTimer
         return GetSample() % x_oversample;
     }
 
+    // The callback processes engine samples numbered 1 through oversample.
+    // Decimators commit output on the last of these samples.
+    //
+    static size_t GetHostFramePosition()
+    {
+        const size_t sample = GetSample();
+        return sample == 0 ? 0 : (sample - 1) % x_oversample;
+    }
+
+    static size_t GetHostFrameIndex()
+    {
+        const size_t sample = GetSample();
+        return sample == 0 ? 0 : (sample - 1) / x_oversample;
+    }
+
     static constexpr double HzToCycPerSamp(double hz)
     {
         return hz / static_cast<double>(x_sampleRate);

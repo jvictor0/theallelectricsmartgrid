@@ -80,11 +80,18 @@ def unsupportedDecision (state : SwapState) (input : SwapInput) : SwapState × S
 def unsupportedStaticCount (state : GainState) (input : GainInput) : GainState × GainOutput :=
   (state, { y := StateSpace.orderedSum declaredOne (fun _ => input.x), same := false })
 
-structure OversizedState where
-  q : Fin 257 → Float
+structure LargeTableState where
+  values : Fin 537 → Float
 
-def unsupportedSize (_state : OversizedState) (input : DSP.Sample Float) :
-    OversizedState := { q := fun _ => input.x }
+def largeTableFill (_state : LargeTableState) (input : DSP.Sample Float) :
+    LargeTableState := { values := fun _ => input.x }
+
+structure LargeTableRead where
+  table : LargeTableState
+  index : Fin 537
+
+def largeTableRead (state : GainState) (input : LargeTableRead) : GainState × DSP.Sample Float :=
+  (state, ⟨input.table.values input.index⟩)
 
 structure IndexedInput where
   values : Vector Float 257

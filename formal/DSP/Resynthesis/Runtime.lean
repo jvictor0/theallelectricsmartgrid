@@ -12,20 +12,9 @@ def oscillatorControl32 (input : OscillatorControl) : Float32 :=
   if input.gain then gainFor Float32.sqrt input.value input.oscillator
   else detuneFor input.value input.oscillator
 
-structure UnisonBaseInput where
-  count : Fin 5
-
-structure UnisonBase (R : Type) where
-  lanes : Vector R 4
-
-def unisonBase {R : Type} [OfNat R 40] [OfNat R 5] [OfNat R 1200] [OfScientific R]
-    [Add R] [Mul R] [Div R] (ofNat : Nat → R) (exp2 : R → R)
-    (input : UnisonBaseInput) : UnisonBase R :=
-  ⟨Vector.ofFn fun lane =>
-    if input.count.val = 4 then exp2 ((40 + 5 * ofNat lane.val) / 1200) else 1.03⟩
-
-def unisonBase32 := unisonBase Float32.ofNat DelayMath.exp2Float32
-def unisonBase64 := unisonBase Float.ofNat DelayMath.exp2Float
+/-- Quad Delay's four unison spreads are 40, 45, 50 and 55 cents. -/
+def quadUnisonBase (lane : Fin 4) : Float32 :=
+  DelayMath.exp2Float32 ((40 + 5 * Float32.ofNat lane.val) / 1200)
 
 /-- The packed native spectrum keeps a DC slot alongside the active bins.
 The vocoder analyzes and synthesizes only the active bins. -/

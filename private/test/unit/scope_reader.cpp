@@ -234,9 +234,12 @@ DOCTEST_TEST_CASE("ScopeReader: oscillator tops retain their subsample phase cro
         sourceInput.m_dualWaveShapingVCOInput.m_baseFreq = 0.0625f;
         for (size_t i = 0; i < 2; ++i)
         {
-            oscillator.m_vco[i].m_phase = 0.9921875f - static_cast<float>(topOversample) / 64.0f;
-            oscillator.m_vco[i].SetLeftBank(table.get());
-            oscillator.m_vco[i].SetRightBank(table.get());
+            oscillator.VisitOscillator(i, [topOversample](auto& voice)
+            {
+                voice.m_core.m_clock.m_phase = 0.9921875f - static_cast<float>(topOversample) / 64.0f;
+            });
+            oscillator.SetLeftBank(i, table.get());
+            oscillator.SetRightBank(i, table.get());
             oscillator.m_scopeWriter[i] = ScopeWriterHolder(writer.get(), i);
         }
 
@@ -274,7 +277,7 @@ DOCTEST_TEST_CASE("ScopeReader: physical modeling marks full fractional periods 
 
     // Wrap the comb's delay buffer between the first and second cycle on each lane.
     //
-    model.m_state.m_comb.m_ring.m_head = TunedDecayComb::x_maxDelaySamples - 15;
+    model.m_state->m_processor.m_model.m_core.m_comb.m_ring.m_head = TunedDecayComb::x_maxDelaySamples - 15;
     constexpr size_t x_startIndex = 100;
     writer->m_index = x_startIndex;
     TrioSquiggleBoyShape filter;

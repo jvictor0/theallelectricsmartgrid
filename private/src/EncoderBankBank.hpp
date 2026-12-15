@@ -147,35 +147,6 @@ struct EncoderBankBank
         return m_encoders[index].get();
     }
 
-    float GetValueByEncoderIndex(size_t encoderIndex, size_t channel)
-    {
-        SmartGrid::BankedEncoderCell* cell = GetEncoder(encoderIndex);
-        if (cell)
-        {
-            return cell->GetValue(channel);
-        }
-
-        return 0.0f;
-    }
-
-    float GetValueByEncoderIndex(size_t encoderIndex, size_t channel, size_t hostSample, float previousOutputWeight)
-    {
-        SmartGrid::BankedEncoderCell* cell = GetEncoder(encoderIndex);
-        return cell ? cell->GetInterpolatedValue(channel, hostSample, previousOutputWeight) : 0.0f;
-    }
-
-    QuadFloat GetValuesByEncoderIndex(size_t encoderIndex, size_t hostSample, float previousOutputWeight)
-    {
-        SmartGrid::BankedEncoderCell* cell = GetEncoder(encoderIndex);
-        return cell ? cell->GetInterpolatedValue(hostSample, previousOutputWeight) : QuadFloat{};
-    }
-
-    float GetNormalizedValueByEncoderIndex(size_t encoderIndex, size_t channel)
-    {
-        SmartGrid::BankedEncoderCell* cell = GetEncoder(encoderIndex);
-        return cell ? cell->m_output[channel] : 0.0f;
-    }
-
     void PlaceEncoder(size_t encoderIndex, size_t bank, int x, int y)
     {
         SmartGrid::BankedEncoderCell* encoder = GetEncoder(encoderIndex);
@@ -242,9 +213,14 @@ struct EncoderBankBank
     //
     void Process()
     {
+        Process(SampleTimer::GetHostFramePosition() == 0);
+    }
+
+    void Process(bool beginHostFrame)
+    {
         m_modulatorManager.ProcessSample();
 
-        if (SampleTimer::IsHostFrame())
+        if (beginHostFrame)
         {
             m_modulatorManager.Gather();
             ProcessGatheredHostFrame();

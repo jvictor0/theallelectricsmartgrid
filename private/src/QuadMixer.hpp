@@ -13,6 +13,8 @@
 #include "RecordingFormat.hpp"
 #include "SmartGridBuildInfo.hpp"
 
+#include <type_traits>
+
 // SquiggleBoy's mixer: three voice trios with their sub trios, four stereo
 // external inputs, three effect sends and returns, and the mastering chains.
 //
@@ -129,7 +131,6 @@ struct QuadMixerInternal
         QuadFloat m_return[x_numSends];
         PhaseUtils::ZeroedExpParam m_returnGain[x_numSends];
         PhaseUtils::ZeroedExpParam m_returnSendGain[x_numSends][x_numSends];
-        DualMasteringChain::Input m_masterChainInput;
 
         Input()
         {
@@ -356,6 +357,12 @@ struct QuadMixerInternal
 
     QuadFloatWithStereoAndSub ProcessReturns(const Input& input)
     {
+        return ProcessReturns(input, nullptr);
+    }
+
+    template<typename Encoders>
+    QuadFloatWithStereoAndSub ProcessReturns(const Input& input, const Encoders& encoders)
+    {
         for (size_t j = 0; j < x_numSends; ++j)
         {
             m_envelopeFollowers[static_cast<size_t>(MixerModulationTap::DelayReturn) + j].Process(input.m_return[j]);
@@ -374,7 +381,14 @@ struct QuadMixerInternal
             }
         }
 
-        m_engineOutput = m_masterChain.Process(input.m_masterChainInput, m_output.m_output, m_quadToStereoMixdown.m_output);
+        if constexpr (std::is_same_v<Encoders, std::nullptr_t>)
+        {
+            m_engineOutput = m_masterChain.Process(m_output.m_output, m_quadToStereoMixdown.m_output);
+        }
+        else
+        {
+            m_engineOutput = m_masterChain.Process(encoders, m_output.m_output, m_quadToStereoMixdown.m_output);
+        }
         m_envelopeFollowers[static_cast<size_t>(MixerModulationTap::Output)].Process(m_engineOutput.m_output);
         m_output = m_outputDecimator.Process(m_engineOutput);
 
@@ -397,5 +411,11 @@ struct QuadMixerInternal
     {
         ProcessInputs(input);
         return ProcessReturns(input);
+    }
+
+    QuadFloatWithStereoAndSub Process(const Input& input, const DualMasteringChain::Input& mastering)
+    {
+        ProcessInputs(input);
+        return ProcessReturns(input, mastering);
     }
 };

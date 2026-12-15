@@ -87,7 +87,8 @@ DOCTEST_TEST_CASE("Mixer followers: sends include feedback and wet taps precede 
     SmartGridOneContext context;
     auto mixer = std::make_unique<QuadMixerInternal>(&context);
     QuadMixerInternal::Input input;
-    input.m_masterChainInput.SetMasterGain(0.05f);
+    DualMasteringChain::Input mastering;
+    mastering.SetMasterGain(0.05f);
     auto& track = input.m_tracks[0];
     track.m_input = TrioFloat(0.2f, -0.4f, 0.7f);
     track.m_gain.m_expParam = TrioFloat::Splat(1.0f);
@@ -109,7 +110,7 @@ DOCTEST_TEST_CASE("Mixer followers: sends include feedback and wet taps precede 
             input.m_return[effect] = QuadFloat(0.2f, -0.3f, 0.4f, -0.5f) * (effect + 1) * (sample % 2 ? 1.0f : -1.0f);
         }
 
-        mixer->Process(input);
+        mixer->Process(input, mastering);
         for (size_t effect = 0; effect < 3; ++effect)
         {
             QuadFloat send = input.m_return[(effect + 1) % 3] * 0.25f;

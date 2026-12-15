@@ -4,6 +4,7 @@ import DSP.ComplexValue
 import DSP.DelayMath
 import DSP.FourierStorage
 import DSP.SpectralModel.Sort
+import DSP.StateFocus
 
 namespace DSP.SpectralModel
 
@@ -24,9 +25,12 @@ structure HannTable where
 structure ExtractionInput where
   threshold : Float32
 
-structure Extraction where
-  transform : FourierStorage.View Float32 4096 4096
-  hann : HannTable
+abbrev AnalysisView := FourierStorage.View Float32 4096 4096
+abbrev AnalysisStorage := FourierStorage.Forward Float32 4096
+
+structure Extraction (Analysis : Type := AnalysisView) (Window : Type := HannTable) where
+  transform : Analysis
+  hann : Window
   peaks : SortBuffer AnalysisPeak 1023
   count : Fin 1024
 
@@ -43,6 +47,31 @@ def polar (radius phase : Float32) : ComplexValue Float32 :=
 
 def coefficient (spectrum : FourierStorage.Spectrum Float32 4096) (bin : Bin) : ComplexValue Float32 :=
   ⟨spectrum.real.get bin, spectrum.imag.get bin⟩
+
+structure AnalysisBins (S : Type) where
+  real : S → Bin → Float32
+  imag : S → Bin → Float32
+  putReal : Bin → Float32 → StateM S PUnit
+  putImag : Bin → Float32 → StateM S PUnit
+
+def viewBins : AnalysisBins AnalysisView where
+  real state bin := state.analysis.real.get bin
+  imag state bin := state.analysis.imag.get bin
+  putReal bin value := modify fun state =>
+    {state with analysis.real := state.analysis.real.set bin value}
+  putImag bin value := modify fun state =>
+    {state with analysis.imag := state.analysis.imag.set bin value}
+
+def ownedBins : AnalysisBins AnalysisStorage where
+  real state bin := state.analysis.realAt bin
+  imag state bin := state.analysis.imagAt bin
+  putReal bin value := DSP.focus FourierStorage.Forward.analysis (fun s analysis => {s with analysis})
+    (FourierStorage.OwnedSpectrum.putReal bin value)
+  putImag bin value := DSP.focus FourierStorage.Forward.analysis (fun s analysis => {s with analysis})
+    (FourierStorage.OwnedSpectrum.putImag bin value)
+
+def AnalysisBins.coefficient {S : Type} (bins : AnalysisBins S) (state : S) (bin : Bin) :
+    ComplexValue Float32 := ⟨bins.real state bin, bins.imag state bin⟩
 
 def hannKernel (table : HannTable) (offset : Float32) : ComplexValue Float32 :=
   let position := (offset + 8) * 4096 / 17
@@ -72,34 +101,33 @@ def tapBin (center : Int) (tap : Fin 17) : Option Bin :=
     else none
   else none
 
-private def project (exactBin : Float32) :
-    StateM Extraction (ComplexValue Float32 × Float32) := do
+private def project {S W : Type} (bins : AnalysisBins S) (hann : Extraction S W → HannTable) (exactBin : Float32) :
+    StateM (Extraction S W) (ComplexValue Float32 × Float32) := do
   let center := centerBin exactBin
   Fin.foldlM 17 (fun (acc : ComplexValue Float32 × Float32) tap => do
     match tapBin center tap with
     | none => pure acc
     | some bin =>
-      let fitted := hannKernel (← get).hann (exactBin - Float32.ofNat bin.val)
-      let measured := coefficient (← get).transform.analysis bin
+      let fitted ← DSP.readState fun state => hannKernel (hann state) (exactBin - Float32.ofNat bin.val)
+      let measured ← DSP.readState fun state => bins.coefficient state.transform bin
       let term := ComplexValue.mul ⟨fitted.real, -fitted.imag⟩ measured
       pure (ComplexValue.add acc.1 term, acc.2 + normSquared fitted)) (⟨0, 0⟩, 0)
 
-private def subtractFit (exactBin : Float32) (peak : AnalysisPeak) :
-    StateM Extraction PUnit := do
+private def subtractFit {S W : Type} (bins : AnalysisBins S) (hann : Extraction S W → HannTable)
+    (exactBin : Float32) (peak : AnalysisPeak) : StateM (Extraction S W) PUnit := do
   let center := centerBin exactBin
   let cancellation := polar (2 * peak.magnitude) (peak.phase + 0.5)
   Fin.foldlM 17 (fun _ tap => do
     match tapBin center tap with
     | none => pure ()
     | some bin =>
-      let kernel := hannKernel (← get).hann (exactBin - Float32.ofNat bin.val)
+      let kernel ← DSP.readState fun state => hannKernel (hann state) (exactBin - Float32.ofNat bin.val)
       let correction := ComplexValue.mul cancellation kernel
-      modify fun state =>
-        let real := state.transform.analysis.real.set bin (state.transform.analysis.real.get bin + correction.real)
-        { state with transform := { state.transform with analysis := { state.transform.analysis with real } } }
-      modify fun state =>
-        let imag := state.transform.analysis.imag.set bin (state.transform.analysis.imag.get bin + correction.imag)
-        { state with transform := { state.transform with analysis := { state.transform.analysis with imag } } }) PUnit.unit
+      DSP.focus Extraction.transform (fun state transform => {state with transform}) do
+        let real ← DSP.readState fun state => bins.real state bin + correction.real
+        bins.putReal bin real
+        let imag ← DSP.readState fun state => bins.imag state bin + correction.imag
+        bins.putImag bin imag) PUnit.unit
 
 def peakOffset (low middle high : Float32) : Float32 :=
   let alpha := log32 (max low 1e-20)
@@ -111,10 +139,11 @@ def peakOffset (low middle high : Float32) : Float32 :=
 
 /-- Scan the original magnitudes from high to low. The projection and
     cancellation observe the complex spectrum left by the preceding fit. -/
-def extract (input : ExtractionInput) : StateM Extraction PUnit := do
+def extractWith {S W : Type} (bins : AnalysisBins S) (hann : Extraction S W → HannTable) (input : ExtractionInput) :
+    StateM (Extraction S W) PUnit := do
   modify fun state => { state with count := 0 }
-  let before := (← get).transform.analysis
-  let originals := Codegen.Scratch.ofFn 2048 2048 (by decide) (fun bin => magnitude (coefficient before bin))
+  let originals ← DSP.readState fun state =>
+    Codegen.Scratch.ofFn 2048 2048 (by decide) (fun bin => magnitude (bins.coefficient state.transform bin))
   Fin.foldlM 2045 (fun _ i => do
     have bound := i.isLt
     let index := subNat 2046 i.val (by omega)
@@ -128,15 +157,18 @@ def extract (input : ExtractionInput) : StateM Extraction PUnit := do
     let high := originals.get next next.isLt
     if low < middle && high ≤ middle && input.threshold ≤ middle then
       let exactBin := Float32.ofNat index + peakOffset low middle high
-      let (projection, energy) ← project exactBin
+      let (projection, energy) ← project bins hann exactBin
       if 0 < energy then
         let fit : ComplexValue Float32 := ⟨projection.real / energy, projection.imag / energy⟩
         let peak : AnalysisPeak := ⟨exactBin / 4096, 0.5 * magnitude fit,
           DelayMath.phaseTurns fit.imag fit.real⟩
-        subtractFit exactBin peak
-        let count := (← get).count
+        subtractFit bins hann exactBin peak
+        let count ← DSP.readState Extraction.count
         if room : count.val < 1023 then
           modify fun state => { state with peaks := ⟨state.peaks.entries.set count.val peak room⟩ }
           modify fun state => { state with count := addFin count.val 1 1024 (by omega) }) PUnit.unit
+
+def extract (input : ExtractionInput) : StateM Extraction PUnit :=
+  extractWith viewBins Extraction.hann input
 
 end DSP.SpectralModel

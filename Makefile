@@ -44,6 +44,10 @@ $(eval $(call cmake_targets,core,private/test,CORE_CONFIG))
 $(eval $(call cmake_targets,visualizers,private/test/juce-visualizers,VISUALIZERS_CONFIG,juce))
 $(eval $(call cmake_targets,midi,private/test/juce-midi,MIDI_CONFIG,juce))
 
+.PHONY: lean-encoder-ids
+lean-encoder-ids:
+	python3 "$(REPO_ROOT)/scripts/generate_encoder_ids.py" generate
+
 LEAN_TARGETS := lean-setup lean-cache lean-test lean-dsp-test lean-dsp-codegen lean-dsp-generate lean-dsp-codegen-test \
 	lean-inverse-codegen lean-inverse-generate lean-inverse-test
 .PHONY: $(LEAN_TARGETS)
@@ -100,15 +104,17 @@ DSP_RUNTIME_MODULES := DSP.Filters.Capture DSP.Filters.StateResponse DSP.Filters
 	DSP.Filters.LinkwitzRileySplitter DSP.Filters.Coupled \
 	DSP.Filters.NaiveReuppingLadder.Runtime DSP.Filters.MultibandSaturator.Runtime DSP.Filters.Runtime \
 	DSP.Filters.DelayKernels.Runtime DSP.LissajousLFO DSP.SmoothRandomLFO DSP.WanderingRandomLFO DSP.GangedRandomLFO DSP.AHD DSP.AHD.Playback DSP.TapeHead \
-	DSP.SampleRateReducer DSP.VoiceShape DSP.SourceMixer DSP.WhiteNoise DSP.AdaptiveWaveTable.Build DSP.VectorPhaseShaper.Processor DSP.DualWaveShapingVCO DSP.SubOscillator \
+	DSP.SampleRateReducer DSP.VoiceShape DSP.SmartGridOne.Shape DSP.SmartGridOne.Pan DSP.SmartGridOne.DualVCO DSP.SmartGridOne.Delay DSP.SmartGridOne.Envelope DSP.SmartGridOne.Sub DSP.SmartGridOne.PolyXFader DSP.SmartGridOne.TheoryOfTime DSP.SourceMixer DSP.WhiteNoise DSP.AdaptiveWaveTable.Build DSP.VectorPhaseShaper.Processor DSP.DualWaveShapingVCO DSP.SubOscillator \
 	DSP.Filters.TunedDecayComb.Runtime DSP.PhysicalModeling \
-	DSP.Filters.SquiggleBoyQuadReverb.Runtime \
+	DSP.Filters.SquiggleBoyQuadReverb.Runtime DSP.SmartGridOne.Reverb DSP.SmartGridOne.PhysicalModeling DSP.SmartGridOne.Mastering DSP.SmartGridOne.PartialMachine DSP.SmartGridOne.DeepVocoder DSP.SmartGridOne.Thru DSP.SmartGridOne.TrackPitch \
 	DSP.Resynthesis.Runtime DSP.Resynthesis.PVDRStorage DSP.Resynthesis.SpectrumStorage DSP.Resynthesis.FrameRuntime \
-	DSP.SpectralModel.Matcher DSP.SpectralModel.Streaming DSP.OverlapAdd DSP.GrainManager DSP.QuadDelay Nonagon.Runtime
+	DSP.SpectralModel.Matcher DSP.SpectralModel.Streaming DSP.OverlapAdd DSP.GrainManager DSP.QuadDelay \
+	DSP.SmartGridOne.RandomLFO Nonagon.Runtime
 DSP_GENERATED_DIR := $(REPO_ROOT)/build/lean/generated
 
 lean-dsp-codegen:
-	"$(REPO_ROOT)/scripts/lean.sh" build DSP.Codegen.Cpp $(DSP_RUNTIME_MODULES)
+	python3 "$(REPO_ROOT)/scripts/generate_encoder_ids.py" check
+	"$(REPO_ROOT)/scripts/lean.sh" build DSP.Codegen.Cpp $(DSP_RUNTIME_MODULES) DSP.Tests.PartialMachineKernels
 	mkdir -p "$(DSP_GENERATED_DIR)"
 	find "$(DSP_GENERATED_DIR)" -maxdepth 1 -type f -name '*.hpp' -delete
 	"$(REPO_ROOT)/scripts/lean.sh" env lean -DwarningAsError=true "$(REPO_ROOT)/formal/GenerateDSP.lean"
@@ -118,7 +124,7 @@ lean-dsp-generate: lean-dsp-codegen
 
 lean-dsp-codegen-test: lean-dsp-codegen
 	python3 "$(REPO_ROOT)/scripts/dsp_generated_headers.py" check
-	"$(REPO_ROOT)/scripts/lean.sh" build DSP.Tests.CodegenFixtures DSP.Tests.PackedStorage Nonagon.Tests DSP.AHD.Playback dsp_codegen_reference dsp_multiband_reference dsp_delay_codegen_reference
+	"$(REPO_ROOT)/scripts/lean.sh" build DSP.Tests.CodegenFixtures DSP.Tests.PackedStorage DSP.Tests.DelayKernels Nonagon.Tests DSP.AHD.Playback dsp_codegen_reference dsp_multiband_reference dsp_delay_codegen_reference
 	"$(REPO_ROOT)/scripts/lean.sh" env lean -DwarningAsError=true "$(REPO_ROOT)/formal/TestDSPCodegen.lean"
 	python3 "$(REPO_ROOT)/scripts/test_dsp_codegen.py"
 	python3 "$(REPO_ROOT)/scripts/test_dsp_delay_codegen.py"
@@ -130,7 +136,7 @@ lean-dsp-test: lean-dsp-codegen-test
 	"$(REPO_ROOT)/scripts/lean.sh" exe dsp_filter_smoke
 
 lean-inverse-codegen:
-	"$(REPO_ROOT)/scripts/lean.sh" build PhaseTime.InverseCodegenTests PhaseTime.ClockRuntime PhaseTime.TopologyRuntime PhaseTime.TheoryOfTimeRuntime
+	"$(REPO_ROOT)/scripts/lean.sh" build PhaseTime.InverseCodegenTests PhaseTime.ClockRuntime PhaseTime.TopologyRuntime PhaseTime.TheoryOfTimeRuntime DSP.SmartGridOne.Nonagon
 	"$(REPO_ROOT)/scripts/lean.sh" env lean -DwarningAsError=true "$(REPO_ROOT)/formal/GenerateTimeWarpInverse.lean"
 
 INVERSE_HEADERS := TimeWarpInverseRead TimeWarpInverseWrite TimeWarpInverseClear TimeWarpInverseInitialize \
@@ -139,6 +145,8 @@ INVERSE_HEADERS := TimeWarpInverseRead TimeWarpInverseWrite TimeWarpInverseClear
 	TheoryOfTimeRhythmSlot TheoryOfTimeBaseStep \
 	TheoryOfTimeMonoLFO TheoryOfTimeCoreStep TheoryOfTimeStep TheoryOfTimeInitBase TheoryOfTimeInitModulator \
 	TheoryOfTimeInitCore TheoryOfTimeSetSettings TheoryOfTimeScopeAxis TheoryOfTimeScopeDisplacement \
+	NonagonClockStep NonagonSequencerStep NonagonSequencerSteady NonagonModule NonagonModuleInit NonagonAccepted \
+	NonagonExternalCommand NonagonTrigger \
 	Phasor2TickStep
 
 lean-inverse-generate: lean-inverse-codegen
@@ -202,11 +210,13 @@ perf-run: perf-build
 	python3 "$(REPO_ROOT)/private/test/perf/run.py" --bin-dir "$(PERF_DIR)" $(PERF_ARGS)
 
 PERF_IPAD_DIR := $(REPO_ROOT)/build/tools/perf-ipad/Release
+PERF_IPAD_DSP_ROOT ?= $(REPO_ROOT)
 PERF_TEAM ?= 84DCGNY7JA
 .PHONY: perf-ipad-build perf-ipad
 perf-ipad-build:
 	cmake -S "$(REPO_ROOT)/private/test/perf/device" -B "$(PERF_IPAD_DIR)" -G Xcode \
 		-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=18.0 \
+		-DSMARTGRID_PERF_DSP_ROOT="$(PERF_IPAD_DSP_ROOT)" \
 		-DCMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM="$(PERF_TEAM)"
 	cmake --build "$(PERF_IPAD_DIR)" --config Release --parallel "$(JOBS)" -- -allowProvisioningUpdates
 

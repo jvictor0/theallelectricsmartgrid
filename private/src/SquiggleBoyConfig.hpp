@@ -32,12 +32,6 @@ struct SquiggleBoyConfigGrid : public SmartGrid::Grid
         Right,
     };
 
-    enum class SampleDirectorySlot
-    {
-        None,
-        One,
-    };
-
     struct ContextCell : SmartGrid::Cell
     {
         SquiggleBoyConfigGrid* m_owner;
@@ -84,31 +78,6 @@ struct SquiggleBoyConfigGrid : public SmartGrid::Grid
         }
     };
 
-    struct SampleDirectoryInitCell : SmartGrid::Cell
-    {
-        SquiggleBoyConfigGrid* m_owner;
-        SampleDirectorySlot m_slot;
-        size_t m_voiceIndex;
-
-        SampleDirectoryInitCell(SquiggleBoyConfigGrid* owner, SampleDirectorySlot slot, size_t voiceIndex)
-            : m_owner(owner)
-            , m_slot(slot)
-            , m_voiceIndex(voiceIndex)
-        {
-        }
-
-        virtual SmartGrid::Color GetColor() override
-        {
-            TheNonagonSmartGrid::Trio trio = m_owner->ActiveTrio();
-            return IsPressed() ? TheNonagonSmartGrid::TrioColor(trio) : TheNonagonSmartGrid::TrioColor(trio).Dim();
-        }
-
-        virtual void OnPress(uint8_t) override
-        {
-            m_owner->RequestDirectoryExplorerInit(m_slot, m_voiceIndex);
-        }
-    };
-
     struct RecordingToggleCell : SmartGrid::Cell
     {
         SquiggleBoyConfigGrid* m_owner;
@@ -139,56 +108,6 @@ struct SquiggleBoyConfigGrid : public SmartGrid::Grid
             else
             {
                 recordingManager.StartRecording(static_cast<TheNonagonInternal::Trio>(m_owner->ActiveTrio()));
-            }
-        }
-    };
-
-    struct DirectoryExplorerNavCell : SmartGrid::Cell
-    {
-        SquiggleBoyConfigGrid* m_owner;
-        DirectoryExplorer::MessageType m_messageType;
-        SmartGrid::Color m_idleColor;
-
-        DirectoryExplorerNavCell(
-            SquiggleBoyConfigGrid* owner,
-            DirectoryExplorer::MessageType messageType,
-            SmartGrid::Color idleColor)
-            : m_owner(owner)
-            , m_messageType(messageType)
-            , m_idleColor(idleColor)
-        {
-        }
-
-        virtual SmartGrid::Color GetColor() override
-        {
-            return IsPressed() ? m_idleColor : m_idleColor.Dim();
-        }
-
-        virtual void OnPress(uint8_t) override
-        {
-            if (!m_owner->m_ioTaskThread)
-            {
-                return;
-            }
-
-            AudioBufferBank** audioBufferBankSink = nullptr;
-            if (m_messageType == DirectoryExplorer::MessageType::Yes
-                && m_owner->m_activeSampleDirectorySlot != SampleDirectorySlot::None
-                && m_owner->m_activeSampleDirectoryVoice < TheNonagonInternal::x_voicesPerTrio)
-            {
-                size_t baseIdx = static_cast<size_t>(m_owner->ActiveTrio()) * TheNonagonInternal::x_voicesPerTrio;
-                size_t voiceIdx = baseIdx + m_owner->m_activeSampleDirectoryVoice;
-                audioBufferBankSink = &m_owner->m_squiggleBoy->m_voiceConfig[voiceIdx].m_audioBufferBank;
-            }
-
-            m_owner->m_ioTaskThread->PushDirectoryExplorerCommand(&m_owner->m_directoryExplorer, m_messageType, audioBufferBankSink);
-
-            if (m_messageType == DirectoryExplorer::MessageType::Yes
-                || m_messageType == DirectoryExplorer::MessageType::No)
-            {
-                m_owner->m_activeSampleDirectorySlot = SampleDirectorySlot::None;
-                m_owner->m_activeSampleDirectoryVoice = m_owner->x_noActiveSampleDirectoryVoice;
-                return;
             }
         }
     };
@@ -319,19 +238,17 @@ struct SquiggleBoyConfigGrid : public SmartGrid::Grid
         return SmartGrid::Color::Off;
     }
 
-    void Init(SquiggleBoyWithEncoderBank* squiggleBoy, TheNonagonSmartGrid::Trio* activeTrio,
-        SquiggleBoyWithEncoderBank::UIState* uiState)
+    void Init(SquiggleBoyWithEncoderBank* squiggleBoy, TheNonagonSmartGrid::Trio* activeTrio)
     {
         m_squiggleBoy = squiggleBoy;
         m_activeTrio = activeTrio;
-        m_directoryExplorer.m_UIState = &uiState->m_directoryExplorerUIState;
         auto& saver = *m_squiggleBoy->m_stateSaver;
 
         for (size_t voice = 0; voice < SquiggleBoy::x_numVoices; ++voice)
         {
             m_voiceSourceMachineStates[voice] = saver.Insert(
                 "voiceSourceMachine", voice, &m_squiggleBoy->m_voiceConfig[voice].m_sourceMachine)
-                ->RestoreRange(SourceMachine::DualWaveShapingVCO, SourceMachine::Sample);
+                ->RestoreRange(SourceMachine::DualWaveShapingVCO, SourceMachine::PhysicalModeling);
             m_voiceFilterMachineStates[voice] = saver.Insert(
                 "voiceFilterMachine", voice, &m_squiggleBoy->m_voiceConfig[voice].m_filterMachine)
                 ->RestoreRange(FilterMachine::NaiveReuppingLadder, FilterMachine::SVF2Pole);
@@ -376,8 +293,6 @@ struct SquiggleBoyConfigGrid : public SmartGrid::Grid
             }
         }
 
-        m_activeSampleDirectorySlot = SampleDirectorySlot::None;
-        m_activeSampleDirectoryVoice = x_noActiveSampleDirectoryVoice;
 
     }
 
@@ -435,45 +350,9 @@ struct SquiggleBoyConfigGrid : public SmartGrid::Grid
         }
     }
 
-    bool RequestDirectoryExplorerInit(SampleDirectorySlot slot, size_t voiceIndex)
-    {
-        if (slot == SampleDirectorySlot::None)
-        {
-            return false;
-        }
-
-        if (TheNonagonInternal::x_voicesPerTrio <= voiceIndex)
-        {
-            return false;
-        }
-
-        size_t baseIdx = static_cast<size_t>(ActiveTrio()) * TheNonagonInternal::x_voicesPerTrio;
-        size_t voiceIdx = baseIdx + voiceIndex;
-        AudioBufferBank* bank = m_squiggleBoy->m_voiceConfig[voiceIdx].m_audioBufferBank;
-
-        const char* relativeForInit = (bank && !bank->m_directoryName.empty()) ? bank->m_directoryName.c_str() : "";
-
-        const bool pushed = m_ioTaskThread->PushInitializeDirectoryExplorer(
-            relativeForInit,
-            &m_directoryExplorer);
-
-        if (pushed)
-        {
-            m_activeSampleDirectorySlot = slot;
-            m_activeSampleDirectoryVoice = voiceIndex;
-        }
-
-        return pushed;
-    }
-
     SquiggleBoyWithEncoderBank* m_squiggleBoy = nullptr;
     TheNonagonSmartGrid::Trio* m_activeTrio = nullptr;
     IoTaskThread* m_ioTaskThread = nullptr;
-    DirectoryExplorer m_directoryExplorer;
-
-    static constexpr size_t x_noActiveSampleDirectoryVoice = TheNonagonInternal::x_voicesPerTrio;
-    SampleDirectorySlot m_activeSampleDirectorySlot{SampleDirectorySlot::None};
-    size_t m_activeSampleDirectoryVoice{x_noActiveSampleDirectoryVoice};
     std::atomic<Row> m_row{Row::SourceMachine};
 
     State* m_voiceSourceMachineStates[SquiggleBoy::x_numVoices]{};

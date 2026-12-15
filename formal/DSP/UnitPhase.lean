@@ -4,16 +4,18 @@ namespace DSP
 
 class UnitPhaseBounds (R : Type) where
   contains : R → Prop
+  containsSigned : R → Prop
 
 /-- A closed turn interval. The endpoint one is valid and represents the
 same lookup position as zero for a full-turn periodic table. -/
 abbrev UnitPhase (R : Type) [UnitPhaseBounds R] :=
   { phase : R // UnitPhaseBounds.contains phase }
 
-instance : UnitPhaseBounds Float := ⟨fun phase => 0 ≤ phase ∧ phase ≤ 1⟩
-instance : UnitPhaseBounds Float32 := ⟨fun phase => 0 ≤ phase ∧ phase ≤ 1⟩
+instance : UnitPhaseBounds Float := ⟨fun phase => 0 ≤ phase ∧ phase ≤ 1, fun value => -1 ≤ value ∧ value ≤ 1⟩
+instance : UnitPhaseBounds Float32 := ⟨fun phase => 0 ≤ phase ∧ phase ≤ 1, fun value => -1 ≤ value ∧ value ≤ 1⟩
 instance {n : Nat} {R : Type} [UnitPhaseBounds R] : UnitPhaseBounds (Fin n → R) :=
-  ⟨fun phase => ∀ i, UnitPhaseBounds.contains (phase i)⟩
+  ⟨fun phase => ∀ i, UnitPhaseBounds.contains (phase i),
+    fun value => ∀ i, UnitPhaseBounds.containsSigned (value i)⟩
 
 class UnitTrig (R : Type) [UnitPhaseBounds R] where
   sin2pi : UnitPhase R → R

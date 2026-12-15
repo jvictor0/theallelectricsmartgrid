@@ -258,11 +258,12 @@ DOCTEST_TEST_CASE("modulator manager: gesture changes reach every group once per
     BitSet16 selected;
     selected.Set(2, true);
     banks.SelectGesture(selected);
+    DOCTEST_CHECK(gestures.m_changedGestures.IsZero());
     for (size_t sample = 1; sample <= SampleTimer::x_oversample; ++sample)
     {
         SampleTimer::IncrementSample();
         banks.Process();
-        DOCTEST_CHECK(gestures.m_changedGestures.Get(2) == (sample == SampleTimer::x_oversample));
+        DOCTEST_CHECK(gestures.m_changedGestures.Get(2));
     }
 
     DOCTEST_REQUIRE(banks.m_matrix.m_roots.size() == 2);
@@ -397,8 +398,7 @@ DOCTEST_TEST_CASE("modulator manager: page families bind to independent random p
             switch (member.m_page)
             {
                 case Layout::Page::DualVCOSource:
-                case Layout::Page::PhysicalModelingSource:
-                case Layout::Page::SampleSource: expected = tracks[track][0]; break;
+                case Layout::Page::PhysicalModelingSource: expected = tracks[track][0]; break;
                 case Layout::Page::Shape: expected = tracks[track][1]; break;
                 case Layout::Page::PanAndMelody: expected = tracks[track][2]; break;
                 case Layout::Page::VoiceLFOs: expected = tracks[track][3]; break;

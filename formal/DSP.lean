@@ -125,6 +125,7 @@ import DSP.Resynthesis.FrameModelMonoProof
 import DSP.Resynthesis.FramePackedAnalysisProof
 import DSP.Resynthesis.FramePackedOutputProof
 import DSP.Resynthesis.FramePackedRefinement
+import DSP.Resynthesis.OwnedFrameRefinement
 import DSP.Resynthesis.FramePackedRenderFields
 import DSP.Resynthesis.FramePackedSynthesisProof
 import DSP.Resynthesis.FramePackedTrackFields

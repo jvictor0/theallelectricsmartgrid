@@ -42,6 +42,7 @@ theorem GraphMatches.of_restored_lane {P : Type} {lane other : Lane} {base graph
 
 private theorem trackContext_self (base : ExactFrame) (lane : Lane) : trackContext base lane base = base := by
   simp [trackContext, restoreGraphLane, Vector.get]
+  rfl
 
 private theorem put_preserves (base : ExactFrame) (lane : Lane) (bin : Bin) (value : PhaseLink ℝ 4096) :
     Preserves (trackContext base lane) (put lane bin value) := by
@@ -74,7 +75,7 @@ private theorem pop_preserves (base : ExactFrame) (lane : Lane) :
 
 variable (draw : StateM Nat ℝ)
 
-local notation "runtime" => traversal draw.run (R := ℝ) (P := ℝ) (W := ℝ)
+local notation "runtime" => exactTraversal draw.run
 
 private theorem gate_preserves (base : ExactFrame) (lane : Lane) (bin : Bin) (gate : GateState) :
     Preserves (trackContext base lane) ((runtime).setGate lane bin gate) := by

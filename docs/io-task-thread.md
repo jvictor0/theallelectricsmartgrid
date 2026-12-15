@@ -1,7 +1,7 @@
 # I/O Task Thread
 
 `IoTaskThread` centralizes file-system work that should not run in the realtime
-audio path. It is used by sample directory browsing, sample bank loading,
+audio path. It is used by sample bank loading,
 directory reloads, recording persistence, and deferred deletion of retired sample
 banks.
 
@@ -40,16 +40,8 @@ allowing the main side to own pointer swaps and visible state changes.
 
 ## Task Types
 
-`DirectoryExplorerCommand` sends a navigation command to `DirectoryExplorer`.
-When the command confirms a selection, the selected relative directory is loaded
-as an `AudioBufferBank`.
-
-`InitializeDirectoryExplorer` initializes a directory browser from the sample
-root and an optional relative directory. This lets the browser start from the
-track's current sample directory when one is available.
-
 `LoadAudioBufferBankFromDirectory` loads a fresh `AudioBufferBank` from a
-relative directory. This is used by patch restore and by directory selection.
+relative directory. This is used by patch restore.
 
 `ReloadDirectory` reloads a directory for an existing bank sink. When possible,
 it reuses already-loaded `AudioBuffer` objects whose file names are still present

@@ -20,7 +20,7 @@ private theorem get_set_other {A : Type} {n : Nat} (v : Vector A n) (i j : Fin n
 private theorem windowPoint (sqrt : R → R) (angle : R → R → R)
     (weight : W → R) (alpha : R → R) (state : Frame R P W G) (count : Fin 5)
     (frameSize : Fin 16385) (lane : Lane) (sample : FrameIndex) :
-    let final := ((@FrameStorage.applyWindow R P (Frame R P W G)
+    let final := ((@FrameStorage.applyWindow R P (Frame R P W G) 16384
       (frameAccess sqrt angle weight alpha) _ count frameSize).run state).2
     {final with transform.output.table := state.transform.output.table} = state ∧
       (final.transform.output.table.get sample).get lane =
@@ -102,14 +102,14 @@ private theorem windowPoint (sqrt : R → R) (angle : R → R → R)
 remaining samples and storage fields. -/
 theorem applyWindow_run (sqrt : R → R) (angle : R → R → R) (weight : W → R)
     (alpha : R → R) (state : Frame R P W G) (count : Fin 5) (frameSize : Fin 16385) :
-    ((@FrameStorage.applyWindow R P (Frame R P W G)
+    ((@FrameStorage.applyWindow R P (Frame R P W G) 16384
       (frameAccess sqrt angle weight alpha) _ count frameSize).run state).2 =
       {state with transform.output.table := Vector.ofFn fun sample => Vector.ofFn fun lane =>
         let value := (state.transform.output.table.get sample).get lane
         if lane.val < count.val ∧ sample.val < frameSize.val then
           value * weight (state.windowCosine.get sample)
         else value} := by
-  let final := ((@FrameStorage.applyWindow R P (Frame R P W G)
+  let final := ((@FrameStorage.applyWindow R P (Frame R P W G) 16384
       (frameAccess sqrt angle weight alpha) _ count frameSize).run state).2
   have unchanged : {final with transform.output.table := state.transform.output.table} = state :=
     (windowPoint sqrt angle weight alpha state count frameSize 0 0).1
@@ -127,8 +127,11 @@ theorem applyWindow_run (sqrt : R → R) (angle : R → R → R) (weight : W →
       ⟨lane, laneBound⟩ ⟨sample, sampleBound⟩).2
     simp only [output, Vector.getElem_ofFn]
     exact point
-  have updated := congrArg (fun s : Frame R P W G => {s with transform.output.table := output}) unchanged
+  let replaceOutput (s : Frame R P W G) : Frame R P W G := {s with transform.output.table := output}
+  have updated := congrArg replaceOutput unchanged
   change final = {state with transform.output.table := output}
+  dsimp only [replaceOutput] at updated
   rw [← updated, ← sameOutput]
+  rfl
 
 end DSP.Resynthesis.FrameRuntime
